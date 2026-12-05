@@ -1030,6 +1030,8 @@
     <string name="car_iptv_favourite">รายการโปรด</string>
     <string name="car_iptv_catchup">ดูย้อนหลัง</string>
     <string name="car_iptv_tap_to_play">แตะเพื่อเล่น</string>
+    <string name="car_guide_play">▶ เล่นช่องนี้</string>
+    <string name="car_guide_browse">ผังรายการ — มีอะไรออกอากาศ</string>
     <string name="car_iptv_no_episodes">ไม่มีตอนให้เล่น</string>
     <string name="car_iptv_no_stream">รายการนี้ไม่มีที่อยู่สตรีม</string>
     <string name="car_iptv_connecting">กำลังเชื่อมต่อเครื่องเล่น…</string>

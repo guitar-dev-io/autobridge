@@ -1047,6 +1047,8 @@
     <string name="car_iptv_favourite">Favourite</string>
     <string name="car_iptv_catchup">Catch-up</string>
     <string name="car_iptv_tap_to_play">Tap to play</string>
+    <string name="car_guide_play">▶ Play this channel</string>
+    <string name="car_guide_browse">Programme guide — what\'s on</string>
     <string name="car_iptv_no_episodes">No episodes available</string>
     <string name="car_iptv_no_stream">This entry has no stream address</string>
     <string name="car_iptv_connecting">Connecting to the player…</string>

@@ -27,6 +27,7 @@ import dev.autobridge.iptv.ChannelQueue
 import dev.autobridge.iptv.IptvCatalogData
 import dev.autobridge.iptv.IptvChannelQueue
 import dev.autobridge.iptv.IptvEntry
+import dev.autobridge.iptv.IptvEntryType
 import dev.autobridge.iptv.IptvCategory
 import dev.autobridge.iptv.IptvGuide
 import dev.autobridge.iptv.IptvGuideText
@@ -357,7 +358,13 @@ class CarIptvEntriesScreen(
     private val source: IptvSource,
     private val entries: List<IptvEntry>,
     private val title: String,
-    private val page: Int = 0
+    private val page: Int = 0,
+    /**
+     * Guide mode: tapping a live channel opens its full-day programme guide
+     * ([CarChannelGuideScreen]) instead of playing it. Reached from the guide row at the top of the
+     * ordinary list, so that list keeps its tap-to-play.
+     */
+    private val guideMode: Boolean = false
 ) : Screen(carContext) {
     private val mediaPlayback = MediaPlaybackClient(carContext)
     private val logos = CarChannelLogos(carContext) { repaint() }
@@ -396,6 +403,8 @@ class CarIptvEntriesScreen(
         val shown = paged.items.filterNot { CarIptvCheck.isDead(it.url) }
         // Now and next for the live channels in view; each answer repaints as it lands.
         IptvGuide.load(carContext, source, shown) { repaint() }
+        // The way into the full-day guide, at the top of the first page only.
+        if (page == 0) guideRow()?.let { list.addItem(it) }
         shown.forEach { entry ->
             val favorite = entry.url.isNotBlank() && IptvHistoryStore.isFavorite(carContext, entry.url)
             val guide = IptvGuide.nowNext(source, entry)
@@ -413,8 +422,14 @@ class CarIptvEntriesScreen(
                     ).joinToString(" • ")
                         .ifBlank { carContext.getString(R.string.car_iptv_tap_to_play) }
                 )
-                .setBrowsable(entry.isSeriesFolder)
-                .setOnClickListener { open(entry) }
+                .setBrowsable(entry.isSeriesFolder || (guideMode && entry.type == IptvEntryType.LIVE))
+                .setOnClickListener {
+                    if (guideMode && entry.type == IptvEntryType.LIVE) {
+                        screenManager.push(CarChannelGuideScreen(carContext, source, entry, entries))
+                    } else {
+                        open(entry)
+                    }
+                }
             logos.icon(entry.logo)?.let { row.setImage(it, Row.IMAGE_TYPE_SMALL) }
             // A full-list row may carry two lines of text: the channel's health and what is next.
             CarIptvCheck.secondLine(carContext, entry.url, IptvGuideText.next(carContext, guide))
@@ -429,7 +444,7 @@ class CarIptvEntriesScreen(
                     .setBrowsable(true)
                     .setOnClickListener {
                         screenManager.push(
-                            CarIptvEntriesScreen(carContext, source, entries, title, page + 1)
+                            CarIptvEntriesScreen(carContext, source, entries, title, page + 1, guideMode)
                         )
                     }
                     .build()
@@ -438,7 +453,7 @@ class CarIptvEntriesScreen(
         return ListTemplate.Builder()
             .setHeader(
                 Header.Builder()
-                    .setTitle(title)
+                    .setTitle(if (guideMode) carContext.getString(R.string.guide_title) else title)
                     .setStartHeaderAction(Action.BACK)
                     .apply {
                         // Only the page in front of the driver is checked - a category can hold
@@ -449,6 +464,28 @@ class CarIptvEntriesScreen(
                     .build()
             )
             .setSingleList(list.build())
+            .build()
+    }
+
+    /**
+     * The row that opens the programme guide: the same channels in [guideMode], where a tap shows a
+     * channel's full-day guide. A list row rather than a header action, so it is unaffected by the
+     * header's action limit, and offered only in the ordinary list and only when a channel here is
+     * live (movies and series folders have no now/next guide).
+     */
+    private fun guideRow(): Row? {
+        if (guideMode || entries.none { it.type == IptvEntryType.LIVE }) return null
+        return Row.Builder()
+            .setTitle(carContext.getString(R.string.car_guide_browse))
+            .setBrowsable(true)
+            .setOnClickListener {
+                screenManager.push(
+                    CarIptvEntriesScreen(
+                        carContext, source, entries,
+                        carContext.getString(R.string.guide_title), page = 0, guideMode = true
+                    )
+                )
+            }
             .build()
     }
 
@@ -484,6 +521,88 @@ class CarIptvEntriesScreen(
             this, carContext, mediaPlayback, entry.title, entry.url, source.kind, entry.playback,
             IptvChannelQueue.around(entries, entry, CarIptvCheck::isDead)
         )
+    }
+}
+
+/**
+ * One live channel's whole day: a row to play it, then the loaded guide — the programme on now
+ * (marked) and every listing after it, which the channel row's one-line now/next cannot give.
+ *
+ * Reached from a channel in [CarIptvEntriesScreen]'s guide mode. The listings come from the same
+ * [IptvGuide] cache the rows read, so a channel already showing a now/next line fills at once; the
+ * one channel's guide is still requested in case it was not fetched yet, and the screen redraws
+ * when it lands.
+ */
+class CarChannelGuideScreen(
+    carContext: CarContext,
+    private val source: IptvSource,
+    private val entry: IptvEntry,
+    private val siblings: List<IptvEntry>,
+) : Screen(carContext) {
+    private val mediaPlayback = MediaPlaybackClient(carContext)
+
+    /** A day holds well under this; the cap only guards against a guide that lists far too much. */
+    private val maxRows = 60
+
+    init {
+        mediaPlayback.connect(onConnected = { invalidate() }, onError = { invalidate() })
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) {
+                IptvGuide.load(carContext, source, listOf(entry)) { repaint() }
+            }
+
+            override fun onDestroy(owner: LifecycleOwner) {
+                mediaPlayback.disconnect()
+            }
+        })
+    }
+
+    override fun onGetTemplate(): Template {
+        val now = System.currentTimeMillis()
+        val schedule = IptvGuide.schedule(source, entry, now).take(maxRows)
+        val list = ItemList.Builder()
+        list.addItem(
+            Row.Builder()
+                .setTitle(carContext.getString(R.string.car_guide_play))
+                .setOnClickListener {
+                    IptvHistoryStore.recordPlayback(carContext, source, entry)
+                    CarIptvPlayback.play(
+                        this, carContext, mediaPlayback, entry.title, entry.url, source.kind, entry.playback,
+                        IptvChannelQueue.around(siblings, entry, CarIptvCheck::isDead)
+                    )
+                }
+                .build()
+        )
+        if (schedule.isEmpty()) {
+            list.addItem(Row.Builder().setTitle(carContext.getString(R.string.guide_empty)).build())
+        } else {
+            schedule.forEach { programme ->
+                val onNow = IptvGuideText.isOnNow(programme, now)
+                val time = IptvGuideText.timeRange(carContext, programme)
+                val second: CharSequence = if (onNow) {
+                    val label = "$time  •  ${carContext.getString(R.string.guide_on_now)}"
+                    SpannableString(label).apply {
+                        setSpan(ForegroundCarColorSpan.create(CarColor.GREEN), 0, label.length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+                    }
+                } else {
+                    time
+                }
+                list.addItem(Row.Builder().setTitle(programme.title).addText(second).build())
+            }
+        }
+        return ListTemplate.Builder()
+            .setHeader(
+                Header.Builder()
+                    .setTitle(entry.title)
+                    .setStartHeaderAction(Action.BACK)
+                    .build()
+            )
+            .setSingleList(list.build())
+            .build()
+    }
+
+    private fun repaint() {
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) invalidate()
     }
 }
 
