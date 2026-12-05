@@ -22,6 +22,14 @@ object IptvGuideText {
         return context.getString(R.string.guide_next, time(context, next.startMs), next.title)
     }
 
+    /** "18:00 – 19:00", the start–stop span of one listing in a schedule row. */
+    fun timeRange(context: Context, programme: IptvProgramme): String =
+        context.getString(R.string.guide_time_range, time(context, programme.startMs), time(context, programme.stopMs))
+
+    /** True while [programme] is the listing on air at [nowMs], for a schedule row's "On now" mark. */
+    fun isOnNow(programme: IptvProgramme, nowMs: Long = System.currentTimeMillis()): Boolean =
+        programme.startMs <= nowMs && nowMs < programme.stopMs
+
     /** "Not working · 3 h ago", for a channel whose last attempt failed. */
     fun broken(context: Context, record: IptvHealthStore.Record, nowMs: Long = System.currentTimeMillis()): String =
         context.getString(R.string.health_not_working, ago(context, nowMs - record.lastFailMs))

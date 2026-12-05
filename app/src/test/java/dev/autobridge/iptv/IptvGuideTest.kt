@@ -59,6 +59,34 @@ class IptvGuideTest {
         assertEquals(1f, IptvProgramme("A", 0, 400).progress(900), 0.001f)
     }
 
+    // ----- schedule -----
+
+    @Test fun `schedule keeps now and everything after, in order`() {
+        val programmes = listOf(
+            IptvProgramme("Evening", 200, 300),
+            IptvProgramme("Morning", 0, 100),
+            IptvProgramme("Noon", 100, 200),
+        )
+        val schedule = IptvGuideRules.schedule(programmes, nowMs = 150)
+        // Noon is on now (100..200), Evening follows; Morning has ended and is dropped.
+        assertEquals(listOf("Noon", "Evening"), schedule.map { it.title })
+    }
+
+    @Test fun `schedule is empty once everything has ended`() {
+        val schedule = IptvGuideRules.schedule(listOf(IptvProgramme("Old", 0, 100)), nowMs = 500)
+        assertTrue(schedule.isEmpty())
+    }
+
+    @Test fun `schedule shows a repeated listing once`() {
+        val programmes = listOf(
+            IptvProgramme("Film", 100, 200),
+            IptvProgramme("Film", 100, 200),
+            IptvProgramme("After", 200, 300),
+        )
+        val schedule = IptvGuideRules.schedule(programmes, nowMs = 50)
+        assertEquals(listOf("Film", "After"), schedule.map { it.title })
+    }
+
     // ----- XMLTV -----
 
     private val xmltv = """

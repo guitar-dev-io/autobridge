@@ -1852,21 +1852,19 @@ class LibraryActivity : Activity() {
 
     /** Long-press menu for a TV entry: play here, send it to the car, or check that it answers. */
     private fun sendChannelMenu(source: IptvSource, entry: IptvEntry) {
+        // Each label pairs with the action to run; the programme guide is offered only for live
+        // channels, the only kind that has a now/next guide to show.
+        val actions = buildList {
+            add(getString(R.string.library_play_here) to { openEntry(source, entry) })
+            add(getString(R.string.drawer_send_to_car) to { sendToCar(source, entry) })
+            if (entry.type == IptvEntryType.LIVE) {
+                add(getString(R.string.guide_title) to { ChannelGuideSheet(this@LibraryActivity, source, entry).show() })
+            }
+            add(getString(R.string.library_ping) to { pingEntry(entry) })
+        }
         AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
             .setTitle(entry.title)
-            .setItems(
-                arrayOf(
-                    getString(R.string.library_play_here),
-                    getString(R.string.drawer_send_to_car),
-                    getString(R.string.library_ping)
-                )
-            ) { _, index ->
-                when (index) {
-                    0 -> openEntry(source, entry)
-                    1 -> sendToCar(source, entry)
-                    else -> pingEntry(entry)
-                }
-            }
+            .setItems(actions.map { it.first }.toTypedArray()) { _, index -> actions[index].second() }
             .show()
     }
 
