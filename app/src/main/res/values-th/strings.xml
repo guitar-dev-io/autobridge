@@ -2306,4 +2306,12 @@
     <string name="car_more_multi_app">หลายแอป</string>
     <string name="projection_setup_web_title">แสดง Bridge Web บน Android Auto</string>
     <string name="projection_setup_web_caption">ปิดไว้ตามค่าเริ่มต้น: AutoBridge เป็นแอปเดียวบน Android Auto โดยมีเบราว์เซอร์ หลายแอป และเบราว์เซอร์เดสก์ท็อปอยู่ข้างใน เปิดเฉพาะเมื่อต้องการแบ่งจอ Bridge Web ข้าง Maps แล้วเชื่อมต่อ Android Auto ใหม่</string>
+    <!-- Radio: songs the stations named (ICY StreamTitle) -->
+    <string name="radio_songs_title">เพลงที่เพิ่งเล่น</string>
+    <string name="radio_songs_caption">เพลงที่สถานีวิทยุแจ้งชื่อไว้ระหว่างที่ฟัง แตะเพลงเพื่อคัดลอกชื่อ</string>
+    <string name="radio_songs_empty">ยังไม่มีเพลง สถานีที่ส่งชื่อเพลงมาจะแสดงที่นี่ระหว่างที่ฟัง</string>
+    <string name="radio_songs_clear">ล้าง</string>
+    <string name="radio_songs_copied">คัดลอกแล้ว: %1$s</string>
+    <string name="car_radio_songs_clear_title">ล้างรายการเพลงหรือไม่</string>
+    <string name="car_radio_songs_clear_message">เพลงที่จำไว้ทั้งหมดจะถูกลบ และย้อนกลับไม่ได้</string>
 </resources>

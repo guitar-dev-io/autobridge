@@ -27,6 +27,9 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
+import androidx.media3.extractor.metadata.icy.IcyInfo
+import dev.autobridge.radio.RadioSongStore
 import androidx.media3.common.Timeline
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
@@ -224,6 +227,20 @@ class MediaPlaybackService : MediaLibraryService() {
          */
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             subtitles?.clear()
+        }
+
+        /**
+         * A radio stream naming its song (ICY `StreamTitle`) goes into the recently played list.
+         * The station is the queue item's own title, which the stream's title does not replace.
+         */
+        @OptIn(UnstableApi::class)
+        override fun onMetadata(metadata: Metadata) {
+            for (index in 0 until metadata.length()) {
+                val icy = metadata.get(index) as? IcyInfo ?: continue
+                val station = player?.currentMediaItem?.mediaMetadata?.title?.toString()
+                runCatching { RadioSongStore.record(this@MediaPlaybackService, station, icy.title) }
+                    .onFailure { StructuredLog.w("MEDIA", "radio song not recorded: ${it.message}") }
+            }
         }
     }
 

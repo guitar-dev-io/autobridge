@@ -133,6 +133,13 @@ class CarIptvSourcesScreen(
                 .setOnClickListener { screenManager.push(CarRadioCategoriesScreen(carContext)) }
                 .build()
         )
+        list.addItem(
+            Row.Builder()
+                .setTitle(carContext.getString(R.string.radio_songs_title))
+                .setBrowsable(true)
+                .setOnClickListener { screenManager.push(CarRadioSongsScreen(carContext)) }
+                .build()
+        )
     }
 
     override fun onGetTemplate(): Template {

@@ -152,6 +152,13 @@ class CarRadioHomeScreen(carContext: CarContext) : Screen(carContext), SurfaceCa
                             .setOnClickListener { screenManager.popToRoot() }
                             .build()
                     )
+                    // The songs the stations have named: "what was that song?" (a list screen).
+                    .addAction(
+                        Action.Builder()
+                            .setIcon(CarIcons.of(carContext, R.drawable.ic_browser_history))
+                            .setOnClickListener { screenManager.push(CarRadioSongsScreen(carContext)) }
+                            .build()
+                    )
                     .build()
             )
             .build()
