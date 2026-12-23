@@ -103,7 +103,7 @@
     <string name="duo_screen_backend_adb">ADB</string>
     <string name="duo_screen_adb_ready">Connected through Wireless debugging</string>
     <string name="duo_screen_adb_missing">Wireless debugging not connected</string>
-    <string name="duo_screen_adb_hint">Experimental. No Shizuku or root needed: turn on Wireless debugging in Developer options and tap Connect. The first time, pair with the code it shows. After a restart, turn Wireless debugging on again and tap Connect. Panes stop when the phone sleeps unless Shizuku is also on</string>
+    <string name="duo_screen_adb_hint">Experimental. No Shizuku or root needed: turn on Wireless debugging in Developer options and tap Connect. The first time, pair with the code it shows. After a restart, turn Wireless debugging on again and tap Connect.</string>
     <string name="duo_screen_adb_connect">Connect</string>
     <string name="duo_screen_adb_connecting">Connecting to Wireless debugging…</string>
     <string name="duo_screen_adb_needs_pairing">Pair once: in Wireless debugging tap “Pair device with pairing code”, then type the code into AutoBridge\'s notification</string>
