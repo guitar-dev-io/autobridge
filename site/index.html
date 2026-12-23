@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoBridge: แอปในมือถือ ขึ้นจอรถ</title>
+<meta name="description" content="แอป Android ฟรี เปิดทีวี วิทยุ เว็บ และแอปจากมือถือบนจอ Android Auto ใช้ตอนจอดรถ">
+<meta property="og:title" content="AutoBridge: แอปในมือถือ ขึ้นจอรถ">
+<meta property="og:description" content="ทีวี วิทยุ เว็บ และแอปจากมือถือบนจอ Android Auto ฟรีและเปิดซอร์ส">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://guitar-dev-io.github.io/autobridge/">
+<meta property="og:image" content="https://guitar-dev-io.github.io/autobridge/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1f49c4">
+<link rel="icon" href="img/logo.png">
+<link rel="preload" href="fonts/anuphan-thai-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+// Before the first paint, so the page never flashes in the other language.
+{
+  let saved = null;
+  try { saved = localStorage.getItem('lang'); } catch {}
+  document.documentElement.lang = saved || (/^th/i.test(navigator.language) ? 'th' : 'en');
+}
+</script>
+</head>
+<body>
+
+<header class="hero">
+  <nav>
+    <a class="brand" href="#top"><img src="img/logo.png" alt="" width="40" height="40">AutoBridge</a>
+    <div class="langs">
+      <button type="button" data-set="th" lang="th">ไทย</button>
+      <button type="button" data-set="en" lang="en">English</button>
+    </div>
+  </nav>
+
+  <div class="pitch" id="top">
+    <h1><span lang="th"><span class="keep">แอปในมือถือ</span> <span class="keep">ขึ้นจอรถ</span></span><span lang="en">Your phone’s apps, on the car screen</span></h1>
+    <div>
+      <p lang="th">ทีวี วิทยุ เว็บ และแอปที่ใช้อยู่ทุกวัน เปิดบนจอ Android Auto ได้ตอนจอดรถ ฟรี ไม่มีโฆษณาในแอป และเปิดซอร์ส</p>
+      <p lang="en">TV, radio, the web and your everyday apps on the Android Auto screen while you’re parked. Free, with no ads of its own, and open source.</p>
+      <p class="buttons">
+        <a class="button" id="stable" href="https://github.com/guitar-dev-io/autobridge/releases/latest"><span lang="th">ดาวน์โหลด APK</span><span lang="en">Download the APK</span> <b></b></a>
+        <a class="link" href="#install"><span lang="th">วิธีติดตั้ง</span><span lang="en">How to install</span></a>
+      </p>
+      <p class="small" lang="th">Android 10 ขึ้นไป</p>
+      <p class="small" lang="en">Android 10 or later</p>
+    </div>
+  </div>
+
+  <div class="stage">
+    <svg viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="#1a3fae" d="M0 150H1200V220H0Z"/>
+      <path fill="none" stroke="#a5efff" stroke-width="16" d="M90 220Q240 40 390 220M390 220Q600 0 810 220M810 220Q960 40 1110 220"/>
+      <path fill="#a5efff" d="M0 34H1200V56H0Z"/>
+      <path fill="#5fb8f0" d="M0 56H1200V64H0Z"/>
+    </svg>
+    <img class="phone" src="img/phone-home.webp" width="540" height="990" alt="หน้าแรกของ AutoBridge บนมือถือ / AutoBridge home on the phone">
+    <img class="car" src="img/car-home.webp" width="1200" height="612" alt="หน้าแรกของ AutoBridge บนจอรถ มีทีวี วิทยุ เว็บเบราว์เซอร์ YouTube และสตรีมมิง / AutoBridge home on the car screen">
+  </div>
+</header>
+
+<main>
+  <section class="features">
+    <article>
+      <img src="img/home.webp" width="770" height="610" loading="lazy" alt="หน้าแรกบนจอรถพร้อมตัวเล่นเพลง / Car home with the music player">
+      <h2><span lang="th">คุมเพลงได้จากหน้าแรก</span><span lang="en">Music control on the first page</span></h2>
+      <p lang="th">เพลงที่เล่นอยู่กับทางลัดทุกอย่างอยู่หน้าเดียวกัน ใช้ปุ่มถัดไปและก่อนหน้าบนพวงมาลัยได้</p>
+      <p lang="en">What’s playing and every shortcut share one page, and the steering wheel’s next and previous buttons work.</p>
+    </article>
+    <article>
+      <img src="img/groups.webp" width="770" height="700" loading="lazy" alt="รายการช่องทีวีจัดกลุ่มเป็นข่าว กีฬา ภาพยนตร์ / TV channels grouped into news, sport and films">
+      <h2><span lang="th">ทีวีและวิทยุ พร้อมเปิดตั้งแต่ติดตั้ง</span><span lang="en">TV and radio from the first launch</span></h2>
+      <p lang="th">มีช่องสาธารณะฟรีให้แล้ว หรือใส่ M3U และ Xtream ของคุณเอง แอปจัดกลุ่มช่องให้ และบอกว่าช่องไหนเปิดไม่ได้</p>
+      <p lang="en">Free public channels are already there, or add your own M3U or Xtream list. Channels are grouped for you, and the broken ones are marked.</p>
+    </article>
+    <article>
+      <img src="img/duo.webp" width="770" height="700" loading="lazy" alt="Duo Screen แบ่งจอรถเป็นสองแอป / Duo Screen with two apps on the car screen">
+      <h2><span lang="th">สองแอปในจอเดียว</span><span lang="en">Two apps on one screen</span></h2>
+      <p lang="th">Duo Screen วางแผนที่คู่กับเพลง แบ่งซ้าย-ขวา บน-ล่าง หรือภาพซ้อนภาพ ต้องใช้แอป Shizuku ช่วย</p>
+      <p lang="en">Duo Screen puts the map beside your music: side by side, stacked, or picture in picture. It needs the Shizuku app.</p>
+    </article>
+  </section>
+
+  <section class="gauges">
+    <div>
+      <h2><span lang="th">อ่านค่ารถจาก OBD2</span><span lang="en">Read your car over OBD2</span></h2>
+      <p lang="th">ต่ออะแดปเตอร์ OBD2 แบบ Bluetooth LE แล้วดูรอบเครื่อง ความเร็ว อุณหภูมิ และน้ำมันบนจอรถ เลือกรถได้ 87 ยี่ห้อ ค่าที่เห็นขึ้นกับว่ารถส่งอะไรมาให้</p>
+      <p lang="en">Connect a Bluetooth LE OBD2 adapter to see revs, speed, temperatures and fuel on the car screen. Choose from 87 makes; what you see depends on what your car reports.</p>
+      <ul class="codes">
+        <li><i style="--c:#ff5a4f">!!</i><span lang="th"><b>โค้ดแดง</b> ควรรีบตรวจ มีแจ้งเตือนให้</span><span lang="en"><b>Code red</b> Have it checked now. You get a warning.</span></li>
+        <li><i style="--c:#ffb52e">!</i><span lang="th"><b>ควรตรวจเร็ว ๆ นี้</b></span><span lang="en"><b>Check soon</b></span></li>
+        <li><i style="--c:#5cc8ff">i</i><span lang="th"><b>ไม่เร่งด่วน</b></span><span lang="en"><b>Minor</b></span></li>
+      </ul>
+      <p lang="th">ไม่มีอะแดปเตอร์ก็ลองได้ด้วยโหมด Demo</p>
+      <p lang="en">No adapter? Try it in Demo mode.</p>
+      <p class="trial"><span lang="th">อยู่ในรุ่นทดลอง ยังไม่ได้ทดสอบกับรถจริง</span><span lang="en">In the test version. Not yet tested on a real car.</span>
+        <a id="trial" href="https://github.com/guitar-dev-io/autobridge/releases"><span lang="th">ดาวน์โหลดรุ่นทดลอง</span><span lang="en">Get the test version</span> <b></b></a></p>
+    </div>
+    <figure>
+      <svg id="dials" viewBox="0 0 640 420" role="img" aria-label="ภาพจำลองเกจรอบเครื่อง ความเร็ว และเข็มทิศ / Illustration of rev, speed and compass gauges"></svg>
+      <figcaption><span lang="th">ภาพจำลอง ไม่ใช่ภาพจากแอป</span><span lang="en">Illustration, not a screenshot</span></figcaption>
+    </figure>
+  </section>
+
+  <section class="more">
+    <h2><span lang="th">และอีกหลายอย่างสำหรับคนใช้รถ</span><span lang="en">And more for life with a car</span></h2>
+    <dl>
+      <div><dt><span lang="th">เว็บคู่แผนที่</span><span lang="en">Web beside the map</span></dt><dd><span lang="th">เปิดเว็บข้าง Google Maps แล้วส่งปลายทางให้แอปนำทางต่อ</span><span lang="en">Browse next to Google Maps, then hand the place over for navigation.</span></dd></div>
+      <div><dt><span lang="th">ฉายจอมือถือ</span><span lang="en">Screen mirroring</span></dt><dd><span lang="th">ส่งภาพหน้าจอมือถือขึ้นจอรถ และแตะสั่งจากจอรถได้</span><span lang="en">Show the phone’s screen on the car and control it by touch.</span></dd></div>
+      <div><dt><span lang="th">สั่งด้วยเสียงไทย</span><span lang="en">Voice commands</span></dt><dd><span lang="th">ถอดเสียงในมือถือแบบออฟไลน์ได้ เมื่อโหลดโมเดลไว้</span><span lang="en">Thai and English, transcribed offline once you download the model.</span></dd></div>
+      <div><dt><span lang="th">บันทึกน้ำมันและค่าใช้จ่าย</span><span lang="en">Fuel and costs</span></dt><dd><span lang="th">ดู กม./ลิตร บาท/กม. และยอดรายเดือน จดด้วยเสียงได้</span><span lang="en">See km per litre, cost per km and monthly totals. Log a fill-up by voice.</span></dd></div>
+      <div><dt><span lang="th">เตือนบำรุงรักษา</span><span lang="en">Maintenance reminders</span></dt><dd><span lang="th">น้ำมันเครื่อง ยาง ภาษี และ พ.ร.บ. ตามระยะทางหรือวันที่</span><span lang="en">Oil, tyres, tax and insurance, by distance or date.</span></dd></div>
+      <div><dt><span lang="th">จำที่จอดรถ</span><span lang="en">Parking spot</span></dt><dd><span lang="th">บันทึกจุดจอดพร้อมรูปป้ายหรือเลขเสา แล้วนำทางกลับ</span><span lang="en">Save the spot with a photo of the sign, then navigate back.</span></dd></div>
+    </dl>
+  </section>
+
+  <section class="safety">
+    <h2><span lang="th">จอดรถก่อน แล้วค่อยใช้</span><span lang="en">Park first, then use it</span></h2>
+    <p lang="th">อย่าดูวิดีโอ เปิดเว็บ หรือกดจอขณะขับ แอปรุ่นนี้ไม่ได้ปิดเว็บหรือวิดีโอให้เองเมื่อรถเคลื่อนที่ ผู้ขับจึงต้องรับผิดชอบความปลอดภัยและทำตามกฎจราจรเสมอ</p>
+    <p lang="en">Don’t watch video, browse or tap the screen while driving. This version doesn’t close the web or video for you when the car moves, so the driver is always responsible for safety and for following traffic law.</p>
+  </section>
+
+  <section class="install" id="install">
+    <h2><span lang="th">ติดตั้ง 3 ขั้น</span><span lang="en">Install in three steps</span></h2>
+    <ol>
+      <li><h3><span lang="th">ดาวน์โหลด APK</span><span lang="en">Download the APK</span></h3>
+        <p lang="th">ถ้าใช้บนมือถืออย่างเดียว เปิดไฟล์แล้วกดติดตั้งได้เลย</p>
+        <p lang="en">For the phone only, open the file and tap Install. That’s all.</p></li>
+      <li><h3><span lang="th">ติดตั้งผ่าน KingInstaller</span><span lang="en">Install it with KingInstaller</span></h3>
+        <p><span lang="th">เพื่อให้ Android Auto มองเห็นแอป เลือก APK แล้วลองวิธี Classic ก่อน มือถือ Xiaomi, POCO และ Redmi มักต้องรูท</span><span lang="en">This lets Android Auto see the app. Pick the APK and try the Classic method first. Xiaomi, POCO and Redmi phones usually need root.</span>
+          <a href="https://github.com/fcaronte/KingInstaller/releases/latest">KingInstaller</a></p></li>
+      <li><h3><span lang="th">เปิดในรถ</span><span lang="en">Open it in the car</span></h3>
+        <p lang="th">ในการตั้งค่า Android Auto แตะ Version 10 ครั้ง เปิด Unknown sources ใน Developer settings แล้วต่อรถ</p>
+        <p lang="en">In Android Auto’s settings, tap Version 10 times, turn on Unknown sources in Developer settings, then connect the car.</p></li>
+    </ol>
+    <p><a class="button" href="https://github.com/guitar-dev-io/autobridge/blob/main/quick-install.md"><span lang="th">คู่มือติดตั้งแบบละเอียด</span><span lang="en">Full install guide</span></a></p>
+  </section>
+</main>
+
+<footer>
+  <p class="links">
+    <a href="https://github.com/guitar-dev-io/autobridge"><span lang="th">ซอร์สโค้ด</span><span lang="en">Source code</span></a>
+    <a href="https://github.com/guitar-dev-io/autobridge/releases"><span lang="th">ทุกเวอร์ชัน</span><span lang="en">All versions</span></a>
+    <a href="https://github.com/guitar-dev-io/autobridge/issues"><span lang="th">แจ้งปัญหา</span><span lang="en">Report a problem</span></a>
+    <a href="https://ko-fi.com/guitardev"><span lang="th">เลี้ยงกาแฟผู้พัฒนา</span><span lang="en">Buy the developer a coffee</span></a>
+  </p>
+  <p lang="th">พัฒนาโดย Guitar-Story Thailand สัญญาอนุญาต MIT เป็นโปรเจกต์ส่วนตัว ให้ใช้ตามสภาพโดยไม่มีการรับประกัน ไม่เกี่ยวข้องกับ Google, Android Auto หรือผู้ผลิตรถรายใด เครื่องหมายการค้าเป็นของเจ้าของแต่ละราย</p>
+  <p lang="en">Developed by Guitar-Story Thailand. MIT licensed. A personal project, provided as is with no warranty, and not affiliated with Google, Android Auto or any car maker. Trademarks belong to their owners.</p>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
