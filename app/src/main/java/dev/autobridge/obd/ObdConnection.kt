@@ -246,25 +246,30 @@ object ObdConnection {
         val permanent: List<String> = emptyList(),
         /** The car, as chosen on the phone; else its make from the gauge set or the VIN; else null. */
         val car: Vehicle? = null,
+        /** Whether the check-engine light is on; null when it was not asked or not answered. */
+        val checkEngine: Boolean? = null,
     )
 
     /**
      * Asks every control unit for its stored (03) and pending (07) codes. Null when the adapter is
-     * not live, so a caller can say "connect first" instead of waiting on nothing. [permanent] also
-     * asks for the permanent codes (0A), which cars before about 2010 do not have.
+     * not live, so a caller can say "connect first" instead of waiting on nothing. [full] also
+     * asks for the permanent codes (0A), which cars before about 2010 do not have, and for the
+     * check-engine light.
      */
-    suspend fun readDtcs(permanent: Boolean = false): DtcReport? {
+    suspend fun readDtcs(full: Boolean = false): DtcReport? {
         val poller = activePoller ?: return null
         return poller.exclusively { session ->
             val can = poller.isCan
             val storedRaw = session.request("03", 4_000)
             val stored = DtcParser.parse(storedRaw, 0x43, can)
             val pending = DtcParser.parse(session.request("07", 4_000), 0x47, can)
-            val kept = if (permanent) DtcParser.parse(optional(session, "0A"), 0x4A, can) else emptyList()
+            val light = if (full) DtcParser.checkEngineLight(optional(session, "0101")) else null
+            val kept = if (full) DtcParser.parse(optional(session, "0A"), 0x4A, can) else emptyList()
             DtcReport(
                 stored, pending,
                 storedAnswered = DtcParser.answered(storedRaw, 0x43),
                 permanent = kept,
+                checkEngine = light,
                 car = appContext?.let(ObdSettings::vehicle)
                     ?: (GaugeCatalog.profile.knownMake ?: makeFromVin(session))?.let { Vehicle(it) },
             )

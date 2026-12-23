@@ -51,7 +51,7 @@
     <string name="car_gauges_pick_on_phone">เลือกอะแดปเตอร์ OBD2 บนมือถือ: AutoBridge › ตั้งค่า › เกจวัด</string>
     <string name="car_gauges_allow_bluetooth">อนุญาต Bluetooth ให้ AutoBridge บนมือถือ</string>
     <string name="car_gauges_next_page">หน้าถัดไป</string>
-    <string name="obd_diag">การวินิจฉัย</string>
+    <string name="obd_diag">บันทึกของอะแดปเตอร์</string>
     <string name="obd_diag_caption">สิ่งที่ถามอะแดปเตอร์และคำตอบที่ได้</string>
     <string name="obd_diag_enhanced">PID เฉพาะผู้ผลิต (22xx):</string>
     <string name="obd_diag_recent">คำขอล่าสุด:</string>
@@ -84,7 +84,7 @@
     <string name="obd_pl_tiles4">4 ช่อง</string>
     <string name="obd_pl_tiles6">6 ช่อง</string>
     <string name="obd_pl_tiles8">8 ช่อง</string>
-    <string name="obd_dtc_title">รหัสปัญหา (DTC)</string>
+    <string name="obd_dtc_title">ตรวจรถ (รหัสปัญหา)</string>
     <string name="obd_dtc_subtitle">สิ่งที่รถบันทึกไว้</string>
     <string name="obd_dtc_row_caption">อ่านรหัสที่บันทึกและรอยืนยัน ล้างหลังซ่อมเสร็จ</string>
     <string name="obd_dtc_read">อ่านรหัส</string>
@@ -173,4 +173,22 @@
     <string name="obd_demo_caption">ลองดูเกจและรหัสปัญหาได้โดยไม่ต้องมีอะแดปเตอร์</string>
     <string name="obd_demo_badge">DEMO</string>
     <string name="obd_status_demo">ข้อมูลจำลอง ไม่ใช่ค่าจากรถจริง</string>
+    <string name="obd_dtc_level_red">โค้ดแดง</string>
+    <string name="obd_dtc_level_amber">ควรตรวจเร็ว ๆ นี้</string>
+    <string name="obd_dtc_level_blue">ไม่เร่งด่วน</string>
+    <string name="obd_dtc_level_unknown">ไม่ทราบระดับ</string>
+    <string name="obd_dtc_urgency_unknown">ความรุนแรงขึ้นกับรถ ให้ค้นรหัสเพิ่มเติม</string>
+    <string name="obd_dtc_summary_clear">ไม่พบรหัสปัญหา</string>
+    <string name="obd_dtc_light_on">ไฟเตือนเครื่องยนต์: ติด</string>
+    <string name="obd_dtc_light_off">ไฟเตือนเครื่องยนต์: ดับ</string>
+    <string name="obd_dtc_stored_note">รถยืนยันแล้วว่าพบปัญหานี้</string>
+    <string name="obd_dtc_pending_note">รถเริ่มพบแต่ยังไม่ยืนยัน อาจหายเองหรือกลายเป็นรหัสที่บันทึกไว้</string>
+    <string name="obd_dtc_legend">ความหมายของสัญลักษณ์</string>
+    <string name="obd_dtc_legend_letters">ตัวอักษรแรกของรหัส: P เครื่องยนต์และเกียร์, C เบรกและพวงมาลัย, B ตัวถังและห้องโดยสาร, U การสื่อสารระหว่างกล่องควบคุม</string>
+    <string name="obd_dtc_search">ค้นหาในเว็บ</string>
+    <string name="obd_dtc_search_failed">ไม่มีเบราว์เซอร์ให้เปิด</string>
+    <string name="obd_dtc_alert_red_title">โค้ดแดง: ควรนำรถไปตรวจโดยเร็ว</string>
+    <plurals name="obd_dtc_count">
+        <item quantity="other">%1$d รหัส</item>
+    </plurals>
 </resources>

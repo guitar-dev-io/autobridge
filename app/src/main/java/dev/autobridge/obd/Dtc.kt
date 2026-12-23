@@ -60,6 +60,14 @@ object DtcParser {
     fun answered(raw: String, service: Int): Boolean =
         raw.uppercase().contains("NO DATA") || messages(raw).any { hexBytes(it).firstOrNull() == service }
 
+    /**
+     * The check-engine light, from the answer to 0101: on when any control unit has it on, null when
+     * none answered.
+     */
+    fun checkEngineLight(raw: String): Boolean? = messages(raw).map(::hexBytes)
+        .filter { it.size >= 3 && it[0] == 0x41 && it[1] == 0x01 }
+        .takeIf { it.isNotEmpty() }?.any { it[2] and 0x80 != 0 }
+
     /** `P0133` from the two bytes 0x01 0x33. */
     fun decode(a: Int, b: Int): String {
         val system = "PCBU"[(a shr 6) and 0x3]

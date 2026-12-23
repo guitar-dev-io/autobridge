@@ -56,4 +56,18 @@ class DtcAlertPolicyTest {
         assertFalse(DtcParser.answered("STOPPED\r", 0x43))
         assertFalse(DtcParser.answered("47 01 01 33 00 00 00\r", 0x43))
     }
+
+    @Test fun aRedPendingCodeIsAnnouncedOnceAndNotAgainWhenItIsStored() {
+        val red: (String) -> Boolean = { it == "P0301" }
+        val first = DtcAlertPolicy.evaluate(emptySet(), report(listOf("P0420"), pending = listOf("P0171", "P0301")), red)
+        assertEquals("red first, the ordinary pending one not at all", listOf("P0301", "P0420"), first.announce)
+        val later = DtcAlertPolicy.evaluate(first.remember!!, report(listOf("P0420", "P0301")), red)
+        assertTrue(later.announce.isEmpty())
+    }
+
+    @Test fun theCheckEngineLightIsReadFromAnyControlUnit() {
+        assertEquals(true, DtcParser.checkEngineLight("41 01 00 07 65 00\r41 01 82 07 65 00\r"))
+        assertEquals(false, DtcParser.checkEngineLight("41 01 00 07 65 00\r"))
+        assertNull(DtcParser.checkEngineLight("NO DATA\r"))
+    }
 }

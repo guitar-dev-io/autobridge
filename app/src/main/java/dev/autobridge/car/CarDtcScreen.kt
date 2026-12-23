@@ -14,6 +14,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import dev.autobridge.R
 import dev.autobridge.logging.StructuredLog
+import dev.autobridge.obd.DtcSeverity
 import dev.autobridge.obd.ObdConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -78,12 +79,16 @@ class CarDtcScreen(carContext: CarContext) : Screen(carContext) {
             State.Failed -> list.setNoItemsMessage(carContext.getString(R.string.obd_dtc_read_failed))
             is State.Ready -> {
                 val rows = current.report.stored.map { it to false } + current.report.pending.map { it to true }
-                rows.take(limit()).forEach { (code, pending) ->
+                rows.map { (code, pending) -> Triple(code, pending, DtcSeverity.of(carContext, code, current.report.car)) }
+                    .sortedBy { it.third }.take(limit()).forEach { (code, pending, level) ->
                     list.addItem(
                         Row.Builder()
-                            .setTitle(code)
+                            .setTitle("[${level.symbol}] $code · ${carContext.getString(level.title)}")
                             .addText(CarDtcAlerts.describe(carContext, code, current.report.car))
-                            .addText(carContext.getString(if (pending) R.string.obd_dtc_pending else R.string.obd_dtc_stored))
+                            .addText(
+                                carContext.getString(if (pending) R.string.obd_dtc_pending else R.string.obd_dtc_stored) +
+                                    " • " + carContext.getString(level.advice)
+                            )
                             .build()
                     )
                 }

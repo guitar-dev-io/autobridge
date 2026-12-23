@@ -52,7 +52,7 @@
     <string name="car_gauges_pick_on_phone">Choose an OBD2 adapter on the phone: AutoBridge › Settings › Gauges</string>
     <string name="car_gauges_allow_bluetooth">Allow Bluetooth for AutoBridge on the phone</string>
     <string name="car_gauges_next_page">Next page</string>
-    <string name="obd_diag">Diagnostics</string>
+    <string name="obd_diag">Adapter log</string>
     <string name="obd_diag_caption">What the adapter was asked and what it answered</string>
     <string name="obd_diag_enhanced">Maker-specific PIDs (22xx):</string>
     <string name="obd_diag_recent">Latest requests:</string>
@@ -85,7 +85,7 @@
     <string name="obd_pl_tiles4">4 tiles</string>
     <string name="obd_pl_tiles6">6 tiles</string>
     <string name="obd_pl_tiles8">8 tiles</string>
-    <string name="obd_dtc_title">Fault codes</string>
+    <string name="obd_dtc_title">Diagnostics (fault codes)</string>
     <string name="obd_dtc_subtitle">What the car has stored</string>
     <string name="obd_dtc_row_caption">Read stored and pending codes; clear them after a repair</string>
     <string name="obd_dtc_read">Read codes</string>
@@ -175,4 +175,23 @@
     <string name="obd_demo_caption">Try the gauges and fault codes without an adapter</string>
     <string name="obd_demo_badge">DEMO</string>
     <string name="obd_status_demo">Made-up data, not from a car</string>
+    <string name="obd_dtc_level_red">Code red</string>
+    <string name="obd_dtc_level_amber">Check soon</string>
+    <string name="obd_dtc_level_blue">Minor</string>
+    <string name="obd_dtc_level_unknown">Not known</string>
+    <string name="obd_dtc_urgency_unknown">How serious it is depends on the car; look the code up</string>
+    <string name="obd_dtc_summary_clear">No fault codes found</string>
+    <string name="obd_dtc_light_on">Check-engine light: on</string>
+    <string name="obd_dtc_light_off">Check-engine light: off</string>
+    <string name="obd_dtc_stored_note">The car has confirmed these.</string>
+    <string name="obd_dtc_pending_note">Seen, but the car is not sure yet. They clear by themselves or become stored codes.</string>
+    <string name="obd_dtc_legend">What the symbols mean</string>
+    <string name="obd_dtc_legend_letters">First letter of a code: P engine and gearbox, C brakes and steering, B body and cabin, U communication between control units.</string>
+    <string name="obd_dtc_search">Search the web</string>
+    <string name="obd_dtc_search_failed">No browser to open</string>
+    <string name="obd_dtc_alert_red_title">Code red: have the car checked</string>
+    <plurals name="obd_dtc_count">
+        <item quantity="one">%1$d code</item>
+        <item quantity="other">%1$d codes</item>
+    </plurals>
 </resources>

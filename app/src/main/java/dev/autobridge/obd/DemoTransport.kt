@@ -12,7 +12,8 @@ import kotlin.math.sin
  * with a real car. The idea comes from OBD2 Reader (MIT).
  *
  * [clock] is in milliseconds. The car warms up over two minutes while it speeds up and slows down
- * once a minute, and has one stored and one pending code until they are cleared.
+ * once a minute, and has two stored codes (one of them red) and a pending one until
+ * they are cleared.
  */
 class DemoTransport(private val clock: () -> Long) : ObdTransport {
     override var onChunk: ((String) -> Unit)? = null
@@ -34,7 +35,7 @@ class DemoTransport(private val clock: () -> Long) : ObdTransport {
         command == "ATZ" -> "ELM327 v1.5"
         command == "ATDPN" -> "A6"
         command.startsWith("AT") -> "OK"
-        command == "03" -> if (cleared) "4300" else "43010420"
+        command == "03" -> if (cleared) "4300" else "430203010420"
         command == "07" -> if (cleared) "4700" else "47010171"
         command == "0A" -> "4A010420"
         command == "04" -> { cleared = true; "44" }
@@ -65,6 +66,7 @@ class DemoTransport(private val clock: () -> Long) : ObdTransport {
 
     private fun data(pid: Int): String? = when (pid) {
         0x00, 0x20, 0x40, 0x60 -> listed(pid)
+        0x01 -> if (cleared) "00076500" else "82076500"
         0x04 -> byte((18 + 60 * pull()) * 2.55)
         0x05 -> byte(50 + 40 * warm() + 40)
         0x06 -> byte(128 + 4 * sin(seconds()))

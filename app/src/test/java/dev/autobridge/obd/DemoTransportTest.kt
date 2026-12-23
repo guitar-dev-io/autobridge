@@ -34,9 +34,11 @@ class DemoTransportTest {
 
     @Test fun itsCodesClearExceptThePermanentOne() {
         val car = DemoTransport { 0L }
-        assertEquals(listOf("P0420"), DtcParser.parse(car.answer("03"), 0x43, true))
+        assertEquals(listOf("P0301", "P0420"), DtcParser.parse(car.answer("03"), 0x43, true))
+        assertEquals(true, DtcParser.checkEngineLight(car.answer("0101")))
         assertEquals(listOf("P0171"), DtcParser.parse(car.answer("07"), 0x47, true))
         assertEquals("44", car.answer("04"))
+        assertEquals(false, DtcParser.checkEngineLight(car.answer("0101")))
         assertTrue(DtcParser.answered(car.answer("03"), 0x43))
         assertTrue(DtcParser.parse(car.answer("03"), 0x43, true).isEmpty())
         assertEquals(listOf("P0420"), DtcParser.parse(car.answer("0A"), 0x4A, true))
