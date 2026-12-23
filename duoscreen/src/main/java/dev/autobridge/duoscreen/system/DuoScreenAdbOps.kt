@@ -28,6 +28,7 @@ import java.security.cert.Certificate
 import java.security.cert.CertificateFactory
 import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Date
+import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -82,6 +83,14 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps {
     private val requestLock = Any()
     private val startLock = Any()
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    /**
+     * Writes requests. Panes are launched and touched from the main thread, and unlike the root
+     * backend's pipe this stream is a socket: Android throws NetworkOnMainThreadException there.
+     */
+    private val sender = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "DuoAdbSend").apply { isDaemon = true }
+    }
 
     override val isAvailable: Boolean
         get() = session?.stream?.isClosed == false
@@ -229,12 +238,13 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps {
     /** Ends the helper and the ADB connection. */
     fun stop() {
         val ended = synchronized(requestLock) { session.also { session = null } }
-        if (ended != null) {
-            runCatching { ended.writer.close() }
-            runCatching { ended.stream.close() }
-            DuoLog.i(TAG, "ADB helper stopped")
+        if (ended != null) DuoLog.i(TAG, "ADB helper stopped")
+        // Closing writes to the socket too, so not on the caller's (often main) thread.
+        thread(name = "DuoAdbStop", isDaemon = true) {
+            if (ended != null) runCatching { ended.stream.close() }
+            // A start that got in first has the connection in use again.
+            synchronized(startLock) { if (session == null) runCatching { manager?.disconnect() } }
         }
-        runCatching { manager?.disconnect() }
     }
 
     override fun launchOnDisplay(
@@ -265,17 +275,22 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps {
             return null
         }
         active.replies.clear()
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(REPLY_TIMEOUT_MS)
         val reply = runCatching {
-            active.writer.write(DuoScreenRootProtocol.encode(command))
-            active.writer.newLine()
-            active.writer.flush()
-            active.replies.poll(REPLY_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            sender.submit {
+                active.writer.write(DuoScreenRootProtocol.encode(command))
+                active.writer.newLine()
+                active.writer.flush()
+            }.get(REPLY_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            active.replies.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)
+        }.onFailure { error ->
+            DuoLog.w(TAG, "Could not send ${command.javaClass.simpleName} to the ADB helper", error)
         }.getOrNull()
         if (reply == null) {
             // As with root: a late reply would answer the next request, so start afresh next time.
             DuoLog.w(TAG, "ADB helper did not answer ${command.javaClass.simpleName}; stopping it")
             session = null
-            runCatching { active.stream.close() }
+            thread(name = "DuoAdbClose", isDaemon = true) { runCatching { active.stream.close() } }
             return null
         }
         DuoScreenRootProtocol.parseResult(reply)
