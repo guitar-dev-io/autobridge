@@ -203,7 +203,7 @@ class MirrorControlScreen(
                     )
                 )
             )
-            .addItem(statusRow(carContext.getString(R.string.car_mirror_phone_display), ScreenPowerController.statusLabel()))
+            .addItem(statusRow(carContext.getString(R.string.car_mirror_phone_display), carContext.getString(ScreenPowerController.statusRes())))
             .addItem(
                 navigationRow(
                     carContext.getString(R.string.car_mirror_dim_now),
@@ -212,7 +212,7 @@ class MirrorControlScreen(
                 val applied = ScreenPowerController.dimNow()
                 CarToast.makeText(
                     carContext,
-                    if (applied) ScreenPowerController.statusLabel()
+                    if (applied) carContext.getString(ScreenPowerController.statusRes())
                     else carContext.getString(R.string.mirror_start_first),
                     CarToast.LENGTH_SHORT
                 ).show()
@@ -227,7 +227,7 @@ class MirrorControlScreen(
                 CarToast.makeText(
                     carContext,
                     if (restored) carContext.getString(R.string.mirror_display_restored)
-                    else ScreenPowerController.statusLabel(),
+                    else carContext.getString(ScreenPowerController.statusRes()),
                     CarToast.LENGTH_SHORT
                 ).show()
                 invalidate()

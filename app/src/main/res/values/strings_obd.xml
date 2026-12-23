@@ -40,8 +40,6 @@
     <string name="obd_g_ambient">Outside</string>
     <string name="obd_transmission">Gauge set</string>
     <string name="obd_imperial">Units</string>
-    <string name="obd_imperial_on">°F and mph</string>
-    <string name="obd_imperial_off">°C and km/h</string>
     <string name="obd_auto">Connect automatically</string>
     <string name="obd_auto_caption">Connects when the car connects or this screen opens</string>
     <string name="obd_notification_channel">Car data (OBD2)</string>
@@ -194,4 +192,13 @@
         <item quantity="one">%1$d code</item>
         <item quantity="other">%1$d codes</item>
     </plurals>
+    <string name="obd_section_check">Car check</string>
+    <string name="obd_section_display">Display</string>
+    <string name="obd_section_connection">Connection</string>
+    <string name="obd_unit_metric">°C · km/h</string>
+    <string name="obd_unit_imperial">°F · mph</string>
+    <string name="obd_car_profile_own">%1$s: the car and gauge set below are kept for this profile</string>
+    <string name="obd_car_profile_shared">Shared by every car. Use a saved profile to keep them per car</string>
+    <string name="obd_car">Car</string>
+    <string name="obd_more_when_connected">%1$d more readings appear once the adapter is connected</string>
 </resources>

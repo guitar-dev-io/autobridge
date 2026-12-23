@@ -26,8 +26,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -474,7 +472,7 @@ fun CommandHistoryScreen(context: android.content.Context, onBack: () -> Unit) {
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(start = 10.dp).weight(1f)
                         )
-                        Text(formatTime(entry.timestamp), color = TextMuted, fontSize = 12.sp)
+                        Text(formatTime(entry.timestamp), color = TextMuted, fontSize = 13.sp)
                         IconButton(
                             onClick = { CommandHistoryStore.remove(context, entry) },
                             modifier = Modifier.size(48.dp).semantics {
@@ -567,7 +565,7 @@ fun AgentCommandsScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.agent_command_history), color = TextPrimary, fontSize = 15.sp)
-                        Text(stringResource(R.string.agent_command_history_caption), color = TextMuted, fontSize = 12.sp)
+                        Text(stringResource(R.string.agent_command_history_caption), color = TextMuted, fontSize = 13.sp)
                     }
                     GlyphIcon("›", color = TextMuted, fontSize = 18.sp)
                 }
@@ -650,7 +648,7 @@ fun AndroidAutoStatusCard(
                         fontSize = 13.sp,
                         modifier = Modifier.semantics { contentDescription = "$title: ${status.summary}" }
                     )
-                    if (!caption.isNullOrBlank()) Text(caption, color = TextMuted, fontSize = 12.sp)
+                    if (!caption.isNullOrBlank()) Text(caption, color = TextMuted, fontSize = 13.sp)
                 }
                 if (showPill) {
                     StatusPill(status.pill, status.connected)
@@ -740,11 +738,11 @@ fun CommandField(placeholder: String, filled: Boolean = false, onSubmitted: (Str
         Spacer(Modifier.width(8.dp))
         Surface(
             onClick = { send() },
-            color = if (filled) TextPrimary else Accent,
+            color = Accent,
             shape = RoundedCornerShape(if (filled) 16.dp else 12.dp),
             modifier = Modifier.size(52.dp).semantics { contentDescription = "Send" }
         ) {
-            Box(contentAlignment = Alignment.Center) { GlyphIcon("➤", fontSize = 20.sp, color = ComposeTokens.Ink) }
+            Box(contentAlignment = Alignment.Center) { GlyphIcon("➤", fontSize = 20.sp, color = Color(AutoBridgeDesign.ON_ACCENT)) }
         }
     }
 }
@@ -830,15 +828,15 @@ fun PhoneHeader(
     action: HeaderButton? = null
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(start = if (onBack == null) 20.dp else 8.dp, top = 14.dp, end = 16.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().padding(start = if (onBack == null) 20.dp else 16.dp, top = 14.dp, end = 16.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {
             RoundGlyph("‹", "Back", 30, onBack)
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = TextPrimary, fontSize = AutoBridgeDesign.titleSize(title).sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrBlank()) {
                 Text(subtitle, color = TextMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -855,7 +853,7 @@ private fun RoundGlyph(glyph: String, description: String, size: Int, onClick: (
         color = CardColor,
         modifier = Modifier.size(44.dp).semantics { contentDescription = description }
     ) {
-        Box(contentAlignment = Alignment.Center) { Text(glyph, color = TextPrimary, fontSize = size.sp) }
+        Box(contentAlignment = Alignment.Center) { GlyphIcon(glyph, color = TextPrimary, fontSize = size.sp) }
     }
 }
 
@@ -886,14 +884,14 @@ private fun OnTheCarCard(state: AutoBridgeSessionManager.SessionState, onOpenCon
                     if (state.connected) stringResource(R.string.control_on_the_car) + " · " + engineLabel(context, state.engine)
                     else stringResource(R.string.bridge_controller_disconnected),
                     color = if (state.connected) TextMuted else ComposeTokens.Warn,
-                    fontSize = 12.5.sp,
+                    fontSize = 13.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 8.dp).weight(1f)
                 )
                 if (!state.connected) {
                     TextButton(onClick = onOpenConnection) {
-                        Text(stringResource(R.string.control_how_to_connect), color = Accent, fontSize = 12.sp)
+                        Text(stringResource(R.string.control_how_to_connect), color = Accent, fontSize = 13.sp)
                     }
                 }
             }
@@ -919,7 +917,7 @@ private fun OnTheCarCard(state: AutoBridgeSessionManager.SessionState, onOpenCon
                             append(context.getString(playbackLabel(state.playback)))
                         },
                         color = TextMuted,
-                        fontSize = 12.5.sp,
+                        fontSize = 13.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -984,8 +982,8 @@ private fun TransportRow(state: AutoBridgeSessionManager.SessionState) {
         )
         if (seekable) {
             Row(Modifier.fillMaxWidth()) {
-                Text(BrowserResumePoint.clock(state.positionMs), color = TextMuted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                Text(BrowserResumePoint.clock(state.durationMs), color = TextMuted, fontSize = 12.sp)
+                Text(BrowserResumePoint.clock(state.positionMs), color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(BrowserResumePoint.clock(state.durationMs), color = TextMuted, fontSize = 13.sp)
             }
         }
         // Five round buttons of one size, with play/pause larger and filled so it is the one
@@ -1079,11 +1077,11 @@ private fun BridgeInputField(value: String, onValueChange: (String) -> Unit, pla
         Spacer(Modifier.width(8.dp))
         Surface(
             onClick = onSend,
-            color = TextPrimary,
+            color = Accent,
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.size(52.dp).semantics { contentDescription = sendDesc }
         ) {
-            Box(contentAlignment = Alignment.Center) { GlyphIcon("➤", fontSize = 20.sp, color = ComposeTokens.Ink) }
+            Box(contentAlignment = Alignment.Center) { GlyphIcon("➤", fontSize = 20.sp, color = Color(AutoBridgeDesign.ON_ACCENT)) }
         }
     }
 }
@@ -1135,7 +1133,7 @@ private fun UnderlineTab(label: String, count: Int = 0, selected: Boolean, onCli
                     Modifier.padding(start = 6.dp).height(20.dp).background(SelectedSegment, RoundedCornerShape(10.dp))
                         .padding(horizontal = 7.dp),
                     contentAlignment = Alignment.Center
-                ) { Text(count.toString(), color = TextPrimary, fontSize = 12.sp) }
+                ) { Text(count.toString(), color = TextPrimary, fontSize = 13.sp) }
             }
         }
         Box(
@@ -1154,7 +1152,8 @@ private fun LinkRow(
     onClick: () -> Unit,
     onAction: () -> Unit
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val sendLabel = stringResource(R.string.bridge_controller_send)
     val overflowDesc = stringResource(R.string.control_queue_overflow)
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -1184,34 +1183,15 @@ private fun LinkRow(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, color = TextPrimary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, color = TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, color = TextMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Box {
-                IconButton(
-                    onClick = { menuExpanded = true },
-                    modifier = Modifier.semantics { contentDescription = overflowDesc }
-                ) {
-                    GlyphIcon("⋯", color = TextMuted, fontSize = 20.sp)
-                }
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.bridge_controller_send)) },
-                        onClick = {
-                            menuExpanded = false
-                            onClick()
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(actionLabel) },
-                        onClick = {
-                            menuExpanded = false
-                            onAction()
-                        }
-                    )
-                }
+            IconButton(
+                onClick = {
+                    ListSheet.menu(context, title, listOf(sendLabel to onClick, actionLabel to onAction))
+                },
+                modifier = Modifier.semantics { contentDescription = overflowDesc }
+            ) {
+                GlyphIcon("⋯", color = TextMuted, fontSize = 20.sp)
             }
         }
     }
@@ -1301,7 +1281,7 @@ private fun QuickChip(
                 modifier = Modifier.align(Alignment.TopEnd).size(20.dp)
                     .semantics { contentDescription = removeDesc }
             ) {
-                Box(contentAlignment = Alignment.Center) { GlyphIcon("✕", fontSize = 11.sp, color = ComposeTokens.Ink) }
+                Box(contentAlignment = Alignment.Center) { GlyphIcon("✕", fontSize = 13.sp, color = ComposeTokens.Ink) }
             }
         }
     }
@@ -1337,7 +1317,7 @@ private fun QuickCard(
                 Text(
                     label,
                     color = TextPrimary,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1354,7 +1334,7 @@ private fun QuickCard(
                 modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(22.dp)
                     .semantics { contentDescription = removeDesc }
             ) {
-                Box(contentAlignment = Alignment.Center) { GlyphIcon("✕", fontSize = 12.sp, color = ComposeTokens.Ink) }
+                Box(contentAlignment = Alignment.Center) { GlyphIcon("✕", fontSize = 13.sp, color = ComposeTokens.Ink) }
             }
         }
     }
@@ -1364,12 +1344,12 @@ private fun QuickCard(
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(),
-        color = TextMuted,
-        fontSize = 11.sp,
+        color = TextPrimary,
+        fontSize = 14.sp,
         // Tracked out in Latin only; spacing splits Thai vowels from their consonants.
-        letterSpacing = if (dev.autobridge.design.ScriptTracking.allowsTracking(text)) 1.5.sp else 0.sp,
-        fontWeight = FontWeight.Medium,
-        modifier = modifier.padding(top = 6.dp, start = 4.dp)
+        letterSpacing = if (dev.autobridge.design.ScriptTracking.allowsTracking(text)) 0.8.sp else 0.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = modifier.padding(start = 4.dp)
     )
 }
 
@@ -1381,9 +1361,9 @@ private fun ToggleRow(label: String, caption: String, checked: Boolean, onChange
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, color = TextPrimary, fontSize = 15.sp)
-            Text(caption, color = TextMuted, fontSize = 12.sp)
+            Text(caption, color = TextMuted, fontSize = 13.sp)
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = onChange, colors = ComposeTokens.switchColors())
     }
 }
 

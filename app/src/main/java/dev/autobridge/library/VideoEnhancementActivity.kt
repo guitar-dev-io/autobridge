@@ -1,5 +1,6 @@
 package dev.autobridge.library
 
+import dev.autobridge.R
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -57,18 +58,19 @@ class VideoEnhancementActivity : Activity() {
         val enabled = VideoSettings.enhancementEnabled(this)
         val body = AutoBridgeDesign.body(this)
 
-        body.stack(AutoBridgeDesign.sectionLabel(this, "Enhancement"), gap = 2)
+        body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.video_enhancement_section)), gap = 2)
         body.stack(
             AutoBridgeDesign.contentRow(
                 context = this,
-                title = "Enhance the picture",
+                title = getString(R.string.video_enhance_picture),
                 subtitle = if (enabled) {
-                    "Applied to the phone and the car screen"
+                    getString(R.string.video_enhance_on)
                 } else {
-                    "The frame is shown exactly as decoded"
+                    getString(R.string.video_enhance_off)
                 },
                 accent = if (enabled) accent else AutoBridgeDesign.TEXT_MUTED,
-                badgeText = if (enabled) "ON" else "OFF",
+                badgeIcon = R.drawable.ic_menu_palette,
+                checked = enabled,
                 onClick = {
                     VideoSettings.setEnhancementEnabled(this, !enabled)
                     render()
@@ -79,34 +81,34 @@ class VideoEnhancementActivity : Activity() {
         body.stack(
             AutoBridgeDesign.sectionLabel(
                 this,
-                if (enabled) "Adjustments" else "Adjustments (enhancement is off)"
+                if (enabled) getString(R.string.video_adjustments) else getString(R.string.video_adjustments_off)
             ),
             gap = 12
         )
         body.stack(
             slider(
-                title = "Brightness",
+                title = getString(R.string.video_brightness),
                 value = VideoSettings.brightness(this),
                 dimmed = !enabled
             ) { VideoSettings.setBrightness(this, it) }
         )
         body.stack(
             slider(
-                title = "Contrast",
+                title = getString(R.string.video_contrast),
                 value = VideoSettings.contrast(this),
                 dimmed = !enabled
             ) { VideoSettings.setContrast(this, it) }
         )
         body.stack(
             slider(
-                title = "Saturation",
+                title = getString(R.string.video_saturation),
                 value = VideoSettings.saturation(this),
                 dimmed = !enabled
             ) { VideoSettings.setSaturation(this, it) }
         )
 
         body.stack(
-            AutoBridgeDesign.pill(this, "Reset to decoded picture", accent = accent) {
+            AutoBridgeDesign.pill(this, getString(R.string.video_enhance_reset), accent = accent) {
                 VideoSettings.resetEnhancement(this)
                 render()
             },
@@ -119,8 +121,8 @@ class VideoEnhancementActivity : Activity() {
                 context = this,
                 header = AutoBridgeDesign.header(
                     context = this,
-                    title = "Video enhancement",
-                    subtitle = if (enabled) "On" else "Off",
+                    title = getString(R.string.video_enhancement),
+                    subtitle = getString(if (enabled) R.string.media_on else R.string.media_off),
                     onBack = { finish() }
                 ),
                 body = body
@@ -190,7 +192,7 @@ class VideoEnhancementActivity : Activity() {
 
     private fun label(value: Int): String = when {
         value > 0 -> "+$value"
-        value == 0 -> "Neutral"
+        value == 0 -> getString(R.string.video_neutral)
         else -> value.toString()
     }
 }

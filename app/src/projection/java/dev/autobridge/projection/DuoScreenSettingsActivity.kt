@@ -4,11 +4,9 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
-import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.text.TextUtils
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -35,6 +33,7 @@ import dev.autobridge.input.ShizukuInputBackend
 import dev.autobridge.settings.ScreenAppearance
 import dev.autobridge.shizuku.ShizukuGrant
 import dev.autobridge.ui.AutoBridgeDesign
+import dev.autobridge.ui.BottomSheet
 import dev.autobridge.ui.AutoBridgeDesign.stack
 import dev.autobridge.ui.AppFonts
 
@@ -386,7 +385,7 @@ class DuoScreenSettingsActivity : Activity() {
             })
             text.addView(TextView(this@DuoScreenSettingsActivity).apply {
                 this.text = getString(hint)
-                textSize = 12f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.TEXT_MUTED)
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
@@ -426,7 +425,7 @@ class DuoScreenSettingsActivity : Activity() {
      */
     private fun paneAccent(index: Int): Int = when (index) {
         0 -> ScreenAppearance.readable(AutoBridgeDesign.ACCENT_ONLINE)
-        1 -> ScreenAppearance.readable(AutoBridgeDesign.ACCENT_FAVORITE)
+        1 -> ScreenAppearance.readable(dev.autobridge.design.DesignTokens.Phone.ACCENT_FAVORITE)
         else -> AutoBridgeDesign.ACCENT
     }
 
@@ -502,7 +501,7 @@ class DuoScreenSettingsActivity : Activity() {
             addView(TextView(this@DuoScreenSettingsActivity).apply {
                 text = if (blocked) "⚠ " + getString(R.string.duo_protected_badge)
                 else getString(R.string.duo_screen_preview_tap_hint, paneTitle)
-                textSize = 11.5f
+                textSize = 13f
                 gravity = Gravity.CENTER
                 setTextColor(if (blocked) ThemeHolder.palette.warn else accent)
                 maxLines = 1
@@ -599,7 +598,7 @@ class DuoScreenSettingsActivity : Activity() {
 
             addView(TextView(this@DuoScreenSettingsActivity).apply {
                 text = getString(R.string.duo_screen_content_scale_hint)
-                textSize = 12f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.TEXT_MUTED)
                 maxLines = 2
                 setPadding(0, dp(2), 0, 0)
@@ -612,18 +611,12 @@ class DuoScreenSettingsActivity : Activity() {
         }
     }
 
-    /** A row of 5 preset mini-diagram chips, each drawn for the current [paneCount]. */
+    /** The preset mini-diagram chips, three to a row so their names fit, drawn for [paneCount]. */
     private fun presetChipRow(paneCount: Int, selected: DuoScreenPreset): View = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        DuoScreenPreset.entries.forEachIndexed { index, preset ->
-            val active = preset == selected
-            addView(
-                presetChip(paneCount, preset, active),
-                LinearLayout.LayoutParams(0, -2, 1f).apply {
-                    if (index > 0) marginStart = dp(6)
-                }
-            )
+        orientation = LinearLayout.VERTICAL
+        val chips = DuoScreenPreset.entries.map { presetChip(paneCount, it, it == selected) }
+        AutoBridgeDesign.grid(this@DuoScreenSettingsActivity, chips, columns = 3).forEachIndexed { index, row ->
+            addView(row, LinearLayout.LayoutParams(-1, -2).apply { if (index > 0) topMargin = dp(8) })
         }
     }
 
@@ -652,7 +645,7 @@ class DuoScreenSettingsActivity : Activity() {
             // Label
             addView(TextView(this@DuoScreenSettingsActivity).apply {
                 text = preset.label(this@DuoScreenSettingsActivity)
-                textSize = 10f
+                textSize = 13f
                 gravity = Gravity.CENTER
                 maxLines = 2
                 setTextColor(if (active) AutoBridgeDesign.ACCENT else AutoBridgeDesign.TEXT_MUTED)
@@ -765,7 +758,7 @@ class DuoScreenSettingsActivity : Activity() {
             })
             addView(TextView(this@DuoScreenSettingsActivity).apply {
                 text = getString(R.string.duo_screen_reset_layout_hint)
-                textSize = 12.5f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.TEXT_MUTED)
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
@@ -885,38 +878,30 @@ class DuoScreenSettingsActivity : Activity() {
      */
     private fun pickAppFor(paneId: Int) {
         val items = pickerItems()
-        val builder = AlertDialog.Builder(this, ScreenAppearance.dialogTheme())
-        val grid = GridView(builder.context).apply {
-            // AUTO_FIT with a cell width rather than a fixed column count: the same dialog opens on
+        val sheet = BottomSheet(this, getString(R.string.duo_screen_pick_app), getString(R.string.duo_screen_pick_app_why))
+        val grid = GridView(this).apply {
+            // AUTO_FIT with a cell width rather than a fixed column count: the same sheet opens on
             // a phone in portrait and on a 11" tablet, and the cell is the size that has to stay
             // tappable.
             numColumns = GridView.AUTO_FIT
-            columnWidth = dp(100)
+            columnWidth = dp(80)
             stretchMode = GridView.STRETCH_COLUMN_WIDTH
-            // Padding, and clipped to it: the dialog cuts the grid off at its own height, and
+            // Padding, and clipped to it: the sheet cuts the grid off at its own height, and
             // without the clip the last row scrolls flush into that edge with its second label
             // line sliced in half.
             setPadding(dp(12), 0, dp(12), dp(12))
-            adapter = PaneAppAdapter(builder.context, items)
+            adapter = PaneAppAdapter(this@DuoScreenSettingsActivity, items)
         }
-        val dialog = builder
-            // Title AND reason in one custom view, not setTitle + setMessage: AlertController
-            // attaches a message to the same content panel the grid goes in and drops the view, so
-            // a message would leave the picker with nothing to pick. Carrying the sentence in the
-            // title area is what lets the grid survive it.
-            .setCustomTitle(pickerHeader(builder.context))
-            .setView(grid)
-            .create()
         grid.setOnItemClickListener { _, _, position, _ ->
             val chosen = items[position].packageName
-            dialog.dismiss()
+            sheet.dismiss()
             if (DuoScreenProtectedApps.isProtected(chosen)) {
                 confirmProtectedApp(paneId, chosen!!, items[position].label)
             } else {
                 choosePaneApp(paneId, chosen, items[position].desktop)
             }
         }
-        dialog.show()
+        sheet.show(grid)
     }
 
     private fun choosePaneApp(paneId: Int, packageName: String?, desktop: Boolean = false) {
@@ -971,7 +956,7 @@ class DuoScreenSettingsActivity : Activity() {
      * Cells for the picker grid.
      *
      * Icons load as a cell scrolls into view and are kept after that: a hundred
-     * [android.content.pm.PackageManager.getApplicationIcon] calls before the dialog can appear is
+     * [android.content.pm.PackageManager.getApplicationIcon] calls before the sheet can appear is
      * a pause the user sees, while the grid itself only ever shows a dozen at a time.
      */
     private inner class PaneAppAdapter(
@@ -989,9 +974,12 @@ class DuoScreenSettingsActivity : Activity() {
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
             val cell = convertView as? LinearLayout ?: newCell()
             val item = items[position]
-            (cell.getChildAt(0) as ImageView).setImageDrawable(
-                item.packageName?.let(::iconFor) ?: themed.getDrawable(CLEAR_ICON)
-            )
+            val icon = item.packageName?.let(::iconFor)
+            (cell.getChildAt(0) as ImageView).apply {
+                setImageDrawable(icon ?: themed.getDrawable(CLEAR_ICON))
+                // The stand-in is a plain white glyph, invisible on a light sheet; app icons keep their colours.
+                if (icon == null) setColorFilter(AutoBridgeDesign.TEXT_MUTED) else clearColorFilter()
+            }
             (cell.getChildAt(1) as TextView).text = item.label
             return cell
         }
@@ -1003,13 +991,15 @@ class DuoScreenSettingsActivity : Activity() {
             addView(ImageView(themed), LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(
                 TextView(themed).apply {
-                    textSize = 12f
-                    gravity = Gravity.CENTER
+                    textSize = 13f
+                    gravity = Gravity.CENTER_HORIZONTAL
                     // Two lines, because a lot of app names do not fit in one at this width and a
                     // name cut to "Google Pl..." is no better than no name.
+                    // Always two lines tall: the grid sizes itself from its first cell.
+                    minLines = 2
                     maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END
-                    setTextColor(themeColor(themed, android.R.attr.textColorPrimary))
+                    setTextColor(AutoBridgeDesign.TEXT)
                     setPadding(0, dp(6), 0, 0)
                 },
                 LinearLayout.LayoutParams(
@@ -1018,52 +1008,13 @@ class DuoScreenSettingsActivity : Activity() {
             )
         }
 
-        /** An app uninstalled between opening this dialog and scrolling to it has no icon. */
+        /** An app uninstalled between opening this sheet and scrolling to it has no icon. */
         private fun iconFor(packageName: String): Drawable? = icons[packageName]
             ?: runCatching { packageManager.getApplicationIcon(packageName) }.getOrNull()
                 ?.also { icons[packageName] = it }
     }
 
-    /**
-     * The picker's heading: what to do, then why the app list was read at all.
-     *
-     * Reading the installed-app list is the one thing on this screen the user cannot see the reason
-     * for, so the picker says it. Play would require that justification in the console; the
-     * permission never reaches a Play build, but the user still deserves the sentence.
-     *
-     * [themed] is the builder's own context, so the two labels take the dialog theme's colours
-     * rather than the activity's - those differ, and views built from the activity can come out
-     * invisible against the dialog's background.
-     */
-    private fun pickerHeader(themed: Context): View =
-        LinearLayout(themed).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(20), dp(24), dp(8))
-            addView(
-                TextView(themed).apply {
-                    text = getString(R.string.duo_screen_pick_app)
-                    textSize = 20f
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(themeColor(themed, android.R.attr.textColorPrimary))
-                }
-            )
-            addView(
-                TextView(themed).apply {
-                    text = getString(R.string.duo_screen_pick_app_why)
-                    textSize = 13f
-                    setTextColor(themeColor(themed, android.R.attr.textColorSecondary))
-                    setPadding(0, dp(8), 0, 0)
-                }
-            )
-        }
-
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-
-    private fun themeColor(themed: Context, attr: Int): Int {
-        val value = TypedValue()
-        if (!themed.theme.resolveAttribute(attr, value, true)) return AutoBridgeDesign.TEXT
-        return if (value.resourceId != 0) themed.getColor(value.resourceId) else value.data
-    }
 
     /**
      * What a pane running [packageName] is called. Our own entry says which screen it opens: a

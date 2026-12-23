@@ -1,7 +1,6 @@
 package dev.autobridge.library
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -34,6 +33,7 @@ import dev.autobridge.ui.AutoBridgeDesign.dp
 import dev.autobridge.ui.ImageLoader
 import dev.autobridge.ui.SystemBack
 import dev.autobridge.ui.AppFonts
+import dev.autobridge.ui.ListSheet
 
 /**
  * The radio player on the phone: the station's logo large, "Live", the song and artist when the
@@ -133,12 +133,12 @@ class RadioPlayerActivity : Activity() {
         // logo arrives the square shows the station's frequency or initials on its colour.
         val art = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
         cover = FrameLayout(this).apply {
-            background = AutoBridgeDesign.surface(this@RadioPlayerActivity, AutoBridgeDesign.tint(AutoBridgeDesign.ACCENT_RADIO, 0.14f), 40, Color.TRANSPARENT)
+            background = AutoBridgeDesign.surface(this@RadioPlayerActivity, AutoBridgeDesign.tint(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO, 0.14f), 40, Color.TRANSPARENT)
             clipToOutline = true
             elevation = dp(18).toFloat()
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                outlineSpotShadowColor = AutoBridgeDesign.ACCENT_RADIO
-                outlineAmbientShadowColor = AutoBridgeDesign.ACCENT_RADIO
+                outlineSpotShadowColor = dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO
+                outlineAmbientShadowColor = dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO
             }
         }
         initial = TextView(this).apply {
@@ -179,11 +179,11 @@ class RadioPlayerActivity : Activity() {
             // The section badge: radio amber (the palette's warn role, so it reads in Light too).
             setTextColor(MediaTheme.palette.warn)
             typeface = AppFonts.bold()
-            background = AutoBridgeDesign.surface(this@RadioPlayerActivity, AutoBridgeDesign.tint(AutoBridgeDesign.ACCENT_RADIO, 0.16f), 12, Color.TRANSPARENT)
+            background = AutoBridgeDesign.surface(this@RadioPlayerActivity, AutoBridgeDesign.tint(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO, 0.16f), 12, Color.TRANSPARENT)
             setPadding(dp(12), dp(4), dp(12), dp(4))
         }, LinearLayout.LayoutParams(-2, -2))
         liveRow.addView(
-            dev.autobridge.ui.EqBarsView(this, AutoBridgeDesign.ACCENT_RADIO, barCount = 4) { playback.isPlaying },
+            dev.autobridge.ui.EqBarsView(this, dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO, barCount = 4) { playback.isPlaying },
             LinearLayout.LayoutParams(dp(26), dp(18)).apply { marginStart = dp(12) }
         )
         body.addView(liveRow, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(18) })
@@ -401,25 +401,20 @@ class RadioPlayerActivity : Activity() {
 
     /** The sleep timer's choices, with "turn off" first while one is running. */
     private fun chooseSleepTimer() {
-        val minutes = RadioSleepTimer.OPTIONS_MINUTES
-        val labels = buildList {
-            if (RadioSleepTimer.isSet) add(getString(R.string.radio_sleep_off))
-            minutes.forEach { add(getString(R.string.radio_sleep_minutes, it)) }
-        }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.radio_sleep_timer)
-            .setItems(labels.toTypedArray()) { _, which ->
-                val offset = if (RadioSleepTimer.isSet) 1 else 0
-                if (which < offset) {
-                    RadioSleepTimer.cancel()
-                } else {
-                    val chosen = minutes[which - offset]
-                    RadioSleepTimer.start(this, chosen)
-                    toast(getString(R.string.radio_sleep_set, chosen))
-                }
+        val actions = buildList<Pair<String, () -> Unit>> {
+            if (RadioSleepTimer.isSet) add(getString(R.string.radio_sleep_off) to {
+                RadioSleepTimer.cancel()
                 update()
+            })
+            RadioSleepTimer.OPTIONS_MINUTES.forEach { minutes ->
+                add(getString(R.string.radio_sleep_minutes, minutes) to {
+                    RadioSleepTimer.start(this@RadioPlayerActivity, minutes)
+                    toast(getString(R.string.radio_sleep_set, minutes))
+                    update()
+                })
             }
-            .show()
+        }
+        ListSheet.menu(this, getString(R.string.radio_sleep_timer), actions)
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
@@ -469,7 +464,7 @@ class RadioPlayerActivity : Activity() {
         // "101 kiss fm" reads as 101, not as a lone "1"; on the station's own colour.
         initial.text = if (now.station.isBlank()) "" else dev.autobridge.car.CarStationTile.label(now.station)
         (cover.background as? GradientDrawable)?.setColor(
-            if (now.station.isBlank()) AutoBridgeDesign.tint(AutoBridgeDesign.ACCENT_RADIO, 0.14f)
+            if (now.station.isBlank()) AutoBridgeDesign.tint(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO, 0.14f)
             else dev.autobridge.car.CarStationTile.colorFor(now.station)
         )
 

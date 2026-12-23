@@ -370,7 +370,7 @@ class CarToolForm(
 
     private fun helperText(text: String) = TextView(activity).apply {
         this.text = text
-        textSize = 12f
+        textSize = 13f
         setTextColor(AutoBridgeDesign.TEXT_MUTED)
         setPadding(activity.dp(2), activity.dp(6), 0, 0)
     }

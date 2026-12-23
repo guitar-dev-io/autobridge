@@ -1,5 +1,6 @@
 package dev.autobridge.browser
 
+import dev.autobridge.R
 import android.content.Context
 import androidx.core.content.edit
 
@@ -71,9 +72,9 @@ object BrowserUserAgentStore {
     }
 
     fun label(context: Context): String = when (mode(context)) {
-        BrowserUserAgentMode.MOBILE -> "Mobile"
-        BrowserUserAgentMode.DESKTOP -> "Desktop"
-        BrowserUserAgentMode.CUSTOM -> "Custom"
+        BrowserUserAgentMode.MOBILE -> context.getString(R.string.browser_ua_mobile)
+        BrowserUserAgentMode.DESKTOP -> context.getString(R.string.browser_ua_desktop)
+        BrowserUserAgentMode.CUSTOM -> context.getString(R.string.browser_ua_custom_short)
     }
 
     private fun prefs(context: Context) =

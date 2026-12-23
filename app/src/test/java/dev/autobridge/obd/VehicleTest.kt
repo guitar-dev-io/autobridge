@@ -63,4 +63,23 @@ class VehicleTest {
         GaugeCatalog.profile = BuiltInProfiles.findResolved("ford_ranger_px")!!
         assertEquals(5000f, GaugeSpec.of(Gauge.RPM).max, 0f)
     }
+
+    @Test fun aProfilesTextNamesTheCar() {
+        assertEquals(Vehicle("Ford", 2023, "Ranger"), catalog.find("Ford Ranger 2023 SYNC 4A"))
+        assertEquals(Vehicle("Toyota", null, "Fortuner"), catalog.find("my toyota fortuner"))
+        assertEquals("a year alone in the resolution is not one", null, catalog.find("Ford 1280x2000px")?.year)
+        assertNull(catalog.find("800x1280 @ 160 dpi"))
+        assertNull("whole words only", catalog.find("Fordham"))
+    }
+
+    @Test fun theCarProfileInUseDecidesWhichCarTheGaugesRead() {
+        val shared = GaugeCar.Choice(Vehicle("Ford", 2023, "Ranger", "2.0 diesel"), "generic_obd2")
+        val own = GaugeCar.Choice(null, "generic_obd2")
+        val ranger = Vehicle("Ford", 2023, "Ranger")
+        val fortuner = Vehicle("Toyota", 2020, "Fortuner")
+        assertEquals("a choice made for the profile wins, even an empty one", own, GaugeCar.resolve(own, fortuner, shared))
+        assertEquals("the same car keeps its engine and gauge set", shared, GaugeCar.resolve(null, ranger, shared))
+        assertEquals("another car is not read as the shared one", GaugeCar.Choice(fortuner, null), GaugeCar.resolve(null, fortuner, shared))
+        assertEquals("a profile that names no car shares", shared, GaugeCar.resolve(null, null, shared))
+    }
 }

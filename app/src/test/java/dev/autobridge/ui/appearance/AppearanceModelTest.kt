@@ -72,12 +72,15 @@ class AppearanceModelTest {
         assertEquals(AppearanceModel.ChipColors(dark.accent, dark.onAccent), AppearanceModel.chip(IconStyle.ACCENT, Category.RADIO, dark))
         assertEquals(AppearanceModel.ChipColors(dark.raised, dark.text), AppearanceModel.chip(IconStyle.MONO, Category.RADIO, dark))
         val tinted = AppearanceModel.chip(IconStyle.TINTED, Category.RADIO, dark)
-        assertEquals(Category.RADIO.onDark, tinted.glyph)
+        assertEquals("one colour for every section", dark.accent, tinted.glyph)
+        assertEquals(tinted, AppearanceModel.chip(IconStyle.TINTED, Category.TV, dark))
         assertEquals(0x29, tinted.fill ushr 24)
+        assertEquals(Category.RADIO.onDark, AppearanceModel.chip(IconStyle.COLORFUL, Category.RADIO, dark).glyph)
 
         val light = ThemeResolver.resolve(AppearanceSpec(mode = ThemeMode.LIGHT))
-        val lightTinted = AppearanceModel.chip(IconStyle.TINTED, Category.TV, light)
+        val lightTinted = AppearanceModel.chip(IconStyle.COLORFUL, Category.TV, light)
         assertEquals(Category.TV.onLight, lightTinted.glyph)
+        assertEquals(light.accent, AppearanceModel.chip(IconStyle.TINTED, Category.TV, light).glyph)
         assertEquals(0x1F, lightTinted.fill ushr 24)
     }
 

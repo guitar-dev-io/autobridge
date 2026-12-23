@@ -1,7 +1,6 @@
 package dev.autobridge.obd
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -15,6 +14,7 @@ import dev.autobridge.i18n.AppLocale
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.dp
 import dev.autobridge.ui.AutoBridgeDesign.stack
+import dev.autobridge.ui.ListSheet
 
 /**
  * Where the car's gauge pages are arranged: how many there are, the shape of each and which gauge
@@ -95,28 +95,28 @@ class ObdLayoutActivity : Activity() {
 
         body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.obd_look_section)), gap = 2)
         body.stack(
-            choiceRow(R.string.obd_look_dial, dialName(style.dial)) {
+            choiceRow(R.string.obd_look_dial, dialName(style.dial), R.drawable.ic_tile_gauge) {
                 choose(R.string.obd_look_dial, DialStyle.entries, style.dial, ::dialName) {
                     ObdSettings.setStyle(this, style.copy(dial = it))
                 }
             }
         )
         body.stack(
-            choiceRow(R.string.obd_look_tile, tileName(style.tile)) {
+            choiceRow(R.string.obd_look_tile, tileName(style.tile), R.drawable.ic_menu_grid) {
                 choose(R.string.obd_look_tile, TileStyle.entries, style.tile, ::tileName) {
                     ObdSettings.setStyle(this, style.copy(tile = it))
                 }
             }
         )
         body.stack(
-            choiceRow(R.string.obd_look_color, colorName(style.color)) {
+            choiceRow(R.string.obd_look_color, colorName(style.color), R.drawable.ic_menu_palette) {
                 choose(R.string.obd_look_color, ColorMode.entries, style.color, ::colorName) {
                     ObdSettings.setStyle(this, style.copy(color = it))
                 }
             }
         )
         body.stack(
-            choiceRow(R.string.obd_look_size, sizeName(style.size)) {
+            choiceRow(R.string.obd_look_size, sizeName(style.size), R.drawable.ic_menu_scale) {
                 choose(R.string.obd_look_size, TextSize.entries, style.size, ::sizeName) {
                     ObdSettings.setStyle(this, style.copy(size = it))
                 }
@@ -125,7 +125,7 @@ class ObdLayoutActivity : Activity() {
         body.stack(
             TextView(this).apply {
                 setText(R.string.obd_look_caption)
-                textSize = 12f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.TEXT_MUTED)
                 setPadding(dp(6), dp(2), dp(6), 0)
             }
@@ -175,7 +175,8 @@ class ObdLayoutActivity : Activity() {
         }
         if (index > 0) actions += getString(R.string.obd_layout_up) to { save(move(pages, index, index - 1)) }
         if (index < pages.lastIndex) actions += getString(R.string.obd_layout_down) to { save(move(pages, index, index + 1)) }
-        actions += getString(R.string.obd_layout_delete) to {
+        val delete = getString(R.string.obd_layout_delete)
+        actions += delete to {
             if (pages.size <= 1) {
                 Toast.makeText(this, R.string.obd_layout_last, Toast.LENGTH_SHORT).show()
             } else {
@@ -183,42 +184,32 @@ class ObdLayoutActivity : Activity() {
             }
         }
 
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(getString(R.string.obd_layout_page, (index + 1).toString()))
-            .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
-            .show()
+        ListSheet.menu(this, getString(R.string.obd_layout_page, (index + 1).toString()), actions, danger = delete)
     }
 
     private fun move(pages: List<GaugePage>, from: Int, to: Int): List<GaugePage> =
         pages.toMutableList().also { it.add(to, it.removeAt(from)) }
 
     private fun chooseLayout(index: Int, page: GaugePage) {
-        val options = PageLayout.entries
-        val labels = options.map { layout ->
-            (if (layout == page.layout) "● " else "   ") + getString(layoutName(layout))
+        ListSheet.choose(
+            this, getString(R.string.obd_layout_pick_layout), PageLayout.entries, page.layout,
+            label = { getString(layoutName(it)) }
+        ) { layout ->
+            replace(index, GaugePages.withLayout(page, layout))
+            editPage(index)
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.obd_layout_pick_layout)
-            .setItems(labels.toTypedArray()) { _, which ->
-                replace(index, GaugePages.withLayout(page, options[which]))
-                editPage(index)
-            }
-            .show()
     }
 
     private fun chooseGauge(index: Int, page: GaugePage, slot: Int) {
         val options = (GaugeCatalog.gauges() + page.gauges).distinct()
-        val labels = options.map { gauge ->
-            (if (gauge == page.gauges[slot]) "● " else "   ") + GaugeLabels.text(this, gauge) +
-                (if (ObdConnection.isUnreported(gauge)) " • " + getString(R.string.obd_layout_unreported) else "")
+        ListSheet.choose(
+            this, getString(R.string.obd_layout_pick_gauge), options, page.gauges[slot],
+            label = { GaugeLabels.text(this, it) },
+            caption = { if (ObdConnection.isUnreported(it)) getString(R.string.obd_layout_unreported) else "" }
+        ) { gauge ->
+            replace(index, GaugePages.withGauge(page, slot, gauge))
+            editPage(index)
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.obd_layout_pick_gauge)
-            .setItems(labels.toTypedArray()) { _, which ->
-                replace(index, GaugePages.withGauge(page, slot, options[which]))
-                editPage(index)
-            }
-            .show()
     }
 
     private fun replace(index: Int, page: GaugePage) {
@@ -250,7 +241,7 @@ class ObdLayoutActivity : Activity() {
             addView(
                 TextView(this@ObdLayoutActivity).apply {
                     setText(R.string.obd_preview_hint)
-                    textSize = 12f
+                    textSize = 13f
                     setTextColor(AutoBridgeDesign.TEXT_MUTED)
                     setPadding(dp(6), dp(4), dp(6), 0)
                 }
@@ -259,25 +250,21 @@ class ObdLayoutActivity : Activity() {
     }
 
     /** A setting that names its current value on the right and opens a themed list on tap. */
-    private fun choiceRow(title: Int, value: String, onClick: () -> Unit): View =
+    private fun choiceRow(title: Int, value: String, icon: Int, onClick: () -> Unit): View =
         AutoBridgeDesign.contentRow(
             context = this,
             title = getString(title),
             subtitle = value,
             accent = accent,
-            badgeText = value.take(1),
+            badgeIcon = icon,
             onClick = onClick
         )
 
     private fun <T> choose(title: Int, options: List<T>, current: T, name: (T) -> String, onPick: (T) -> Unit) {
-        val labels = options.map { (if (it == current) "● " else "   ") + name(it) }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(title)
-            .setItems(labels.toTypedArray()) { _, which ->
-                onPick(options[which])
-                render()
-            }
-            .show()
+        ListSheet.choose(this, getString(title), options, current, name) {
+            onPick(it)
+            render()
+        }
     }
 
     private fun dialName(style: DialStyle): String = getString(

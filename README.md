@@ -1,5 +1,7 @@
 **Version:** `0.4.60-rc23` &nbsp;·&nbsp; **Build (versionCode):** `119`
 
+**Website / เว็บไซต์:** [guitar-dev-io.github.io/autobridge](https://guitar-dev-io.github.io/autobridge/)
+
 AutoBridge is a personal/development Android project for experimenting with a parked-only phone-to-Android-Auto surface bridge. It is an independent codebase, not a merge of the reference projects tracked in the project's internal `docs/` notes.
 
 **Safety boundary:** the mode gate is enforced; the parked gate currently **reports and does not block**. The `safe` flavor keeps mirroring, video, browser and touch disabled by mode whatever the vehicle is doing. In `personal` and `lab`, the build ships with `SafetyEnforcement.isBlocking = false`: the vehicle state (`PARKED`/`MOVING`/`UNKNOWN`) is read from `CAR_SPEED` and shown, and a moving or unknown state does not close the car app or deny the browser, video or touch. **Mirroring is the exception:** whenever the reading leaves `PARKED` — moving, or `UNKNOWN` because no speed arrived for three seconds — the screen-capture session is stopped and has to be started again with fresh consent. That teardown does not depend on `SafetyEnforcement`, so it applies in every flavor; only the runtime bypass below lifts it, and then mirroring keeps running whether the car is moving or stopped. The enforcing branch for the rest (`MOVING` leaves the car app, `UNKNOWN` is fail-closed) is still in the code and unit-tested, and comes back by flipping that one flag. LAB controls never falsify a real vehicle's speed. An optional, off-by-default user override can open that gate, and a separate audio option can keep media playing through the reverse-gear chime; both are deliberate opt-ins the driver turns on at their own risk (see [Safety first](#️-safety-first--ความปลอดภัยต้องมาก่อน)).
@@ -99,7 +101,7 @@ Mode, feature-policy and LAB behaviour are described in the project's internal `
 - JDK 17
 - Android 10+ phone (`minSdk 29`, `targetSdk 36`)
 - Android Auto/DHU for host testing
-- Android Gradle Plugin 8.13.2, Gradle 8.13, Kotlin 2.4.10
+- Android Gradle Plugin 8.13.2, Gradle 9.5.0, Kotlin 2.4.10
 - AndroidX Car App 1.7.0 and Media3 1.11.0
 
 The bounded Compose slice uses the Kotlin Compose compiler plugin and Compose BOM `2025.06.01`, selected because the current project targets compileSdk 36/AGP 8.13. See the [official Compose dependency setup guidance](https://developer.android.com/develop/ui/compose/setup-compose-dependencies-and-compiler).

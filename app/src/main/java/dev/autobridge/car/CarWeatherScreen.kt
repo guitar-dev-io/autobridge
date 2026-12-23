@@ -40,7 +40,7 @@ class CarWeatherScreen(carContext: CarContext) : Screen(carContext) {
         val snapshot = WeatherRepository.cachedSnapshot()
         val list = ItemList.Builder()
         if (snapshot != null && snapshot.place == place) {
-            list.addItem(row(carContext.getString(R.string.car_weather_now), "${snapshot.temperatureC.round()}°C · ${snapshot.condition}"))
+            list.addItem(row(carContext.getString(R.string.car_weather_now), "${snapshot.temperatureC.round()}°C · ${carContext.getString(snapshot.conditionRes)}"))
             if (snapshot.feelsLikeC != null) list.addItem(row(carContext.getString(R.string.car_weather_feels_like), "${snapshot.feelsLikeC.round()}°C"))
             if (snapshot.todayHighC != null && snapshot.todayLowC != null) {
                 list.addItem(row(carContext.getString(R.string.car_weather_today), "H:${snapshot.todayHighC.round()}° L:${snapshot.todayLowC.round()}°"))

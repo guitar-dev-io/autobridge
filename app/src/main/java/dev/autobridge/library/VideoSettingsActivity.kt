@@ -1,7 +1,7 @@
 package dev.autobridge.library
 
+import dev.autobridge.R
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -24,7 +24,9 @@ import dev.autobridge.settings.VideoSettings
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.dp
 import dev.autobridge.ui.AutoBridgeDesign.stack
+import dev.autobridge.ui.SettingsUi
 import dev.autobridge.ui.AppFonts
+import dev.autobridge.ui.ListSheet
 
 /**
  * The Video section of settings: how the phone player decodes, lays out and hands over a picture.
@@ -68,15 +70,16 @@ class VideoSettingsActivity : Activity() {
     private fun render() {
         val body = AutoBridgeDesign.body(this)
 
-        body.stack(AutoBridgeDesign.sectionLabel(this, "Video"), gap = 2)
+        val playback = ArrayList<View>()
+        val picture = ArrayList<View>()
 
         // The engine choice only exists in a build compiled with -Pautobridge.vlc=true; with the
         // flag off the row is absent and nothing on this screen or in the player exposes VLC.
         if (VideoSettings.isVlcSupported) {
             val engine = VideoSettings.videoEngine(this)
-            body.stack(
-                choiceRow("Playback engine", engine.label, engine.caption) {
-                    choose("Playback engine", VideoEngine.entries, engine, { it.label }) {
+            playback.add(
+                choiceRow(getString(R.string.video_engine), R.drawable.ic_browser_settings, getString(engine.labelRes), getString(engine.captionRes)) {
+                    choose(getString(R.string.video_engine), VideoEngine.entries, engine, { getString(it.labelRes) }, { getString(it.captionRes) }) {
                         VideoSettings.setVideoEngine(this, it)
                     }
                 }
@@ -89,38 +92,40 @@ class VideoSettingsActivity : Activity() {
         // caption, the way the PiP row explains itself rather than vanishing.
         val engineIsVlc = VideoSettings.isVlcSupported &&
             VideoSettings.videoEngine(this) == VideoEngine.VLC
-        body.stack(
+        playback.add(
             choiceRow(
-                "Preferred player",
-                player.label,
-                if (engineIsVlc) "Applies to the Media3 engine only" else player.caption
+                getString(R.string.video_preferred_player), R.drawable.ic_menu_movie,
+                getString(player.labelRes),
+                if (engineIsVlc) getString(R.string.video_media3_only) else getString(player.captionRes)
             ) {
-                choose("Preferred player", PreferredPlayer.entries, player, { it.label }) {
+                choose(getString(R.string.video_preferred_player), PreferredPlayer.entries, player, { getString(it.labelRes) }, { getString(it.captionRes) }) {
                     VideoSettings.setPreferredPlayer(this, it)
                 }
             }
         )
 
-        body.stack(
+        playback.add(
             toggleRow(
-                title = "Play in background",
+                title = getString(R.string.video_background),
+                icon = R.drawable.ic_browser_play,
                 on = VideoSettings.playInBackground(this),
-                onCaption = "Keep playing after leaving the player screen",
-                offCaption = "Pause the picture when the screen is left"
+                onCaption = getString(R.string.video_background_on),
+                offCaption = getString(R.string.video_background_off)
             ) {
                 VideoSettings.setPlayInBackground(this, !VideoSettings.playInBackground(this))
             }
         )
 
-        body.stack(
+        playback.add(
             toggleRow(
-                title = "Automatic picture in picture",
+                title = getString(R.string.video_pip),
+                icon = R.drawable.ic_browser_open_external,
                 on = supportsPip && VideoSettings.autoPictureInPicture(this),
-                onCaption = "Shrink into a floating window on leaving",
+                onCaption = getString(R.string.video_pip_on),
                 offCaption = if (supportsPip) {
-                    "Leaving the player does not open a window"
+                    getString(R.string.video_pip_off)
                 } else {
-                    "This device has no picture-in-picture mode"
+                    getString(R.string.video_pip_unsupported)
                 },
                 dimmed = !supportsPip
             ) {
@@ -129,23 +134,25 @@ class VideoSettingsActivity : Activity() {
             }
         )
 
-        body.stack(
+        playback.add(
             toggleRow(
-                title = "Auto next channel",
+                title = getString(R.string.video_auto_next),
+                icon = R.drawable.ic_radio_next,
                 on = VideoSettings.autoNextChannel(this),
-                onCaption = "Move on by itself when a channel fails or ends",
-                offCaption = "A dead channel waits for you"
+                onCaption = getString(R.string.video_auto_next_on),
+                offCaption = getString(R.string.video_auto_next_off)
             ) {
                 VideoSettings.setAutoNextChannel(this, !VideoSettings.autoNextChannel(this))
             }
         )
 
-        body.stack(
+        playback.add(
             toggleRow(
-                title = "Remember playback position",
+                title = getString(R.string.video_remember),
+                icon = R.drawable.ic_browser_history,
                 on = VideoSettings.rememberPosition(this),
-                onCaption = "Videos and files resume where you left off",
-                offCaption = "Always start from the beginning"
+                onCaption = getString(R.string.video_remember_on),
+                offCaption = getString(R.string.video_remember_off)
             ) {
                 val on = !VideoSettings.rememberPosition(this)
                 VideoSettings.setRememberPosition(this, on)
@@ -155,69 +162,75 @@ class VideoSettingsActivity : Activity() {
         )
 
         val gesture = VideoSettings.channelGesture(this)
-        body.stack(
-            choiceRow("Change channel", gesture.label, gesture.caption) {
-                choose("Change channel", ChannelGesture.entries, gesture, { it.label }) {
+        playback.add(
+            choiceRow(getString(R.string.video_change_channel), R.drawable.ic_tile_touch, getString(gesture.labelRes), getString(gesture.captionRes)) {
+                choose(getString(R.string.video_change_channel), ChannelGesture.entries, gesture, { getString(it.labelRes) }, { getString(it.captionRes) }) {
                     VideoSettings.setChannelGesture(this, it)
                 }
             }
         )
 
         val split = VideoSettings.splitLayout(this)
-        body.stack(
-            choiceRow("Split screen layout", split.label, split.caption) {
-                choose("Split screen layout", SplitLayout.entries, split, { it.label }) {
+        picture.add(
+            choiceRow(getString(R.string.video_split), R.drawable.ic_browser_split, getString(split.labelRes), getString(split.captionRes)) {
+                choose(getString(R.string.video_split), SplitLayout.entries, split, { getString(it.labelRes) }, { getString(it.captionRes) }) {
                     VideoSettings.setSplitLayout(this, it)
                 }
             }
         )
 
         val ratio = VideoSettings.aspectRatio(this)
-        body.stack(
-            choiceRow("Default aspect ratio", ratio.label, ratio.caption) {
-                choose("Default aspect ratio", AspectRatio.entries, ratio, { it.label }) {
+        picture.add(
+            choiceRow(getString(R.string.video_ratio), R.drawable.ic_menu_scale, getString(ratio.labelRes), getString(ratio.captionRes)) {
+                choose(getString(R.string.video_ratio), AspectRatio.entries, ratio, { getString(it.labelRes) }, { getString(it.captionRes) }) {
                     VideoSettings.setAspectRatio(this, it)
                 }
             }
         )
 
         val dpi = VideoSettings.playerDpi(this)
-        body.stack(
-            choiceRow("Preferred DPI", dpi.label, dpi.caption) {
-                choose("Preferred DPI", PlayerDpi.entries, dpi, { it.label }) {
+        picture.add(
+            choiceRow(getString(R.string.video_dpi), R.drawable.ic_menu_phone, getString(dpi.labelRes), getString(dpi.captionRes)) {
+                choose(getString(R.string.video_dpi), PlayerDpi.entries, dpi, { getString(it.labelRes) }, { getString(it.captionRes) }) {
                     VideoSettings.setPlayerDpi(this, it)
                 }
             }
         )
 
         val enhancement = VideoSettings.enhancement(this)
-        body.stack(
+        picture.add(
             choiceRow(
-                title = "Video enhancement",
-                value = if (enhancement.isNeutral) "Open" else "On",
+                title = getString(R.string.video_enhancement), icon = R.drawable.ic_menu_palette,
+                value = getString(if (enhancement.isNeutral) R.string.video_enhancement_open else R.string.media_on),
                 caption = if (enhancement.isNeutral) {
-                    "Brightness, contrast and saturation"
+                    getString(R.string.video_enhancement_caption)
                 } else {
-                    "Brightness ${signed(enhancement.brightness)} • " +
-                        "Contrast ${signed(enhancement.contrast)} • " +
-                        "Saturation ${signed(enhancement.saturation)}"
+                    getString(
+                        R.string.video_enhancement_values,
+                        signed(enhancement.brightness), signed(enhancement.contrast), signed(enhancement.saturation)
+                    )
                 }
             ) {
                 startActivity(VideoEnhancementActivity.intent(this))
             }
         )
 
-        body.stack(AutoBridgeDesign.sectionLabel(this, "Channel"), gap = 2)
-        body.stack(
+        val channel = ArrayList<View>()
+        channel.add(
             toggleRow(
-                title = "Show delay",
+                title = getString(R.string.video_delay),
+                icon = R.drawable.ic_radio_timer,
                 on = VideoSettings.showDelay(this),
-                onCaption = "Show how far behind the live edge a channel is",
-                offCaption = "Only the LIVE badge"
+                onCaption = getString(R.string.video_delay_on),
+                offCaption = getString(R.string.video_delay_off)
             ) {
                 VideoSettings.setShowDelay(this, !VideoSettings.showDelay(this))
             }
         )
+
+        body.stack(SettingsUi.group(this, getString(R.string.video_group_playback), playback))
+        body.stack(SettingsUi.group(this, getString(R.string.video_group_picture), picture))
+        body.stack(SettingsUi.group(this, getString(R.string.video_group_channel), channel))
 
         AutoBridgeDesign.showPage(
             this,
@@ -225,8 +238,8 @@ class VideoSettingsActivity : Activity() {
                 context = this,
                 header = AutoBridgeDesign.header(
                     context = this,
-                    title = "Video",
-                    subtitle = "Player, layout and picture",
+                    title = getString(R.string.video_title),
+                    subtitle = getString(R.string.video_subtitle),
                     onBack = { finish() }
                 ),
                 body = body
@@ -242,105 +255,43 @@ class VideoSettingsActivity : Activity() {
     private fun signed(value: Int): String = if (value > 0) "+$value" else value.toString()
 
     /**
-     * A row that reads as a switch, in the same shape as the YouTube add-on settings: the badge
-     * carries the state and takes the section accent only while it is on.
+     * A row that is a switch, in the same shape as the YouTube add-on settings: the badge takes the
+     * section accent only while it is on.
      */
     private fun toggleRow(
         title: String,
+        icon: Int,
         on: Boolean,
         onCaption: String,
         offCaption: String,
         dimmed: Boolean = false,
         onToggle: () -> Unit
-    ): View = AutoBridgeDesign.contentRow(
+    ): View = SettingsUi.switchRow(
         context = this,
         title = title,
-        subtitle = if (on) onCaption else offCaption,
-        accent = if (on && !dimmed) accent else AutoBridgeDesign.TEXT_MUTED,
-        badgeText = if (on) "ON" else "OFF",
-        onClick = {
-            onToggle()
-            render()
-        }
-    )
-
-    /**
-     * A row that names a setting and shows its current value on the right, the way a settings list
-     * reads: the title and the quiet caption on the left, the answer where the eye looks for it.
-     * [AutoBridgeDesign.contentRow] has no right-hand value slot and its badge only fits a glyph,
-     * so this row is built here rather than bent out of that one.
-     */
-    private fun choiceRow(
-        title: String,
-        value: String,
-        caption: String,
-        onClick: () -> Unit
-    ): View = LinearLayout(this).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        background = AutoBridgeDesign.tappable(this@VideoSettingsActivity, AutoBridgeDesign.SURFACE, 16, accent)
-        isClickable = true
-        isFocusable = true
-        contentDescription = "$title, $value"
-        setPadding(dp(14), dp(12), dp(10), dp(12))
-
-        val labels = LinearLayout(this@VideoSettingsActivity).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        labels.addView(TextView(this@VideoSettingsActivity).apply {
-            this.text = title
-            textSize = 15f
-            setTextColor(AutoBridgeDesign.TEXT)
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        })
-        labels.addView(TextView(this@VideoSettingsActivity).apply {
-            this.text = caption
-            textSize = 12f
-            setTextColor(AutoBridgeDesign.TEXT_MUTED)
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
-            setPadding(0, dp(3), 0, 0)
-        })
-        addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
-
-        addView(TextView(this@VideoSettingsActivity).apply {
-            this.text = value
-            textSize = 14f
-            setTextColor(accent)
-            gravity = Gravity.END
-            maxLines = 1
-            typeface = AppFonts.medium()
-            setPadding(dp(8), 0, dp(6), 0)
-        }, LinearLayout.LayoutParams(-2, -2))
-        addView(dev.autobridge.ui.GlyphIcons.IconTextView(this@VideoSettingsActivity).apply {
-            this.text = "›"
-            textSize = 17f
-            gravity = Gravity.CENTER
-            setTextColor(AutoBridgeDesign.TEXT_MUTED)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(dp(18), -2))
-
-        setOnClickListener { onClick() }
+        caption = if (on) onCaption else offCaption,
+        icon = icon,
+        accent = if (dimmed) AutoBridgeDesign.TEXT_MUTED else accent,
+        checked = on
+    ) {
+        onToggle()
+        render()
     }
+
+    private fun choiceRow(title: String, icon: Int, value: String, caption: String, onClick: () -> Unit): View =
+        SettingsUi.choiceRow(this, title, value, caption, icon, onClick)
 
     private fun <T> choose(
         title: String,
         options: List<T>,
         current: T,
         label: (T) -> String,
+        caption: (T) -> String = { "" },
         onPick: (T) -> Unit
     ) {
-        val labels = options.map { option ->
-            // The current value is marked rather than only highlighted, so the list says what it
-            // is doing now even before anything is picked.
-            if (option == current) "● " + label(option) else "   " + label(option)
+        ListSheet.choose(this, title, options, current, label, caption) {
+            onPick(it)
+            render()
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(title)
-            .setItems(labels.toTypedArray()) { _, index ->
-                onPick(options[index])
-                render()
-            }
-            .show()
     }
 }

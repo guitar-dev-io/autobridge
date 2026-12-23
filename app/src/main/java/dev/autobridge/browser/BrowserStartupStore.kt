@@ -1,16 +1,18 @@
 package dev.autobridge.browser
 
+import androidx.annotation.StringRes
+import dev.autobridge.R
 import android.content.Context
 import androidx.core.content.edit
 import dev.autobridge.entertainment.ContentAddress
 
 /** What the browser opens when it is launched cold (no URL handed in by an intent or saved state). */
-enum class BrowserLaunchBehavior(val label: String) {
+enum class BrowserLaunchBehavior(@param:StringRes val labelRes: Int) {
     /** Open the configured home page every time. */
-    HOME_PAGE("Home page"),
+    HOME_PAGE(R.string.browser_set_launchbehavior_home_page),
 
     /** Reopen the last page that was shown. */
-    RESUME_LAST("Resume last page"),
+    RESUME_LAST(R.string.browser_set_launchbehavior_resume_last),
 }
 
 /**

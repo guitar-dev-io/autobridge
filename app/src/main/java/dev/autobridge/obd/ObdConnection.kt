@@ -78,6 +78,21 @@ object ObdConnection {
         return true
     }
 
+    /**
+     * Follows a change of car profile: the gauges take that car's names and zones, and a running
+     * link that was asking for another car's readings starts again.
+     */
+    @Synchronized
+    fun carProfileChanged(context: Context) {
+        val before = GaugeCatalog.profile.id
+        ObdSettings.applyProfile(context)
+        if (!isRunning || GaugeCatalog.profile.id == before) return
+        if (state.value.demo) return startDemo(context)
+        val adapter = ObdSettings.adapter(context) ?: return
+        stop()
+        start(context, adapter, ObdSettings.profile(context), giveUpAfterMs = AUTO_GIVE_UP_MS)
+    }
+
     /** [giveUpAfterMs]: stop retrying once this long has passed without a live link; null keeps trying. */
     @Synchronized
     fun start(

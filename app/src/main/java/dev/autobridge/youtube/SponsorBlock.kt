@@ -1,5 +1,7 @@
 package dev.autobridge.youtube
 
+import androidx.annotation.StringRes
+import dev.autobridge.R
 import org.json.JSONArray
 import java.security.MessageDigest
 
@@ -13,18 +15,18 @@ import java.security.MessageDigest
  */
 enum class SponsorCategory(
     val apiId: String,
-    val label: String,
-    val caption: String,
+    @param:StringRes val labelRes: Int,
+    @param:StringRes val captionRes: Int,
     val onByDefault: Boolean
 ) {
-    SPONSOR("sponsor", "Sponsor", "Paid promotion inside the video", true),
-    SELF_PROMO("selfpromo", "Self-promotion", "Merch, Patreon, the creator's other channels", true),
-    INTERACTION("interaction", "Interaction reminder", "\"Like and subscribe\"", true),
-    INTRO("intro", "Intro", "Opening animation or title card", false),
-    OUTRO("outro", "Outro", "End cards and credits", false),
-    PREVIEW("preview", "Preview / recap", "A summary of what is coming or what happened", false),
-    MUSIC_OFFTOPIC("music_offtopic", "Non-music section", "Talking in a music video", false),
-    FILLER("filler", "Filler", "Tangents and jokes that add no information", false);
+    SPONSOR("sponsor", R.string.sponsor_sponsor, R.string.sponsor_sponsor_caption, true),
+    SELF_PROMO("selfpromo", R.string.sponsor_selfpromo, R.string.sponsor_selfpromo_caption, true),
+    INTERACTION("interaction", R.string.sponsor_interaction, R.string.sponsor_interaction_caption, true),
+    INTRO("intro", R.string.sponsor_intro, R.string.sponsor_intro_caption, false),
+    OUTRO("outro", R.string.sponsor_outro, R.string.sponsor_outro_caption, false),
+    PREVIEW("preview", R.string.sponsor_preview, R.string.sponsor_preview_caption, false),
+    MUSIC_OFFTOPIC("music_offtopic", R.string.sponsor_music_offtopic, R.string.sponsor_music_offtopic_caption, false),
+    FILLER("filler", R.string.sponsor_filler, R.string.sponsor_filler_caption, false);
 
     companion object {
         fun byApiId(id: String): SponsorCategory? = entries.firstOrNull { it.apiId == id }

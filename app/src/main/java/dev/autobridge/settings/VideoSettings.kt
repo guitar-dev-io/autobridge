@@ -1,5 +1,7 @@
 package dev.autobridge.settings
 
+import androidx.annotation.StringRes
+import dev.autobridge.R
 import android.content.Context
 import androidx.core.content.edit
 import dev.autobridge.BuildConfig
@@ -14,9 +16,9 @@ import java.util.concurrent.CopyOnWriteArrayList
  * selectable, only in a build compiled with `-Pautobridge.vlc=true`; see
  * [VideoSettings.videoEngine] for how a stored `VLC` falls back to [MEDIA3] when the flag is off.
  */
-enum class VideoEngine(val label: String, val caption: String) {
-    MEDIA3("Media3", "The built-in player"),
-    VLC("VLC", "libVLC plays your media")
+enum class VideoEngine(@param:StringRes val labelRes: Int, @param:StringRes val captionRes: Int) {
+    MEDIA3(R.string.video_video_engine_media3, R.string.video_video_engine_media3_caption),
+    VLC(R.string.video_video_engine_vlc, R.string.video_video_engine_vlc_caption)
 }
 
 /**
@@ -26,37 +28,37 @@ enum class VideoEngine(val label: String, val caption: String) {
  * or a phone chip occasionally refuses one specific IPTV codec, and the only cure is to push that
  * stream onto the other kind of decoder.
  */
-enum class PreferredPlayer(val label: String, val caption: String) {
-    AUTO("Auto", "Media3 ranks the decoders"),
-    HARDWARE("Hardware", "Hardware decoders first, software only if none fits"),
-    SOFTWARE("Software", "Software decoders first, for streams a chip gets wrong")
+enum class PreferredPlayer(@param:StringRes val labelRes: Int, @param:StringRes val captionRes: Int) {
+    AUTO(R.string.video_preferred_player_auto, R.string.video_preferred_player_auto_caption),
+    HARDWARE(R.string.video_preferred_player_hardware, R.string.video_preferred_player_hardware_caption),
+    SOFTWARE(R.string.video_preferred_player_software, R.string.video_preferred_player_software_caption)
 }
 
 /** How a frame is fitted into the player's video box. */
-enum class AspectRatio(val label: String, val caption: String, val ratio: Float) {
+enum class AspectRatio(@param:StringRes val labelRes: Int, @param:StringRes val captionRes: Int, val ratio: Float) {
     /** The stream's own shape, letterboxed. */
-    AUTO("Auto", "Follow the stream's own shape", 0f),
+    AUTO(R.string.video_aspect_ratio_auto, R.string.video_aspect_ratio_auto_caption, 0f),
     /** The stream's shape, but zoomed until the box is full; the overflow is cropped. */
-    FILL("Fill", "Zoom until the box is full, cropping the overflow", 0f),
+    FILL(R.string.video_aspect_ratio_fill, R.string.video_aspect_ratio_fill_caption, 0f),
     /** Ignores the source shape entirely. */
-    STRETCH("Stretch", "Stretch to the box, distorting the picture", 0f),
-    WIDE("16:9", "Force widescreen", 16f / 9f),
-    CLASSIC("4:3", "Force the classic shape", 4f / 3f)
+    STRETCH(R.string.video_aspect_ratio_stretch, R.string.video_aspect_ratio_stretch_caption, 0f),
+    WIDE(R.string.video_aspect_ratio_wide, R.string.video_aspect_ratio_wide_caption, 16f / 9f),
+    CLASSIC(R.string.video_aspect_ratio_classic, R.string.video_aspect_ratio_classic_caption, 4f / 3f)
 }
 
 /** The gesture that moves to the next or previous channel inside the player. */
-enum class ChannelGesture(val label: String, val caption: String) {
-    SWIPE_VERTICAL("Swipe up / down", "Swipe the picture vertically"),
-    SWIPE_HORIZONTAL("Swipe left / right", "Swipe the picture horizontally"),
-    DOUBLE_TAP("Double tap edges", "Double tap the left or right edge of the picture"),
-    OFF("Off", "Only the transport buttons change channel")
+enum class ChannelGesture(@param:StringRes val labelRes: Int, @param:StringRes val captionRes: Int) {
+    SWIPE_VERTICAL(R.string.video_channel_gesture_swipe_vertical, R.string.video_channel_gesture_swipe_vertical_caption),
+    SWIPE_HORIZONTAL(R.string.video_channel_gesture_swipe_horizontal, R.string.video_channel_gesture_swipe_horizontal_caption),
+    DOUBLE_TAP(R.string.video_channel_gesture_double_tap, R.string.video_channel_gesture_double_tap_caption),
+    OFF(R.string.video_channel_gesture_off, R.string.video_channel_gesture_off_caption)
 }
 
 /** How the player screen splits between the picture and the rest of the queue. */
-enum class SplitLayout(val label: String, val caption: String) {
-    MAIN_ONLY("Main only", "Picture and transport, nothing else"),
-    MAIN_SUB("Main + Sub", "Picture above, the rest of the queue below"),
-    SIDE_BY_SIDE("Side by side", "Picture beside the queue when the screen is wide")
+enum class SplitLayout(@param:StringRes val labelRes: Int, @param:StringRes val captionRes: Int) {
+    MAIN_ONLY(R.string.video_split_layout_main_only, R.string.video_split_layout_main_only_caption),
+    MAIN_SUB(R.string.video_split_layout_main_sub, R.string.video_split_layout_main_sub_caption),
+    SIDE_BY_SIDE(R.string.video_split_layout_side_by_side, R.string.video_split_layout_side_by_side_caption)
 }
 
 /**
@@ -66,10 +68,10 @@ enum class SplitLayout(val label: String, val caption: String) {
  * there is no external display whose DPI could be overridden. What this does change is the scale
  * of the player's own chrome, which is the part a head unit at arm's length makes too small.
  */
-enum class PlayerDpi(val label: String, val caption: String, val scale: Float) {
-    DEFAULT("Default", "The phone's own density", 1f),
-    COMPACT("Compact", "Smaller controls, more picture", 0.85f),
-    LARGE("Large", "Bigger controls, easier at arm's length", 1.25f)
+enum class PlayerDpi(@param:StringRes val labelRes: Int, @param:StringRes val captionRes: Int, val scale: Float) {
+    DEFAULT(R.string.video_player_dpi_default, R.string.video_player_dpi_default_caption, 1f),
+    COMPACT(R.string.video_player_dpi_compact, R.string.video_player_dpi_compact_caption, 0.85f),
+    LARGE(R.string.video_player_dpi_large, R.string.video_player_dpi_large_caption, 1.25f)
 }
 
 /**

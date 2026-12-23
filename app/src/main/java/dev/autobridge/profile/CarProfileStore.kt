@@ -39,6 +39,7 @@ object CarProfileStore {
     fun remove(context: Context, id: String) {
         save(context, list(context).filterNot { it.id == id })
         if (selectedId(context) == id) select(context, null)
+        dev.autobridge.obd.ObdSettings.forgetCarProfile(context, id)
     }
 
     fun newId(): String = "p" + System.currentTimeMillis().toString(36) + (0..999).random()
@@ -49,6 +50,7 @@ object CarProfileStore {
     fun select(context: Context, id: String?) {
         prefs(context).edit { if (id == null) remove(KEY_SELECTED) else putString(KEY_SELECTED, id) }
         ActiveCarProfile.custom = id?.let { wanted -> list(context).firstOrNull { it.id == wanted } }
+        dev.autobridge.obd.ObdConnection.carProfileChanged(context)
         StructuredLog.i(TAG, "in use: ${ActiveCarProfile.label}")
     }
 

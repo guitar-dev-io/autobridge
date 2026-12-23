@@ -87,8 +87,8 @@ fun HomeSectionHeader(look: HomeLook, text: String, action: String? = null, onAc
     Row(Modifier.padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text.uppercase(),
-            color = look.textTertiary,
-            fontSize = 11.sp,
+            color = look.text,
+            fontSize = 14.sp,
             letterSpacing = 0.66.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

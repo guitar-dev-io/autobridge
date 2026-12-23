@@ -1,6 +1,12 @@
 package dev.autobridge.ui.home
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,8 +48,9 @@ data class HomeEntry(
 fun DashboardCards(look: HomeLook, cards: List<HomeEntry>) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         cards.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { entry -> DashboardCard(look, entry, Modifier.weight(1f)) }
+            // One height per row, whatever the captions wrap to.
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { entry -> DashboardCard(look, entry, Modifier.weight(1f).fillMaxHeight()) }
                 if (pair.size == 1) Box(Modifier.weight(1f))
             }
         }
@@ -59,7 +66,7 @@ private fun DashboardCard(look: HomeLook, entry: HomeEntry, modifier: Modifier) 
         modifier = modifier.heightIn(min = 118.dp)
     ) {
         Column(
-            Modifier.homeCard(look).padding(14.dp),
+            Modifier.fillMaxSize().homeCard(look).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             IconChip(look, entry.item, entry.icon, size = 40.dp, iconSize = 20.dp, shape = look.chipShape)
@@ -84,10 +91,13 @@ fun QuickLaunchRow(look: HomeLook, entries: List<HomeEntry>) {
             ) {
                 Column(Modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     IconChip(look, entry.item, entry.icon, size = 52.dp, iconSize = 22.dp, shape = look.tileShape)
+                    // A long name steps its size down to fit its sixth of the row before it is cut.
+                    var size by remember(entry.title) { mutableFloatStateOf(13f) }
                     Text(
                         entry.title,
                         color = look.textSecondary,
-                        fontSize = 11.sp,
+                        fontSize = size.sp,
+                        onTextLayout = { if (it.isLineEllipsized(0) && size > 10f) size -= 0.5f },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,

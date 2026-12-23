@@ -24,6 +24,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.StringRes
 import dev.autobridge.R
+import dev.autobridge.design.DesignTokens
+import dev.autobridge.design.ThemeHolder
 import dev.autobridge.entertainment.ContentKind
 import dev.autobridge.entertainment.EntertainmentActivity
 import dev.autobridge.entertainment.WebBookmarkStore
@@ -65,6 +67,7 @@ import dev.autobridge.ui.MiniPlayer
 import dev.autobridge.ui.ImageLoader
 import dev.autobridge.ui.SystemBack
 import dev.autobridge.ui.AppFonts
+import dev.autobridge.ui.ListSheet
 
 /**
  * Phone host for the home grid's content sections: TV, Radio, Folders, Playlists, Gallery and
@@ -86,16 +89,19 @@ class LibraryActivity : Activity() {
      * [FILES], but stay as their own [Section] so an external launch (the voice agent opens
      * [PLAYLISTS] directly) still lands on the right page with [FILES] highlighted.
      */
-    enum class Section(@StringRes val titleRes: Int, val accent: Int) {
-        TV(R.string.section_tv, AutoBridgeDesign.ACCENT_TV),
-        RADIO(R.string.section_radio, AutoBridgeDesign.ACCENT_RADIO),
-        MUSIC(R.string.home_tile_music, AutoBridgeDesign.ACCENT_VIDEO),
-        STREAMING(R.string.section_streaming, AutoBridgeDesign.ACCENT_VIDEO),
-        FILES(R.string.library_section_files, AutoBridgeDesign.ACCENT_FILES),
-        FAVORITES(R.string.section_favorites, AutoBridgeDesign.ACCENT_FAVORITE),
-        FOLDERS(R.string.section_folders, AutoBridgeDesign.ACCENT_FILES),
-        PLAYLISTS(R.string.section_playlists, AutoBridgeDesign.ACCENT_FILES),
-        GALLERY(R.string.section_gallery, AutoBridgeDesign.ACCENT_WEB);
+    enum class Section(@StringRes val titleRes: Int, private val hue: Int) {
+        TV(R.string.section_tv, DesignTokens.Phone.ACCENT_TV),
+        RADIO(R.string.section_radio, DesignTokens.Phone.ACCENT_RADIO),
+        MUSIC(R.string.home_tile_music, DesignTokens.Phone.ACCENT_VIDEO),
+        STREAMING(R.string.section_streaming, DesignTokens.Phone.ACCENT_VIDEO),
+        FILES(R.string.library_section_files, DesignTokens.Phone.ACCENT_FILES),
+        FAVORITES(R.string.section_favorites, DesignTokens.Phone.ACCENT_FAVORITE),
+        FOLDERS(R.string.section_folders, DesignTokens.Phone.ACCENT_FILES),
+        PLAYLISTS(R.string.section_playlists, DesignTokens.Phone.ACCENT_FILES),
+        GALLERY(R.string.section_gallery, DesignTokens.Phone.ACCENT_WEB);
+
+        /** Its own hue with the Colorful icon style, the theme's accent otherwise. */
+        val accent: Int get() = ThemeHolder.sectionColor(hue)
 
         /** The chip / page name in the current UI language. */
         fun title(context: Context): String = context.getString(titleRes)
@@ -748,7 +754,7 @@ class LibraryActivity : Activity() {
             }, LinearLayout.LayoutParams(dp(52), dp(30)))
             tab.addView(TextView(this).apply {
                 text = getString(radioTabLabel(category))
-                textSize = 12f
+                textSize = 13f
                 gravity = Gravity.CENTER
                 setTextColor(color)
                 if (on) typeface = MediaTheme.SEMIBOLD
@@ -826,11 +832,11 @@ class LibraryActivity : Activity() {
             text = title.trim().take(1).uppercase()
             textSize = 26f
             gravity = Gravity.CENTER
-            setTextColor(AutoBridgeDesign.ACCENT_RADIO)
+            setTextColor(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO)
             typeface = AppFonts.medium()
             background = AutoBridgeDesign.surface(
                 this@LibraryActivity,
-                AutoBridgeDesign.tint(AutoBridgeDesign.ACCENT_RADIO, 0.14f),
+                AutoBridgeDesign.tint(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO, 0.14f),
                 14,
                 android.graphics.Color.TRANSPARENT
             )
@@ -872,7 +878,7 @@ class LibraryActivity : Activity() {
             val square = radioLogoSquare(entry.title, entry.logo)
             if (playing) {
                 // The on-air station's logo carries bouncing bars, like a radio app's.
-                val eq = dev.autobridge.ui.EqBarsView(this@LibraryActivity, AutoBridgeDesign.ACCENT_RADIO) { playback.isPlaying }
+                val eq = dev.autobridge.ui.EqBarsView(this@LibraryActivity, dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO) { playback.isPlaying }
                 val chip = FrameLayout(this@LibraryActivity).apply {
                     background = AutoBridgeDesign.surface(this@LibraryActivity, android.graphics.Color.argb(170, 0, 0, 0), 10)
                     setPadding(dp(6), dp(5), dp(6), dp(5))
@@ -946,7 +952,7 @@ class LibraryActivity : Activity() {
             square.post { square.layoutParams = square.layoutParams.apply { height = square.width } }
             addView(TextView(this@LibraryActivity).apply {
                 text = item.title
-                textSize = 12f
+                textSize = 13f
                 setTextColor(RADIO_STATION_TEXT)
                 typeface = MediaTheme.SEMIBOLD
                 maxLines = 1
@@ -984,15 +990,14 @@ class LibraryActivity : Activity() {
      * so the Local grid re-queries for that state.
      */
     private fun openProvincePicker(onPicked: () -> Unit) {
-        val provinces = ThaiProvinces.all
-        val labels = provinces.map { getString(it.labelRes) }.toTypedArray()
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(getString(R.string.radio_local_pick_title))
-            .setItems(labels) { _, which ->
-                RadioProvinceRepository.setSelected(this, provinces[which].state)
-                onPicked()
-            }
-            .show()
+        ListSheet.choose(
+            this, getString(R.string.radio_local_pick_title), ThaiProvinces.all,
+            ThaiProvinces.all.firstOrNull { it.state == RadioProvinceRepository.selected(this) },
+            label = { getString(it.labelRes) }
+        ) {
+            RadioProvinceRepository.setSelected(this, it.state)
+            onPicked()
+        }
     }
 
     private fun openLibrarySource(source: IptvSource, allSources: List<IptvSource>) {
@@ -1239,38 +1244,24 @@ class LibraryActivity : Activity() {
             addSourceChooser()
             return
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.library_switch_source)
-            .setItems(allSources.map { it.name }.toTypedArray()) { _, index ->
-                val chosen = allSources[index]
-                if (chosen.id != current.id) {
-                    // Replace the current categories page rather than stacking a second copy.
-                    stack.removeLastOrNull()
-                    openLibrarySource(chosen, allSources)
-                }
+        ListSheet.choose(
+            this, getString(R.string.library_switch_source), allSources, allSources.firstOrNull { it.id == current.id },
+            label = { it.name }
+        ) { chosen ->
+            if (chosen.id != current.id) {
+                // Replace the current categories page rather than stacking a second copy.
+                stack.removeLastOrNull()
+                openLibrarySource(chosen, allSources)
             }
-            .setNegativeButton(R.string.action_cancel, null)
-            .show()
+        }
     }
 
     private fun addSourceChooser() {
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.library_add_source)
-            .setItems(
-                arrayOf(
-                    getString(R.string.library_browse_public_lists),
-                    getString(R.string.library_add_xtream),
-                    getString(R.string.library_add_m3u)
-                )
-            ) { _, index ->
-                when (index) {
-                    0 -> addFromDirectory()
-                    1 -> addSource(IptvSourceType.XTREAM)
-                    else -> addSource(IptvSourceType.M3U)
-                }
-            }
-            .setNegativeButton(R.string.action_cancel, null)
-            .show()
+        ListSheet.menu(this, getString(R.string.library_add_source), listOf(
+            getString(R.string.library_browse_public_lists) to { addFromDirectory() },
+            getString(R.string.library_add_xtream) to { addSource(IptvSourceType.XTREAM) },
+            getString(R.string.library_add_m3u) to { addSource(IptvSourceType.M3U) },
+        ))
     }
 
     /** One category row: name, entry count, and a pin star — the main way to pin and unpin. */
@@ -1304,7 +1295,7 @@ class LibraryActivity : Activity() {
             )
             addView(TextView(this@LibraryActivity).apply {
                 text = getString(if (ascending) R.string.library_sort_az else R.string.library_sort_za)
-                textSize = 12f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.ACCENT)
                 typeface = AppFonts.medium()
                 setPadding(dp(10), dp(6), dp(6), dp(6))
@@ -1329,7 +1320,7 @@ class LibraryActivity : Activity() {
             )
             addView(TextView(this@LibraryActivity).apply {
                 text = getString(R.string.library_edit_pinned)
-                textSize = 12f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.ACCENT)
                 typeface = AppFonts.medium()
                 setPadding(dp(10), dp(6), dp(6), dp(6))
@@ -1343,19 +1334,17 @@ class LibraryActivity : Activity() {
     private fun editPinnedCategories(source: IptvSource, data: IptvCatalogData) {
         val categories = data.categories
         if (categories.isEmpty()) return
-        val names = categories.map { it.name }.toTypedArray()
-        val checked = BooleanArray(categories.size) {
-            IptvPinnedCategoryStore.isPinned(this, source.id, categories[it].id)
-        }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.library_pinned_categories)
-            .setMultiChoiceItems(names, checked) { _, which, isChecked ->
-                if (isChecked != IptvPinnedCategoryStore.isPinned(this, source.id, categories[which].id)) {
-                    IptvPinnedCategoryStore.toggle(this, source.id, categories[which].id)
-                }
+        val sheet = ListSheet(this, getString(R.string.library_pinned_categories))
+        fun rows(): List<ListSheet.Item> = categories.map { category ->
+            val pinned = IptvPinnedCategoryStore.isPinned(this, source.id, category.id)
+            ListSheet.Item(category.name, mark = ListSheet.Mark.MANY, selected = pinned) {
+                IptvPinnedCategoryStore.toggle(this, source.id, category.id)
+                sheet.items(rows())
             }
-            .setOnDismissListener { refresh() }
-            .setPositiveButton(R.string.control_quick_actions_done, null)
+        }
+        sheet.items(rows())
+            .button(getString(R.string.control_quick_actions_done)) {}
+            .onDismiss { refresh() }
             .show()
     }
 
@@ -1440,7 +1429,7 @@ class LibraryActivity : Activity() {
             letters.forEach { letter ->
                 addView(TextView(this@LibraryActivity).apply {
                     text = letter
-                    textSize = 11f
+                    textSize = 13f
                     gravity = Gravity.CENTER
                     setTextColor(AutoBridgeDesign.ACCENT)
                     typeface = AppFonts.medium()
@@ -1661,7 +1650,7 @@ class LibraryActivity : Activity() {
             summary.append(" ").append(getString(R.string.library_offline_count, offline))
             addView(TextView(this@LibraryActivity).apply {
                 text = summary
-                textSize = 12f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.TEXT_MUTED)
             }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(
@@ -1744,7 +1733,7 @@ class LibraryActivity : Activity() {
         addView(
             TextView(this@LibraryActivity).apply {
                 text = getString(R.string.library_on_car)
-                textSize = 10f
+                textSize = 13f
                 setTextColor(MediaTheme.palette.onAccent)
                 typeface = MediaTheme.SEMIBOLD
                 setPadding(dp(8), dp(3), dp(8), dp(3))
@@ -1854,7 +1843,7 @@ class LibraryActivity : Activity() {
     private fun sendChannelMenu(source: IptvSource, entry: IptvEntry) {
         // Each label pairs with the action to run; the programme guide is offered only for live
         // channels, the only kind that has a now/next guide to show.
-        val actions = buildList {
+        val actions = buildList<Pair<String, () -> Unit>> {
             add(getString(R.string.library_play_here) to { openEntry(source, entry) })
             add(getString(R.string.drawer_send_to_car) to { sendToCar(source, entry) })
             if (entry.type == IptvEntryType.LIVE) {
@@ -1862,10 +1851,7 @@ class LibraryActivity : Activity() {
             }
             add(getString(R.string.library_ping) to { pingEntry(entry) })
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(entry.title)
-            .setItems(actions.map { it.first }.toTypedArray()) { _, index -> actions[index].second() }
-            .show()
+        ListSheet.menu(this, entry.title, actions)
     }
 
     /**
@@ -2014,15 +2000,13 @@ class LibraryActivity : Activity() {
             showEpisodeList(source, series.title, episodes)
             return
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(series.title)
-            .setItems(seasons.toTypedArray()) { _, index ->
-                val season = seasons[index]
+        ListSheet.menu(this, series.title, seasons.map { season ->
+            season to {
                 showEpisodeList(
                     source, "${series.title} • $season", episodes.filter { it.subtitle == season }
                 )
             }
-            .show()
+        })
     }
 
     private fun showEpisodeList(source: IptvSource, title: String, episodes: List<IptvEntry>) = push {
@@ -2070,27 +2054,17 @@ class LibraryActivity : Activity() {
     // ----- Source editing -----
 
     private fun sourceMenu(source: IptvSource) {
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(source.name)
-            .setItems(
-                arrayOf(
-                    getString(R.string.car_diag_refresh),
-                    getString(R.string.library_edit_pinned),
-                    getString(R.string.action_delete)
-                )
-            ) { _, index ->
-                when (index) {
-                    0 -> {
-                        // Replace the stale categories page rather than stacking a second copy.
-                        stack.removeLastOrNull()
-                        IptvCatalog.invalidate(source.id)
-                        openLibrarySource(source, IptvSourceStore.list(this, iptvKind))
-                    }
-                    1 -> addSource(source.type, source)
-                    else -> confirmDelete(source)
-                }
-            }
-            .show()
+        val delete = getString(R.string.action_delete)
+        ListSheet.menu(this, source.name, listOf(
+            getString(R.string.car_diag_refresh) to {
+                // Replace the stale categories page rather than stacking a second copy.
+                stack.removeLastOrNull()
+                IptvCatalog.invalidate(source.id)
+                openLibrarySource(source, IptvSourceStore.list(this, iptvKind))
+            },
+            getString(R.string.library_edit_pinned) to { addSource(source.type, source) },
+            delete to { confirmDelete(source) },
+        ), danger = delete)
     }
 
     /**
@@ -2129,23 +2103,17 @@ class LibraryActivity : Activity() {
             return
         }
         val existing = IptvSourceStore.list(this).map { it.url }.toSet()
-        val labels = offers.map { offer ->
-            val note = if (offer.url in existing) getString(R.string.library_already_added, offer.note) else offer.note
-            offer.name + "\n" + note
-        }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.library_free_public_lists)
-            .setItems(labels.toTypedArray()) { _, index ->
-                val offer = offers[index]
-                if (offer.url in existing) {
+        ListSheet(this, getString(R.string.library_free_public_lists)).items(offers.map { offer ->
+            val added = offer.url in existing
+            ListSheet.Item(offer.name, if (added) getString(R.string.library_already_added, offer.note) else offer.note) {
+                if (added) {
                     alert(offer.name, getString(R.string.library_already_source))
-                    return@setItems
+                } else {
+                    IptvSourceStore.save(this, IptvDirectory.toSource(offer, IptvSourceStore.newId()))
+                    refresh()
                 }
-                IptvSourceStore.save(this, IptvDirectory.toSource(offer, IptvSourceStore.newId()))
-                refresh()
             }
-            .setNegativeButton(R.string.action_cancel, null)
-            .show()
+        }).show()
     }
 
     /**
@@ -2650,7 +2618,7 @@ class LibraryActivity : Activity() {
     /** A short muted line under a Streaming heading. */
     private fun streamingNote(text: String) = TextView(this).apply {
         this.text = text
-        textSize = 12f
+        textSize = 13f
         setTextColor(AutoBridgeDesign.TEXT_MUTED)
         setPadding(0, (2 * resources.displayMetrics.density).toInt(), 0, (4 * resources.displayMetrics.density).toInt())
     }
@@ -2704,7 +2672,7 @@ class LibraryActivity : Activity() {
                 tile.caption?.let { caption ->
                     addView(TextView(this@LibraryActivity).apply {
                         text = caption
-                        textSize = 10.5f
+                        textSize = 13f
                         maxLines = 1
                         setTextColor(AutoBridgeDesign.ACCENT)
                         setPadding((4 * density).toInt(), 0, 0, 0)

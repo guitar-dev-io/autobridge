@@ -19,7 +19,7 @@ import dev.autobridge.ui.AutoBridgeDesign.stack
 import java.util.concurrent.Executors
 
 /**
- * Settings › Car & Connection › Rear screen. See `docs/REAR_SCREEN.md`.
+ * Settings › My Car › Rear screen. See `docs/REAR_SCREEN.md`.
  *
  * Both ends of phase 2 start here: on the tablet, "use this device as a rear screen"; on the
  * phone, the tablets found on the Wi-Fi, pairing with the code a tablet shows, and the paired list.

@@ -106,7 +106,52 @@ object RearSender {
         done(Outcome.SENT)
     }
 
-    /** Runs a notification button against the tablet, then redraws the notification from its answer. */
+    /** What a control button's answer means for the phone. */
+    internal enum class AfterControl { SHOW, CLEAR, LOST, NOT_PAIRED }
+
+    /**
+     * Reads the answer to a control button. [status] is the tablet's state afterwards; a stop does
+     * not ask for it. Only an answer from the tablet clears the controls: when none came the video
+     * may well still be playing, and the controls are the way to stop it.
+     */
+    internal fun afterControl(stop: Boolean, reply: RearClient.Reply?, status: RearProtocol.Status?): AfterControl = when {
+        reply == null -> AfterControl.LOST
+        reply.code == 401 -> AfterControl.NOT_PAIRED
+        !reply.ok -> AfterControl.LOST
+        stop -> AfterControl.CLEAR
+        status == null -> AfterControl.LOST
+        isIdle(status) -> AfterControl.CLEAR
+        else -> AfterControl.SHOW
+    }
+
+    /** The tablet is on its pairing screen, with no video. */
+    internal fun isIdle(status: RearProtocol.Status): Boolean = !status.playing && status.title.isBlank()
+
+    /** What was last sent and not stopped since, as far as the phone knows. Main thread only. */
+    private var showing: RearProtocol.Status? = null
+
+    /**
+     * What the tablet is playing for this phone, asked afresh because the tablet's own Back button
+     * may have ended it; null when nothing is or it does not answer. Main thread.
+     */
+    fun nowShowing(context: Context, done: (RearProtocol.Status?) -> Unit) {
+        val app = context.applicationContext
+        val tablet = RearTablets.active(app)
+        if (tablet == null || showing == null) return done(null)
+        io.execute {
+            val status = RearClient.status(tablet)
+            main.post {
+                if (status != null && isIdle(status)) cancel(app)
+                done(status?.takeUnless(::isIdle))
+            }
+        }
+    }
+
+    /**
+     * Runs a control button (the notification's, or the player's) against the tablet, then redraws
+     * the notification from its answer. A tablet that does not answer is said so, and keeps its
+     * notification so the button can be pressed again.
+     */
     fun control(context: Context, action: String) {
         val app = context.applicationContext
         val tablet = RearTablets.active(app) ?: return
@@ -117,23 +162,42 @@ object RearSender {
             else -> return
         }
         io.execute {
-            RearClient.command(tablet, path)
-            if (action == ACTION_STOP) {
-                main.post { cancel(app) }
-                return@execute
+            val stop = action == ACTION_STOP
+            val reply = RearClient.command(tablet, path)
+            val status = if (stop || reply?.ok != true) null else {
+                // Give the tablet's player a moment to change state before asking.
+                Thread.sleep(300)
+                RearClient.status(tablet)
             }
-            // Give the tablet's player a moment to change state before asking.
-            Thread.sleep(300)
-            val status = RearClient.status(tablet)
-            main.post { if (status != null) notify(app, tablet, status) else cancel(app) }
+            main.post {
+                when (afterControl(stop, reply, status)) {
+                    AfterControl.SHOW -> status?.let { notify(app, tablet, it) }
+                    AfterControl.CLEAR -> cancel(app)
+                    AfterControl.LOST -> {
+                        StructuredLog.w(TAG, "no answer to $path from ${tablet.name}")
+                        showing?.let { notify(app, tablet, it, lost = true) }
+                        say(app, R.string.player_send_rear_unreachable)
+                    }
+                    AfterControl.NOT_PAIRED -> {
+                        cancel(app)
+                        say(app, R.string.player_send_rear_not_paired)
+                    }
+                }
+            }
         }
     }
 
+    private fun say(app: Context, message: Int) =
+        android.widget.Toast.makeText(app, message, android.widget.Toast.LENGTH_LONG).show()
+
     fun cancel(context: Context) {
+        showing = null
         context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
     }
 
-    private fun notify(app: Context, tablet: RearTablets.Tablet, status: RearProtocol.Status) {
+    /** [lost]: the tablet did not answer; the notification says so and can be swiped away. */
+    private fun notify(app: Context, tablet: RearTablets.Tablet, status: RearProtocol.Status, lost: Boolean = false) {
+        showing = status
         val manager = app.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, app.getString(R.string.rear_notification_channel), NotificationManager.IMPORTANCE_LOW)
@@ -145,7 +209,8 @@ object RearSender {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
         ).build()
-        val text = if (status.muted) app.getString(R.string.rear_notification_muted, status.title) else status.title
+        val text = if (lost) app.getString(R.string.player_send_rear_unreachable)
+            else if (status.muted) app.getString(R.string.rear_notification_muted, status.title) else status.title
         val notification = Notification.Builder(app, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_tile_tv)
             .setContentTitle(app.getString(R.string.rear_wifi_notification_title, tablet.name))
@@ -153,7 +218,7 @@ object RearSender {
             .addAction(button(if (status.playing) R.string.rear_notification_pause else R.string.rear_notification_play, ACTION_TOGGLE, 11))
             .addAction(button(if (status.muted) R.string.rear_notification_unmute else R.string.rear_notification_mute, ACTION_MUTE, 12))
             .addAction(button(R.string.rear_notification_stop, ACTION_STOP, 13))
-            .setOngoing(true)
+            .setOngoing(!lost)
             .build()
         runCatching { manager.notify(NOTIFICATION_ID, notification) }
     }

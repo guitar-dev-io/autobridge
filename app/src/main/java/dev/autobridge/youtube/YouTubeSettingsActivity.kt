@@ -10,6 +10,7 @@ import dev.autobridge.R
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.stack
+import dev.autobridge.ui.SettingsUi
 
 /**
  * Settings for the YouTube add-ons.
@@ -47,44 +48,46 @@ class YouTubeSettingsActivity : Activity() {
         val body = AutoBridgeDesign.body(this)
         val sponsorOn = YouTubeSettings.sponsorBlockEnabled(this)
 
-        body.stack(AutoBridgeDesign.sectionLabel(this, "Playback"), gap = 2)
-        body.stack(
+        val addOns = ArrayList<View>()
+        addOns.add(
             toggleRow(
-                title = "Auto highest quality",
+                title = getString(R.string.youtube_auto_quality),
+                icon = R.drawable.ic_menu_movie,
                 on = YouTubeSettings.autoHighestQuality(this),
-                onCaption = "Picks the best stream the player offers",
-                offCaption = "YouTube chooses, as usual"
+                onCaption = getString(R.string.youtube_auto_quality_on),
+                offCaption = getString(R.string.youtube_auto_quality_off)
             ) {
                 YouTubeSettings.setAutoHighestQuality(this, !YouTubeSettings.autoHighestQuality(this))
                 render()
             }
         )
 
-        body.stack(AutoBridgeDesign.sectionLabel(this, "Ads"), gap = 12)
-        body.stack(
+        addOns.add(
             toggleRow(
-                title = "Skip video ads",
+                title = getString(R.string.youtube_skip_ads),
+                icon = R.drawable.ic_menu_block,
                 on = YouTubeSettings.adSkipEnabled(this),
-                onCaption = "Presses Skip, or seeks past an unskippable ad",
-                offCaption = "Ads play as YouTube sends them"
+                onCaption = getString(R.string.youtube_skip_ads_on),
+                offCaption = getString(R.string.youtube_skip_ads_off)
             ) {
                 YouTubeSettings.setAdSkipEnabled(this, !YouTubeSettings.adSkipEnabled(this))
                 render()
             }
         )
 
-        body.stack(AutoBridgeDesign.sectionLabel(this, "SponsorBlock"), gap = 12)
-        body.stack(
+        addOns.add(
             toggleRow(
-                title = "Skip crowd-sourced segments",
+                title = getString(R.string.youtube_skip_segments),
+                icon = R.drawable.ic_menu_community,
                 on = sponsorOn,
-                onCaption = "Looks up segments at sponsor.ajay.app",
-                offCaption = "No lookups, nothing skipped"
+                onCaption = getString(R.string.youtube_skip_segments_on),
+                offCaption = getString(R.string.youtube_skip_segments_off)
             ) {
                 YouTubeSettings.setSponsorBlockEnabled(this, !sponsorOn)
                 render()
             }
         )
+        body.stack(SettingsUi.group(this, getString(R.string.youtube_group_playback), addOns))
         // It is community data skipped by script on someone else's website: say plainly it is best effort.
         body.stack(
             TextView(this).apply {
@@ -96,52 +99,30 @@ class YouTubeSettingsActivity : Activity() {
             gap = 12
         )
 
-        body.stack(
-            AutoBridgeDesign.sectionLabel(
-                this,
-                if (sponsorOn) "Categories" else "Categories (SponsorBlock is off)"
-            ),
-            gap = 12
-        )
-        SponsorCategory.entries.forEach { category ->
+        // Nothing below applies while SponsorBlock is off, so its choices come with it.
+        if (sponsorOn) body.stack(SettingsUi.group(this, getString(R.string.youtube_group_categories), SponsorCategory.entries.map { category ->
             val enabled = YouTubeSettings.isCategoryEnabled(this, category)
-            body.stack(
-                toggleRow(
-                    title = category.label,
-                    on = enabled && sponsorOn,
-                    onCaption = category.caption,
-                    offCaption = category.caption,
-                    dimmed = !sponsorOn
-                ) {
-                    YouTubeSettings.setCategoryEnabled(this, category, !enabled)
-                    render()
-                }
-            )
-        }
+            SettingsUi.switchRow(this, getString(category.labelRes), getString(category.captionRes), checked = enabled) {
+                YouTubeSettings.setCategoryEnabled(this, category, !enabled)
+                render()
+            }
+        }))
 
         body.stack(
-            AutoBridgeDesign.emptyState(
-                context = this,
-                title = "What skipping ads can and cannot do",
-                message = "A pre-roll is served from the same address as the video itself, so it " +
-                    "cannot be blocked without blocking playback. It is ended from inside the " +
-                    "page instead, which means it may flash up for a moment first. YouTube " +
-                    "detects ad skipping and may ask you to turn it off. Banner ads elsewhere on " +
-                    "the web are handled by Block ads and trackers in Browser settings.",
-                accent = accent
-            ),
+            SettingsUi.card(this, listOf(SettingsUi.captionRow(
+                this,
+                getString(R.string.youtube_ads_title),
+                getString(R.string.youtube_ads_explained)
+            ))),
             gap = 16
         )
 
         body.stack(
-            AutoBridgeDesign.emptyState(
-                context = this,
-                title = "Where the data comes from",
-                message = "Segments are submitted by SponsorBlock users. A lookup sends only a " +
-                    "four-character hash of the video id, so the service is told a bucket of " +
-                    "videos rather than which one is playing.",
-                accent = accent
-            ),
+            SettingsUi.card(this, listOf(SettingsUi.captionRow(
+                this,
+                getString(R.string.youtube_data_title),
+                getString(R.string.youtube_data_explained)
+            ))),
             gap = 16
         )
 
@@ -163,33 +144,31 @@ class YouTubeSettingsActivity : Activity() {
     /** Names what is actually on, so the header is not "Add-ons off" while ad skipping is on. */
     private fun addOnSummary(): String {
         val on = buildList {
-            if (YouTubeSettings.adSkipEnabled(this@YouTubeSettingsActivity)) add("Ad skip")
+            if (YouTubeSettings.adSkipEnabled(this@YouTubeSettingsActivity)) add(getString(R.string.youtube_short_ads))
             if (YouTubeSettings.sponsorBlockEnabled(this@YouTubeSettingsActivity)) add("SponsorBlock")
-            if (YouTubeSettings.autoHighestQuality(this@YouTubeSettingsActivity)) add("Auto quality")
+            if (YouTubeSettings.autoHighestQuality(this@YouTubeSettingsActivity)) add(getString(R.string.youtube_short_quality))
         }
-        return if (on.isEmpty()) "Add-ons off" else on.joinToString(" · ") + " on"
+        return if (on.isEmpty()) getString(R.string.youtube_addons_off)
+        else getString(R.string.youtube_addons_on, on.joinToString(" · "))
     }
 
     /**
-     * A row that reads as a switch. The design language has no switch widget, and adding one for
-     * this screen alone would make it the only page in the app that looks like a system dialog.
+     * A row that is a switch.
      */
     private fun toggleRow(
         title: String,
+        icon: Int,
         on: Boolean,
         onCaption: String,
         offCaption: String,
-        dimmed: Boolean = false,
         onClick: () -> Unit
-    ): View = AutoBridgeDesign.contentRow(
+    ): View = SettingsUi.switchRow(
         context = this,
         title = title,
-        subtitle = if (on) onCaption else offCaption,
-        // The badge takes the row's accent, so an "OFF" drawn in the section colour reads as a
-        // warning rather than as a switch that is simply not on.
-        accent = if (on && !dimmed) accent else AutoBridgeDesign.TEXT_MUTED,
-        badgeText = if (on) "ON" else "OFF",
-        trailing = null,
-        onClick = onClick
+        caption = if (on) onCaption else offCaption,
+        icon = icon,
+        accent = accent,
+        checked = on,
+        onToggle = onClick
     )
 }

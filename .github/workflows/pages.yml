@@ -1,0 +1,45 @@
+name: Site
+
+# Copies site/ to the gh-pages branch, which GitHub Pages serves at
+# https://guitar-dev-io.github.io/autobridge/. Edit site/ on main, never gh-pages.
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Commit site/ to gh-pages
+        id: copy
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --depth=1 origin gh-pages
+          touch site/.nojekyll
+          git add -f site
+          tree=$(git write-tree --prefix=site/)
+          if [ "$tree" = "$(git rev-parse 'FETCH_HEAD^{tree}')" ]; then
+            echo "The site has not changed."
+            exit 0
+          fi
+          commit=$(git commit-tree "$tree" -p FETCH_HEAD -m "Publish the site from $GITHUB_SHA")
+          git push origin "$commit:refs/heads/gh-pages"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      # A push made with the workflow's own token does not always start a Pages build.
+      - name: Ask Pages to build
+        if: steps.copy.outputs.changed == 'true'
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

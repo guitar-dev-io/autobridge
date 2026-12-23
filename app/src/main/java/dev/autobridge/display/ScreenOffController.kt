@@ -1,5 +1,7 @@
 package dev.autobridge.display
 
+import androidx.annotation.StringRes
+import dev.autobridge.R
 import dev.autobridge.input.ShizukuInputBackend
 
 /**
@@ -41,20 +43,21 @@ object ScreenOffController {
     }
 
     /** Human-readable explanation for the selected mirror pipeline. */
-    fun statusLabel(mode: PipelineMode = pipelineMode): String = when (mode) {
+    @StringRes
+    fun statusRes(mode: PipelineMode = pipelineMode): Int = when (mode) {
         PipelineMode.AUTO_MIRROR ->
             if (panelOffAvailable()) {
-                "screen-off: optional privileged panel-off; source is still AUTO_MIRROR"
+                R.string.mirror_off_status_auto_panel
             } else {
-                "screen-off: mirror pauses (AUTO_MIRROR follows phone display power)"
+                R.string.mirror_off_status_auto
             }
         PipelineMode.SELF_DRAWN ->
             if (panelOffAvailable()) {
-                "screen-off: optional privileged panel-off; capture source remains default display"
+                R.string.mirror_off_status_drawn_panel
             } else {
-                "screen-off: not guaranteed (self-drawn capture follows source display power)"
+                R.string.mirror_off_status_drawn
             }
         PipelineMode.OWN_CONTENT ->
-            "screen-off: continues with dedicated own-content display (not available in this build)"
+            R.string.mirror_off_status_own
     }
 }

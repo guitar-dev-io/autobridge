@@ -22,6 +22,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import dev.autobridge.R
 import dev.autobridge.design.DesignTokens
+import dev.autobridge.design.IconStyle
 import dev.autobridge.design.ScriptTracking
 import dev.autobridge.design.ThemeHolder
 
@@ -43,7 +44,8 @@ object AutoBridgeDesign {
 
     // The surface, text and accent roles follow Settings > Appearance: they read the palette
     // ThemeHolder resolved from the user's choices (dev.autobridge.design.ThemeResolver), so they
-    // are getters, not constants. Section accents below stay fixed identity colours.
+    // are getters, not constants. Section accents below are the accent too, unless the user picked
+    // the Colorful icon style, which gives each section its own hue.
     val INK: Int get() = ThemeHolder.palette.background
     val SURFACE: Int get() = ThemeHolder.palette.surface
     val SURFACE_RAISED: Int get() = ThemeHolder.palette.raised
@@ -51,7 +53,7 @@ object AutoBridgeDesign {
     val TEXT: Int get() = ThemeHolder.palette.text
     val TEXT_MUTED: Int get() = ThemeHolder.palette.textSecondary
     val ACCENT: Int get() = ThemeHolder.palette.accent
-    const val ACCENT_SOFT = DesignTokens.Phone.ACCENT_SOFT
+    val ACCENT_SOFT: Int get() = ThemeHolder.sectionColor(DesignTokens.Phone.ACCENT_SOFT)
     val DANGER: Int get() = ThemeHolder.palette.danger
 
     /** Text and icons on an [ACCENT] fill: dark on the light accents, white on the deep ones. */
@@ -69,13 +71,13 @@ object AutoBridgeDesign {
     val SIGNAL_SLOW: Int get() = ThemeHolder.palette.warn
 
     /** Per-section accents. Kept here so the phone and any future surface agree on them. */
-    const val ACCENT_TV = DesignTokens.Phone.ACCENT_TV
-    const val ACCENT_RADIO = DesignTokens.Phone.ACCENT_RADIO
-    const val ACCENT_WEB = DesignTokens.Phone.ACCENT_WEB
-    const val ACCENT_VIDEO = DesignTokens.Phone.ACCENT_VIDEO
-    const val ACCENT_FILES = DesignTokens.Phone.ACCENT_FILES
-    const val ACCENT_FAVORITE = DesignTokens.Phone.ACCENT_FAVORITE
-    const val ACCENT_SYSTEM = DesignTokens.Phone.ACCENT_SYSTEM
+    val ACCENT_TV: Int get() = ThemeHolder.sectionColor(DesignTokens.Phone.ACCENT_TV)
+    val ACCENT_RADIO: Int get() = ThemeHolder.sectionColor(DesignTokens.Phone.ACCENT_RADIO)
+    val ACCENT_WEB: Int get() = ThemeHolder.sectionColor(DesignTokens.Phone.ACCENT_WEB)
+    val ACCENT_VIDEO: Int get() = ThemeHolder.sectionColor(DesignTokens.Phone.ACCENT_VIDEO)
+    val ACCENT_FILES: Int get() = ThemeHolder.sectionColor(DesignTokens.Phone.ACCENT_FILES)
+    val ACCENT_FAVORITE: Int get() = ThemeHolder.sectionColor(DesignTokens.Phone.ACCENT_FAVORITE)
+    val ACCENT_SYSTEM: Int get() = ThemeHolder.sectionColor(DesignTokens.Phone.ACCENT_SYSTEM)
 
     fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
@@ -84,6 +86,25 @@ object AutoBridgeDesign {
         (alpha * 255).toInt().coerceIn(0, 255),
         Color.red(color), Color.green(color), Color.blue(color)
     )
+
+    /** The fill, outline and glyph colour of an icon badge. */
+    class Badge(val fill: Int, val edge: Int, val glyph: Int)
+
+    /**
+     * The one recipe for the badge at the start of a row or card. A badge in the accent follows
+     * Settings > Appearance > Icon style; any other colour carries a meaning (danger, connected)
+     * and keeps it, as a glyph on a soft fill of itself.
+     */
+    fun badge(accent: Int): Badge {
+        val p = ThemeHolder.palette
+        if (accent == p.accent) when (ThemeHolder.spec.iconStyle) {
+            IconStyle.ACCENT -> return Badge(p.accent, p.accent, p.onAccent)
+            IconStyle.MONO -> return Badge(p.raised, p.hairline, p.text)
+            IconStyle.TINTED, IconStyle.COLORFUL -> Unit
+        }
+        // The section hues are tuned for the dark page and would wash out as a glyph on white.
+        return Badge(tint(accent, 0.16f), tint(accent, 0.3f), dev.autobridge.settings.ScreenAppearance.readable(accent))
+    }
 
     fun surface(context: Context, fill: Int, radius: Int, stroke: Int = HAIRLINE): GradientDrawable =
         GradientDrawable().apply {
@@ -118,7 +139,7 @@ object AutoBridgeDesign {
         val row = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(
-                context.dp(if (onBack == null) 20 else 8), context.dp(14),
+                context.dp(if (onBack == null) 20 else 16), context.dp(14),
                 context.dp(16), context.dp(10)
             )
         }
@@ -137,10 +158,11 @@ object AutoBridgeDesign {
         val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         text.addView(TextView(context).apply {
             this.text = title
-            textSize = 26f
+            // A long name takes a smaller size and a second line rather than losing its end.
+            textSize = titleSize(title)
             setTextColor(TEXT)
             typeface = AppFonts.bold()
-            maxLines = 1
+            maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         })
         if (!subtitle.isNullOrBlank()) text.addView(TextView(context).apply {
@@ -152,7 +174,7 @@ object AutoBridgeDesign {
             setPadding(0, context.dp(2), 0, 0)
         })
         row.addView(text, LinearLayout.LayoutParams(0, -2, 1f).apply {
-            marginStart = context.dp(if (onBack == null) 0 else 4)
+            marginStart = context.dp(if (onBack == null) 0 else 12)
         })
 
         if (!chip.isNullOrBlank()) row.addView(statusChip(context, chip),
@@ -176,6 +198,14 @@ object AutoBridgeDesign {
         }
         return row
     }
+
+    /** Header title size, shared with the Compose twin: smaller once the name is long. */
+    fun titleSize(title: String): Float = if (title.length > LONG_TITLE) 21f else 26f
+
+    private const val LONG_TITLE = 20
+
+    /** The longest action label that sits beside a [contentRow]'s text. */
+    private const val SHORT_ACTION = 12
 
     /**
      * One trailing header button. [filled] marks the screen's primary action. [tint] overrides the
@@ -207,7 +237,7 @@ object AutoBridgeDesign {
         })
         addView(TextView(context).apply {
             text = label
-            textSize = 12f
+            textSize = 13f
             setTextColor(TEXT)
             typeface = AppFonts.medium()
             letterSpacing = ScriptTracking.letterSpacing(label, 0.06f)
@@ -251,11 +281,11 @@ object AutoBridgeDesign {
      */
     fun sectionLabel(context: Context, text: String): TextView = TextView(context).apply {
         this.text = text.uppercase()
-        textSize = 11f
-        setTextColor(TEXT_MUTED)
-        letterSpacing = ScriptTracking.letterSpacing(text, 0.14f)
-        typeface = AppFonts.medium()
-        setPadding(context.dp(6), context.dp(18), context.dp(6), context.dp(8))
+        textSize = 14f
+        setTextColor(TEXT)
+        letterSpacing = ScriptTracking.letterSpacing(text, 0.06f)
+        typeface = AppFonts.bold()
+        setPadding(context.dp(6), context.dp(18), context.dp(6), context.dp(4))
     }
 
     /**
@@ -278,11 +308,12 @@ object AutoBridgeDesign {
         setPadding(context.dp(14), context.dp(14), context.dp(14), context.dp(14))
         setOnClickListener { onClick() }
 
+        val badge = badge(accent)
         addView(FrameLayout(context).apply {
-            background = surface(context, tint(accent, 0.16f), 14, tint(accent, 0.3f))
+            background = surface(context, badge.fill, 14, badge.edge)
             addView(ImageView(context).apply {
                 setImageResource(icon)
-                setColorFilter(accent)
+                setColorFilter(badge.glyph)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, FrameLayout.LayoutParams(context.dp(24), context.dp(24), Gravity.CENTER))
         }, LinearLayout.LayoutParams(context.dp(44), context.dp(44)))
@@ -299,7 +330,7 @@ object AutoBridgeDesign {
         })
         addView(TextView(context).apply {
             text = caption
-            textSize = 12f
+            textSize = 13f
             setTextColor(TEXT_MUTED)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -313,6 +344,7 @@ object AutoBridgeDesign {
      *
      * [trailing] is a glyph in a fixed 40dp square. For a word, use [actionLabel] instead: a pill as
      * wide as its text, so a label like "Grant in Shizuku" or a Thai one is never broken mid-word.
+     * [checked] makes the row a switch: it shows the state at the end, and the badge keeps its icon.
      * [subtitleMaxLines] lets a row whose subtitle is the point (a reason, an instruction) wrap.
      */
     fun contentRow(
@@ -326,8 +358,9 @@ object AutoBridgeDesign {
         trailing: String? = null,
         onTrailing: (() -> Unit)? = null,
         guide: String? = null,
-        subtitleMaxLines: Int = 1,
+        subtitleMaxLines: Int = 2,
         actionLabel: String? = null,
+        checked: Boolean? = null,
         onClick: () -> Unit
     ): View = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
@@ -338,21 +371,22 @@ object AutoBridgeDesign {
         setPadding(context.dp(10), context.dp(10), context.dp(8), context.dp(10))
         setOnClickListener { onClick() }
 
+        val badge = badge(accent)
         val artwork = FrameLayout(context).apply {
-            background = surface(context, tint(accent, 0.16f), 12, tint(accent, 0.28f))
+            background = surface(context, badge.fill, 12, badge.edge)
             clipToOutline = true
         }
         val initial = GlyphIcons.IconTextView(context).apply {
             text = (badgeText ?: title.trim().take(1)).uppercase()
             textSize = 17f
             gravity = Gravity.CENTER
-            setTextColor(accent)
+            setTextColor(badge.glyph)
             typeface = AppFonts.medium()
         }
         if (badgeIcon != 0) {
             artwork.addView(ImageView(context).apply {
                 setImageResource(badgeIcon)
-                setColorFilter(accent)
+                setColorFilter(badge.glyph)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, FrameLayout.LayoutParams(context.dp(22), context.dp(22), Gravity.CENTER))
         } else {
@@ -379,14 +413,14 @@ object AutoBridgeDesign {
         }
         text.addView(TextView(context).apply {
             this.text = title
-            textSize = 15f
+            textSize = 16f
             setTextColor(TEXT)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         })
         if (subtitle.isNotBlank()) text.addView(TextView(context).apply {
             this.text = subtitle
-            textSize = 12f
+            textSize = 13.5f
             setTextColor(TEXT_MUTED)
             maxLines = subtitleMaxLines
             ellipsize = TextUtils.TruncateAt.END
@@ -395,12 +429,16 @@ object AutoBridgeDesign {
         text.addView(guideLabel(context, guide))
         addView(text, LinearLayout.LayoutParams(0, -2, 1f))
 
-        if (!actionLabel.isNullOrBlank()) addView(
-            pill(context, actionLabel, accent = accent) { (onTrailing ?: onClick)() }.apply {
-                (this as TextView).maxLines = 1
-            },
-            LinearLayout.LayoutParams(-2, -2)
-        )
+        if (!actionLabel.isNullOrBlank()) {
+            val action = pill(context, actionLabel, accent = accent) { (onTrailing ?: onClick)() }
+            (action as TextView).maxLines = 1
+            // Beside the text a long label would squeeze it into a narrow column, so it goes under.
+            if (actionLabel.length > SHORT_ACTION) {
+                text.addView(action, LinearLayout.LayoutParams(-2, -2).apply { topMargin = context.dp(8) })
+            } else addView(action, LinearLayout.LayoutParams(-2, -2))
+        }
+
+        if (checked != null) SettingsUi.addSwitch(this, checked)
 
         if (!trailing.isNullOrBlank()) addView(
             glyphButton(context, trailing, 17f) { (onTrailing ?: onClick)() },
@@ -443,15 +481,16 @@ object AutoBridgeDesign {
         setOnClickListener { onClick() }
         if (onLongClick != null) setOnLongClickListener { onLongClick(); true }
 
+        val badge = badge(accent)
         val artwork = FrameLayout(context).apply {
-            background = surface(context, tint(accent, 0.14f), 12, tint(accent, 0.26f))
+            background = surface(context, badge.fill, 12, badge.edge)
             clipToOutline = true
         }
         val initial = GlyphIcons.IconTextView(context).apply {
             text = (badgeText ?: title.trim().take(1)).uppercase()
             textSize = 26f
             gravity = Gravity.CENTER
-            setTextColor(accent)
+            setTextColor(badge.glyph)
             typeface = AppFonts.medium()
         }
         artwork.addView(initial, FrameLayout.LayoutParams(-1, -1))
@@ -499,7 +538,7 @@ object AutoBridgeDesign {
 
         if (subtitle.isNotBlank()) addView(TextView(context).apply {
             this.text = subtitle
-            textSize = 12f
+            textSize = 13f
             setTextColor(TEXT_MUTED)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -513,7 +552,7 @@ object AutoBridgeDesign {
         // already scrolled must not be rebuilt under the user.
         addView(TextView(context).apply {
             id = R.id.autobridge_status_label
-            textSize = 12f
+            textSize = 13f
             typeface = AppFonts.medium()
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -535,7 +574,7 @@ object AutoBridgeDesign {
      */
     private fun guideLabel(context: Context, guide: String?): TextView = TextView(context).apply {
         id = R.id.autobridge_guide_label
-        textSize = 12f
+        textSize = 13f
         setTextColor(TEXT)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END

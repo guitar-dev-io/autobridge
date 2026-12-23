@@ -2,7 +2,6 @@ package dev.autobridge.entertainment
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
@@ -34,6 +33,7 @@ import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.media.MediaPlaybackClient
 import dev.autobridge.safety.ParkingStateStore
+import dev.autobridge.ui.ListSheet
 
 /** Phone-hosted browser/audio/video content projected through the consent-based mirror engine. */
 class EntertainmentActivity : Activity() {
@@ -122,77 +122,7 @@ class EntertainmentActivity : Activity() {
             contentContainer?.setPadding(0, 0, 0, ime.bottom)
             insets
         }
-        status = TextView(this).apply { setTextColor(AutoBridgeDesign.TEXT); textSize = 15f }
-        root.addView(status)
-        address = EditText(this).apply {
-            hint = getString(
-                if (browserMode) R.string.ent_hint_web else R.string.ent_hint_youtube
-            )
-            setTextColor(AutoBridgeDesign.TEXT); setHintTextColor(ThemeHolder.palette.textTertiary)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(AutoBridgeDesign.HAIRLINE)
-            minHeight = 48.dp()
-            setSingleLine()
-        }
-        root.addView(address)
-        fun row(vararg actions: Pair<String, () -> Unit>) {
-            val buttons = LinearLayout(this)
-            actions.forEach { (title, action) ->
-                buttons.addView(Button(this).apply {
-                    text = title; isAllCaps = false; textSize = 13f
-                    setSingleLine(); setPadding(4.dp(), 0, 4.dp(), 0)
-                    setTextColor(AutoBridgeDesign.TEXT)
-                    background = AutoBridgeDesign.tappable(this@EntertainmentActivity, AutoBridgeDesign.SURFACE, 12)
-                    stateListAnimator = null
-                    setOnClickListener { action() }
-                }, LinearLayout.LayoutParams(0, 48.dp(), 1f).apply { setMargins(2.dp(), 2.dp(), 2.dp(), 2.dp()) })
-            }
-            root.addView(buttons)
-        }
-        row(
-            "YouTube" to { open(ContentAddress.youtubeSearch(address.text.toString()), ContentKind.WEB) },
-            getString(R.string.ent_btn_web) to { openAddress(ContentKind.WEB) },
-            getString(R.string.ent_btn_video) to { openAddress(ContentKind.VIDEO) },
-            getString(R.string.ent_btn_voice) to { voiceSearch() }
-        )
-        row(getString(R.string.ent_btn_open_browser) to { openExternalBrowser() })
-        row(
-            getString(R.string.ent_btn_favorites) to { favorites() },
-            getString(R.string.ent_btn_save) to { saveFavorite() },
-            getString(R.string.ent_btn_resume) to { restoreLast() },
-            getString(R.string.ent_btn_file) to { chooseFile() }
-        )
-        row(
-            getString(R.string.ent_btn_back) to {
-                if (contentKind == ContentKind.WEB && browser.canGoBack()) browser.goBack()
-                else finish()
-            },
-            getString(R.string.ent_btn_previous) to {
-                if (contentKind == ContentKind.AUDIO || contentKind == ContentKind.VIDEO) {
-                    client.previous()
-                }
-            },
-            getString(R.string.ent_btn_play_pause) to {
-                if (contentKind == ContentKind.AUDIO || contentKind == ContentKind.VIDEO) {
-                    if (client.isPlaying) client.pause() else client.resume()
-                }
-            },
-            getString(R.string.ent_btn_next) to {
-                if (contentKind == ContentKind.AUDIO || contentKind == ContentKind.VIDEO) {
-                    client.next()
-                }
-            }
-        )
-        root.addView(CheckBox(this).apply {
-            text = getString(R.string.ent_auto_resume)
-            setTextColor(AutoBridgeDesign.TEXT)
-            buttonTintList = android.content.res.ColorStateList(
-                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                intArrayOf(AutoBridgeDesign.ACCENT, ThemeHolder.palette.textTertiary)
-            )
-            minHeight = 48.dp()
-            isChecked = prefs.getBoolean("autoResume", false)
-            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("autoResume", checked).apply() }
-        })
+        buildControls(root)
         browser = WebView(this).apply {
             // Shares the same UA-stripping and X-Requested-With allow-list as the other two
             // WebView surfaces (BrowserActivity, CarWebRenderer) so a Google sign-in started from
@@ -319,6 +249,86 @@ YouTube · TV · Web
         })
         ParkingStateStore.addListener(parkingListener)
         enforceParking()
+    }
+
+    /**
+     * What sits over the picture: where you are, the address with voice beside it, what to open it
+     * as, the lists, and the player's own keys. Four short rows, the main one filled.
+     */
+    private fun buildControls(root: LinearLayout) {
+        fun line(gap: Int = 8, vararg views: Pair<View, LinearLayout.LayoutParams>) = LinearLayout(this).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            views.forEachIndexed { index, (view, params) ->
+                if (index > 0) params.marginStart = 8.dp()
+                addView(view, params)
+            }
+            root.addView(this, LinearLayout.LayoutParams(-1, -2).apply { topMargin = gap.dp() })
+        }
+        fun round() = LinearLayout.LayoutParams(48.dp(), 48.dp())
+        fun share() = LinearLayout.LayoutParams(0, 46.dp(), 1f)
+        fun key(glyph: String, label: Int, action: () -> Unit) =
+            AutoBridgeDesign.glyphButton(this, glyph, 20f) { action() }.apply { contentDescription = getString(label) } to round()
+        fun button(label: String, primary: Boolean = false, action: () -> Unit): Pair<View, LinearLayout.LayoutParams> =
+            AutoBridgeDesign.pill(this, label, primary) { action() }.apply {
+                (this as TextView).maxLines = 1
+                setPadding(6.dp(), 0, 6.dp(), 0)
+            } to share()
+        fun player(action: () -> Unit) {
+            if (contentKind == ContentKind.AUDIO || contentKind == ContentKind.VIDEO) action()
+        }
+
+        status = TextView(this).apply {
+            setTextColor(AutoBridgeDesign.TEXT)
+            textSize = 16f
+            typeface = dev.autobridge.ui.AppFonts.medium()
+        }
+        line(
+            0,
+            key("‹", R.string.ent_btn_back) {
+                if (contentKind == ContentKind.WEB && browser.canGoBack()) browser.goBack() else finish()
+            },
+            status to LinearLayout.LayoutParams(0, -2, 1f),
+            key("★", R.string.ent_btn_favorites) { favorites() },
+            key("+", R.string.ent_btn_save) { saveFavorite() }
+        )
+        address = EditText(this).apply {
+            hint = getString(
+                if (browserMode) R.string.ent_hint_web else R.string.ent_hint_youtube
+            )
+            textSize = 16f
+            setTextColor(AutoBridgeDesign.TEXT); setHintTextColor(AutoBridgeDesign.TEXT_MUTED)
+            background = AutoBridgeDesign.surface(this@EntertainmentActivity, AutoBridgeDesign.SURFACE, 16)
+            setPadding(14.dp(), 0, 14.dp(), 0)
+            setSingleLine()
+        }
+        line(10, address to LinearLayout.LayoutParams(0, 50.dp(), 1f), key("🎙", R.string.ent_btn_voice) { voiceSearch() })
+        line(
+            8,
+            button("YouTube", primary = true) { open(ContentAddress.youtubeSearch(address.text.toString()), ContentKind.WEB) },
+            button(getString(R.string.ent_btn_web)) { openAddress(ContentKind.WEB) },
+            button(getString(R.string.ent_btn_video)) { openAddress(ContentKind.VIDEO) }
+        )
+        line(
+            8,
+            button(getString(R.string.ent_btn_resume)) { restoreLast() },
+            button(getString(R.string.ent_btn_file)) { chooseFile() },
+            button(getString(R.string.ent_btn_open_browser)) { openExternalBrowser() }
+        )
+        line(
+            10,
+            key("⏮", R.string.ent_btn_previous) { player { client.previous() } },
+            key("▶", R.string.ent_btn_play_pause) { player { if (client.isPlaying) client.pause() else client.resume() } },
+            key("⏭", R.string.ent_btn_next) { player { client.next() } },
+            android.widget.Switch(this).apply {
+                text = getString(R.string.ent_auto_resume)
+                textSize = 13f
+                setTextColor(AutoBridgeDesign.TEXT_MUTED)
+                switchPadding = 8.dp()
+                dev.autobridge.ui.SettingsUi.tintSwitch(this)
+                isChecked = prefs.getBoolean("autoResume", false)
+                setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("autoResume", checked).apply() }
+            } to LinearLayout.LayoutParams(0, -2, 1f)
+        )
     }
 
     private fun Int.dp() = (this * resources.displayMetrics.density).toInt()
@@ -474,9 +484,8 @@ YouTube · TV · Web
     private fun favorites() {
         val items = prefs.getStringSet("favorites", emptySet()).orEmpty().sorted()
         if (items.isEmpty()) return message(getString(R.string.ent_no_favorites))
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme()).setTitle(R.string.ent_favorites_title)
-            .setItems(items.toTypedArray()) { _, index ->
-                val item = items[index]
+        ListSheet.menu(this, getString(R.string.ent_favorites_title), items.map { item ->
+            item to {
                 val separator = item.indexOf('|')
                 val prefix = if (separator > 0) item.substring(0, separator) else "WEB"
                 val url = if (separator > 0) item.substring(separator + 1) else item
@@ -486,7 +495,8 @@ YouTube · TV · Web
                     else -> decodeKind(prefix, false)
                 }
                 open(url, kind)
-            }.setNegativeButton(R.string.action_close, null).show()
+            }
+        })
     }
 
     private fun voiceSearch() {

@@ -10,7 +10,7 @@ if [[ -x ./gradlew ]]; then
 elif command -v gradle >/dev/null 2>&1; then
   gradle --version
 else
-  echo "Gradle not found in PATH. Open the project in Android Studio or install Gradle 8.13."
+  echo "Gradle not found in PATH. Open the project in Android Studio or install Gradle 9.5.0."
 fi
 
 if [[ -n "${ANDROID_HOME:-}" ]]; then

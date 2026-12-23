@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -36,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -221,7 +221,7 @@ private fun StatCard(stat: MyCarStat, modifier: Modifier) {
         Text(
             stat.label.uppercase(),
             color = ComposeTokens.TextMuted,
-            fontSize = 11.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -242,7 +242,7 @@ private fun StatCard(stat: MyCarStat, modifier: Modifier) {
             }
         }
         if (!stat.caption.isNullOrBlank()) {
-            Text(stat.caption, color = ComposeTokens.TextMuted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(stat.caption, color = ComposeTokens.TextMuted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -268,12 +268,13 @@ private fun ToolRows(tiles: List<MyCarTile>) {
                     },
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val badge = AutoBridgeDesign.badge(tile.accent.toArgb())
                 Box(
-                    Modifier.size(36.dp).background(tile.accent.copy(alpha = 0.16f), RoundedCornerShape(ThemeHolder.palette.corners.chip.dp)),
+                    Modifier.size(36.dp).background(Color(badge.fill), RoundedCornerShape(ThemeHolder.palette.corners.chip.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     androidx.compose.material3.Icon(
-                        painterResource(tile.icon), contentDescription = null, tint = tile.accent, modifier = Modifier.size(20.dp)
+                        painterResource(tile.icon), contentDescription = null, tint = Color(badge.glyph), modifier = Modifier.size(20.dp)
                     )
                 }
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
@@ -299,7 +300,7 @@ private fun ConnectionStrip(cells: List<Pair<String, String>>, highlightFirst: B
         Row(Modifier.padding(vertical = 12.dp, horizontal = 6.dp)) {
             cells.forEachIndexed { index, (label, value) ->
                 Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                    Text(label, color = ComposeTokens.TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(label, color = ComposeTokens.TextMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         value,
                         color = if (index == 0 && highlightFirst) ComposeTokens.Ok else ComposeTokens.Text,
@@ -326,12 +327,12 @@ private fun SwitchRow(icon: Int, title: String, caption: String, checked: Boolea
             IconBadge(icon)
             Column(Modifier.padding(start = 12.dp, end = 8.dp).weight(1f)) {
                 Text(title, color = ComposeTokens.Text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                Text(caption, color = ComposeTokens.TextMuted, fontSize = 12.sp)
+                Text(caption, color = ComposeTokens.TextMuted, fontSize = 13.sp)
             }
             Switch(
                 checked = checked,
                 onCheckedChange = onChange,
-                colors = SwitchDefaults.colors(checkedTrackColor = ComposeTokens.Accent)
+                colors = ComposeTokens.switchColors()
             )
         }
     }
@@ -366,7 +367,7 @@ fun SettingsLinkRow(link: SettingsLink) {
             IconBadge(link.icon)
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
                 Text(link.title, color = ComposeTokens.Text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                Text(link.caption, color = ComposeTokens.TextMuted, fontSize = 12.sp)
+                Text(link.caption, color = ComposeTokens.TextMuted, fontSize = 13.sp)
             }
             GlyphIcon("›", color = ComposeTokens.TextMuted, fontSize = 18.sp)
         }
