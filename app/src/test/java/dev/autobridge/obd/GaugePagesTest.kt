@@ -1,5 +1,6 @@
 package dev.autobridge.obd
 
+import dev.autobridge.obd.profile.BuiltInProfiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -69,5 +70,25 @@ class GaugePagesTest {
         val page = GaugePages.withGauge(GaugePages.DEFAULT[0], 1, Gauge.BOOST)
         assertEquals(Gauge.BOOST, page.gauges[1])
         assertEquals(GaugePages.DEFAULT[0].gauges[0], page.gauges[0])
+    }
+
+    @Test fun withoutAGearboxOilReadingTheDefaultShowsEngineOil() {
+        val before = GaugeCatalog.profile
+        try {
+            GaugeCatalog.profile = BuiltInProfiles.findResolved(BuiltInProfiles.GENERIC_ID)!!
+            assertEquals(Gauge.OIL_TEMP, GaugePages.defaults()[0].gauges[3])
+            assertTrue(Gauge.ATF !in GaugePages.phone(GaugePages.defaults()))
+            GaugeCatalog.profile = BuiltInProfiles.findResolved("ford_ranger_px")!!
+            assertEquals(GaugePages.DEFAULT, GaugePages.defaults())
+            assertTrue(Gauge.ATF in GaugePages.phone(GaugePages.DEFAULT))
+        } finally {
+            GaugeCatalog.profile = before
+        }
+    }
+
+    @Test fun thePhoneAlsoShowsWhatACarPageAdds() {
+        val page = GaugePage(PageLayout.DIAL1, listOf(Gauge.FUEL_RATE))
+        assertTrue(Gauge.FUEL_RATE in GaugePages.phone(listOf(page)))
+        assertTrue(Gauge.FUEL_RATE !in GaugePages.phone(emptyList()))
     }
 }

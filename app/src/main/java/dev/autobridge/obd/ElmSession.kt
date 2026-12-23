@@ -46,11 +46,11 @@ class ElmSession(private val transport: ObdTransport) {
             true
         }
         if (done == null) {
-            ObdLog.add(command, "(timed out) " + answer.toString())
+            ObdLog.add(command, "(timed out) " + if (command == VinMake.REQUEST) "" else answer.toString())
             throw ObdTimeoutException(command)
         }
         val text = answer.toString().substringBefore('>')
-        ObdLog.add(command, text)
+        ObdLog.add(command, if (command == VinMake.REQUEST) VinMake.redacted(text) else text)
         text
     }
 

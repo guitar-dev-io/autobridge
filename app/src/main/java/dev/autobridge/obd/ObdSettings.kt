@@ -87,7 +87,8 @@ object ObdSettings {
 
     /** The pages the car shows, arranged on the phone. */
     fun pages(context: Context): List<GaugePage> =
-        GaugePages.decode(prefs(context).getString("pages", null))
+        prefs(context).getString("pages", null)?.takeIf { it.isNotBlank() }?.let(GaugePages::decode)
+            ?: GaugePages.defaults()
 
     fun setPages(context: Context, pages: List<GaugePage>) =
         prefs(context).edit { putString("pages", GaugePages.encode(pages)) }

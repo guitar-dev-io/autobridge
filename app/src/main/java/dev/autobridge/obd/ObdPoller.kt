@@ -15,15 +15,21 @@ class ObdFailure(message: String) : Exception(message)
  *
  * Reads come in three tiers so the fast gauges are not slowed by the slow ones: RPM and speed on
  * every pass, the temperatures, load and pressures every third, everything else (including any
- * gauge a profile adds) every fifteenth. A gauge with several candidate PIDs keeps the first the
+ * gauge a profile adds) every fifteenth, each on its own pass of the fifteen so they do not all
+ * hold the fast ones up at once. A slow gauge [wanted] refuses is not asked for. A gauge with several candidate PIDs keeps the first the
  * car answers: one the car does not answer is retried a few times, then the next candidate is
  * tried (the standard battery voltage before Ford's, the transmission module before the engine
  * module for gearbox oil), and a gauge with no working candidate is left alone for a while
  * instead of costing a timeout on every pass.
+ *
+ * The car is first asked which standard PIDs it supports. A PID it leaves out is tried after the
+ * ones it lists, and a gauge with none listed is tried once and then dropped until the next
+ * connection.
  */
 class ObdPoller(
     private val session: ElmSession,
     profile: VehicleProfile,
+    private val wanted: (String) -> Boolean = { true },
     private val onValue: (Gauge, Float) -> Unit,
 ) {
     /** The protocol the adapter settled on, as ATDPN reports it ("A6" is auto, CAN 11 bit 500 k). */
@@ -38,7 +44,9 @@ class ObdPoller(
     /** A candidate PID with its formula already compiled; a formula that does not compile is left out. */
     private class Candidate(val pid: PidDef, val formula: Formula)
 
-    private class Slot(val candidates: List<Candidate>) {
+    private class Slot(val gauge: String, var candidates: List<Candidate>) {
+        /** The car's own list has none of the candidates. */
+        var unlisted = false
         var active = 0
         var misses = 0
         var idleUntilPass = 0
@@ -55,7 +63,7 @@ class ObdPoller(
                 Formula.parse(pid.formula)?.let { Candidate(pid, it) }
             }
             if (candidates.isEmpty()) continue
-            val slot = Slot(candidates)
+            val slot = Slot(gauge, candidates)
             when (gauge) {
                 in FAST -> fast += slot
                 in MEDIUM -> medium += slot
@@ -91,7 +99,36 @@ class ObdPoller(
         protocolDigit = digit?.takeIf { it.uppercaseChar() in PROTOCOL_DIGITS }
         canHeaders = digit != null && digit in '6'..'9'
         currentHeader = STANDARD_HEADER
+        applySupport(readSupport(probe))
     }
+
+    /** What the car says it answers, starting from the answer [first] to 0100. */
+    private suspend fun readSupport(first: String): SupportedPids {
+        var known = SupportedPids.UNKNOWN.with(0, first)
+        var block = known.next(0)
+        while (block != null) {
+            val raw = try {
+                session.request(SupportedPids.request(block), 1_500)
+            } catch (_: ObdTimeoutException) {
+                break // The rest stays unknown and is tried as before.
+            }
+            known = known.with(block, raw)
+            block = known.next(block)
+        }
+        return known
+    }
+
+    private fun applySupport(support: SupportedPids) {
+        for (slot in fast + medium + slow) {
+            val (listed, others) = slot.candidates.partition { support.mayAnswer(it.pid.request) }
+            slot.candidates = listed + others
+            slot.unlisted = listed.isEmpty()
+        }
+    }
+
+    /** The gauges the car says it has no reading for. Known after [initialize]. */
+    val unlistedGauges: Set<String>
+        get() = (fast + medium + slow).filter { it.unlisted }.map { it.gauge }.toSet()
 
     /** Reads until cancelled. Throws [ObdFailure] or [ObdTimeoutException] when the link is no good. */
     suspend fun poll() {
@@ -103,7 +140,7 @@ class ObdPoller(
                 var count = 0
                 count += readAll(fast, pass)
                 if (pass % 3 == 0) count += readAll(medium, pass)
-                if (pass % 15 == 0) count += readAll(slow, pass)
+                count += readSlow(pass)
                 count
             }
             pass++
@@ -125,6 +162,15 @@ class ObdPoller(
 
     /** True when the adapter is on CAN, where an answer to a trouble-code request starts with a count. */
     val isCan: Boolean get() = canHeaders
+
+    /** Everything the car lists on the first pass, so the screen fills at once; then each in its turn. */
+    private suspend fun readSlow(pass: Int): Int {
+        val due = slow.filterIndexed { i, slot ->
+            val turn = if (pass == 0) !slot.unlisted else pass % SLOW_PASSES == i % SLOW_PASSES
+            turn && wanted(slot.gauge)
+        }
+        return readAll(due, pass)
+    }
 
     private suspend fun readAll(slots: List<Slot>, pass: Int): Int {
         var answered = 0
@@ -157,11 +203,11 @@ class ObdPoller(
 
     private fun miss(slot: Slot, pass: Int) {
         slot.misses++
-        if (slot.misses < MISSES_BEFORE_NEXT) return
+        if (slot.misses < (if (slot.unlisted) 1 else MISSES_BEFORE_NEXT)) return
         slot.misses = 0
         slot.active = (slot.active + 1) % slot.candidates.size
         // Every candidate has had its turn; give the car a rest before trying this gauge again.
-        if (slot.active == 0) slot.idleUntilPass = pass + IDLE_PASSES
+        if (slot.active == 0) slot.idleUntilPass = if (slot.unlisted) Int.MAX_VALUE else pass + IDLE_PASSES
     }
 
     private suspend fun selectHeader(header: String) {
@@ -181,6 +227,7 @@ class ObdPoller(
         private const val PASS_PAUSE_MS = 20L
         private const val MISSES_BEFORE_NEXT = 3
         private const val IDLE_PASSES = 300
+        private const val SLOW_PASSES = 15
         private val FAST = setOf("rpm", "speed")
         private val MEDIUM = setOf("coolant", "load", "map", "intake", "throttle")
         // ATST64 is a 400 ms wait for an answer: the transmission module is slower than the engine

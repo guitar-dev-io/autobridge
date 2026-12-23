@@ -10,14 +10,16 @@ import kotlin.math.roundToInt
 object GaugeFormat {
     private const val CELSIUS = "°C"
     private const val KMH = "km/h"
-    private val ONE_DECIMAL = setOf("V", "psi", "bar")
+    private val ONE_DECIMAL = setOf("V", "psi", "g/s", "L/h")
+    private const val LAMBDA = "λ"
+    private const val KM = "km"
 
     private fun baseUnit(gauge: Gauge): String = GaugeCatalog.info(gauge)?.unit.orEmpty()
 
     fun convert(gauge: Gauge, value: Float, imperial: Boolean): Float = when {
         !imperial -> value
         baseUnit(gauge) == CELSIUS -> value * 9f / 5f + 32f
-        baseUnit(gauge) == KMH -> value * 0.621371f
+        baseUnit(gauge) == KMH || baseUnit(gauge) == KM -> value * 0.621371f
         else -> value
     }
 
@@ -26,13 +28,17 @@ object GaugeFormat {
         return when {
             imperial && unit == CELSIUS -> "°F"
             imperial && unit == KMH -> "mph"
+            imperial && unit == KM -> "mi"
             else -> unit
         }
     }
 
     fun text(gauge: Gauge, value: Float, imperial: Boolean): String {
         val shown = convert(gauge, value, imperial)
-        return if (baseUnit(gauge) in ONE_DECIMAL) String.format(java.util.Locale.US, "%.1f", shown)
-        else shown.roundToInt().toString()
+        return when (baseUnit(gauge)) {
+            in ONE_DECIMAL -> String.format(java.util.Locale.US, "%.1f", shown)
+            LAMBDA -> String.format(java.util.Locale.US, "%.2f", shown)
+            else -> shown.roundToInt().toString()
+        }
     }
 }

@@ -46,6 +46,14 @@ object ObdConnection {
     private var appContext: Context? = null
     @Volatile private var activePoller: ObdPoller? = null
 
+    /** The make read from the VIN on this connection; [vinAsked] keeps it to one try. */
+    @Volatile private var vinMake: String? = null
+    @Volatile private var vinAsked = false
+    @Volatile private var unlisted: Set<String> = emptySet()
+
+    /** True when the car connected last said it has no reading for [gauge], and sent none. */
+    fun isUnreported(gauge: Gauge): Boolean = gauge.id in unlisted && gauge !in telemetry.value.readings
+
     val state: StateFlow<ObdState> = mutableState.asStateFlow()
     val telemetry: StateFlow<Telemetry> = mutableTelemetry.asStateFlow()
 
@@ -125,6 +133,8 @@ object ObdConnection {
     ): String {
         val transport = BleTransport(context, adapter.address)
         var reason = "Connection ended"
+        vinMake = null
+        vinAsked = false
         try {
             coroutineScope {
                 val session = ElmSession(transport)
@@ -133,12 +143,13 @@ object ObdConnection {
                         mutableState.update { it.copy(status = ObdState.Status.CONNECTING, message = null) }
                         transport.connect()
                         mutableState.update { it.copy(status = ObdState.Status.INITIALIZING) }
-                        val poller = ObdPoller(session, profile) { gauge, value ->
+                        val poller = ObdPoller(session, profile, shownGauges(context)) { gauge, value ->
                             val now = SystemClock.elapsedRealtime()
                             mutableTelemetry.update { it.with(gauge, value, now).refreshDerived(profile.derived, gauge, now) }
                         }
                         poller.initialize(ObdSettings.lastProtocol(context, adapter.address))
                         poller.protocolDigit?.let { ObdSettings.setLastProtocol(context, adapter.address, it) }
+                        unlisted = poller.unlistedGauges
                         onLive()
                         activePoller = poller
                         mutableState.update {
@@ -174,6 +185,23 @@ object ObdConnection {
     }
 
     /**
+     * Which gauges are worth asking for: the ones the phone always shows, and any on a page. Read
+     * again every couple of seconds, so a gauge put on a page starts without reconnecting.
+     */
+    private fun shownGauges(context: Context): (String) -> Boolean {
+        var shown = emptySet<String>()
+        var readAt = Long.MIN_VALUE / 2
+        return { id ->
+            val now = SystemClock.elapsedRealtime()
+            if (now - readAt > 2_000) {
+                shown = (GaugePages.phone(ObdSettings.pages(context))).map { it.id }.toSet()
+                readAt = now
+            }
+            id in shown
+        }
+    }
+
+    /**
      * Runs [block] with the gauges paused and the adapter set to the broadcast header, for tools that
      * talk to single modules. Null when the adapter is not live. [block] must leave the header at the
      * broadcast address (7DF) when it ends; the poller assumes it is.
@@ -188,21 +216,47 @@ object ObdConnection {
         val stored: List<String>,
         val pending: List<String>,
         val storedAnswered: Boolean = true,
+        /** Codes the car keeps until its own tests pass; clearing does not remove them. */
+        val permanent: List<String> = emptyList(),
+        /** The car's make, from the vehicle profile or else its VIN; null when neither says. */
+        val make: String? = null,
     )
 
     /**
      * Asks every control unit for its stored (03) and pending (07) codes. Null when the adapter is
-     * not live, so a caller can say "connect first" instead of waiting on nothing.
+     * not live, so a caller can say "connect first" instead of waiting on nothing. [permanent] also
+     * asks for the permanent codes (0A), which cars before about 2010 do not have.
      */
-    suspend fun readDtcs(): DtcReport? {
+    suspend fun readDtcs(permanent: Boolean = false): DtcReport? {
         val poller = activePoller ?: return null
         return poller.exclusively { session ->
             val can = poller.isCan
             val storedRaw = session.request("03", 4_000)
             val stored = DtcParser.parse(storedRaw, 0x43, can)
             val pending = DtcParser.parse(session.request("07", 4_000), 0x47, can)
-            DtcReport(stored, pending, storedAnswered = DtcParser.answered(storedRaw, 0x43))
+            val kept = if (permanent) DtcParser.parse(optional(session, "0A"), 0x4A, can) else emptyList()
+            DtcReport(
+                stored, pending,
+                storedAnswered = DtcParser.answered(storedRaw, 0x43),
+                permanent = kept,
+                make = GaugeCatalog.profile.knownMake ?: makeFromVin(session),
+            )
         }
+    }
+
+    /** An answer that is nice to have: silence is an empty answer rather than a failed read. */
+    private suspend fun optional(session: ElmSession, command: String): String = try {
+        session.request(command, 4_000)
+    } catch (_: ObdTimeoutException) {
+        ""
+    }
+
+    private suspend fun makeFromVin(session: ElmSession): String? {
+        if (!vinAsked) {
+            vinAsked = true
+            vinMake = VinMake.fromReply(optional(session, VinMake.REQUEST))
+        }
+        return vinMake
     }
 
     /**

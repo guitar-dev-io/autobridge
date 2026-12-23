@@ -107,12 +107,12 @@ object CarDtcAlerts {
             TAG,
             "check stored=${report.stored} pending=${report.pending} answered=${report.storedAnswered} new=${outcome.announce}"
         )
-        if (outcome.announce.isNotEmpty()) announce(carContext, outcome.announce)
+        if (outcome.announce.isNotEmpty()) announce(carContext, outcome.announce, report.make)
     }
 
-    private fun announce(carContext: CarContext, codes: List<String>) {
+    private fun announce(carContext: CarContext, codes: List<String>, make: String?) {
         val title = carContext.getString(R.string.obd_dtc_alert_title)
-        val line = line(carContext, codes.first())
+        val line = line(carContext, codes.first(), make)
         val more = codes.size - 1
         val body = if (more == 0) line else carContext.resources.getQuantityString(R.plurals.obd_dtc_alert_more, more, line, more)
         val shown = carContext.carAppApiLevel >= CarAppApiLevels.LEVEL_5 && showAlert(carContext, title, body)
@@ -168,10 +168,10 @@ object CarDtcAlerts {
     }
 
     /** `P0133 · O2 Sensor Circuit Slow Response`, or the system's name when the list has no entry. */
-    fun line(context: Context, code: String): String = "$code · ${describe(context, code)}"
+    fun line(context: Context, code: String, make: String?): String = "$code · ${describe(context, code, make)}"
 
-    fun describe(context: Context, code: String): String =
-        DtcDatabase.describe(context, code) ?: context.getString(
+    fun describe(context: Context, code: String, make: String?): String =
+        DtcDatabase.lookup(context, code, make)?.description ?: context.getString(
             R.string.obd_dtc_alert_no_description,
             context.getString(
                 when (Dtc(code, pending = false).system) {

@@ -1,0 +1,2864 @@
+CODE,URGENCY,DESCRIPTION
+P0001,H,Fuel volume regulator A control circuit/open
+P0002,H,Fuel volume regulator A control circuit performance
+P0003,H,Fuel volume regulator A control circuit low
+P0004,H,Fuel volume regulator A control circuit high
+P0005,H,Fuel shutoff valve A control circuit/open
+P0006,H,Fuel shutoff valve A control circuit low
+P0007,H,Fuel shutoff valve A control circuit high
+P0008,U,Engine position system performance (bank 1)
+P0009,U,Engine position system performance (bank 2)
+P000A,H,Camshaft A position slow response (bank 1)
+P000B,H,Camshaft B position slow response (bank 1)
+P000C,H,Camshaft A position slow response (bank 2)
+P000D,H,Camshaft B position slow response (bank 2)
+P0010,M,Intake camshaft position actuator circuit (bank 1)
+P0011,M,Intake camshaft timing over-advanced (bank 1)
+P0012,M,Intake camshaft timing over-retarded (bank 1)
+P0013,M,Exhaust camshaft position actuator circuit (bank 1)
+P0014,M,Exhaust camshaft timing over-advanced (bank 1)
+P0015,M,Exhaust camshaft timing over-retarded (bank 1)
+P0016,H,Crankshaft and camshaft positions don't match (bank 1)
+P0017,H,Crankshaft and camshaft position correlation (bank 1 sensor B)
+P0018,H,Crankshaft and camshaft position correlation (bank 2 sensor A)
+P0019,H,Crankshaft and camshaft position correlation (bank 2 sensor B)
+P0020,M,Intake camshaft position actuator circuit (bank 2)
+P0021,M,Intake camshaft timing over-advanced (bank 2)
+P0022,M,Intake camshaft timing over-retarded (bank 2)
+P0023,M,Exhaust camshaft position actuator circuit (bank 2)
+P0024,M,Exhaust camshaft timing over-advanced (bank 2)
+P0025,M,Exhaust camshaft timing over-retarded (bank 2)
+P0026,M,Intake valve control solenoid circuit range/performance (bank 1)
+P0027,M,Exhaust valve control solenoid circuit range/performance (bank 1)
+P0028,M,Intake valve control solenoid circuit range/performance (bank 2)
+P0029,M,Exhaust valve control solenoid circuit range/performance (bank 2)
+P0030,L,Oxygen sensor heater control circuit (bank 1 sensor 1)
+P0031,L,Oxygen sensor heater control circuit low (bank 1 sensor 1)
+P0032,L,Oxygen sensor heater control circuit high (bank 1 sensor 1)
+P0033,H,Turbocharger/supercharger bypass valve A control circuit
+P0034,H,Turbocharger/supercharger bypass valve A control circuit low
+P0035,H,Turbocharger/supercharger bypass valve A control circuit high
+P0036,L,Oxygen sensor heater control circuit (bank 1 sensor 2)
+P0037,L,Oxygen sensor heater control circuit low (bank 1 sensor 2)
+P0038,L,Oxygen sensor heater control circuit high (bank 1 sensor 2)
+P0039,H,Turbocharger/supercharger bypass valve A control circuit range/performance
+P0040,M,O2 sensor signals swapped bank 1 sensor 1/ (bank 2 sensor 1)
+P0041,M,O2 sensor signals swapped bank 1 sensor 2/ (bank 2 sensor 2)
+P0042,L,HO2S heater control circuit (bank 1 sensor 3)
+P0043,L,HO2S heater control circuit low (bank 1 sensor 3)
+P0044,L,HO2S heater control circuit high (bank 1 sensor 3)
+P0045,H,Turbocharger/supercharger boost control A circuit/open
+P0046,H,Turbocharger/supercharger boost control A circuit range/performance
+P0047,H,Turbocharger/supercharger boost control A circuit low
+P0048,H,Turbocharger/supercharger boost control A circuit high
+P0049,H,Turbocharger/supercharger A turbine overspeed
+P004A,H,Turbocharger/supercharger boost control B circuit/open
+P004B,H,Turbocharger/supercharger boost control B circuit range/performance
+P004C,H,Turbocharger/supercharger boost control B circuit low
+P004D,H,Turbocharger/supercharger boost control B circuit high
+P004E,H,Turbocharger/supercharger boost control A circuit intermittent/erratic
+P004F,H,Turbocharger/supercharger boost control B circuit intermittent/erratic
+P0050,L,Oxygen sensor heater control circuit (bank 2 sensor 1)
+P0051,L,Oxygen sensor heater control circuit low (bank 2 sensor 1)
+P0052,L,Oxygen sensor heater control circuit high (bank 2 sensor 1)
+P0053,L,HO2S heater resistance (bank 1 sensor 1)
+P0054,L,HO2S heater resistance (bank 1 sensor 2)
+P0055,L,HO2S heater resistance (bank 1 sensor 3)
+P0056,L,Oxygen sensor heater control circuit (bank 2 sensor 2)
+P0057,L,Oxygen sensor heater control circuit low (bank 2 sensor 2)
+P0058,L,Oxygen sensor heater control circuit high (bank 2 sensor 2)
+P0059,L,HO2S heater resistance (bank 2 sensor 1)
+P0060,L,HO2S heater resistance (bank 2 sensor 2)
+P0061,L,HO2S heater resistance (bank 2 sensor 3)
+P0062,L,HO2S heater control circuit (bank 2 sensor 3)
+P0063,L,HO2S heater control circuit low (bank 2 sensor 3)
+P0064,L,HO2S heater control circuit high (bank 2 sensor 3)
+P0065,H,Air assisted injector control range/performance
+P0066,H,Air assisted injector control circuit low
+P0067,H,Air assisted injector control circuit high
+P0068,M,Manifold pressure or mass air flow doesn't match throttle position
+P0069,M,Manifold pressure and barometric pressure don't match
+P006A,M,MAP - mass or volume air flow correlation (bank 1)
+P006B,M,MAP - exhaust pressure correlation
+P006C,H,MAP - turbocharger/supercharger inlet pressure correlation
+P006D,H,Barometric pressure - turbocharger/supercharger inlet pressure correlation (bank 1)
+P0070,U,Ambient air temperature sensor circuit A
+P0071,U,Ambient air temperature sensor circuit A range/performance
+P0072,U,Ambient air temperature sensor circuit A low
+P0073,U,Ambient air temperature sensor circuit A high
+P0074,U,Ambient air temperature sensor circuit A intermittent/erratic
+P0075,M,Intake valve control solenoid circuit (bank 1)
+P0076,M,Intake valve control solenoid circuit low (bank 1)
+P0077,M,Intake valve control solenoid circuit high (bank 1)
+P0078,M,Exhaust valve control solenoid circuit (bank 1)
+P0079,M,Exhaust valve control solenoid circuit low (bank 1)
+P0080,M,Exhaust valve control solenoid circuit high (bank 1)
+P0081,M,Intake valve control solenoid circuit (bank 2)
+P0082,M,Intake valve control solenoid circuit low (bank 2)
+P0083,M,Intake valve control solenoid circuit high (bank 2)
+P0084,M,Exhaust valve control solenoid circuit (bank 2)
+P0085,M,Exhaust valve control solenoid circuit low (bank 2)
+P0086,M,Exhaust valve control solenoid circuit high (bank 2)
+P0087,H,Fuel rail or system pressure too low
+P0088,H,Fuel rail or system pressure too high
+P0089,H,Fuel pressure regulator performance
+P0090,H,Fuel pressure regulator control circuit
+P0091,H,Fuel pressure regulator 1 control circuit low
+P0092,H,Fuel pressure regulator 1 control circuit high
+P0093,H,Fuel system leak detected - large leak
+P0094,H,Fuel system leak detected - small leak
+P0095,M,Intake air temperature sensor 2 circuit (bank 1)
+P0096,M,Intake air temperature sensor 2 circuit range/performance (bank 1)
+P0097,M,Intake air temperature sensor 2 circuit low (bank 1)
+P0098,M,Intake air temperature sensor 2 circuit high (bank 1)
+P0099,M,Intake air temperature sensor 2 circuit intermittent/erratic (bank 1)
+P009A,M,Intake air temperature/ambient air temperature correlation
+P0100,M,Mass air flow (MAF) sensor circuit fault
+P0101,M,Mass air flow (MAF) sensor reading out of range
+P0102,M,Mass air flow (MAF) sensor signal too low
+P0103,M,Mass air flow (MAF) sensor signal too high
+P0104,M,Mass air flow (MAF) sensor circuit intermittent
+P0105,M,Manifold pressure (MAP) or barometric pressure sensor circuit
+P0106,M,Manifold pressure (MAP) sensor reading out of range
+P0107,M,Manifold pressure (MAP) sensor signal too low
+P0108,M,Manifold pressure (MAP) sensor signal too high
+P0109,M,Manifold pressure (MAP) or barometric pressure sensor circuit intermittent
+P010A,M,Mass or volume air flow sensor B circuit
+P010B,M,Mass or volume air flow sensor B circuit range/performance
+P010C,M,Mass or volume air flow sensor B circuit low
+P010D,M,Mass or volume air flow sensor B circuit high
+P010E,M,Mass or volume air flow sensor B circuit intermittent/erratic
+P010F,M,Mass or volume air flow sensor A/B correlation
+P0110,M,Intake air temperature sensor circuit
+P0111,M,Intake air temperature sensor range/performance
+P0112,L,Intake air temperature sensor signal too low
+P0113,L,Intake air temperature sensor signal too high
+P0114,M,Intake air temperature sensor circuit intermittent
+P0115,M,Engine coolant temperature sensor circuit
+P0116,M,Coolant temperature sensor reading out of range
+P0117,M,Coolant temperature sensor signal too low
+P0118,M,Coolant temperature sensor signal too high
+P0119,M,Engine coolant temperature sensor circuit intermittent
+P011A,M,Engine coolant temperature sensor 1/2 correlation
+P0120,H,Throttle or pedal position sensor A circuit
+P0121,M,Throttle position sensor reading out of range
+P0122,M,Throttle position sensor signal too low
+P0123,M,Throttle position sensor signal too high
+P0124,H,Throttle or pedal position sensor A circuit intermittent
+P0125,L,Coolant temperature too low for closed-loop fuel control
+P0126,L,Coolant temperature too low for stable operation
+P0127,M,Intake air temperature too high
+P0128,L,Engine not reaching operating temperature (thermostat)
+P0129,M,Barometric pressure too low
+P012A,H,Turbocharger/supercharger inlet pressure sensor A circuit
+P012B,H,Turbocharger/supercharger inlet pressure sensor A circuit range/performance
+P012C,H,Turbocharger/supercharger inlet pressure sensor A circuit low
+P012D,H,Turbocharger/supercharger inlet pressure sensor A circuit high
+P012E,H,Turbocharger/supercharger inlet pressure sensor A circuit intermittent/erratic
+P0130,M,Oxygen sensor circuit fault (bank 1, sensor 1)
+P0131,M,Oxygen sensor circuit low voltage (bank 1, sensor 1)
+P0132,M,Oxygen sensor circuit high voltage (bank 1, sensor 1)
+P0133,M,Oxygen sensor slow response (bank 1, sensor 1)
+P0134,M,Oxygen sensor shows no activity (bank 1, sensor 1)
+P0135,L,Oxygen sensor heater circuit fault (bank 1, sensor 1)
+P0136,M,Oxygen sensor circuit fault (bank 1, sensor 2)
+P0137,M,Oxygen sensor circuit low voltage (bank 1, sensor 2)
+P0138,M,Oxygen sensor circuit high voltage (bank 1, sensor 2)
+P0139,M,Oxygen sensor slow response (bank 1, sensor 2)
+P0140,M,Oxygen sensor shows no activity (bank 1, sensor 2)
+P0141,L,Oxygen sensor heater circuit fault (bank 1, sensor 2)
+P0142,M,Oxygen sensor circuit (bank 1 sensor 3)
+P0143,M,Oxygen sensor circuit low voltage (bank 1 sensor 3)
+P0144,M,Oxygen sensor circuit high voltage (bank 1 sensor 3)
+P0145,M,Oxygen sensor circuit slow response (bank 1 sensor 3)
+P0146,M,Oxygen sensor circuit no activity detected (bank 1 sensor 3)
+P0147,L,Oxygen sensor heater circuit (bank 1 sensor 3)
+P0148,U,Fuel delivery error
+P0149,U,Fuel timing error
+P0150,M,Oxygen sensor circuit fault (bank 2, sensor 1)
+P0151,M,Oxygen sensor circuit low voltage (bank 2, sensor 1)
+P0152,M,Oxygen sensor circuit high voltage (bank 2, sensor 1)
+P0153,M,Oxygen sensor slow response (bank 2, sensor 1)
+P0154,M,Oxygen sensor shows no activity (bank 2, sensor 1)
+P0155,L,Oxygen sensor heater circuit fault (bank 2, sensor 1)
+P0156,M,Oxygen sensor circuit fault (bank 2, sensor 2)
+P0157,M,Oxygen sensor circuit low voltage (bank 2, sensor 2)
+P0158,M,Oxygen sensor circuit high voltage (bank 2, sensor 2)
+P0159,M,Oxygen sensor slow response (bank 2, sensor 2)
+P0160,M,Oxygen sensor shows no activity (bank 2, sensor 2)
+P0161,L,Oxygen sensor heater circuit fault (bank 2, sensor 2)
+P0162,M,O2 sensor circuit (bank 2 sensor 3)
+P0163,M,O2 sensor circuit low voltage (bank 2 sensor 3)
+P0164,M,O2 sensor circuit high voltage (bank 2 sensor 3)
+P0165,M,O2 sensor circuit slow response (bank 2 sensor 3)
+P0166,M,O2 sensor circuit no activity detected (bank 2 sensor 3)
+P0167,L,O2 sensor heater circuit (bank 2 sensor 3)
+P0168,H,Fuel temperature too high
+P0169,U,Incorrect fuel composition
+P0170,M,Fuel trim malfunction (bank 1)
+P0171,M,Fuel mixture too lean (bank 1)
+P0172,M,Fuel mixture too rich (bank 1)
+P0173,M,Fuel trim malfunction (bank 2)
+P0174,M,Fuel mixture too lean (bank 2)
+P0175,M,Fuel mixture too rich (bank 2)
+P0176,U,Fuel composition sensor circuit
+P0177,U,Fuel composition sensor circuit range/performance
+P0178,U,Fuel composition sensor circuit low
+P0179,U,Fuel composition sensor circuit high
+P0180,H,Fuel temperature sensor A circuit
+P0181,H,Fuel temperature sensor A circuit range/performance
+P0182,H,Fuel temperature sensor A circuit low
+P0183,H,Fuel temperature sensor A circuit high
+P0184,H,Fuel temperature sensor A circuit intermittent
+P0185,H,Fuel temperature sensor B circuit
+P0186,H,Fuel temperature sensor B circuit range/performance
+P0187,H,Fuel temperature sensor B circuit low
+P0188,H,Fuel temperature sensor B circuit high
+P0189,H,Fuel temperature sensor B circuit intermittent
+P018A,H,Fuel pressure sensor B circuit
+P018B,H,Fuel pressure sensor B circuit range/performance
+P018C,H,Fuel pressure sensor B circuit low
+P018D,H,Fuel pressure sensor B circuit high
+P018E,H,Fuel pressure sensor B circuit intermittent/erratic
+P0190,H,Fuel rail pressure sensor circuit
+P0191,M,Fuel rail pressure sensor reading out of range
+P0192,H,Fuel rail pressure sensor circuit low
+P0193,H,Fuel rail pressure sensor circuit high
+P0194,H,Fuel rail pressure sensor circuit intermittent
+P0195,M,Engine oil temperature sensor A circuit
+P0196,M,Engine oil temperature sensor A range/performance
+P0197,M,Engine oil temperature sensor A circuit low
+P0198,M,Engine oil temperature sensor A circuit high
+P0199,M,Engine oil temperature sensor A circuit intermittent/erratic
+P0200,H,Fuel injector circuit
+P0201,H,Fuel injector circuit fault (cylinder 1)
+P0202,H,Fuel injector circuit fault (cylinder 2)
+P0203,H,Fuel injector circuit fault (cylinder 3)
+P0204,H,Fuel injector circuit fault (cylinder 4)
+P0205,H,Fuel injector circuit fault (cylinder 5)
+P0206,H,Fuel injector circuit fault (cylinder 6)
+P0207,H,Fuel injector circuit fault (cylinder 7)
+P0208,H,Fuel injector circuit fault (cylinder 8)
+P0209,H,Fuel injector circuit fault (cylinder 9)
+P020A,H,Cylinder 1 injection timing
+P020B,H,Cylinder 2 injection timing
+P020C,H,Cylinder 3 injection timing
+P020D,H,Cylinder 4 injection timing
+P020E,H,Cylinder 5 injection timing
+P020F,H,Cylinder 6 injection timing
+P0210,H,Fuel injector circuit fault (cylinder 10)
+P0211,H,Fuel injector circuit fault (cylinder 11)
+P0212,H,Fuel injector circuit fault (cylinder 12)
+P0213,H,Cold start injector 1
+P0214,H,Cold start injector 2
+P0215,U,Engine shutoff solenoid
+P0216,H,Injector/injection timing control circuit
+P0217,H,Engine overheating
+P0218,H,Transmission fluid overheating
+P0219,H,Engine over-speed
+P021A,H,Cylinder 7 injection timing
+P021B,H,Cylinder 8 injection timing
+P021C,H,Cylinder 9 injection timing
+P021D,H,Cylinder 10 injection timing
+P021E,H,Cylinder 11 injection timing
+P021F,H,Cylinder 12 injection timing
+P0220,H,Throttle or pedal position sensor B circuit
+P0221,H,Throttle or pedal position sensor B range/performance
+P0222,H,Throttle or pedal position sensor B circuit low
+P0223,H,Throttle or pedal position sensor B circuit high
+P0224,H,Throttle/pedal position sensor/switch B circuit intermittent
+P0225,H,Throttle/pedal position sensor/switch C circuit
+P0226,H,Throttle/pedal position sensor/switch C circuit range/performance
+P0227,H,Throttle/pedal position sensor/switch C circuit low
+P0228,H,Throttle/pedal position sensor/switch C circuit high
+P0229,H,Throttle/pedal position sensor/switch C circuit intermittent
+P022A,H,Charge air cooler bypass control A circuit /open
+P022B,H,Charge air cooler bypass control A circuit low
+P022C,H,Charge air cooler bypass control A circuit high
+P022D,H,Charge air cooler bypass control B circuit /open
+P022E,H,Charge air cooler bypass control B circuit low
+P022F,H,Charge air cooler bypass control B circuit high
+P0230,H,Fuel pump primary circuit
+P0231,H,Fuel pump secondary circuit low
+P0232,H,Fuel pump secondary circuit high
+P0233,H,Fuel pump secondary circuit intermittent
+P0234,H,Turbo or supercharger overboost
+P0235,H,Turbocharger/supercharger boost sensor A circuit
+P0236,H,Turbocharger/supercharger boost sensor A circuit range/performance
+P0237,H,Turbocharger/supercharger boost sensor A circuit low
+P0238,H,Turbocharger/supercharger boost sensor A circuit high
+P0239,H,Turbocharger/supercharger boost sensor B circuit
+P023A,H,Charge air cooler coolant pump A control circuit/open
+P023B,H,Charge air cooler coolant pump A control circuit low
+P023C,H,Charge air cooler coolant pump A control circuit high
+P023D,H,Manifold absolute pressure - turbocharger/supercharger boost sensor A correlation
+P023E,H,Manifold absolute pressure - turbocharger/supercharger boost sensor B correlation
+P0240,H,Turbocharger/supercharger boost sensor B circuit range/performance
+P0241,H,Turbocharger/supercharger boost sensor B circuit low
+P0242,H,Turbocharger/supercharger boost sensor B circuit high
+P0243,H,Turbocharger/supercharger wastegate actuator A
+P0244,H,Turbocharger/supercharger wastegate actuator A range/performance
+P0245,H,Turbocharger/supercharger wastegate actuator A low
+P0246,H,Turbocharger/supercharger wastegate actuator A high
+P0247,H,Turbocharger/supercharger wastegate actuator B
+P0248,H,Turbocharger/supercharger wastegate actuator B range/performance
+P0249,H,Turbocharger/supercharger wastegate actuator B low
+P024A,H,Charge air cooler bypass control A range/performance
+P024B,H,Charge air cooler bypass control A stuck
+P024C,H,Charge air cooler bypass position sensor A circuit
+P024D,H,Charge air cooler bypass position sensor A circuit range/performance
+P024E,H,Charge air cooler bypass position sensor A circuit low
+P024F,H,Charge air cooler bypass position sensor A circuit high
+P0250,H,Turbocharger/supercharger wastegate actuator B high
+P0251,H,Injection pump fuel metering control A (cam/rotor/injector)
+P0252,H,Injection pump fuel metering control A range/performance (cam/rotor/injector)
+P0253,H,Injection pump fuel metering control A low (cam/rotor/injector)
+P0254,H,Injection pump fuel metering control A high (cam/rotor/injector)
+P0255,H,Injection pump fuel metering control A intermittent (cam/rotor/injector)
+P0256,H,Injection pump fuel metering control B (cam/rotor/injector)
+P0257,H,Injection pump fuel metering control B range/performance (cam/rotor/injector)
+P0258,H,Injection pump fuel metering control B low (cam/rotor/injector)
+P0259,H,Injection pump fuel metering control B high (cam/rotor/injector)
+P025A,H,Fuel pump module A control circuit/open
+P025B,H,Fuel pump module A control circuit range/performance
+P025C,H,Fuel pump module A control circuit low
+P025D,H,Fuel pump module A control circuit high
+P0260,H,Injection pump fuel metering control B intermittent (cam/rotor/injector)
+P0261,H,Fuel injector circuit low (cylinder 1)
+P0262,H,Fuel injector circuit high (cylinder 1)
+P0263,H,Cylinder 1 contribution/balance
+P0264,H,Fuel injector circuit low (cylinder 2)
+P0265,H,Fuel injector circuit high (cylinder 2)
+P0266,H,Cylinder 2 contribution/balance
+P0267,H,Fuel injector circuit low (cylinder 3)
+P0268,H,Fuel injector circuit high (cylinder 3)
+P0269,H,Cylinder 3 contribution/balance
+P0270,H,Fuel injector circuit low (cylinder 4)
+P0271,H,Fuel injector circuit high (cylinder 4)
+P0272,H,Cylinder 4 contribution/balance
+P0273,H,Fuel injector circuit low (cylinder 5)
+P0274,H,Fuel injector circuit high (cylinder 5)
+P0275,H,Cylinder 5 contribution/balance
+P0276,H,Fuel injector circuit low (cylinder 6)
+P0277,H,Fuel injector circuit high (cylinder 6)
+P0278,H,Cylinder 6 contribution/balance
+P0279,H,Fuel injector circuit low (cylinder 7)
+P0280,H,Fuel injector circuit high (cylinder 7)
+P0281,H,Cylinder 7 contribution/balance
+P0282,H,Fuel injector circuit low (cylinder 8)
+P0283,H,Fuel injector circuit high (cylinder 8)
+P0284,H,Cylinder 8 contribution/balance
+P0285,H,Cylinder 9 injector A circuit low
+P0286,H,Cylinder 9 injector A circuit high
+P0287,H,Cylinder 9 contribution/balance
+P0288,H,Cylinder 10 injector A circuit low
+P0289,H,Cylinder 10 injector A circuit high
+P0290,H,Cylinder 10 contribution/balance
+P0291,H,Cylinder 11 injector A circuit low
+P0292,H,Cylinder 11 injector A circuit high
+P0293,H,Cylinder 11 contribution/balance
+P0294,H,Cylinder 12 injector A circuit low
+P0295,H,Cylinder 12 injector A circuit high
+P0296,H,Cylinder 12 contribution/balance
+P0297,H,Vehicle overspeed condition
+P0298,M,Engine oil over temperature
+P0299,M,Turbo or supercharger underboost
+P0300,H,Random or multiple cylinder misfire
+P0301,H,Cylinder 1 misfire detected
+P0302,H,Cylinder 2 misfire detected
+P0303,H,Cylinder 3 misfire detected
+P0304,H,Cylinder 4 misfire detected
+P0305,H,Cylinder 5 misfire detected
+P0306,H,Cylinder 6 misfire detected
+P0307,H,Cylinder 7 misfire detected
+P0308,H,Cylinder 8 misfire detected
+P0309,H,Cylinder 9 misfire detected
+P0310,H,Cylinder 10 misfire detected
+P0311,H,Cylinder 11 misfire detected
+P0312,H,Cylinder 12 misfire detected
+P0313,H,Misfire detected with low fuel
+P0314,H,Single cylinder misfire (cylinder not specified)
+P0315,H,Crankshaft position system variation not learned
+P0316,H,Misfire detected on start-up (first 1,000 revolutions)
+P0317,U,Rough road hardware not present
+P0318,U,Rough road sensor A signal circuit
+P0319,U,Rough road sensor B signal circuit
+P0320,H,Ignition/distributor engine speed input circuit
+P0321,H,Ignition/distributor engine speed input circuit range/performance
+P0322,H,Ignition/distributor engine speed input circuit no signal
+P0323,H,Ignition/distributor engine speed input circuit intermittent
+P0324,M,Knock/combustion vibration control system error
+P0325,M,Knock sensor circuit fault (bank 1)
+P0326,M,Knock sensor 1 range/performance (bank 1)
+P0327,M,Knock sensor 1 circuit low (bank 1)
+P0328,M,Knock sensor 1 circuit high (bank 1)
+P0330,M,Knock sensor circuit fault (bank 2)
+P0331,M,Knock sensor 2 circuit range/performance (bank 2)
+P0332,M,Knock sensor 2 circuit low (bank 2)
+P0333,M,Knock sensor 2 circuit high (bank 2)
+P0334,M,Knock sensor 2 circuit intermittent (bank 2)
+P0335,H,Crankshaft position sensor circuit fault
+P0336,H,Crankshaft position sensor reading out of range
+P0337,H,Crankshaft position sensor A circuit low
+P0338,H,Crankshaft position sensor A circuit high
+P0339,H,Crankshaft position sensor A circuit intermittent
+P0340,M,Camshaft position sensor circuit fault (bank 1)
+P0341,M,Camshaft position sensor reading out of range (bank 1)
+P0342,H,Camshaft position sensor A circuit low (bank 1)
+P0343,H,Camshaft position sensor A circuit high (bank 1)
+P0344,H,Camshaft position sensor A circuit intermittent (bank 1)
+P0345,M,Camshaft position sensor circuit fault (bank 2)
+P0346,H,Camshaft position sensor A circuit range/performance (bank 2)
+P0347,H,Camshaft position sensor A circuit low (bank 2)
+P0348,H,Camshaft position sensor A circuit high (bank 2)
+P0349,H,Camshaft position sensor A circuit intermittent (bank 2)
+P0350,H,Ignition coil primary or secondary circuit
+P0351,H,Ignition coil A circuit fault (usually cylinder 1)
+P0352,H,Ignition coil B circuit fault (usually cylinder 2)
+P0353,H,Ignition coil C circuit fault (usually cylinder 3)
+P0354,H,Ignition coil D circuit fault (usually cylinder 4)
+P0355,H,Ignition coil E circuit fault (usually cylinder 5)
+P0356,H,Ignition coil F circuit fault (usually cylinder 6)
+P0357,H,Ignition coil G circuit fault (usually cylinder 7)
+P0358,H,Ignition coil H circuit fault (usually cylinder 8)
+P0359,H,Ignition coil I circuit fault (usually cylinder 9)
+P0360,H,Ignition coil J circuit fault (usually cylinder 10)
+P0361,H,Ignition coil K circuit fault (usually cylinder 11)
+P0362,H,Ignition coil L circuit fault (usually cylinder 12)
+P0363,H,Misfire detected - fueling disabled
+P0365,H,Camshaft position sensor B circuit (bank 1)
+P0366,H,Camshaft position sensor B range/performance (bank 1)
+P0367,H,Camshaft position sensor B circuit low (bank 1)
+P0368,H,Camshaft position sensor B circuit high (bank 1)
+P0369,H,Camshaft position sensor B circuit intermittent (bank 1)
+P0370,U,Timing reference high resolution signal A
+P0371,U,Timing reference high resolution signal A too many pulses
+P0372,U,Timing reference high resolution signal A too few pulses
+P0373,U,Timing reference high resolution signal A intermittent/erratic pulses
+P0374,U,Timing reference high resolution signal A no pulses
+P0375,U,Timing reference high resolution signal B
+P0376,U,Timing reference high resolution signal B too many pulses
+P0377,U,Timing reference high resolution signal B too few pulses
+P0378,U,Timing reference high resolution signal B intermittent/erratic pulses
+P0379,U,Timing reference high resolution signal B no pulses
+P0380,M,Glow plug heater circuit fault
+P0381,L,Glow plug/heater indicator control circuit/open
+P0382,L,Glow plug/heater circuit B
+P0385,H,Crankshaft position sensor B circuit
+P0386,H,Crankshaft position sensor B circuit range/performance
+P0387,H,Crankshaft position sensor B circuit low
+P0388,H,Crankshaft position sensor B circuit high
+P0389,H,Crankshaft position sensor B circuit intermittent
+P0390,H,Camshaft position sensor B circuit (bank 2)
+P0391,H,Camshaft position sensor B circuit range/performance (bank 2)
+P0392,H,Camshaft position sensor B circuit low (bank 2)
+P0393,H,Camshaft position sensor B circuit high (bank 2)
+P0394,H,Camshaft position sensor B circuit intermittent (bank 2)
+P0400,M,Exhaust gas recirculation (EGR) flow fault
+P0401,M,Exhaust gas recirculation (EGR) flow too low
+P0402,M,Exhaust gas recirculation (EGR) flow too high
+P0403,M,Exhaust gas recirculation (EGR) control circuit fault
+P0404,M,Exhaust gas recirculation (EGR) reading out of range
+P0405,M,Exhaust gas recirculation (EGR) sensor A circuit low
+P0406,M,Exhaust gas recirculation (EGR) sensor A circuit high
+P0407,M,EGR sensor B circuit low
+P0408,M,EGR sensor B circuit high
+P0409,M,EGR sensor A circuit
+P040A,M,EGR temperature sensor A circuit
+P040B,M,EGR temperature sensor A circuit range/performance
+P040C,M,EGR temperature sensor A circuit low
+P040D,M,EGR temperature sensor A circuit high
+P040E,M,EGR temperature sensor A circuit intermittent/erratic
+P040F,M,EGR temperature sensor A/B correlation
+P0410,L,Secondary air injection system fault
+P0411,L,Secondary air injection system incorrect flow
+P0412,L,Secondary air injection switching valve A circuit
+P0413,L,Secondary air injection system switching valve A circuit open
+P0414,L,Secondary air injection system switching valve A circuit shorted
+P0415,L,Secondary air injection system switching valve B circuit
+P0416,L,Secondary air injection system switching valve B circuit open
+P0417,L,Secondary air injection system switching valve B circuit shorted
+P0418,L,Secondary air injection system control A circuit
+P0419,L,Secondary air injection system control B circuit
+P041A,M,EGR temperature sensor B circuit
+P041B,M,EGR temperature sensor B circuit range/performance
+P041C,M,EGR temperature sensor B circuit low
+P041D,M,EGR temperature sensor B circuit high
+P041E,M,EGR temperature sensor B circuit intermittent/erratic
+P0420,L,Catalytic converter efficiency below threshold (bank 1)
+P0421,M,Warm-up catalytic converter efficiency below threshold (bank 1)
+P0422,M,Main catalyst efficiency below threshold (bank 1)
+P0423,M,Heated catalyst efficiency below threshold (bank 1)
+P0424,M,Heated catalyst temperature below threshold (bank 1)
+P0425,M,Catalyst temperature sensor circuit (bank 1 sensor 1)
+P0426,M,Catalyst temperature sensor circuit range/performance (bank 1 sensor 1)
+P0427,M,Catalyst temperature sensor circuit low (bank 1 sensor 1)
+P0428,M,Catalyst temperature sensor circuit high (bank 1 sensor 1)
+P0429,M,Catalyst heater control circuit/open (bank 1)
+P042A,M,Catalyst temperature sensor circuit (bank 1 sensor 2)
+P042B,M,Catalyst temperature sensor circuit range/performance (bank 1 sensor 2)
+P042C,M,Catalyst temperature sensor circuit low (bank 1 sensor 2)
+P042D,M,Catalyst temperature sensor circuit high (bank 1 sensor 2)
+P0430,L,Catalytic converter efficiency below threshold (bank 2)
+P0431,M,Warm-up catalytic converter efficiency below threshold (bank 2)
+P0432,M,Main catalyst efficiency below threshold (bank 2)
+P0433,M,Heated catalyst efficiency below threshold (bank 2)
+P0434,M,Heated catalyst temperature below threshold (bank 2)
+P0435,M,Catalyst temperature sensor circuit (bank 2 sensor 1)
+P0436,M,Catalyst temperature sensor circuit range/performance (bank 2 sensor 1)
+P0437,M,Catalyst temperature sensor circuit low (bank 2 sensor 1)
+P0438,M,Catalyst temperature sensor circuit high (bank 2 sensor 1)
+P0439,M,Catalyst heater control circuit/open (bank 2)
+P043A,M,Catalyst temperature sensor circuit (bank 2 sensor 2)
+P043B,M,Catalyst temperature sensor circuit range/performance (bank 2 sensor 2)
+P043C,M,Catalyst temperature sensor circuit low (bank 2 sensor 2)
+P043D,M,Catalyst temperature sensor circuit high (bank 2 sensor 2)
+P043E,L,EVAP system leak detection reference orifice low flow
+P043F,L,EVAP system leak detection reference orifice high flow
+P0440,L,Evaporative emissions (EVAP) system fault
+P0441,L,Evaporative emissions (EVAP) incorrect purge flow
+P0442,L,Evaporative emissions (EVAP) small leak detected
+P0443,L,Evaporative emissions (EVAP) purge valve circuit fault
+P0444,L,EVAP system purge control valve A circuit open
+P0445,L,EVAP system purge control valve A circuit shorted
+P0446,L,Evaporative emissions (EVAP) vent control fault
+P0447,L,EVAP system vent control circuit open
+P0448,L,EVAP system vent control circuit shorted
+P0449,L,Evaporative emission (EVAP) vent valve circuit
+P0450,L,EVAP system pressure sensor/switch A circuit
+P0451,L,Evaporative emission (EVAP) pressure sensor range/performance
+P0452,L,Evaporative emission (EVAP) pressure sensor circuit low
+P0453,L,Evaporative emission (EVAP) pressure sensor circuit high
+P0454,L,EVAP system pressure sensor/switch A circuit intermittent
+P0455,L,Evaporative emissions (EVAP) large leak detected
+P0456,L,Evaporative emissions (EVAP) very small leak detected
+P0457,L,Evaporative emission (EVAP) system leak detected (fuel cap loose or off)
+P0458,L,EVAP system purge control valve A circuit low
+P0459,L,EVAP system purge control valve A circuit high
+P0460,L,Fuel level sensor A circuit
+P0461,L,Fuel level sensor reading out of range
+P0462,L,Fuel level sensor A circuit low
+P0463,L,Fuel level sensor A circuit high
+P0464,L,Fuel level sensor A circuit intermittent
+P0465,L,EVAP purge flow sensor circuit
+P0466,L,EVAP purge flow sensor circuit range/performance
+P0467,L,EVAP purge flow sensor circuit low
+P0468,L,EVAP purge flow sensor circuit high
+P0469,L,EVAP purge flow sensor circuit intermittent
+P0470,M,Exhaust pressure sensor A circuit
+P0471,M,Exhaust pressure sensor A circuit range/performance
+P0472,M,Exhaust pressure sensor A circuit low
+P0473,M,Exhaust pressure sensor A circuit high
+P0474,M,Exhaust pressure sensor A circuit intermittent/erratic
+P0475,U,Exhaust pressure control valve A
+P0476,U,Exhaust pressure control valve A range/performance
+P0477,U,Exhaust pressure control valve A low
+P0478,U,Exhaust pressure control valve A high
+P0479,U,Exhaust pressure control valve A intermittent
+P047A,M,Exhaust pressure sensor B circuit
+P047B,M,Exhaust pressure sensor B circuit range/performance
+P047C,M,Exhaust pressure sensor B circuit low
+P047D,M,Exhaust pressure sensor B circuit high
+P047E,M,Exhaust pressure sensor B circuit intermittent/erratic
+P0480,M,Cooling fan relay circuit fault
+P0481,H,Cooling fan 2 control circuit
+P0482,H,Fan 3 control circuit
+P0483,H,Fan rationality check
+P0484,H,Fan circuit current high
+P0485,H,Fan power/ground circuit
+P0486,M,EGR sensor B circuit
+P0487,M,EGR throttle control circuit A /open
+P0488,M,EGR throttle control circuit A range/performance
+P0489,M,EGR A control circuit low
+P0490,M,EGR A control circuit high
+P0491,L,Secondary air injection system insufficient flow (bank 1)
+P0492,L,Secondary air injection system insufficient flow (bank 2)
+P0493,H,Fan overspeed
+P0494,H,Fan speed low
+P0495,H,Fan speed high
+P0496,L,Evaporative emission (EVAP) system high purge flow
+P0497,L,Evaporative emission (EVAP) system low purge flow
+P0498,L,EVAP system vent valve control circuit low
+P0499,L,EVAP system vent valve control circuit high
+P0500,M,Vehicle speed sensor fault
+P0501,M,Vehicle speed sensor A range/performance
+P0502,M,Vehicle speed sensor A circuit low
+P0503,M,Vehicle speed sensor A intermittent, erratic or high
+P0504,M,Brake switch A/B correlation
+P0505,M,Idle air control system fault
+P0506,L,Idle speed lower than expected
+P0507,L,Idle speed higher than expected
+P0508,M,Idle air control system circuit low
+P0509,M,Idle air control system circuit high
+P050A,M,Cold start idle control system performance
+P050B,H,Cold start ignition timing performance
+P050C,M,Cold start engine coolant temperature performance
+P050D,M,Cold start rough idle
+P0510,H,Closed throttle position switch
+P0511,M,Idle air control circuit
+P0512,M,Starter request circuit
+P0513,U,Incorrect immobilizer key
+P0514,H,Battery temperature sensor circuit range/performance
+P0515,H,Battery temperature sensor circuit
+P0516,H,Battery temperature sensor circuit low
+P0517,H,Battery temperature sensor circuit high
+P0518,M,Idle air control circuit intermittent
+P0519,M,Idle air control system performance
+P0520,M,Oil pressure sensor circuit fault
+P0521,H,Engine oil pressure sensor or switch range/performance
+P0522,H,Engine oil pressure sensor or switch circuit low
+P0523,H,Engine oil pressure sensor or switch circuit high
+P0524,H,Engine oil pressure too low
+P0525,L,Cruise control servo control circuit range/performance
+P0526,H,Fan speed sensor circuit
+P0527,H,Fan speed sensor circuit range/performance
+P0528,H,Fan speed sensor circuit no signal
+P0529,H,Fan speed sensor circuit intermittent
+P0530,L,A/C refrigerant pressure sensor A circuit
+P0531,L,A/C refrigerant pressure sensor A circuit range/performance
+P0532,L,A/C refrigerant pressure sensor A circuit low
+P0533,L,A/C refrigerant pressure sensor A circuit high
+P0534,L,A/C refrigerant charge loss
+P0535,L,A/C evaporator temperature sensor circuit
+P0536,L,A/C evaporator temperature sensor circuit range/performance
+P0537,L,A/C evaporator temperature sensor circuit low
+P0538,L,A/C evaporator temperature sensor circuit high
+P0539,L,A/C evaporator temperature sensor circuit intermittent
+P053A,U,PCV heater A control circuit /open
+P053B,U,PCV heater A control circuit low
+P053C,U,PCV heater A control circuit high
+P0540,L,Intake air heater A circuit
+P0541,L,Intake air heater A circuit low
+P0542,L,Intake air heater A circuit high
+P0543,L,Intake air heater A circuit open
+P0544,M,Exhaust gas temperature sensor circuit (bank 1 sensor 1)
+P0545,M,Exhaust gas temperature sensor circuit low (bank 1 sensor 1)
+P0546,M,Exhaust gas temperature sensor circuit high (bank 1 sensor 1)
+P0547,M,Exhaust gas temperature sensor circuit (bank 2 sensor 1)
+P0548,M,Exhaust gas temperature sensor circuit low (bank 2 sensor 1)
+P0549,M,Exhaust gas temperature sensor circuit high (bank 2 sensor 1)
+P0550,L,Power steering pressure sensor/switch circuit
+P0551,L,Power steering pressure sensor/switch circuit range/performance
+P0552,L,Power steering pressure sensor/switch circuit low
+P0553,L,Power steering pressure sensor/switch circuit high
+P0554,L,Power steering pressure sensor/switch circuit intermittent
+P0555,U,Brake booster pressure sensor circuit
+P0556,U,Brake booster pressure sensor circuit range/performance
+P0557,U,Brake booster pressure sensor circuit low
+P0558,U,Brake booster pressure sensor circuit high
+P0559,U,Brake booster pressure sensor circuit intermittent
+P0560,H,System voltage
+P0561,H,System voltage unstable
+P0562,M,System voltage low
+P0563,M,System voltage high
+P0564,L,Cruise control multi-function input A circuit
+P0565,L,Cruise control on signal
+P0566,L,Cruise control off signal
+P0567,L,Cruise control resume signal
+P0568,L,Cruise control set signal
+P0569,L,Cruise control coast signal
+P056A,L,Cruise control increase distance signal
+P056B,L,Cruise control decrease distance signal
+P0570,L,Cruise control accelerate signal
+P0571,M,Brake switch circuit fault
+P0572,M,Brake switch A circuit low
+P0573,M,Brake switch A circuit high
+P0574,L,Cruise control system - vehicle speed too high
+P0575,L,Cruise control input circuit
+P0576,L,Cruise control input circuit low
+P0577,L,Cruise control input circuit high
+P0578,L,Cruise control multi-function input A circuit stuck
+P0579,L,Cruise control multi-function input A circuit range/performance
+P0580,L,Cruise control multi-function input A circuit low
+P0581,L,Cruise control multi-function input A circuit high
+P0582,L,Cruise control vacuum control circuit/open
+P0583,L,Cruise control vacuum control circuit low
+P0584,L,Cruise control vacuum control circuit high
+P0585,L,Cruise control multi-function input A/B correlation
+P0586,L,Cruise control vent control circuit/open
+P0587,L,Cruise control vent control circuit low
+P0588,L,Cruise control vent control circuit high
+P0589,L,Cruise control multi-function input B circuit
+P0590,L,Cruise control multi-function input B circuit stuck
+P0591,L,Cruise control multi-function input B circuit range/performance
+P0592,L,Cruise control multi-function input B circuit low
+P0593,L,Cruise control multi-function input B circuit high
+P0594,L,Cruise control servo control circuit/open
+P0595,L,Cruise control servo control circuit low
+P0596,L,Cruise control servo control circuit high
+P0597,U,Thermostat heater control circuit/open
+P0598,U,Thermostat heater control circuit low
+P0599,U,Thermostat heater control circuit high
+P0600,M,Engine computer communication fault
+P0601,H,Engine computer memory checksum error
+P0602,H,Engine computer programming error
+P0603,H,Engine computer keep-alive memory (KAM) error
+P0604,H,Engine computer random access memory (RAM) error
+P0605,H,Engine computer read-only memory (ROM) error
+P0606,H,Engine computer internal fault
+P0607,H,Engine computer performance
+P0608,H,Control module VSS output A
+P0609,H,Control module VSS output B
+P060A,H,Internal control module monitoring processor performance
+P060B,H,Internal control module A/D processing performance
+P060C,H,Internal control module main processor performance
+P060D,H,Internal control module accelerator pedal position performance
+P060E,H,Internal control module throttle position performance
+P060F,H,Internal control module coolant temperature performance
+P0610,H,Control module vehicle options error
+P0611,H,Fuel injector control module performance
+P0612,H,Fuel injector control module relay control
+P0613,H,TCM processor
+P0614,U,ECM/TCM incompatible
+P0615,M,Starter relay circuit
+P0616,M,Starter relay A circuit low
+P0617,M,Starter relay A circuit high
+P0618,H,Alternative fuel control module KAM error
+P0619,H,Alternative fuel control module RAM/ROM error
+P061A,H,Internal control module torque performance
+P061B,H,Internal control module torque calculation performance
+P061C,H,Internal control module engine RPM performance
+P061D,H,Internal control module engine air mass performance
+P061E,H,Internal control module brake signal performance
+P061F,H,Internal control module throttle actuator controller performance
+P0620,H,Generator (alternator) control circuit
+P0621,H,Generator lamp/l terminal circuit
+P0622,H,Generator (alternator) field terminal circuit
+P0623,H,Generator lamp control circuit
+P0624,L,Fuel cap lamp control circuit
+P0625,H,Generator field/f terminal circuit low
+P0626,H,Generator field/f terminal circuit high
+P0627,H,Fuel pump control circuit open
+P0628,H,Fuel pump A control circuit low
+P0629,H,Fuel pump A control circuit high
+P062A,H,Fuel pump A control circuit range/performance
+P062B,H,Internal control module fuel injector control performance
+P062C,H,Internal control module vehicle speed performance
+P062D,H,Fuel injector driver circuit performance (bank 1)
+P062E,H,Fuel injector driver circuit performance (bank 2)
+P062F,H,Internal control module EEPROM error
+P0630,H,VIN not programmed or incompatible - ECM/PCM
+P0631,U,VIN not programmed or incompatible - TCM
+P0632,H,Odometer not programmed - ECM/PCM
+P0633,U,Immobilizer key not programmed - ECM/PCM
+P0634,H,PCM/ECM/TCM internal temperature too high
+P0635,L,Power steering control circuit
+P0636,L,Power steering control circuit low
+P0637,L,Power steering control circuit high
+P0638,H,Throttle actuator control range/performance (bank 1)
+P0639,H,Throttle actuator control range/performance (bank 2)
+P063A,H,Generator voltage sense circuit A
+P063B,H,Generator voltage sense circuit A range/performance
+P063C,H,Generator voltage sense circuit A low
+P063D,H,Generator voltage sense circuit A high
+P063E,U,Auto configuration throttle input not present (bank 1)
+P063F,U,Auto configuration engine coolant temperature input not present
+P0640,L,Intake air heater control circuit
+P0641,H,Sensor reference voltage A circuit open
+P0642,H,Sensor reference voltage A circuit low
+P0643,H,Sensor reference voltage A circuit high
+P0644,U,Driver display serial communication circuit
+P0645,L,A/C clutch relay control circuit
+P0646,L,A/C clutch relay control circuit low
+P0647,L,A/C clutch relay control circuit high
+P0648,U,Immobilizer lamp control circuit
+P0649,U,Speed control lamp control circuit
+P0650,M,Check-engine light (MIL) control circuit
+P0651,H,Sensor reference voltage B circuit open
+P0652,H,Sensor reference voltage B circuit low
+P0653,H,Sensor reference voltage B circuit high
+P0654,U,Engine RPM output circuit/open
+P0655,U,Engine hot lamp output control circuit
+P0656,L,Fuel level output circuit
+P0657,H,Actuator supply voltage A circuit/open
+P0658,H,Actuator supply voltage A circuit low
+P0659,H,Actuator supply voltage A circuit high
+P065A,H,Generator system performance
+P065B,H,Generator A control circuit range/performance
+P0660,L,Intake manifold tuning valve control circuit/open (bank 1)
+P0661,L,Intake manifold tuning valve control circuit low (bank 1)
+P0662,L,Intake manifold tuning valve control circuit high (bank 1)
+P0663,L,Intake manifold tuning valve control circuit/open (bank 2)
+P0664,L,Intake manifold tuning valve control circuit low (bank 2)
+P0665,L,Intake manifold tuning valve control circuit high (bank 2)
+P0666,H,PCM/ECM/TCM internal temperature sensor circuit
+P0667,H,PCM/ECM/TCM internal temperature sensor range/performance
+P0668,H,PCM/ECM/TCM internal temperature sensor circuit low
+P0669,H,PCM/ECM/TCM internal temperature sensor circuit high
+P066A,L,Cylinder 1 glow plug control circuit low
+P066B,L,Cylinder 1 glow plug control circuit high
+P066C,L,Cylinder 2 glow plug control circuit low
+P066D,L,Cylinder 2 glow plug control circuit high
+P066E,L,Cylinder 3 glow plug control circuit low
+P066F,L,Cylinder 3 glow plug control circuit high
+P0670,L,Glow plug control module control circuit/open
+P0671,L,Cylinder 1 glow plug circuit/open
+P0672,L,Cylinder 2 glow plug circuit/open
+P0673,L,Cylinder 3 glow plug circuit/open
+P0674,L,Cylinder 4 glow plug circuit/open
+P0675,L,Cylinder 5 glow plug circuit/open
+P0676,L,Cylinder 6 glow plug circuit/open
+P0677,L,Cylinder 7 glow plug circuit/open
+P0678,L,Cylinder 8 glow plug circuit/open
+P0679,L,Cylinder 9 glow plug circuit/open
+P067A,L,Cylinder 4 glow plug control circuit low
+P067B,L,Cylinder 4 glow plug control circuit high
+P067C,L,Cylinder 5 glow plug control circuit low
+P067D,L,Cylinder 5 glow plug control circuit high
+P067E,L,Cylinder 6 glow plug control circuit low
+P067F,L,Cylinder 6 glow plug control circuit high
+P0680,L,Cylinder 10 glow plug circuit/open
+P0681,L,Cylinder 11 glow plug circuit/open
+P0682,L,Cylinder 12 glow plug circuit/open
+P0683,L,Glow plug control module to PCM communication circuit
+P0684,L,Glow plug control module to PCM communication circuit range/performance
+P0685,H,ECM/PCM power relay control circuit/open
+P0686,H,ECM/PCM power relay control circuit low
+P0687,H,ECM/PCM power relay control circuit high
+P0688,H,ECM/PCM power relay sense circuit/open
+P0689,H,ECM/PCM power relay sense circuit low
+P068A,H,ECM/PCM power relay de-energized performance - too early
+P068B,H,ECM/PCM power relay de-energized performance - too late
+P068C,L,Cylinder 7 glow plug control circuit low
+P068D,L,Cylinder 7 glow plug control circuit high
+P068E,L,Cylinder 8 glow plug control circuit low
+P068F,L,Cylinder 8 glow plug control circuit high
+P0690,H,ECM/PCM power relay sense circuit high
+P0691,H,Fan 1 control circuit low
+P0692,H,Fan 1 control circuit high
+P0693,H,Fan 2 control circuit low
+P0694,H,Fan 2 control circuit high
+P0695,H,Fan 3 control circuit low
+P0696,H,Fan 3 control circuit high
+P0697,H,Sensor reference voltage C circuit/open
+P0698,H,Sensor reference voltage C circuit low
+P0699,H,Sensor reference voltage C circuit high
+P069A,L,Cylinder 9 glow plug control circuit low
+P069B,L,Cylinder 9 glow plug control circuit high
+P069C,L,Cylinder 10 glow plug control circuit low
+P069D,L,Cylinder 10 glow plug control circuit high
+P0700,M,Transmission control system fault
+P0701,M,Transmission control system range/performance
+P0702,M,Transmission control system electrical
+P0703,M,Brake switch B circuit
+P0704,M,Clutch switch input circuit
+P0705,M,Transmission range sensor fault
+P0706,M,Transmission range sensor A range/performance
+P0707,M,Transmission range sensor A circuit low
+P0708,M,Transmission range sensor A circuit high
+P0709,M,Transmission range sensor A circuit intermittent
+P070A,M,Transmission fluid level sensor circuit
+P070B,M,Transmission fluid level sensor circuit range/performance
+P070C,M,Transmission fluid level sensor circuit low
+P070D,M,Transmission fluid level sensor circuit high
+P070E,M,Transmission fluid level sensor circuit intermittent/erratic
+P070F,M,Transmission fluid level too low
+P0710,M,Transmission fluid temperature sensor A circuit
+P0711,M,Transmission fluid temperature sensor A range/performance
+P0712,M,Transmission fluid temperature sensor A circuit low
+P0713,M,Transmission fluid temperature sensor A circuit high
+P0714,M,Transmission fluid temperature sensor A circuit intermittent
+P0715,M,Transmission input speed sensor fault
+P0716,M,Transmission input or turbine speed sensor A range/performance
+P0717,M,Transmission input or turbine speed sensor A no signal
+P0718,M,Input/turbine shaft speed sensor A circuit intermittent
+P0719,M,Brake switch B circuit low
+P071A,M,Transmission mode switch A circuit
+P071B,M,Transmission mode switch A circuit low
+P071C,M,Transmission mode switch A circuit high
+P071D,M,Transmission mode switch B circuit
+P071E,M,Transmission mode switch B circuit low
+P071F,M,Transmission mode switch B circuit high
+P0720,M,Transmission output speed sensor fault
+P0721,M,Transmission output speed sensor range/performance
+P0722,M,Transmission output speed sensor no signal
+P0723,M,Output shaft speed sensor circuit intermittent
+P0724,M,Brake switch B circuit high
+P0725,M,Engine speed input circuit
+P0726,H,Engine speed input circuit range/performance
+P0727,H,Engine speed input circuit no signal
+P0728,H,Engine speed input circuit intermittent
+P0729,H,Gear 6 incorrect ratio
+P0730,H,Incorrect gear ratio
+P0731,H,1st gear incorrect ratio
+P0732,H,2nd gear incorrect ratio
+P0733,H,3rd gear incorrect ratio
+P0734,H,4th gear incorrect ratio
+P0735,H,5th gear incorrect ratio
+P0736,H,Reverse incorrect ratio
+P0737,M,TCM engine speed output circuit
+P0738,M,TCM engine speed output circuit low
+P0739,M,TCM engine speed output circuit high
+P0740,M,Torque converter clutch circuit fault
+P0741,H,Torque converter clutch solenoid performance or stuck off
+P0742,H,Torque converter clutch solenoid stuck on
+P0743,H,Torque converter clutch solenoid electrical
+P0744,H,Torque converter clutch circuit intermittent
+P0745,H,Pressure control solenoid A
+P0746,H,Pressure control solenoid A performance/stuck off
+P0747,H,Pressure control solenoid A stuck on
+P0748,H,Pressure control solenoid A electrical
+P0749,H,Pressure control solenoid A intermittent
+P0750,M,Shift solenoid A fault
+P0751,H,Shift solenoid A performance or stuck off
+P0752,H,Shift solenoid A stuck on
+P0753,H,Shift solenoid A electrical
+P0754,H,Shift solenoid A intermittent
+P0755,M,Shift solenoid B fault
+P0756,H,Shift solenoid B performance or stuck off
+P0757,H,Shift solenoid B stuck on
+P0758,H,Shift solenoid B electrical
+P0759,H,Shift solenoid B intermittent
+P075A,H,Shift solenoid G
+P075B,H,Shift solenoid G performance/stuck off
+P075C,H,Shift solenoid G stuck on
+P075D,H,Shift solenoid G electrical
+P075E,H,Shift solenoid G intermittent
+P0760,M,Shift solenoid C fault
+P0761,H,Shift solenoid C performance or stuck off
+P0762,H,Shift solenoid C stuck on
+P0763,H,Shift solenoid C electrical
+P0764,H,Shift solenoid C intermittent
+P0765,H,Shift solenoid D
+P0766,H,Shift solenoid D performance or stuck off
+P0767,H,Shift solenoid D stuck on
+P0768,H,Shift solenoid D electrical
+P0769,H,Shift solenoid D intermittent
+P076A,H,Shift solenoid H
+P076B,H,Shift solenoid H performance/stuck off
+P076C,H,Shift solenoid H stuck on
+P076D,H,Shift solenoid H electrical
+P076E,H,Shift solenoid H intermittent
+P076F,H,Gear 7 incorrect ratio
+P0770,H,Shift solenoid E
+P0771,H,Shift solenoid E performance or stuck off
+P0772,H,Shift solenoid E stuck on
+P0773,H,Shift solenoid E electrical
+P0774,H,Shift solenoid E intermittent
+P0775,H,Pressure control solenoid B
+P0776,H,Pressure control solenoid B performance/stuck off
+P0777,H,Pressure control solenoid B stuck on
+P0778,H,Pressure control solenoid B electrical
+P0779,H,Pressure control solenoid B intermittent
+P0780,H,Shift error
+P0781,M,1-2 shift
+P0782,M,2-3 shift
+P0783,M,3-4 shift
+P0784,M,4-5 shift
+P0785,H,Shift timing solenoid A
+P0786,H,Shift timing solenoid A range/performance
+P0787,H,Shift timing solenoid A low
+P0788,H,Shift timing solenoid A high
+P0789,H,Shift timing solenoid A intermittent
+P0790,M,Normal/performance switch circuit
+P0791,M,Intermediate shaft speed sensor A circuit
+P0792,M,Intermediate shaft speed sensor A circuit range/performance
+P0793,M,Intermediate shaft speed sensor A circuit no signal
+P0794,M,Intermediate shaft speed sensor A circuit intermittent
+P0795,H,Pressure control solenoid C
+P0796,H,Pressure control solenoid C performance/stuck off
+P0797,H,Pressure control solenoid C stuck on
+P0798,H,Pressure control solenoid C electrical
+P0799,H,Pressure control solenoid C intermittent
+P0800,U,Transfer case control system (MIL request)
+P0801,M,Reverse inhibit control circuit/open
+P0802,U,Transmission control system MIL request circuit/open
+P0803,H,Upshift/skip shift solenoid control circuit
+P0804,M,Upshift/skip shift lamp control circuit
+P0805,M,Clutch position sensor A circuit
+P0806,M,Clutch position sensor A circuit range/performance
+P0807,M,Clutch position sensor A circuit low
+P0808,M,Clutch position sensor A circuit high
+P0809,M,Clutch position sensor A circuit intermittent
+P080A,M,Clutch position not learned
+P080B,H,Upshift/skip shift solenoid control circuit range/performance
+P080C,H,Upshift/skip shift solenoid control circuit low
+P080D,H,Upshift/skip shift solenoid control circuit high
+P0810,M,Clutch position control error
+P0811,H,Excessive clutch A slippage
+P0812,M,Reverse input circuit
+P0813,M,Reverse output circuit
+P0814,M,Transmission range display circuit
+P0815,M,Upshift switch circuit
+P0816,M,Downshift switch circuit
+P0817,M,Starter disable circuit/open
+P0818,M,Driveline disconnect switch input circuit
+P0819,M,Up and down shift switch to transmission range correlation
+P081A,M,Starter disable circuit low
+P081B,M,Starter disable circuit high
+P081C,M,Park input circuit
+P081D,M,Neutral input circuit
+P081E,H,Excessive clutch B slippage
+P0820,M,Gear lever x-y position sensor circuit
+P0821,M,Gear lever X position sensor 1 circuit
+P0822,M,Gear lever Y position sensor 1 circuit
+P0823,M,Gear lever X position sensor 1 circuit intermittent/erratic
+P0824,M,Gear lever Y position sensor 1 circuit intermittent/erratic
+P0825,M,Gear lever push-pull switch (shift anticipate)
+P0826,M,Up and down shift switch circuit
+P0827,M,Up and down shift switch circuit low
+P0828,M,Up and down shift switch circuit high
+P0829,M,5-6 shift
+P0830,M,Clutch pedal switch A circuit
+P0831,M,Clutch pedal switch A circuit low
+P0832,M,Clutch pedal switch A circuit high
+P0833,M,Clutch pedal switch B circuit
+P0834,M,Clutch pedal switch B circuit low
+P0835,M,Clutch pedal switch B circuit high
+P0836,M,Four wheel drive (4WD) switch circuit
+P0837,M,Four wheel drive (4WD) switch circuit range/performance
+P0838,M,Four wheel drive (4WD) switch circuit low
+P0839,M,Four wheel drive (4WD) switch circuit high
+P083A,M,Transmission fluid pressure sensor/switch G circuit
+P083B,M,Transmission fluid pressure sensor/switch G circuit range/performance
+P083C,M,Transmission fluid pressure sensor/switch G circuit low
+P083D,M,Transmission fluid pressure sensor/switch G circuit high
+P083E,M,Transmission fluid pressure sensor/switch G circuit intermittent
+P083F,M,Clutch pedal switch A/B correlation
+P0840,M,Transmission fluid pressure sensor/switch A circuit
+P0841,M,Transmission fluid pressure sensor/switch A circuit range/performance
+P0842,M,Transmission fluid pressure sensor/switch A circuit low
+P0843,M,Transmission fluid pressure sensor/switch A circuit high
+P0844,M,Transmission fluid pressure sensor/switch A circuit intermittent
+P0845,M,Transmission fluid pressure sensor/switch B circuit
+P0846,M,Transmission fluid pressure sensor/switch B circuit range/performance
+P0847,M,Transmission fluid pressure sensor/switch B circuit low
+P0848,M,Transmission fluid pressure sensor/switch B circuit high
+P0849,M,Transmission fluid pressure sensor/switch B circuit intermittent
+P084A,M,Transmission fluid pressure sensor/switch H circuit
+P084B,M,Transmission fluid pressure sensor/switch H circuit range/performance
+P084C,M,Transmission fluid pressure sensor/switch H circuit low
+P084D,M,Transmission fluid pressure sensor/switch H circuit high
+P084E,M,Transmission fluid pressure sensor/switch H circuit intermittent
+P0850,M,Park/neutral switch input circuit
+P0851,M,Park/neutral switch input circuit low
+P0852,M,Park/neutral switch input circuit high
+P0853,M,Drive switch input circuit
+P0854,M,Drive switch input circuit low
+P0855,M,Drive switch input circuit high
+P0856,U,Traction control input signal
+P0857,U,Traction control input signal range/performance
+P0858,U,Traction control input signal low
+P0859,U,Traction control input signal high
+P085A,M,Gear shift control module B communication circuit
+P085B,M,Gear shift control module B communication circuit low
+P085C,M,Gear shift control module B communication circuit high
+P0860,M,Gear shift control module A communication circuit
+P0861,M,Gear shift control module A communication circuit low
+P0862,M,Gear shift control module A communication circuit high
+P0863,M,TCM communication circuit
+P0864,M,TCM communication circuit range/performance
+P0865,M,TCM communication circuit low
+P0866,M,TCM communication circuit high
+P0867,M,Transmission fluid pressure
+P0868,M,Transmission fluid pressure low
+P0869,M,Transmission fluid pressure high
+P0870,M,Transmission fluid pressure sensor/switch C circuit
+P0871,M,Transmission fluid pressure sensor/switch C circuit range/performance
+P0872,M,Transmission fluid pressure sensor/switch C circuit low
+P0873,M,Transmission fluid pressure sensor/switch C circuit high
+P0874,M,Transmission fluid pressure sensor/switch C circuit intermittent
+P0875,M,Transmission fluid pressure sensor/switch D circuit
+P0876,M,Transmission fluid pressure sensor/switch D circuit range/performance
+P0877,M,Transmission fluid pressure sensor/switch D circuit low
+P0878,M,Transmission fluid pressure sensor/switch D circuit high
+P0879,M,Transmission fluid pressure sensor/switch D circuit intermittent
+P0880,M,TCM power input signal
+P0881,M,TCM power input signal range/performance
+P0882,M,TCM power input signal low
+P0883,M,TCM power input signal high
+P0884,M,TCM power input signal intermittent
+P0885,M,TCM power relay control circuit/open
+P0886,M,TCM power relay control circuit low
+P0887,M,TCM power relay control circuit high
+P0888,M,TCM power relay sense circuit
+P0889,M,TCM power relay sense circuit range/performance
+P0890,M,TCM power relay sense circuit low
+P0891,M,TCM power relay sense circuit high
+P0892,M,TCM power relay sense circuit intermittent
+P0893,M,Multiple gears engaged
+P0894,H,Transmission component slipping
+P0895,M,Shift time too short
+P0896,M,Shift time too long
+P0897,M,Transmission fluid deteriorated
+P0898,U,Transmission control system MIL request circuit low
+P0899,U,Transmission control system MIL request circuit high
+P0900,M,Clutch A actuator control circuit/open
+P0901,M,Clutch A actuator control circuit range/performance
+P0902,M,Clutch A actuator control circuit low
+P0903,M,Clutch A actuator control circuit high
+P0904,M,Gate select position circuit A
+P0905,M,Gate select position circuit A range/performance
+P0906,M,Gate select position circuit A low
+P0907,M,Gate select position circuit A high
+P0908,M,Gate select position circuit A intermittent
+P0909,M,Gate select control error
+P0910,M,Gate select actuator circuit/open
+P0911,M,Gate select actuator circuit range/performance
+P0912,M,Gate select actuator circuit low
+P0913,M,Gate select actuator circuit high
+P0914,M,Gear shift position circuit A
+P0915,M,Gear shift position circuit A range/performance
+P0916,M,Gear shift position circuit A low
+P0917,M,Gear shift position circuit A high
+P0918,M,Gear shift position circuit A intermittent
+P0919,M,Gear shift position control error
+P0920,M,Gear shift forward actuator circuit/open
+P0921,M,Gear shift forward actuator circuit range/performance
+P0922,M,Gear shift forward actuator circuit low
+P0923,M,Gear shift forward actuator circuit high
+P0924,M,Gear shift reverse actuator circuit/open
+P0925,M,Gear shift reverse actuator circuit range/performance
+P0926,M,Gear shift reverse actuator circuit low
+P0927,M,Gear shift reverse actuator circuit high
+P0928,H,Gear shift lock solenoid/actuator control circuit a/open
+P0929,H,Gear shift lock solenoid/actuator control circuit A range/performance
+P0930,H,Gear shift lock solenoid/actuator control circuit A low
+P0931,H,Gear shift lock solenoid/actuator control circuit A high
+P0932,M,Hydraulic pressure sensor circuit
+P0933,M,Hydraulic pressure sensor range/performance
+P0934,M,Hydraulic pressure sensor circuit low
+P0935,M,Hydraulic pressure sensor circuit high
+P0936,M,Hydraulic pressure sensor circuit intermittent
+P0937,M,Hydraulic oil temperature sensor circuit
+P0938,M,Hydraulic oil temperature sensor range/performance
+P0939,M,Hydraulic oil temperature sensor circuit low
+P0940,M,Hydraulic oil temperature sensor circuit high
+P0941,M,Hydraulic oil temperature sensor circuit intermittent
+P0942,M,Hydraulic pressure unit
+P0943,M,Hydraulic pressure unit cycling period too short
+P0944,M,Hydraulic pressure unit loss of pressure
+P0945,M,Hydraulic pump relay/control circuit/open
+P0946,M,Hydraulic pump relay/control circuit range/performance
+P0947,M,Hydraulic pump relay/control circuit low
+P0948,M,Hydraulic pump relay/control circuit high
+P0949,M,Auto shift manual adaptive learning not complete
+P0950,M,Auto shift manual control circuit
+P0951,M,Auto shift manual control circuit range/performance
+P0952,M,Auto shift manual control circuit low
+P0953,M,Auto shift manual control circuit high
+P0954,M,Auto shift manual control circuit intermittent
+P0955,M,Auto shift manual mode circuit
+P0956,M,Auto shift manual mode circuit range/performance
+P0957,M,Auto shift manual mode circuit low
+P0958,M,Auto shift manual mode circuit high
+P0959,M,Auto shift manual mode circuit intermittent
+P0960,H,Pressure control solenoid A control circuit/open
+P0961,H,Pressure control solenoid A control circuit range/performance
+P0962,H,Pressure control solenoid A control circuit low
+P0963,H,Pressure control solenoid A control circuit high
+P0964,H,Pressure control solenoid B control circuit/open
+P0965,H,Pressure control solenoid B control circuit range/performance
+P0966,H,Pressure control solenoid B control circuit low
+P0967,H,Pressure control solenoid B control circuit high
+P0968,H,Pressure control solenoid C control circuit/open
+P0969,H,Pressure control solenoid C control circuit range/performance
+P0970,H,Pressure control solenoid C control circuit low
+P0971,H,Pressure control solenoid C control circuit high
+P0972,H,Shift solenoid A control circuit range/performance
+P0973,H,Shift solenoid A control circuit low
+P0974,H,Shift solenoid A control circuit high
+P0975,H,Shift solenoid B control circuit range/performance
+P0976,H,Shift solenoid B control circuit low
+P0977,H,Shift solenoid B control circuit high
+P0978,H,Shift solenoid C control circuit range/performance
+P0979,H,Shift solenoid C control circuit low
+P0980,H,Shift solenoid C control circuit high
+P0981,H,Shift solenoid D control circuit range/performance
+P0982,H,Shift solenoid D control circuit low
+P0983,H,Shift solenoid D control circuit high
+P0984,H,Shift solenoid E control circuit range/performance
+P0985,H,Shift solenoid E control circuit low
+P0986,H,Shift solenoid E control circuit high
+P0987,M,Transmission fluid pressure sensor/switch E circuit
+P0988,M,Transmission fluid pressure sensor/switch E circuit range/performance
+P0989,M,Transmission fluid pressure sensor/switch E circuit low
+P0990,M,Transmission fluid pressure sensor/switch E circuit high
+P0991,M,Transmission fluid pressure sensor/switch E circuit intermittent
+P0992,M,Transmission fluid pressure sensor/switch F circuit
+P0993,M,Transmission fluid pressure sensor/switch F circuit range/performance
+P0994,M,Transmission fluid pressure sensor/switch F circuit low
+P0995,M,Transmission fluid pressure sensor/switch F circuit high
+P0996,M,Transmission fluid pressure sensor/switch F circuit intermittent
+P0997,H,Shift solenoid F control circuit range/performance
+P0998,H,Shift solenoid F control circuit low
+P0999,H,Shift solenoid F control circuit high
+P099A,H,Shift solenoid G control circuit range/performance
+P099B,H,Shift solenoid G control circuit low
+P099C,H,Shift solenoid G control circuit high
+P099D,H,Shift solenoid H control circuit range/performance
+P099E,H,Shift solenoid H control circuit low
+P099F,H,Shift solenoid H control circuit high
+P0A00,H,Motor electronics coolant temperature sensor A circuit
+P0A01,H,Motor electronics coolant temperature sensor A circuit range/performance
+P0A02,H,Motor electronics coolant temperature sensor A circuit low
+P0A03,H,Motor electronics coolant temperature sensor A circuit high
+P0A04,H,Motor electronics coolant temperature sensor A circuit intermittent
+P0A05,H,Motor electronics coolant pump A control circuit/open
+P0A06,H,Motor electronics coolant pump A control circuit low
+P0A07,H,Motor electronics coolant pump A control circuit high
+P0A08,H,DC/DC converter status circuit
+P0A09,H,DC/DC converter status circuit low
+P0A0A,H,High voltage system interlock circuit A
+P0A0B,H,High voltage system interlock circuit A performance
+P0A0C,H,High voltage system interlock circuit A low
+P0A0D,H,High voltage system interlock circuit A high
+P0A0E,H,High voltage system interlock circuit A intermittent
+P0A0F,U,Engine failed to start
+P0A10,H,DC/DC converter status circuit high
+P0A11,H,DC/DC converter enable circuit/open
+P0A12,H,DC/DC converter enable circuit low
+P0A13,H,DC/DC converter enable circuit high
+P0A14,U,Engine mount A control circuit/open
+P0A15,U,Engine mount A control circuit low
+P0A16,U,Engine mount A control circuit high
+P0A17,U,Motor torque sensor circuit
+P0A18,U,Motor torque sensor circuit range/performance
+P0A19,U,Motor torque sensor circuit low
+P0A1A,H,Generator control module
+P0A1B,H,Drive motor A control module performance
+P0A1C,H,Drive motor B control module performance
+P0A1D,H,Hybrid/EV powertrain control module A
+P0A1E,H,Starter/generator control module
+P0A1F,H,Battery energy control module A performance
+P0A20,U,Motor torque sensor circuit high
+P0A21,U,Motor torque sensor circuit intermittent
+P0A22,H,Generator torque sensor circuit
+P0A23,H,Generator torque sensor circuit range/performance
+P0A24,H,Generator torque sensor circuit low
+P0A25,H,Generator torque sensor circuit high
+P0A26,H,Generator torque sensor circuit intermittent
+P0A27,H,Hybrid/EV battery power off circuit
+P0A28,H,Hybrid/EV battery power off circuit low
+P0A29,H,Hybrid/EV battery power off circuit high
+P0A2A,H,Drive motor A temperature sensor A circuit
+P0A2B,H,Drive motor A temperature sensor A circuit range/performance
+P0A2C,H,Drive motor A temperature sensor A circuit low
+P0A2D,H,Drive motor A temperature sensor A circuit high
+P0A2E,H,Drive motor A temperature sensor A circuit intermittent
+P0A2F,H,Drive motor A over temperature
+P0A30,H,Drive motor B temperature sensor circuit
+P0A31,H,Drive motor B temperature sensor circuit range/performance
+P0A32,H,Drive motor B temperature sensor circuit low
+P0A33,H,Drive motor B temperature sensor circuit high
+P0A34,H,Drive motor B temperature sensor circuit intermittent
+P0A35,H,Drive motor B over temperature
+P0A36,H,Generator temperature sensor circuit
+P0A37,H,Generator temperature sensor circuit range/performance
+P0A38,H,Generator temperature sensor circuit low
+P0A39,H,Generator temperature sensor circuit high
+P0A3A,H,Generator temperature sensor circuit intermittent
+P0A3B,H,Generator A over temperature
+P0A3C,H,Drive motor A inverter over temperature
+P0A3D,H,Drive motor B inverter over temperature
+P0A3E,H,Generator inverter over temperature
+P0A3F,H,Drive motor A position sensor circuit
+P0A40,H,Drive motor A position sensor circuit range/performance
+P0A41,H,Drive motor A position sensor circuit low
+P0A42,H,Drive motor A position sensor circuit high
+P0A43,H,Drive motor A position sensor circuit intermittent
+P0A44,H,Drive motor A position sensor circuit overspeed
+P0A45,H,Drive motor B position sensor circuit
+P0A46,H,Drive motor B position sensor circuit range/performance
+P0A47,H,Drive motor B position sensor circuit low
+P0A48,H,Drive motor B position sensor circuit high
+P0A49,H,Drive motor B position sensor circuit intermittent
+P0A4A,H,Drive motor B position sensor circuit overspeed
+P0A4B,H,Generator position sensor circuit
+P0A4C,H,Generator position sensor circuit range/performance
+P0A4D,H,Generator position sensor circuit low
+P0A4E,H,Generator position sensor circuit high
+P0A4F,H,Generator position sensor circuit intermittent
+P0A50,H,Generator position sensor circuit overspeed
+P0A51,H,Drive motor A current sensor circuit
+P0A52,H,Drive motor A current sensor circuit range/performance
+P0A53,H,Drive motor A current sensor circuit low
+P0A54,H,Drive motor A current sensor circuit high
+P0A55,H,Drive motor B current sensor circuit
+P0A56,H,Drive motor B current sensor circuit range/performance
+P0A57,H,Drive motor B current sensor circuit low
+P0A58,H,Drive motor B current sensor circuit high
+P0A59,H,Generator current sensor circuit
+P0A5A,H,Generator current sensor circuit range/performance
+P0A5B,H,Generator current sensor circuit low
+P0A5C,H,Generator current sensor circuit high
+P0A5D,H,Drive motor A phase U current
+P0A5E,H,Drive motor A phase U current low
+P0A5F,H,Drive motor A phase U current high
+P0A60,H,Drive motor A phase V current
+P0A61,H,Drive motor A phase V current low
+P0A62,H,Drive motor A phase V current high
+P0A63,H,Drive motor A phase W current
+P0A64,H,Drive motor A phase W current low
+P0A65,H,Drive motor A phase W current high
+P0A66,H,Drive motor B phase U current
+P0A67,H,Drive motor B phase U current low
+P0A68,H,Drive motor B phase U current high
+P0A69,H,Drive motor B phase V current
+P0A6A,H,Drive motor B phase V current low
+P0A6B,H,Drive motor B phase V current high
+P0A6C,H,Drive motor B phase W current
+P0A6D,H,Drive motor B phase W current low
+P0A6E,H,Drive motor B phase W current high
+P0A6F,H,Generator phase U current
+P0A70,H,Generator phase U current low
+P0A71,H,Generator phase U current high
+P0A72,H,Generator phase V current
+P0A73,H,Generator phase V current low
+P0A74,H,Generator phase V current high
+P0A75,H,Generator phase W current
+P0A76,H,Generator phase W current low
+P0A77,H,Generator phase W current high
+P0A78,H,Drive motor A inverter performance
+P0A79,H,Drive motor B inverter performance
+P0A7A,H,Generator inverter performance
+P0A7B,U,Battery energy control module requested MIL illumination
+P0A7C,H,Motor electronics over temperature
+P0A7D,H,Hybrid/EV battery pack state of charge low
+P0A7E,H,Hybrid/EV battery pack A over temperature
+P0A7F,H,Hybrid/EV battery pack A deterioration
+P0A80,H,Replace hybrid/EV battery pack
+P0A81,H,Hybrid/EV battery pack cooling fan 1 control circuit/open
+P0A82,H,Hybrid/EV battery pack cooling fan 1 performance/stuck off
+P0A83,H,Hybrid/EV battery pack cooling fan 1 stuck on
+P0A84,H,Hybrid/EV battery pack cooling fan 1 control circuit low
+P0A85,H,Hybrid/EV battery pack cooling fan 1 control circuit high
+P0A86,H,14 volt power module current sensor A circuit
+P0A87,H,14 volt power module current sensor A circuit range/performance
+P0A88,H,14 volt power module current sensor A circuit low
+P0A89,H,14 volt power module current sensor A circuit high
+P0A8A,H,14 volt power module current sensor A circuit intermittent
+P0A8B,H,14 volt power module system voltage
+P0A8C,H,14 volt power module system voltage unstable
+P0A8D,H,14 volt power module system voltage low
+P0A8E,H,14 volt power module system voltage high
+P0A8F,H,14 volt power module system performance
+P0A90,H,Drive motor A performance
+P0A91,H,Drive motor B performance
+P0A92,H,Hybrid generator performance
+P0A93,H,Inverter A cooling system performance
+P0A94,H,DC/DC converter A performance
+P0A95,H,High voltage fuse A
+P0A96,H,Hybrid/EV battery pack cooling fan 2 control circuit/open
+P0A97,H,Hybrid/EV battery pack cooling fan 2 performance/stuck off
+P0A98,H,Hybrid/EV battery pack cooling fan 2 stuck on
+P0A99,H,Hybrid/EV battery pack cooling fan 2 control circuit low
+P0A9A,H,Hybrid/EV battery pack cooling fan 2 control circuit high
+P0A9B,H,Hybrid/EV battery temperature sensor A circuit
+P0A9C,H,Hybrid/EV battery temperature sensor A circuit range/performance
+P0A9D,H,Hybrid/EV battery temperature sensor A circuit low
+P0A9E,H,Hybrid/EV battery temperature sensor A circuit high
+P0A9F,H,Hybrid/EV battery temperature sensor A circuit intermittent/erratic
+P0AA0,H,Hybrid/EV battery positive contactor circuit
+P0AA1,H,Hybrid/EV battery positive contactor circuit stuck closed
+P0AA2,H,Hybrid/EV battery positive contactor circuit stuck open
+P0AA3,H,Hybrid/EV battery negative contactor circuit
+P0AA4,H,Hybrid/EV battery negative contactor circuit stuck closed
+P0AA5,H,Hybrid/EV battery negative contactor circuit stuck open
+P0AA6,H,Hybrid/EV battery voltage system isolation fault
+P0AA7,H,Hybrid/EV battery voltage isolation sensor circuit
+P0AA8,H,Hybrid/EV battery voltage isolation sensor circuit range/performance
+P0AA9,H,Hybrid/EV battery voltage isolation sensor circuit low
+P0AAA,H,Hybrid/EV battery voltage isolation sensor circuit high
+P0AAB,H,Hybrid/EV battery voltage isolation sensor circuit intermittent/erratic
+P0AAC,H,Hybrid/EV battery pack air temperature sensor A circuit
+P0AAD,H,Hybrid/EV battery pack air temperature sensor A circuit range/performance
+P0AAE,H,Hybrid/EV battery pack air temperature sensor A circuit low
+P0AAF,H,Hybrid/EV battery pack air temperature sensor A circuit high
+P0AB0,H,Hybrid/EV battery pack air temperature sensor A circuit intermittent/erratic
+P0AB1,H,Hybrid/EV battery pack air temperature sensor B circuit
+P0AB2,H,Hybrid/EV battery pack air temperature sensor B circuit range/performance
+P0AB3,H,Hybrid/EV battery pack air temperature sensor B circuit low
+P0AB4,H,Hybrid/EV battery pack air temperature sensor B circuit high
+P0AB5,H,Hybrid/EV battery pack air temperature sensor B circuit intermittent/erratic
+P0AB6,U,Engine mount B control circuit/open
+P0AB7,U,Engine mount B control circuit low
+P0AB8,U,Engine mount B control circuit high
+P0AB9,H,Hybrid/EV system performance
+P0ABA,H,Hybrid/EV battery pack voltage sense A circuit
+P0ABB,H,Hybrid/EV battery pack voltage sense A circuit range/performance
+P0ABC,H,Hybrid/EV battery pack voltage sense A circuit low
+P0ABD,H,Hybrid/EV battery pack voltage sense A circuit high
+P0ABE,H,Hybrid/EV battery pack voltage sense A circuit intermittent/erratic
+P0ABF,H,Hybrid/EV battery pack current sensor A circuit
+P0AC0,H,Hybrid/EV battery pack current sensor A circuit range/performance
+P0AC1,H,Hybrid/EV battery pack current sensor A circuit low
+P0AC2,H,Hybrid/EV battery pack current sensor A circuit high
+P0AC3,H,Hybrid/EV battery pack current sensor A circuit intermittent/erratic
+P0AC4,U,Hybrid/EV powertrain control module requested MIL illumination
+P0AC5,H,Hybrid/EV battery temperature sensor B circuit
+P0AC6,H,Hybrid/EV battery temperature sensor B circuit range/performance
+P0AC7,H,Hybrid/EV battery temperature sensor B circuit low
+P0AC8,H,Hybrid/EV battery temperature sensor B circuit high
+P0AC9,H,Hybrid/EV battery temperature sensor B circuit intermittent/erratic
+P0ACA,H,Hybrid/EV battery temperature sensor C circuit
+P0ACB,H,Hybrid/EV battery temperature sensor C circuit range/performance
+P0ACC,H,Hybrid/EV battery temperature sensor C circuit low
+P0ACD,H,Hybrid/EV battery temperature sensor C circuit high
+P0ACE,H,Hybrid/EV battery temperature sensor C circuit intermittent/erratic
+P0ACF,H,Hybrid/EV battery pack cooling fan 3 control circuit/open
+P0AD0,H,Hybrid/EV battery pack cooling fan 3 performance/stuck off
+P0AD1,H,Hybrid/EV battery pack cooling fan 3 stuck on
+P0AD2,H,Hybrid/EV battery pack cooling fan 3 control circuit low
+P0AD3,H,Hybrid/EV battery pack cooling fan 3 control circuit high
+P0AD4,H,Hybrid/EV battery pack air flow system insufficient air flow
+P0AD5,H,Hybrid/EV battery pack air flow valve A control circuit/open
+P0AD6,H,Hybrid/EV battery pack air flow valve A control circuit range/performance
+P0AD7,H,Hybrid/EV battery pack air flow valve A control circuit low
+P0AD8,H,Hybrid/EV battery pack air flow valve A control circuit high
+P0AD9,H,Hybrid/EV battery positive contactor control circuit/open
+P0ADA,H,Hybrid/EV battery positive contactor control circuit range/performance
+P0ADB,H,Hybrid/EV battery positive contactor control circuit low
+P0ADC,H,Hybrid/EV battery positive contactor control circuit high
+P0ADD,H,Hybrid/EV battery negative contactor control circuit/open
+P0ADE,H,Hybrid/EV battery negative contactor control circuit range/performance
+P0ADF,H,Hybrid/EV battery negative contactor control circuit low
+P0AE0,H,Hybrid/EV battery negative contactor control circuit high
+P0AE1,H,Hybrid/EV battery precharge contactor circuit
+P0AE2,H,Hybrid/EV battery precharge contactor circuit stuck closed
+P0AE3,H,Hybrid/EV battery precharge contactor circuit stuck open
+P0AE4,H,Hybrid/EV battery precharge contactor A control circuit/open
+P0AE5,H,Hybrid/EV battery precharge contactor A control circuit range/performance
+P0AE6,H,Hybrid/EV battery precharge contactor A control circuit low
+P0AE7,H,Hybrid/EV battery precharge contactor A control circuit high
+P0AE8,H,Hybrid/EV battery temperature sensor D circuit
+P0AE9,H,Hybrid/EV battery temperature sensor D circuit range/performance
+P0AEA,H,Hybrid/EV battery temperature sensor D circuit low
+P0AEB,H,Hybrid/EV battery temperature sensor D circuit high
+P0AEC,H,Hybrid/EV battery temperature sensor D circuit intermittent/erratic
+P0AED,H,Drive motor inverter temperature sensor A circuit
+P0AEE,H,Drive motor inverter temperature sensor A circuit range/performance
+P0AEF,H,Drive motor inverter temperature sensor A circuit low
+P0AF0,H,Drive motor inverter temperature sensor A circuit high
+P0AF1,H,Drive motor inverter temperature sensor A circuit intermittent/erratic
+P0AF2,H,Drive motor inverter temperature sensor B circuit
+P0AF3,H,Drive motor inverter temperature sensor B circuit range/performance
+P0AF4,H,Drive motor inverter temperature sensor B circuit low
+P0AF5,H,Drive motor inverter temperature sensor B circuit high
+P0AF6,H,Drive motor inverter temperature sensor B circuit intermittent/erratic
+P0AF7,H,14 volt power module internal temperature too high
+P0AF8,H,Hybrid/EV battery system voltage
+P0AF9,H,Hybrid/EV battery system voltage unstable
+P0AFA,H,Hybrid/EV battery system voltage low
+P0AFB,H,Hybrid/EV battery system voltage high
+P0B00,M,Electric/auxiliary transmission fluid pump motor phase U current
+P0B01,M,Electric/auxiliary transmission fluid pump motor phase U current low
+P0B02,M,Electric/auxiliary transmission fluid pump motor phase U current high
+P0B03,M,Electric/auxiliary transmission fluid pump motor phase V current
+P0B04,M,Electric/auxiliary transmission fluid pump motor phase V current low
+P0B05,M,Electric/auxiliary transmission fluid pump motor phase V current high
+P0B06,M,Electric/auxiliary transmission fluid pump motor phase W current
+P0B07,M,Electric/auxiliary transmission fluid pump motor phase W current low
+P0B08,M,Electric/auxiliary transmission fluid pump motor phase W current high
+P0B09,M,Electric/auxiliary transmission fluid pump A motor supply voltage circuit/open
+P0B0A,M,Electric/auxiliary transmission fluid pump A motor supply voltage circuit low
+P0B0B,M,Electric/auxiliary transmission fluid pump A motor supply voltage circuit high
+P0B0C,M,Electric/auxiliary transmission fluid pump A hydraulic leakage
+P0B0D,M,Electric/auxiliary transmission fluid pump motor control module
+P2000,M,NOx adsorber efficiency below threshold (bank 1)
+P2001,M,NOx adsorber efficiency below threshold (bank 2)
+P2002,M,Diesel particulate filter efficiency below threshold (bank 1)
+P2003,M,Particulate filter efficiency below threshold (bank 2)
+P2004,L,Intake manifold runner control stuck open (bank 1)
+P2005,L,Intake manifold runner control stuck open (bank 2)
+P2006,L,Intake manifold runner control stuck closed (bank 1)
+P2007,L,Intake manifold runner control stuck closed (bank 2)
+P2008,L,Intake manifold runner control circuit/open (bank 1)
+P2009,L,Intake manifold runner control circuit low (bank 1)
+P2010,L,Intake manifold runner control circuit high (bank 1)
+P2011,L,Intake manifold runner control circuit/open (bank 2)
+P2012,L,Intake manifold runner control circuit low (bank 2)
+P2013,L,Intake manifold runner control circuit high (bank 2)
+P2014,L,Intake manifold runner position sensor/switch circuit (bank 1)
+P2015,L,Intake manifold runner position sensor/switch circuit range/performance (bank 1)
+P2016,L,Intake manifold runner position sensor/switch circuit low (bank 1)
+P2017,L,Intake manifold runner position sensor/switch circuit high (bank 1)
+P2018,L,Intake manifold runner position sensor/switch circuit intermittent (bank 1)
+P2019,L,Intake manifold runner position sensor/switch circuit (bank 2)
+P2020,L,Intake manifold runner position sensor/switch circuit range/performance (bank 2)
+P2021,L,Intake manifold runner position sensor/switch circuit low (bank 2)
+P2022,L,Intake manifold runner position sensor/switch circuit high (bank 2)
+P2023,L,Intake manifold runner position sensor/switch circuit intermittent (bank 2)
+P2024,L,EVAP fuel vapor temperature sensor circuit
+P2025,L,EVAP fuel vapor temperature sensor performance
+P2026,L,EVAP fuel vapor temperature sensor circuit low voltage
+P2027,L,EVAP fuel vapor temperature sensor circuit high voltage
+P2028,L,EVAP fuel vapor temperature sensor circuit intermittent
+P2029,U,Fuel fired heater disabled
+P2030,U,Fuel fired heater performance
+P2031,M,Exhaust gas temperature sensor circuit (bank 1 sensor 2)
+P2032,M,Exhaust gas temperature sensor circuit low (bank 1 sensor 2)
+P2033,M,Exhaust gas temperature sensor circuit high (bank 1 sensor 2)
+P2034,M,Exhaust gas temperature sensor circuit (bank 2 sensor 2)
+P2035,M,Exhaust gas temperature sensor circuit low (bank 2 sensor 2)
+P2036,M,Exhaust gas temperature sensor circuit high (bank 2 sensor 2)
+P2037,M,Reductant injection air pressure sensor A circuit
+P2038,M,Reductant injection air pressure sensor A circuit range/performance
+P2039,M,Reductant injection air pressure sensor A circuit low
+P203A,M,Reductant level sensor A circuit
+P203B,M,Reductant level sensor A circuit range/performance
+P203C,M,Reductant level sensor A circuit low
+P203D,M,Reductant level sensor A circuit high
+P203E,M,Reductant level sensor A circuit intermittent/erratic
+P203F,M,Reductant level too low
+P2040,M,Reductant injection air pressure sensor A circuit high
+P2041,M,Reductant injection air pressure sensor A circuit intermittent
+P2042,M,Reductant temperature sensor A circuit
+P2043,M,Reductant temperature sensor A circuit range/performance
+P2044,M,Reductant temperature sensor A circuit low
+P2045,M,Reductant temperature sensor A circuit high
+P2046,M,Reductant temperature sensor A circuit intermittent
+P2047,M,Reductant injection valve circuit/open bank 1 unit 1
+P2048,M,Reductant injection valve circuit low bank 1 unit 1
+P2049,M,Reductant injection valve circuit high bank 1 unit 1
+P204A,M,Reductant pressure sensor circuit
+P204B,M,Reductant pressure sensor circuit range/performance
+P204C,M,Reductant pressure sensor circuit low
+P204D,M,Reductant pressure sensor circuit high
+P204E,M,Reductant pressure sensor circuit intermittent/erratic
+P2050,M,Reductant injection valve circuit/open bank 2 unit 1
+P2051,M,Reductant injection valve circuit low bank 2 unit 1
+P2052,M,Reductant injection valve circuit high bank 2 unit 1
+P2053,M,Reductant injection valve circuit/open bank 1 unit 2
+P2054,M,Reductant injection valve circuit low bank 1 unit 2
+P2055,M,Reductant injection valve circuit high bank 1 unit 2
+P2056,M,Reductant injection valve circuit/open bank 2 unit 2
+P2057,M,Reductant injection valve circuit low bank 2 unit 2
+P2058,M,Reductant injection valve circuit high bank 2 unit 2
+P2059,M,Reductant injection air pump control circuit/open
+P205A,M,Reductant tank temperature sensor A circuit
+P205B,M,Reductant tank temperature sensor A circuit range/performance
+P205C,M,Reductant tank temperature sensor A circuit low
+P205D,M,Reductant tank temperature sensor A circuit high
+P205E,M,Reductant tank temperature sensor A circuit intermittent/erratic
+P2060,M,Reductant injection air pump control circuit low
+P2061,M,Reductant injection air pump control circuit high
+P2062,M,Reductant/regeneration supply control circuit/open
+P2063,M,Reductant/regeneration supply control circuit low
+P2064,M,Reductant/regeneration supply control circuit high
+P2065,L,Fuel level sensor B circuit
+P2066,L,Fuel level sensor B performance
+P2067,L,Fuel level sensor B circuit low
+P2068,L,Fuel level sensor B circuit high
+P2069,L,Fuel level sensor B circuit intermittent
+P206E,L,Intake manifold tuning (IMT) valve stuck open (bank 2)
+P206F,L,Intake manifold tuning (IMT) valve stuck closed (bank 2)
+P2070,L,Intake manifold tuning (IMT) valve stuck open (bank 1)
+P2071,L,Intake manifold tuning (IMT) valve stuck closed (bank 1)
+P2072,H,Throttle actuator control system - ice blockage (bank 1)
+P2073,H,Manifold absolute pressure/mass air flow - throttle position correlation at idle
+P2074,H,Manifold absolute pressure/mass air flow - throttle position correlation at higher load
+P2075,L,Intake manifold tuning (IMT) valve position sensor/switch circuit (bank 1)
+P2076,L,Intake manifold tuning (IMT) valve position sensor/switch circuit range/performance (bank 1)
+P2077,L,Intake manifold tuning (IMT) valve position sensor/switch circuit low (bank 1)
+P2078,L,Intake manifold tuning (IMT) valve position sensor/switch circuit high (bank 1)
+P2079,L,Intake manifold tuning (IMT) valve position sensor/switch circuit intermittent (bank 1)
+P207A,L,Intake manifold tuning (IMT) valve position sensor/switch circuit (bank 2)
+P207B,L,Intake manifold tuning (IMT) valve position sensor/switch circuit range/performance (bank 2)
+P207C,L,Intake manifold tuning (IMT) valve position sensor/switch circuit low (bank 2)
+P207D,L,Intake manifold tuning (IMT) valve position sensor/switch circuit high (bank 2)
+P207E,L,Intake manifold tuning (IMT) valve position sensor/switch circuit intermittent (bank 2)
+P2080,M,Exhaust gas temperature sensor circuit range/performance (bank 1 sensor 1)
+P2081,M,Exhaust gas temperature sensor circuit intermittent (bank 1 sensor 1)
+P2082,M,Exhaust gas temperature sensor circuit range/performance (bank 2 sensor 1)
+P2083,M,Exhaust gas temperature sensor circuit intermittent (bank 2 sensor 1)
+P2084,M,Exhaust gas temperature sensor circuit range/performance (bank 1 sensor 2)
+P2085,M,Exhaust gas temperature sensor circuit intermittent (bank 1 sensor 2)
+P2086,M,Exhaust gas temperature sensor circuit range/performance (bank 2 sensor 2)
+P2087,M,Exhaust gas temperature sensor circuit intermittent (bank 2 sensor 2)
+P2088,M,Camshaft A position actuator control circuit low (bank 1)
+P2089,M,Camshaft A position actuator control circuit high (bank 1)
+P2090,M,Camshaft B position actuator control circuit low (bank 1)
+P2091,M,Camshaft B position actuator control circuit high (bank 1)
+P2092,M,Camshaft A position actuator control circuit low (bank 2)
+P2093,M,Camshaft A position actuator control circuit high (bank 2)
+P2094,M,Camshaft B position actuator control circuit low (bank 2)
+P2095,M,Camshaft B position actuator control circuit high (bank 2)
+P2096,M,Post-converter fuel trim too lean (bank 1)
+P2097,M,Post-converter fuel trim too rich (bank 1)
+P2098,M,Post-converter fuel trim too lean (bank 2)
+P2099,M,Post-converter fuel trim too rich (bank 2)
+P20EE,M,SCR NOx catalyst efficiency below threshold (bank 1)
+P2100,H,Throttle actuator A control motor circuit/open
+P2101,H,Throttle actuator control motor circuit range/performance
+P2102,H,Throttle actuator A control motor circuit low
+P2103,H,Throttle actuator A control motor circuit high
+P2104,H,Throttle actuator control system - forced idle
+P2105,H,Throttle actuator control system - forced engine shutdown
+P2106,H,Throttle actuator control system - forced limited power
+P2107,H,Throttle actuator A control module processor
+P2108,H,Throttle actuator A control module performance
+P2109,H,Throttle/pedal position sensor A minimum stop performance
+P2110,H,Throttle actuator A control system - forced limited RPM
+P2111,H,Throttle actuator control system stuck open
+P2112,H,Throttle actuator control system stuck closed
+P2113,H,Throttle/pedal position sensor B minimum stop performance
+P2114,H,Throttle/pedal position sensor C minimum stop performance
+P2115,H,Throttle/pedal position sensor D minimum stop performance
+P2116,H,Throttle/pedal position sensor E minimum stop performance
+P2117,H,Throttle/pedal position sensor F minimum stop performance
+P2118,H,Throttle actuator control motor current range/performance
+P2119,H,Throttle actuator control throttle body range/performance
+P2120,H,Throttle/pedal position sensor/switch D circuit
+P2121,H,Throttle/pedal position sensor/switch D circuit range/performance
+P2122,H,Accelerator pedal position sensor D circuit low
+P2123,H,Accelerator pedal position sensor D circuit high
+P2124,H,Throttle/pedal position sensor/switch D circuit intermittent
+P2125,H,Throttle/pedal position sensor/switch E circuit
+P2126,H,Throttle/pedal position sensor/switch E circuit range/performance
+P2127,H,Accelerator pedal position sensor E circuit low
+P2128,H,Accelerator pedal position sensor E circuit high
+P2129,H,Throttle/pedal position sensor/switch E circuit intermittent
+P2130,H,Throttle/pedal position sensor/switch F circuit
+P2131,H,Throttle/pedal position sensor/switch F circuit range/performance
+P2132,H,Throttle/pedal position sensor/switch F circuit low
+P2133,H,Throttle/pedal position sensor/switch F circuit high
+P2134,H,Throttle/pedal position sensor/switch F circuit intermittent
+P2135,H,Throttle position sensors A and B disagree
+P2136,L,Throttle/pedal position sensor/switch A/C voltage correlation
+P2137,H,Throttle/pedal position sensor/switch B/C voltage correlation
+P2138,H,Accelerator pedal position sensors D and E disagree
+P2139,H,Throttle/pedal position sensor/switch D/F voltage correlation
+P213A,M,EGR throttle control circuit B /open
+P213B,M,EGR throttle control circuit B range/performance
+P213C,M,EGR throttle control circuit B low
+P213D,M,EGR throttle control circuit B high
+P2140,H,Throttle/pedal position sensor/switch E/F voltage correlation
+P2141,M,EGR throttle control circuit A low
+P2142,M,EGR throttle control circuit A high
+P2143,M,EGR vent control circuit/open
+P2144,M,EGR vent control circuit low
+P2145,M,EGR vent control circuit high
+P2146,H,Fuel injector group A supply voltage circuit/open
+P2147,H,Fuel injector group A supply voltage circuit low
+P2148,H,Fuel injector group A supply voltage circuit high
+P2149,H,Fuel injector group B supply voltage circuit/open
+P2150,H,Fuel injector group B supply voltage circuit low
+P2151,H,Fuel injector group B supply voltage circuit high
+P2152,H,Fuel injector group C supply voltage circuit/open
+P2153,H,Fuel injector group C supply voltage circuit low
+P2154,H,Fuel injector group C supply voltage circuit high
+P2155,H,Fuel injector group D supply voltage circuit/open
+P2156,H,Fuel injector group D supply voltage circuit low
+P2157,H,Fuel injector group D supply voltage circuit high
+P2158,M,Vehicle speed sensor B circuit
+P2159,M,Vehicle speed sensor B circuit range/performance
+P215A,M,Vehicle speed - wheel speed correlation
+P215B,M,Vehicle speed - output shaft speed correlation
+P2160,M,Vehicle speed sensor B circuit low
+P2161,M,Vehicle speed sensor B circuit intermittent/erratic/high
+P2162,M,Vehicle speed sensor A/B correlation
+P2163,H,Throttle/pedal position sensor A maximum stop performance
+P2164,H,Throttle/pedal position sensor B maximum stop performance
+P2165,H,Throttle/pedal position sensor C maximum stop performance
+P2166,H,Throttle/pedal position sensor D maximum stop performance
+P2167,H,Throttle/pedal position sensor E maximum stop performance
+P2168,H,Throttle/pedal position sensor F maximum stop performance
+P2169,U,Exhaust pressure regulator vent solenoid control circuit/open
+P2170,U,Exhaust pressure regulator vent solenoid control circuit low
+P2171,U,Exhaust pressure regulator vent solenoid control circuit high
+P2172,H,Throttle actuator control system - sudden high air flow detected
+P2173,H,Throttle actuator control system - high air flow detected
+P2174,H,Throttle actuator control system - sudden low air flow detected
+P2175,H,Throttle actuator control system - low air flow detected
+P2176,H,Throttle actuator control system idle position not learned
+P2177,M,System too lean away from idle (bank 1)
+P2178,M,System too rich away from idle (bank 1)
+P2179,M,System too lean away from idle (bank 2)
+P2180,M,System too rich off idle (bank 2)
+P2181,H,Cooling system performance
+P2182,M,Engine coolant temperature sensor 2 circuit
+P2183,M,Engine coolant temperature sensor 2 circuit range/performance
+P2184,M,Engine coolant temperature sensor 2 circuit low
+P2185,M,Engine coolant temperature sensor 2 circuit high
+P2186,M,Engine coolant temperature sensor 2 circuit intermittent/erratic
+P2187,M,Fuel mixture too lean at idle (bank 1)
+P2188,M,Fuel mixture too rich at idle (bank 1)
+P2189,M,Fuel mixture too lean at idle (bank 2)
+P2190,M,Fuel mixture too rich at idle (bank 2)
+P2191,M,System too lean at higher load (bank 1)
+P2192,M,System too rich at higher load (bank 1)
+P2193,M,System too lean at higher load (bank 2)
+P2194,M,System too rich at higher load (bank 2)
+P2195,M,Oxygen sensor signal stuck lean (bank 1 sensor 1)
+P2196,M,Oxygen sensor signal stuck rich (bank 1 sensor 1)
+P2197,M,Oxygen sensor signal stuck lean (bank 2 sensor 1)
+P2198,M,Oxygen sensor signal stuck rich (bank 2 sensor 1)
+P2199,M,Intake air temperature sensor 1/2 correlation
+P2200,M,NOx sensor circuit (bank 1 sensor 1)
+P2201,M,NOx sensor circuit range/performance (bank 1 sensor 1)
+P2202,M,NOx sensor circuit low (bank 1 sensor 1)
+P2203,M,NOx sensor circuit high (bank 1 sensor 1)
+P2204,M,NOx sensor circuit intermittent (bank 1 sensor 1)
+P2205,M,NOx sensor heater control circuit/open (bank 1 sensor 1)
+P2206,M,NOx sensor heater control circuit low (bank 1 sensor 1)
+P2207,M,NOx sensor heater control circuit high (bank 1 sensor 1)
+P2208,M,NOx sensor heater sense circuit (bank 1 sensor 1)
+P2209,M,NOx sensor heater sense circuit range/performance (bank 1 sensor 1)
+P2210,M,NOx sensor heater sense circuit low (bank 1 sensor 1)
+P2211,M,NOx sensor heater sense circuit high (bank 1 sensor 1)
+P2212,M,NOx sensor heater sense circuit intermittent (bank 1 sensor 1)
+P2213,M,NOx sensor circuit (bank 2)
+P2214,M,NOx sensor circuit range/performance (bank 2)
+P2215,M,NOx sensor circuit low (bank 2)
+P2216,M,NOx sensor circuit high (bank 2)
+P2217,M,NOx sensor circuit intermittent (bank 2)
+P2218,M,NOx sensor heater control circuit/open (bank 2)
+P2219,M,NOx sensor heater control circuit low (bank 2)
+P2220,M,NOx sensor heater control circuit high (bank 2)
+P2221,M,NOx sensor heater sense circuit (bank 2)
+P2222,M,NOx sensor heater sense circuit range/performance (bank 2)
+P2223,M,NOx sensor heater sense circuit low (bank 2)
+P2224,M,NOx sensor heater sense circuit high (bank 2)
+P2225,M,NOx sensor heater sense circuit intermittent (bank 2)
+P2226,M,Barometric pressure sensor A circuit
+P2227,M,Barometric pressure sensor A circuit range/performance
+P2228,M,Barometric pressure sensor A circuit low
+P2229,M,Barometric pressure sensor A circuit high
+P2230,M,Barometric pressure sensor A circuit intermittent/erratic
+P2231,L,O2 sensor signal circuit shorted to heater circuit (bank 1 sensor 1)
+P2232,L,O2 sensor signal circuit shorted to heater circuit (bank 1 sensor 2)
+P2233,L,O2 sensor signal circuit shorted to heater circuit (bank 1 sensor 3)
+P2234,L,O2 sensor signal circuit shorted to heater circuit (bank 2 sensor 1)
+P2235,L,O2 sensor signal circuit shorted to heater circuit (bank 2 sensor 2)
+P2236,L,O2 sensor signal circuit shorted to heater circuit (bank 2 sensor 3)
+P2237,M,O2 sensor positive current control circuit/open (bank 1 sensor 1)
+P2238,M,O2 sensor positive current control circuit low (bank 1 sensor 1)
+P2239,M,O2 sensor positive current control circuit high (bank 1 sensor 1)
+P2240,M,O2 sensor positive current control circuit/open (bank 2 sensor 1)
+P2241,M,O2 sensor positive current control circuit low (bank 2 sensor 1)
+P2242,M,O2 sensor positive current control circuit high (bank 2 sensor 1)
+P2243,M,O2 sensor reference voltage circuit/open (bank 1 sensor 1)
+P2244,M,O2 sensor reference voltage performance (bank 1 sensor 1)
+P2245,M,O2 sensor reference voltage circuit low (bank 1 sensor 1)
+P2246,M,O2 sensor reference voltage circuit high (bank 1 sensor 1)
+P2247,M,O2 sensor reference voltage circuit/open (bank 2 sensor 1)
+P2248,M,O2 sensor reference voltage performance (bank 2 sensor 1)
+P2249,M,O2 sensor reference voltage circuit low (bank 2 sensor 1)
+P2250,M,O2 sensor reference voltage circuit high (bank 2 sensor 1)
+P2251,M,O2 sensor negative current control circuit/open (bank 1 sensor 1)
+P2252,M,O2 sensor negative current control circuit low (bank 1 sensor 1)
+P2253,M,O2 sensor negative current control circuit high (bank 1 sensor 1)
+P2254,M,O2 sensor negative current control circuit/open (bank 2 sensor 1)
+P2255,M,O2 sensor negative current control circuit low (bank 2 sensor 1)
+P2256,M,O2 sensor negative current control circuit high (bank 2 sensor 1)
+P2257,L,Secondary air injection system control A circuit low
+P2258,L,Secondary air injection system control A circuit high
+P2259,L,Secondary air injection system control B circuit low
+P2260,L,Secondary air injection system control B circuit high
+P2261,H,Turbocharger/supercharger bypass valve A - mechanical
+P2262,H,Turbocharger/supercharger boost pressure A not detected - mechanical
+P2263,H,Turbocharger/supercharger A boost system performance
+P2264,U,Water in fuel sensor A circuit
+P2265,U,Water in fuel sensor A circuit range/performance
+P2266,U,Water in fuel sensor A circuit low
+P2267,U,Water in fuel sensor A circuit high
+P2268,U,Water in fuel sensor A circuit intermittent
+P2269,U,Water in fuel condition - sensor A
+P2270,M,Oxygen sensor signal stuck lean (bank 1 sensor 2)
+P2271,M,Oxygen sensor signal stuck rich (bank 1 sensor 2)
+P2272,M,Oxygen sensor signal stuck lean (bank 2 sensor 2)
+P2273,M,Oxygen sensor signal stuck rich (bank 2 sensor 2)
+P2274,M,O2 sensor signal biased/stuck lean (bank 1 sensor 3)
+P2275,M,O2 sensor signal biased/stuck rich (bank 1 sensor 3)
+P2276,M,O2 sensor signal biased/stuck lean (bank 2 sensor 3)
+P2277,M,O2 sensor signal biased/stuck rich (bank 2 sensor 3)
+P2278,M,O2 sensor signals swapped bank 1 sensor 3/ (bank 2 sensor 3)
+P2279,M,Intake air system leak
+P2280,M,Air flow restriction/air leak between air filter and MAF (bank 1)
+P2281,H,Air leak between MAF and throttle body
+P2282,H,Air leak between throttle body and intake valves
+P2283,H,Injector control pressure sensor circuit
+P2284,H,Injector control pressure sensor circuit range/performance
+P2285,H,Injector control pressure sensor circuit low
+P2286,H,Injector control pressure sensor circuit high
+P2287,H,Injector control pressure sensor circuit intermittent
+P2288,H,Injector control pressure too high
+P2289,H,Injector control pressure too high - engine off
+P2290,H,Injector control pressure too low
+P2291,H,Injector control pressure too low - engine cranking
+P2292,H,Injector control pressure erratic
+P2293,H,Fuel pressure regulator 2 performance
+P2294,H,Fuel pressure regulator 2 control circuit
+P2295,H,Fuel pressure regulator 2 control circuit low
+P2296,H,Fuel pressure regulator 2 control circuit high
+P2297,M,O2 sensor out of range during deceleration (bank 1 sensor 1)
+P2298,M,O2 sensor out of range during deceleration (bank 2 sensor 1)
+P2299,H,Brake pedal position/accelerator pedal position incompatible
+P2300,H,Ignition coil A primary control circuit low
+P2301,H,Ignition coil A primary control circuit high
+P2302,H,Ignition coil A secondary circuit
+P2303,H,Ignition coil B primary control circuit low
+P2304,H,Ignition coil B primary control circuit high
+P2305,H,Ignition coil B secondary circuit
+P2306,H,Ignition coil C primary control circuit low
+P2307,H,Ignition coil C primary control circuit high
+P2308,H,Ignition coil C secondary circuit
+P2309,H,Ignition coil D primary control circuit low
+P2310,H,Ignition coil D primary control circuit high
+P2311,H,Ignition coil D secondary circuit
+P2312,H,Ignition coil E primary control circuit low
+P2313,H,Ignition coil E primary control circuit high
+P2314,H,Ignition coil E secondary circuit
+P2315,H,Ignition coil F primary control circuit low
+P2316,H,Ignition coil F primary control circuit high
+P2317,H,Ignition coil F secondary circuit
+P2318,H,Ignition coil G primary control circuit low
+P2319,H,Ignition coil G primary control circuit high
+P2320,H,Ignition coil G secondary circuit
+P2321,H,Ignition coil H primary control circuit low
+P2322,H,Ignition coil H primary control circuit high
+P2323,H,Ignition coil H secondary circuit
+P2324,H,Ignition coil i primary control circuit low
+P2325,H,Ignition coil i primary control circuit high
+P2326,H,Ignition coil i secondary circuit
+P2327,H,Ignition coil J primary control circuit low
+P2328,H,Ignition coil J primary control circuit high
+P2329,H,Ignition coil J secondary circuit
+P2330,H,Ignition coil K primary control circuit low
+P2331,H,Ignition coil K primary control circuit high
+P2332,H,Ignition coil K secondary circuit
+P2333,H,Ignition coil L primary control circuit low
+P2334,H,Ignition coil L primary control circuit high
+P2335,H,Ignition coil L secondary circuit
+P2336,M,Cylinder 1 above knock/combustion vibration sensor threshold
+P2337,M,Cylinder 2 above knock/combustion vibration sensor threshold
+P2338,M,Cylinder 3 above knock/combustion vibration sensor threshold
+P2339,M,Cylinder 4 above knock/combustion vibration sensor threshold
+P2340,M,Cylinder 5 above knock/combustion vibration sensor threshold
+P2341,M,Cylinder 6 above knock/combustion vibration sensor threshold
+P2342,M,Cylinder 7 above knock/combustion vibration sensor threshold
+P2343,M,Cylinder 8 above knock/combustion vibration sensor threshold
+P2344,M,Cylinder 9 above knock/combustion vibration sensor threshold
+P2345,M,Cylinder 10 above knock/combustion vibration sensor threshold
+P2346,M,Cylinder 11 above knock/combustion vibration sensor threshold
+P2347,M,Cylinder 12 above knock/combustion vibration sensor threshold
+P2400,L,EVAP system leak detection pump control circuit/open
+P2401,L,EVAP system leak detection pump control circuit low
+P2402,L,EVAP system leak detection pump control circuit high
+P2403,L,EVAP system leak detection pump sense circuit/open
+P2404,L,EVAP system leak detection pump sense circuit range/performance
+P2405,L,EVAP system leak detection pump sense circuit low
+P2406,L,EVAP system leak detection pump sense circuit high
+P2407,L,EVAP system leak detection pump sense circuit intermittent/erratic
+P2408,L,Fuel cap sensor/switch circuit
+P2409,L,Fuel cap sensor/switch circuit range/performance
+P240A,L,EVAP system leak detection pump heater control circuit/open
+P240B,L,EVAP system leak detection pump heater control circuit low
+P240C,L,EVAP system leak detection pump heater control circuit high
+P2410,L,Fuel cap sensor/switch circuit low
+P2411,L,Fuel cap sensor/switch circuit high
+P2412,L,Fuel cap sensor/switch circuit intermittent/erratic
+P2413,M,EGR system performance
+P2414,M,O2 sensor exhaust sample error (bank 1 sensor 1)
+P2415,M,O2 sensor exhaust sample error (bank 2 sensor 1)
+P2416,M,O2 sensor signals swapped bank 1 sensor 2/ (bank 1 sensor 3)
+P2417,M,O2 sensor signals swapped bank 2 sensor 2/ (bank 2 sensor 3)
+P2418,L,EVAP system switching valve control circuit/open
+P2419,L,EVAP system switching valve control circuit low
+P2420,L,EVAP system switching valve control circuit high
+P2421,L,EVAP system vent valve stuck open
+P2422,L,EVAP system vent valve stuck closed
+P2423,M,HC adsorption catalyst efficiency below threshold (bank 1)
+P2424,M,HC adsorption catalyst efficiency below threshold (bank 2)
+P2425,M,EGR cooling valve control circuit/open
+P2426,M,EGR cooling valve control circuit low
+P2427,M,EGR cooling valve control circuit high
+P2428,M,Exhaust gas temperature too high (bank 1)
+P2429,M,Exhaust gas temperature too high (bank 2)
+P242A,M,Exhaust gas temperature sensor circuit (bank 1 sensor 3)
+P242B,M,Exhaust gas temperature sensor circuit range/performance (bank 1 sensor 3)
+P242C,M,Exhaust gas temperature sensor circuit low (bank 1 sensor 3)
+P242D,M,Exhaust gas temperature sensor circuit high (bank 1 sensor 3)
+P242E,M,Exhaust gas temperature sensor circuit intermittent/erratic (bank 1 sensor 3)
+P242F,M,Diesel particulate filter restriction: ash build-up
+P2430,L,Secondary air injection system air flow/pressure sensor circuit (bank 1)
+P2431,L,Secondary air injection system air flow/pressure sensor circuit range/performance (bank 1)
+P2432,L,Secondary air injection system air flow/pressure sensor circuit low (bank 1)
+P2433,L,Secondary air injection system air flow/pressure sensor circuit high (bank 1)
+P2434,L,Secondary air injection system air flow/pressure sensor circuit intermittent/erratic (bank 1)
+P2435,L,Secondary air injection system air flow/pressure sensor circuit (bank 2)
+P2436,L,Secondary air injection system air flow/pressure sensor circuit range/performance (bank 2)
+P2437,L,Secondary air injection system air flow/pressure sensor circuit low (bank 2)
+P2438,L,Secondary air injection system air flow/pressure sensor circuit high (bank 2)
+P2439,L,Secondary air injection system air flow/pressure sensor circuit intermittent/erratic (bank 2)
+P2440,L,Secondary air injection system switching valve stuck open (bank 1)
+P2441,L,Secondary air injection system switching valve stuck closed (bank 1)
+P2442,L,Secondary air injection system switching valve stuck open (bank 2)
+P2443,L,Secondary air injection system switching valve stuck closed (bank 2)
+P2444,L,Secondary air injection system pump stuck on (bank 1)
+P2445,L,Secondary air injection system pump stuck off (bank 1)
+P2446,L,Secondary air injection system pump stuck on (bank 2)
+P2447,L,Secondary air injection system pump stuck off (bank 2)
+P2448,L,Secondary air injection system high air flow (bank 1)
+P2449,L,Secondary air injection system high air flow (bank 2)
+P244A,M,Particulate filter differential pressure too low (bank 1)
+P2450,L,EVAP system switching valve performance/stuck open
+P2451,L,EVAP system switching valve stuck closed
+P2452,M,Particulate filter pressure sensor A circuit
+P2453,M,Particulate filter pressure sensor A circuit range/performance
+P2454,M,Particulate filter pressure sensor A circuit low
+P2455,M,Particulate filter pressure sensor A circuit high
+P2456,M,Particulate filter pressure sensor A circuit intermittent/erratic
+P2458,M,Particulate filter regeneration duration (bank 1)
+P2459,M,Diesel particulate filter regenerating too often
+P245A,M,EGR cooler bypass control circuit/open (bank 1)
+P245B,M,EGR cooler bypass control circuit range/performance (bank 1)
+P245C,M,EGR cooler bypass control circuit low (bank 1)
+P245D,M,EGR cooler bypass control circuit high (bank 1)
+P2463,M,Diesel particulate filter soot build-up too high
+P2500,H,Generator lamp/l-terminal circuit low
+P2501,H,Generator lamp/l-terminal circuit high
+P2502,H,Charging system voltage
+P2503,H,Charging system voltage low
+P2504,H,Charging system voltage high
+P2505,H,ECM/PCM power input signal
+P2506,H,ECM/PCM power input signal range/performance
+P2507,H,ECM/PCM power input signal low
+P2508,H,ECM/PCM power input signal high
+P2509,H,ECM/PCM power input signal intermittent
+P250A,M,Engine oil level sensor circuit
+P250B,M,Engine oil level sensor circuit range/performance
+P250C,M,Engine oil level sensor circuit low
+P250D,M,Engine oil level sensor circuit high
+P250E,M,Engine oil level sensor circuit intermittent/erratic
+P250F,M,Engine oil level too low
+P2510,H,ECM/PCM power relay sense circuit range/performance
+P2511,H,ECM/PCM power relay sense circuit intermittent
+P2512,U,Event data recorder request circuit/open
+P2513,U,Event data recorder request circuit low
+P2514,U,Event data recorder request circuit high
+P2515,L,A/C refrigerant pressure sensor B circuit
+P2516,L,A/C refrigerant pressure sensor B circuit range/performance
+P2517,L,A/C refrigerant pressure sensor B circuit low
+P2518,L,A/C refrigerant pressure sensor B circuit high
+P2519,L,A/C request A circuit
+P251A,U,PTO enable switch circuit/open
+P251B,U,PTO enable switch circuit low
+P251C,U,PTO enable switch circuit high
+P251D,U,PTO engine shutdown circuit/open
+P251E,U,PTO engine shutdown circuit low
+P251F,U,PTO engine shutdown circuit high
+P2520,L,A/C request A circuit low
+P2521,L,A/C request A circuit high
+P2522,L,A/C request B circuit
+P2523,L,A/C request B circuit low
+P2524,L,A/C request B circuit high
+P2525,U,Vacuum reservoir pressure sensor circuit
+P2526,U,Vacuum reservoir pressure sensor circuit range/performance
+P2527,U,Vacuum reservoir pressure sensor circuit low
+P2528,U,Vacuum reservoir pressure sensor circuit high
+P2529,U,Vacuum reservoir pressure sensor circuit intermittent
+P252A,M,Engine oil quality sensor circuit
+P252B,M,Engine oil quality sensor circuit range/performance
+P252C,M,Engine oil quality sensor circuit low
+P252D,M,Engine oil quality sensor circuit high
+P252E,M,Engine oil quality sensor circuit intermittent/erratic
+P252F,M,Engine oil level too high
+P2530,U,Ignition switch run position circuit
+P2531,U,Ignition switch run position circuit low
+P2532,U,Ignition switch run position circuit high
+P2533,U,Ignition switch on/start position circuit
+P2534,U,Ignition switch on/start position circuit low
+P2535,U,Ignition switch on/start position circuit high
+P2536,U,Ignition switch accessory position circuit
+P2537,U,Ignition switch accessory position circuit low
+P2538,U,Ignition switch accessory position circuit high
+P2539,H,Low pressure fuel system sensor circuit
+P253A,U,PTO sense circuit/open
+P253B,U,PTO sense circuit range/performance
+P253C,U,PTO sense circuit low
+P253D,U,PTO sense circuit high
+P253E,U,PTO sense circuit intermittent/erratic
+P253F,M,Engine oil deteriorated
+P2540,H,Low pressure fuel system sensor circuit range/performance
+P2541,H,Low pressure fuel system sensor circuit low
+P2542,H,Low pressure fuel system sensor circuit high
+P2543,H,Low pressure fuel system sensor circuit intermittent
+P2544,U,Torque management request input signal A
+P2545,U,Torque management request input signal A range/performance
+P2546,U,Torque management request input signal A low
+P2547,U,Torque management request input signal A high
+P2548,U,Torque management request input signal B
+P2549,U,Torque management request input signal B range/performance
+P254A,U,PTO speed selector sensor/switch 1 circuit/open
+P254B,U,PTO speed selector sensor/switch 1 range/performance
+P254C,U,PTO speed selector sensor/switch 1 circuit low
+P254D,U,PTO speed selector sensor/switch 1 circuit high
+P254E,U,PTO speed selector sensor/switch 1 circuit intermittent/erratic
+P254F,U,Engine hood switch circuit
+P2550,U,Torque management request input signal B low
+P2551,U,Torque management request input signal B high
+P2552,U,Throttle/fuel inhibit A circuit
+P2553,U,Throttle/fuel inhibit A circuit range/performance
+P2554,U,Throttle/fuel inhibit A circuit low
+P2555,U,Throttle/fuel inhibit A circuit high
+P2556,H,Engine coolant level sensor/switch circuit
+P2557,H,Engine coolant level sensor/switch circuit range/performance
+P2558,H,Engine coolant level sensor/switch circuit low
+P2559,H,Engine coolant level sensor/switch circuit high
+P255A,U,PTO speed selector sensor/switch 2 circuit/open
+P255B,U,PTO speed selector sensor/switch 2 range/performance
+P255C,U,PTO speed selector sensor/switch 2 circuit low
+P255D,U,PTO speed selector sensor/switch 2 circuit high
+P255E,U,PTO speed selector sensor/switch 2 circuit intermittent/erratic
+P2560,H,Engine coolant level low
+P2561,L,A/C control module requested MIL illumination
+P2562,H,Turbocharger boost control position sensor A circuit
+P2563,H,Turbocharger boost control position sensor A circuit range/performance
+P2564,H,Turbocharger boost control position sensor A circuit low
+P2565,H,Turbocharger boost control position sensor A circuit high
+P2566,H,Turbocharger boost control position sensor A circuit intermittent
+P2567,U,Direct ozone reduction catalyst temperature sensor circuit
+P2568,U,Direct ozone reduction catalyst temperature sensor circuit range/performance
+P2569,U,Direct ozone reduction catalyst temperature sensor circuit low
+P256A,M,Engine idle speed selector sensor/switch circuit/open
+P256B,M,Engine idle speed selector sensor/switch range/performance
+P256C,M,Engine idle speed selector sensor/switch circuit low
+P256D,M,Engine idle speed selector sensor/switch circuit high
+P256E,M,Engine idle speed selector sensor/switch circuit intermittent/erratic
+P2570,U,Direct ozone reduction catalyst temperature sensor circuit high
+P2571,U,Direct ozone reduction catalyst temperature sensor circuit intermittent/erratic
+P2572,U,Direct ozone reduction catalyst deterioration sensor circuit
+P2573,U,Direct ozone reduction catalyst deterioration sensor circuit range/performance
+P2574,U,Direct ozone reduction catalyst deterioration sensor circuit low
+P2575,U,Direct ozone reduction catalyst deterioration sensor circuit high
+P2576,U,Direct ozone reduction catalyst deterioration sensor circuit intermittent/erratic
+P2577,U,Direct ozone reduction catalyst efficiency below threshold
+P2578,H,Turbocharger/supercharger speed sensor A circuit
+P2579,H,Turbocharger/supercharger speed sensor A circuit range/performance
+P257A,U,Vacuum reservoir control circuit/open
+P257B,U,Vacuum reservoir control circuit low
+P257C,U,Vacuum reservoir control circuit high
+P257D,U,Engine hood switch circuit range/performance
+P257E,U,Engine hood switch circuit low
+P257F,U,Engine hood switch circuit high
+P2580,H,Turbocharger/supercharger speed sensor A circuit low
+P2581,H,Turbocharger/supercharger speed sensor A circuit high
+P2582,H,Turbocharger/supercharger speed sensor A circuit intermittent
+P2583,L,Cruise control front distance range sensor single sensor or center
+P2584,U,Fuel additive control module requested MIL illumination
+P2585,U,Fuel additive control module warning lamp request
+P2586,H,Turbocharger boost control position sensor B circuit
+P2587,H,Turbocharger boost control position sensor B circuit range/performance
+P2588,H,Turbocharger boost control position sensor B circuit low
+P2589,H,Turbocharger boost control position sensor B circuit high
+P2590,H,Turbocharger boost control position sensor B circuit intermittent/erratic
+P2600,H,Coolant pump A control circuit/open
+P2601,H,Coolant pump A control circuit performance/stuck off
+P2602,H,Coolant pump A control circuit low
+P2603,H,Coolant pump A control circuit high
+P2604,L,Intake air heater A circuit range/performance
+P2605,L,Intake air heater A circuit/open
+P2606,L,Intake air heater B circuit range/performance
+P2607,L,Intake air heater B circuit low
+P2608,L,Intake air heater B circuit high
+P2609,L,Intake air heater system performance
+P260A,U,PTO control circuit/open
+P260B,U,PTO control circuit low
+P260C,U,PTO control circuit high
+P260D,U,PTO engaged lamp control circuit
+P260F,H,EVAP system monitoring processor performance
+P2610,H,ECM/PCM engine off timer performance
+P2611,L,A/C refrigerant distribution valve A control circuit/open
+P2612,L,A/C refrigerant distribution valve A control circuit low
+P2613,L,A/C refrigerant distribution valve A control circuit high
+P2614,H,Camshaft A position signal output circuit/open (bank 1)
+P2615,H,Camshaft A position signal output circuit low (bank 1)
+P2616,H,Camshaft A position signal output circuit high (bank 1)
+P2617,H,Crankshaft position signal output circuit/open
+P2618,H,Crankshaft position signal output circuit low
+P2619,H,Crankshaft position signal output circuit high
+P2620,H,Throttle position output circuit/open
+P2621,H,Throttle position output circuit low
+P2622,H,Throttle position output circuit high
+P2623,H,Injector control pressure regulator circuit/open
+P2624,H,Injector control pressure regulator circuit low
+P2625,H,Injector control pressure regulator circuit high
+P2626,M,O2 sensor pumping current trim circuit/open (bank 1 sensor 1)
+P2627,M,O2 sensor pumping current trim circuit low (bank 1 sensor 1)
+P2628,M,O2 sensor pumping current trim circuit high (bank 1 sensor 1)
+P2629,M,O2 sensor pumping current trim circuit/open (bank 2 sensor 1)
+P2630,M,O2 sensor pumping current trim circuit low (bank 2 sensor 1)
+P2631,M,O2 sensor pumping current trim circuit high (bank 2 sensor 1)
+P2632,H,Fuel pump B control circuit /open
+P2633,H,Fuel pump B control circuit low
+P2634,H,Fuel pump B control circuit high
+P2635,H,Fuel pump A low flow/performance
+P2636,H,Fuel pump B low flow/performance
+P2637,U,Torque management feedback signal A
+P2638,U,Torque management feedback signal A range/performance
+P2639,U,Torque management feedback signal A low
+P2640,U,Torque management feedback signal A high
+P2641,U,Torque management feedback signal B
+P2642,U,Torque management feedback signal B range/performance
+P2643,U,Torque management feedback signal B low
+P2644,U,Torque management feedback signal B high
+P2645,M,Rocker arm A actuator control circuit/open (bank 1)
+P2646,M,Rocker arm A actuator system performance/stuck off (bank 1)
+P2647,M,Rocker arm A actuator system stuck on (bank 1)
+P2648,M,Rocker arm A actuator control circuit low (bank 1)
+P2649,M,Rocker arm A actuator control circuit high (bank 1)
+P264A,M,Rocker arm A actuator position sensor circuit (bank 1)
+P264B,M,Rocker arm A actuator position sensor circuit range/performance (bank 1)
+P264C,M,Rocker arm A actuator position sensor circuit low (bank 1)
+P264D,M,Rocker arm A actuator position sensor circuit high (bank 1)
+P264E,M,Rocker arm A actuator position sensor circuit intermittent/erratic (bank 1)
+P2650,M,Rocker arm B actuator control circuit/open (bank 1)
+P2651,M,Rocker arm B actuator system performance/stuck off (bank 1)
+P2652,M,Rocker arm B actuator system stuck on (bank 1)
+P2653,M,Rocker arm B actuator control circuit low (bank 1)
+P2654,M,Rocker arm B actuator control circuit high (bank 1)
+P2655,M,Rocker arm A actuator control circuit/open (bank 2)
+P2656,M,Rocker arm A actuator system performance/stuck off (bank 2)
+P2657,M,Rocker arm A actuator system stuck on (bank 2)
+P2658,M,Rocker arm A actuator control circuit low (bank 2)
+P2659,M,Rocker arm A actuator control circuit high (bank 2)
+P265A,M,Rocker arm B actuator position sensor circuit (bank 1)
+P265B,M,Rocker arm B actuator position sensor circuit range/performance (bank 1)
+P265C,M,Rocker arm B actuator position sensor circuit low (bank 1)
+P265D,M,Rocker arm B actuator position sensor circuit high (bank 1)
+P265E,M,Rocker arm B actuator position sensor circuit intermittent/erratic (bank 1)
+P2660,M,Rocker arm B actuator control circuit/open (bank 2)
+P2661,M,Rocker arm B actuator system performance/stuck off (bank 2)
+P2662,M,Rocker arm B actuator system stuck on (bank 2)
+P2663,M,Rocker arm B actuator control circuit low (bank 2)
+P2664,M,Rocker arm B actuator control circuit high (bank 2)
+P2665,H,Fuel shutoff valve B control circuit/open
+P2666,H,Fuel shutoff valve B control circuit low
+P2667,H,Fuel shutoff valve B control circuit high
+P2668,U,Fuel mode indicator lamp control circuit
+P2669,H,Actuator supply voltage B circuit /open
+P266A,M,Rocker arm A actuator position sensor circuit (bank 2)
+P266B,M,Rocker arm A actuator position sensor circuit range/performance (bank 2)
+P266C,M,Rocker arm A actuator position sensor circuit low (bank 2)
+P266D,M,Rocker arm A actuator position sensor circuit high (bank 2)
+P266E,M,Rocker arm A actuator position sensor circuit intermittent/erratic (bank 2)
+P2670,H,Actuator supply voltage B circuit low
+P2671,H,Actuator supply voltage B circuit high
+P2672,H,Injection pump timing offset
+P2673,H,Injection pump timing calibration not learned
+P2674,H,Injection pump fuel calibration not learned
+P2675,U,Air cleaner inlet control circuit/open
+P2676,U,Air cleaner inlet control circuit low
+P2677,U,Air cleaner inlet control circuit high
+P2678,H,Coolant degassing valve control circuit/open
+P2679,H,Coolant degassing valve control circuit low
+P267A,M,Rocker arm B actuator position sensor circuit (bank 2)
+P267B,M,Rocker arm B actuator position sensor circuit range/performance (bank 2)
+P267C,M,Rocker arm B actuator position sensor circuit low (bank 2)
+P267D,M,Rocker arm B actuator position sensor circuit high (bank 2)
+P267E,M,Rocker arm B actuator position sensor circuit intermittent/erratic (bank 2)
+P2680,H,Coolant degassing valve control circuit high
+P2681,H,Engine coolant bypass valve A control circuit/open
+P2682,H,Engine coolant bypass valve A control circuit low
+P2683,H,Engine coolant bypass valve A control circuit high
+P2687,U,Fuel supply heater control circuit/open
+P2688,U,Fuel supply heater control circuit low
+P2689,U,Fuel supply heater control circuit high
+P2700,M,Transmission friction element A apply time range/performance
+P2701,M,Transmission friction element B apply time range/performance
+P2702,M,Transmission friction element C apply time range/performance
+P2703,M,Transmission friction element D apply time range/performance
+P2704,M,Transmission friction element E apply time range/performance
+P2705,M,Transmission friction element F apply time range/performance
+P2706,H,Shift solenoid F
+P2707,H,Shift solenoid F performance/stuck off
+P2708,H,Shift solenoid F stuck on
+P2709,H,Shift solenoid F electrical
+P2710,H,Shift solenoid F intermittent
+P2711,M,Unexpected mechanical gear disengagement
+P2712,M,Hydraulic power unit leakage
+P2713,H,Pressure control solenoid D
+P2714,H,Pressure control solenoid D performance/stuck off
+P2715,H,Pressure control solenoid D stuck on
+P2716,H,Pressure control solenoid D electrical
+P2717,H,Pressure control solenoid D intermittent
+P2718,H,Pressure control solenoid D control circuit/open
+P2719,H,Pressure control solenoid D control circuit range/performance
+P2720,H,Pressure control solenoid D control circuit low
+P2721,H,Pressure control solenoid D control circuit high
+P2722,H,Pressure control solenoid E
+P2723,H,Pressure control solenoid E performance/stuck off
+P2724,H,Pressure control solenoid E stuck on
+P2725,H,Pressure control solenoid E electrical
+P2726,H,Pressure control solenoid E intermittent
+P2727,H,Pressure control solenoid E control circuit/open
+P2728,H,Pressure control solenoid E control circuit range/performance
+P2729,H,Pressure control solenoid E control circuit low
+P2730,H,Pressure control solenoid E control circuit high
+P2731,H,Pressure control solenoid F
+P2732,H,Pressure control solenoid F performance/stuck off
+P2733,H,Pressure control solenoid F stuck on
+P2734,H,Pressure control solenoid F electrical
+P2735,H,Pressure control solenoid F intermittent
+P2736,H,Pressure control solenoid F control circuit/open
+P2737,H,Pressure control solenoid F control circuit range/performance
+P2738,H,Pressure control solenoid F control circuit low
+P2739,H,Pressure control solenoid F control circuit high
+P273A,M,Transmission friction element G apply time range/performance
+P273B,M,Transmission friction element H apply time range/performance
+P2740,M,Transmission fluid temperature sensor B circuit
+P2741,M,Transmission fluid temperature sensor B circuit range/performance
+P2742,M,Transmission fluid temperature sensor B circuit low
+P2743,M,Transmission fluid temperature sensor B circuit high
+P2744,M,Transmission fluid temperature sensor B circuit intermittent
+P2745,M,Intermediate shaft speed sensor B circuit
+P2746,M,Intermediate shaft speed sensor B circuit range/performance
+P2747,M,Intermediate shaft speed sensor B circuit no signal
+P2748,M,Intermediate shaft speed sensor B circuit intermittent
+P2749,M,Intermediate shaft speed sensor C circuit
+P2750,M,Intermediate shaft speed sensor C circuit range/performance
+P2751,M,Intermediate shaft speed sensor C circuit no signal
+P2752,M,Intermediate shaft speed sensor C circuit intermittent
+P2753,M,Transmission fluid cooler control circuit/open
+P2754,M,Transmission fluid cooler control circuit low
+P2755,M,Transmission fluid cooler control circuit high
+P2756,H,Torque converter clutch pressure control solenoid
+P2757,H,Torque converter clutch pressure control solenoid control circuit performance/stuck off
+P2758,H,Torque converter clutch pressure control solenoid control circuit stuck on
+P2759,H,Torque converter clutch pressure control solenoid control circuit electrical
+P2760,H,Torque converter clutch pressure control solenoid control circuit intermittent
+P2761,H,Torque converter clutch pressure control solenoid control circuit/open
+P2762,H,Torque converter clutch pressure control solenoid control circuit range/performance
+P2763,H,Torque converter clutch pressure control solenoid control circuit high
+P2764,H,Torque converter clutch pressure control solenoid control circuit low
+P2765,M,Input/turbine shaft speed sensor B circuit
+P2766,M,Input/turbine shaft speed sensor B circuit range/performance
+P2767,M,Input/turbine shaft speed sensor B circuit no signal
+P2768,M,Input/turbine shaft speed sensor B circuit intermittent
+P2769,H,Torque converter clutch circuit low
+P2770,H,Torque converter clutch circuit high
+P2771,M,Four wheel drive (4WD) low switch circuit
+P2772,M,Four wheel drive (4WD) low switch circuit range/performance
+P2773,M,Four wheel drive (4WD) low switch circuit low
+P2774,M,Four wheel drive (4WD) low switch circuit high
+P2775,M,Upshift switch circuit range/performance
+P2776,M,Upshift switch circuit low
+P2777,M,Upshift switch circuit high
+P2778,M,Upshift switch circuit intermittent/erratic
+P2779,M,Downshift switch circuit range/performance
+P2780,M,Downshift switch circuit low
+P2781,M,Downshift switch circuit high
+P2782,M,Downshift switch circuit intermittent/erratic
+P2783,H,Torque converter temperature too high
+P2784,M,Input/turbine speed sensor A/B correlation
+P2785,M,Clutch actuator temperature too high
+P2786,M,Gear shift actuator temperature too high
+P2787,M,Clutch A temperature too high
+P2788,M,Auto shift manual adaptive learning at limit
+P2789,M,Clutch A adaptive learning at limit
+P278A,M,Kick down switch circuit
+P278B,M,Kick down switch circuit range/performance
+P278C,M,Kick down switch circuit low
+P278D,M,Kick down switch circuit high
+P278E,M,Kick down switch circuit intermittent/erratic
+P2790,M,Gate select direction circuit
+P2791,M,Gate select direction circuit low
+P2792,M,Gate select direction circuit high
+P2793,M,Gear shift direction circuit
+P2794,M,Gear shift direction circuit low
+P2795,M,Gear shift direction circuit high
+P2796,M,Electric/auxiliary transmission fluid pump A control circuit/open
+P2797,M,Electric/auxiliary transmission fluid pump A performance/stuck off
+P2798,M,Electric/auxiliary transmission fluid pump A control circuit low
+P2799,M,Electric/auxiliary transmission fluid pump A control circuit high
+P2800,M,Transmission range sensor B circuit (PRNDL input)
+P2801,M,Transmission range sensor B circuit range/performance
+P2802,M,Transmission range sensor B circuit low
+P2803,M,Transmission range sensor B circuit high
+P2804,M,Transmission range sensor B circuit intermittent
+P2805,M,Transmission range sensor A/B correlation
+P2806,M,Transmission range sensor alignment
+P2807,H,Pressure control solenoid G
+P2808,H,Pressure control solenoid G performance/stuck off
+P2809,H,Pressure control solenoid G stuck on
+P2810,H,Pressure control solenoid G electrical
+P2811,H,Pressure control solenoid G intermittent
+P2812,H,Pressure control solenoid G control circuit/open
+P2813,H,Pressure control solenoid G control circuit range/performance
+P2814,H,Pressure control solenoid G control circuit low
+P2815,H,Pressure control solenoid G control circuit high
+P2816,H,Pressure control solenoid H
+P2817,H,Pressure control solenoid H performance/stuck off
+P2818,H,Pressure control solenoid H stuck on
+P2819,H,Pressure control solenoid H electrical
+P281A,H,Pressure control solenoid H intermittent
+P281B,H,Pressure control solenoid H control circuit/open
+P281C,H,Pressure control solenoid H control circuit range/performance
+P281D,H,Pressure control solenoid H control circuit low
+P281E,H,Pressure control solenoid H control circuit high
+P281F,H,Pressure control solenoid J
+P2820,H,Pressure control solenoid J performance/stuck off
+P2821,H,Pressure control solenoid J stuck on
+P2822,H,Pressure control solenoid J electrical
+P2823,H,Pressure control solenoid J intermittent
+P2824,H,Pressure control solenoid J control circuit/open
+P2825,H,Pressure control solenoid J control circuit range/performance
+P2826,H,Pressure control solenoid J control circuit low
+P2827,H,Pressure control solenoid J control circuit high
+P2828,H,Pressure control solenoid K
+P2829,H,Pressure control solenoid K performance/stuck off
+P282A,H,Pressure control solenoid K stuck on
+P282B,H,Pressure control solenoid K electrical
+P282C,H,Pressure control solenoid K intermittent
+P282D,H,Pressure control solenoid K control circuit/open
+P282E,H,Pressure control solenoid K control circuit range/performance
+P282F,H,Pressure control solenoid K control circuit low
+P2830,H,Pressure control solenoid K control circuit high
+P2A00,M,Oxygen (air-fuel ratio) sensor circuit range/performance (bank 1 sensor 1)
+P2A01,M,O2 sensor circuit range/performance (bank 1 sensor 2)
+P2A02,M,O2 sensor circuit range/performance (bank 1 sensor 3)
+P2A03,M,Oxygen (air-fuel ratio) sensor circuit range/performance (bank 2 sensor 1)
+P2A04,M,O2 sensor circuit range/performance (bank 2 sensor 2)
+P2A05,M,O2 sensor circuit range/performance (bank 2 sensor 3)
+P2A06,M,O2 sensor negative voltage (bank 1 sensor 1)
+P2A07,M,O2 sensor negative voltage (bank 1 sensor 2)
+P2A08,M,O2 sensor negative voltage (bank 1 sensor 3)
+P2A09,M,O2 sensor negative voltage (bank 2 sensor 1)
+P2A10,M,O2 sensor negative voltage (bank 2 sensor 2)
+P2A11,M,O2 sensor negative voltage (bank 2 sensor 3)
+P3400,M,Cylinder deactivation system (bank 1)
+P3401,M,Cylinder 1 deactivation/intake valve control circuit/open
+P3402,M,Cylinder 1 deactivation/intake valve control circuit performance
+P3403,M,Cylinder 1 deactivation/intake valve control circuit low
+P3404,M,Cylinder 1 deactivation/intake valve control circuit high
+P3405,M,Cylinder 1 exhaust valve control circuit/open
+P3406,M,Cylinder 1 exhaust valve control circuit performance
+P3407,M,Cylinder 1 exhaust valve control circuit low
+P3408,M,Cylinder 1 exhaust valve control circuit high
+P3409,M,Cylinder 2 deactivation/intake valve control circuit/open
+P3410,M,Cylinder 2 deactivation/intake valve control circuit performance
+P3411,M,Cylinder 2 deactivation/intake valve control circuit low
+P3412,M,Cylinder 2 deactivation/intake valve control circuit high
+P3413,M,Cylinder 2 exhaust valve control circuit/open
+P3414,M,Cylinder 2 exhaust valve control circuit performance
+P3415,M,Cylinder 2 exhaust valve control circuit low
+P3416,M,Cylinder 2 exhaust valve control circuit high
+P3417,M,Cylinder 3 deactivation/intake valve control circuit/open
+P3418,M,Cylinder 3 deactivation/intake valve control circuit performance
+P3419,M,Cylinder 3 deactivation/intake valve control circuit low
+P3420,M,Cylinder 3 deactivation/intake valve control circuit high
+P3421,M,Cylinder 3 exhaust valve control circuit/open
+P3422,M,Cylinder 3 exhaust valve control circuit performance
+P3423,M,Cylinder 3 exhaust valve control circuit low
+P3424,M,Cylinder 3 exhaust valve control circuit high
+P3425,M,Cylinder 4 deactivation/intake valve control circuit/open
+P3426,M,Cylinder 4 deactivation/intake valve control circuit performance
+P3427,M,Cylinder 4 deactivation/intake valve control circuit low
+P3428,M,Cylinder 4 deactivation/intake valve control circuit high
+P3429,M,Cylinder 4 exhaust valve control circuit/open
+P3430,M,Cylinder 4 exhaust valve control circuit performance
+P3431,M,Cylinder 4 exhaust valve control circuit low
+P3432,M,Cylinder 4 exhaust valve control circuit high
+P3433,M,Cylinder 5 deactivation/intake valve control circuit/open
+P3434,M,Cylinder 5 deactivation/intake valve control circuit performance
+P3435,M,Cylinder 5 deactivation/intake valve control circuit low
+P3436,M,Cylinder 5 deactivation/intake valve control circuit high
+P3437,M,Cylinder 5 exhaust valve control circuit/open
+P3438,M,Cylinder 5 exhaust valve control circuit performance
+P3439,M,Cylinder 5 exhaust valve control circuit low
+P3440,M,Cylinder 5 exhaust valve control circuit high
+P3441,M,Cylinder 6 deactivation/intake valve control circuit/open
+P3442,M,Cylinder 6 deactivation/intake valve control circuit performance
+P3443,M,Cylinder 6 deactivation/intake valve control circuit low
+P3444,M,Cylinder 6 deactivation/intake valve control circuit high
+P3445,M,Cylinder 6 exhaust valve control circuit/open
+P3446,M,Cylinder 6 exhaust valve control circuit performance
+P3447,M,Cylinder 6 exhaust valve control circuit low
+P3448,M,Cylinder 6 exhaust valve control circuit high
+P3449,M,Cylinder 7 deactivation/intake valve control circuit/open
+P3450,M,Cylinder 7 deactivation/intake valve control circuit performance
+P3451,M,Cylinder 7 deactivation/intake valve control circuit low
+P3452,M,Cylinder 7 deactivation/intake valve control circuit high
+P3453,M,Cylinder 7 exhaust valve control circuit/open
+P3454,M,Cylinder 7 exhaust valve control circuit performance
+P3455,M,Cylinder 7 exhaust valve control circuit low
+P3456,M,Cylinder 7 exhaust valve control circuit high
+P3457,M,Cylinder 8 deactivation/intake valve control circuit/open
+P3458,M,Cylinder 8 deactivation/intake valve control circuit performance
+P3459,M,Cylinder 8 deactivation/intake valve control circuit low
+P3460,M,Cylinder 8 deactivation/intake valve control circuit high
+P3461,M,Cylinder 8 exhaust valve control circuit/open
+P3462,M,Cylinder 8 exhaust valve control circuit performance
+P3463,M,Cylinder 8 exhaust valve control circuit low
+P3464,M,Cylinder 8 exhaust valve control circuit high
+P3465,M,Cylinder 9 deactivation/intake valve control circuit/open
+P3466,M,Cylinder 9 deactivation/intake valve control circuit performance
+P3467,M,Cylinder 9 deactivation/intake valve control circuit low
+P3468,M,Cylinder 9 deactivation/intake valve control circuit high
+P3469,M,Cylinder 9 exhaust valve control circuit/open
+P3470,M,Cylinder 9 exhaust valve control circuit performance
+P3471,M,Cylinder 9 exhaust valve control circuit low
+P3472,M,Cylinder 9 exhaust valve control circuit high
+P3473,M,Cylinder 10 deactivation/intake valve control circuit/open
+P3474,M,Cylinder 10 deactivation/intake valve control circuit performance
+P3475,M,Cylinder 10 deactivation/intake valve control circuit low
+P3476,M,Cylinder 10 deactivation/intake valve control circuit high
+P3477,M,Cylinder 10 exhaust valve control circuit/open
+P3478,M,Cylinder 10 exhaust valve control circuit performance
+P3479,M,Cylinder 10 exhaust valve control circuit low
+P3480,M,Cylinder 10 exhaust valve control circuit high
+P3481,M,Cylinder 11 deactivation/intake valve control circuit/open
+P3482,M,Cylinder 11 deactivation/intake valve control circuit performance
+P3483,M,Cylinder 11 deactivation/intake valve control circuit low
+P3484,M,Cylinder 11 deactivation/intake valve control circuit high
+P3485,M,Cylinder 11 exhaust valve control circuit/open
+P3486,M,Cylinder 11 exhaust valve control circuit performance
+P3487,M,Cylinder 11 exhaust valve control circuit low
+P3488,M,Cylinder 11 exhaust valve control circuit high
+P3489,M,Cylinder 12 deactivation/intake valve control circuit/open
+P3490,M,Cylinder 12 deactivation/intake valve control circuit performance
+P3491,M,Cylinder 12 deactivation/intake valve control circuit low
+P3492,M,Cylinder 12 deactivation/intake valve control circuit high
+P3493,M,Cylinder 12 exhaust valve control circuit/open
+P3494,M,Cylinder 12 exhaust valve control circuit performance
+P3495,M,Cylinder 12 exhaust valve control circuit low
+P3496,M,Cylinder 12 exhaust valve control circuit high
+P3497,M,Cylinder deactivation system (bank 2)
+U0001,M,High-speed CAN communication bus
+U0002,M,High speed CAN communication bus performance
+U0003,M,High speed CAN communication bus (+) open
+U0004,M,High speed CAN communication bus (+) low
+U0005,M,High speed CAN communication bus (+) high
+U0006,M,High speed CAN communication bus (-) open
+U0007,M,High speed CAN communication bus (-) low
+U0008,M,High speed CAN communication bus (-) high
+U0009,M,High speed CAN communication bus (-) shorted to bus (+)
+U0010,M,Medium speed CAN communication bus
+U0011,M,Medium speed CAN communication bus performance
+U0012,M,Medium speed CAN communication bus (+) open
+U0013,M,Medium speed CAN communication bus (+) low
+U0014,M,Medium speed CAN communication bus (+) high
+U0015,M,Medium speed CAN communication bus (-) open
+U0016,M,Medium speed CAN communication bus (-) low
+U0017,M,Medium speed CAN communication bus (-) high
+U0018,M,Medium speed CAN communication bus (-) shorted to bus (+)
+U0019,M,Low speed CAN communication bus
+U0020,M,Low speed CAN communication bus performance
+U0021,M,Low speed CAN communication bus (+) open
+U0022,M,Low speed CAN communication bus (+) low
+U0023,M,Low speed CAN communication bus (+) high
+U0024,M,Low speed CAN communication bus (-) open
+U0025,M,Low speed CAN communication bus (-) low
+U0026,M,Low speed CAN communication bus (-) high
+U0027,M,Low speed CAN communication bus (-) shorted to bus (+)
+U0028,M,Vehicle communication bus A
+U0029,M,Vehicle communication bus A performance
+U0030,M,Vehicle communication bus A (+) open
+U0031,M,Vehicle communication bus A (+) low
+U0032,M,Vehicle communication bus A (+) high
+U0033,M,Vehicle communication bus A (-) open
+U0034,M,Vehicle communication bus A (-) low
+U0035,M,Vehicle communication bus A (-) high
+U0036,M,Vehicle communication bus A (-) shorted to bus A (+)
+U0037,M,Vehicle communication bus B
+U0038,M,Vehicle communication bus B performance
+U0039,M,Vehicle communication bus B (+) open
+U0040,M,Vehicle communication bus B (+) low
+U0041,M,Vehicle communication bus B (+) high
+U0042,M,Vehicle communication bus B (-) open
+U0043,M,Vehicle communication bus B (-) low
+U0044,M,Vehicle communication bus B (-) high
+U0045,M,Vehicle communication bus B (-) shorted to bus B (+)
+U0046,M,Vehicle communication bus C
+U0047,M,Vehicle communication bus C performance
+U0048,M,Vehicle communication bus C (+) open
+U0049,M,Vehicle communication bus C (+) low
+U0050,M,Vehicle communication bus C (+) high
+U0051,M,Vehicle communication bus C (-) open
+U0052,M,Vehicle communication bus C (-) low
+U0053,M,Vehicle communication bus C (-) high
+U0054,M,Vehicle communication bus C (-) shorted to bus C (+)
+U0055,M,Vehicle communication bus D
+U0056,M,Vehicle communication bus D performance
+U0057,M,Vehicle communication bus D (+) open
+U0058,M,Vehicle communication bus D (+) low
+U0059,M,Vehicle communication bus D (+) high
+U0060,M,Vehicle communication bus D (-) open
+U0061,M,Vehicle communication bus D (-) low
+U0062,M,Vehicle communication bus D (-) high
+U0063,M,Vehicle communication bus D (-) shorted to bus D (+)
+U0064,M,Vehicle communication bus E
+U0065,M,Vehicle communication bus E performance
+U0066,M,Vehicle communication bus E (+) open
+U0067,M,Vehicle communication bus E (+) low
+U0068,M,Vehicle communication bus E (+) high
+U0069,M,Vehicle communication bus E (-) open
+U0070,M,Vehicle communication bus E (-) low
+U0071,M,Vehicle communication bus E (-) high
+U0072,M,Vehicle communication bus E (-) shorted to bus E (+)
+U0073,H,Control module communication bus off
+U0074,M,Control module communication bus B off
+U0100,H,Lost communication with the engine computer
+U0101,H,Lost communication with the transmission computer
+U0102,M,Lost communication with the transfer case control module
+U0103,M,Lost communication with gear shift control module A
+U0104,M,Lost communication with cruise control module
+U0105,M,Lost communication with fuel injector control module
+U0106,M,Lost communication with glow plug control module
+U0107,M,Lost communication with throttle actuator A control module
+U0108,M,Lost communication with alternative fuel control module
+U0109,M,Lost communication with fuel pump control module A
+U0110,M,Lost communication with drive motor control module A
+U0111,M,Lost communication with battery energy control module A
+U0112,M,Lost communication with battery energy control module B
+U0113,M,Lost communication with emissions critical control information
+U0114,M,Lost communication with four-wheel drive clutch control module
+U0115,M,Lost communication with ECM/PCM B
+U0116,M,Lost communication with coolant temperature control module
+U0117,M,Lost communication with PTO control module
+U0118,M,Lost communication with fuel additive control module
+U0119,M,Lost communication with fuel cell control module
+U0120,M,Lost communication with starter/generator control module
+U0121,M,Lost communication with the ABS module
+U0122,M,Lost communication with vehicle dynamics control module
+U0123,M,Lost communication with yaw rate sensor module
+U0124,M,Lost communication with lateral acceleration sensor module
+U0125,M,Lost communication with multi-axis acceleration sensor module A
+U0126,M,Lost communication with the steering angle sensor module
+U0127,M,Lost communication with tire pressure monitor module
+U0128,M,Lost communication with park brake control module
+U0129,M,Lost communication with brake system control module A
+U0130,M,Lost communication with steering effort control module
+U0131,M,Lost communication with the power steering control module
+U0132,M,Lost communication with ride level control module
+U0133,M,Lost communication with active roll control module
+U0134,M,Lost communication with power steering control module - rear
+U0135,M,Lost communication with differential control module - front
+U0136,M,Lost communication with differential control module - rear
+U0137,M,Lost communication with trailer brake control module
+U0138,M,Lost communication with all terrain control module
+U0139,M,Lost communication with suspension control module B
+U0140,M,Lost communication with the body control module
+U0141,M,Lost communication with body control module A
+U0142,M,Lost communication with body control module B
+U0143,M,Lost communication with body control module C
+U0144,M,Lost communication with body control module D
+U0145,M,Lost communication with body control module E
+U0146,M,Lost communication with gateway A
+U0147,M,Lost communication with gateway B
+U0148,M,Lost communication with gateway C
+U0149,M,Lost communication with gateway D
+U0150,M,Lost communication with gateway E
+U0151,M,Lost communication with the airbag (restraints) control module
+U0152,M,Lost communication with side restraints control module - left
+U0153,M,Lost communication with side restraints control module - right
+U0154,M,Lost communication with restraints occupant classification system module
+U0155,M,Lost communication with the instrument cluster
+U0156,M,Lost communication with information center A
+U0157,M,Lost communication with information center B
+U0158,M,Lost communication with head up display
+U0159,M,Lost communication with parking assist control module A
+U0160,M,Lost communication with audible alert control module
+U0161,M,Lost communication with compass module
+U0162,M,Lost communication with navigation display module
+U0163,M,Lost communication with navigation control module
+U0164,M,Lost communication with the climate control (HVAC) module
+U0165,M,Lost communication with HVAC control module - rear
+U0166,M,Lost communication with auxiliary heater control module
+U0167,M,Lost communication with vehicle immobilizer control module
+U0168,M,Lost communication with vehicle security control module
+U0169,M,Lost communication with sunroof control module
+U0170,M,Lost communication with restraints system sensor A
+U0171,M,Lost communication with restraints system sensor B
+U0172,M,Lost communication with restraints system sensor C
+U0173,M,Lost communication with restraints system sensor D
+U0174,M,Lost communication with restraints system sensor E
+U0175,M,Lost communication with restraints system sensor F
+U0176,M,Lost communication with restraints system sensor G
+U0177,M,Lost communication with restraints system sensor H
+U0178,M,Lost communication with restraints system sensor i
+U0179,M,Lost communication with restraints system sensor J
+U017A,M,Lost communication with restraints system sensor K
+U017B,M,Lost communication with restraints system sensor L
+U017C,M,Lost communication with restraints system sensor m
+U017D,M,Lost communication with restraints system sensor n
+U0180,M,Lost communication with automatic lighting control module
+U0181,M,Lost communication with headlamp leveling control module A
+U0182,M,Lost communication with lighting control module - front
+U0183,M,Lost communication with lighting control module - rear A
+U0184,M,Lost communication with the radio
+U0185,M,Lost communication with antenna control module
+U0186,M,Lost communication with audio amplifier A
+U0187,M,Lost communication with digital disc player/changer module A
+U0188,M,Lost communication with digital disc player/changer module B
+U0189,M,Lost communication with digital disc player/changer module C
+U0190,M,Lost communication with digital disc player/changer module D
+U0191,M,Lost communication with television
+U0192,M,Lost communication with personal computer
+U0193,M,Lost communication with digital audio control module A
+U0194,M,Lost communication with digital audio control module B
+U0195,M,Lost communication with subscription entertainment receiver module
+U0196,M,Lost communication with entertainment control module - rear A
+U0197,M,Lost communication with telephone control module
+U0198,M,Lost communication with telematic control module
+U0199,M,Lost communication with door control module A
+U0200,M,Lost communication with door control module B
+U0201,M,Lost communication with door control module C
+U0202,M,Lost communication with door control module D
+U0203,M,Lost communication with door control module E
+U0204,M,Lost communication with door control module F
+U0205,M,Lost communication with door control module G
+U0206,M,Lost communication with folding top control module
+U0207,M,Lost communication with moveable roof control module A
+U0208,M,Lost communication with seat control module A
+U0209,M,Lost communication with seat control module B
+U0210,M,Lost communication with seat control module C
+U0211,M,Lost communication with seat control module D
+U0212,M,Lost communication with steering column control module
+U0213,M,Lost communication with mirror control module A
+U0214,M,Lost communication with remote function actuation module
+U0215,M,Lost communication with door switch A
+U0216,M,Lost communication with door switch B
+U0217,M,Lost communication with door switch C
+U0218,M,Lost communication with door switch D
+U0219,M,Lost communication with door switch E
+U0220,M,Lost communication with door switch F
+U0221,M,Lost communication with door switch G
+U0222,M,Lost communication with door window motor A
+U0223,M,Lost communication with door window motor B
+U0224,M,Lost communication with door window motor C
+U0225,M,Lost communication with door window motor D
+U0226,M,Lost communication with door window motor E
+U0227,M,Lost communication with door window motor F
+U0228,M,Lost communication with door window motor G
+U0229,M,Lost communication with heated steering wheel module
+U0230,M,Lost communication with rear gate module
+U0231,M,Lost communication with rain sensing module
+U0232,M,Lost communication with side obstacle detection control module A
+U0233,M,Lost communication with side obstacle detection control module - right
+U0234,M,Lost communication with convenience recall module
+U0235,M,Lost communication with front distance range sensor - single sensor or center
+U0236,M,Lost communication with column lock module
+U0237,M,Lost communication with digital audio control module C
+U0238,M,Lost communication with digital audio control module D
+U0239,M,Lost communication with entrapment control module A
+U0240,M,Lost communication with entrapment control module B
+U0241,M,Lost communication with headlamp control module A
+U0242,M,Lost communication with headlamp control module B
+U0243,M,Lost communication with parking assist control module B
+U0244,M,Lost communication with running board control module A
+U0245,M,Lost communication with entertainment control module - front
+U0246,M,Lost communication with seat control module E
+U0247,M,Lost communication with seat control module F
+U0248,M,Lost communication with remote accessory module
+U0249,M,Lost communication with entertainment control module - rear B
+U0250,M,Lost communication with impact classification system module
+U0251,M,Lost communication with running board control module B
+U0252,M,Lost communication with lighting control module - rear B
+U0291,M,Lost communication with gear shift control module B
+U0292,M,Lost communication with drive motor control module B
+U0293,M,Lost communication with hybrid/EV powertrain control module
+U0294,M,Lost communication with powertrain control monitor module
+U0300,H,Internal control module software incompatibility
+U0301,M,Software incompatibility with ECM/PCM
+U0302,M,Software incompatibility with transmission control module
+U0303,M,Software incompatibility with transfer case control module
+U0304,M,Software incompatibility with gear shift control module A
+U0305,M,Software incompatibility with cruise control module
+U0306,M,Software incompatibility with fuel injector control module
+U0307,M,Software incompatibility with glow plug control module
+U0308,M,Software incompatibility with throttle actuator control module
+U0309,M,Software incompatibility with alternative fuel control module
+U0310,M,Software incompatibility with fuel pump control module
+U0311,M,Software incompatibility with drive motor control module
+U0312,M,Software incompatibility with battery energy control module A
+U0313,M,Software incompatibility with battery energy control module B
+U0314,M,Software incompatibility with four-wheel drive clutch control module
+U0315,M,Software incompatibility with anti-lock brake system (ABS) control module
+U0316,M,Software incompatibility with vehicle dynamics control module
+U0317,M,Software incompatibility with park brake control module
+U0318,M,Software incompatibility with brake system control module A
+U0319,M,Software incompatibility with steering effort control module
+U0320,M,Software incompatibility with power steering control module
+U0321,M,Software incompatibility with ride level control module
+U0322,M,Software incompatibility with body control module
+U0323,M,Software incompatibility with instrument panel control module
+U0324,M,Software incompatibility with HVAC control module
+U0325,M,Software incompatibility with auxiliary heater control module
+U0326,M,Software incompatibility with vehicle immobilizer control module
+U0327,M,Software incompatibility with vehicle security control module
+U0328,M,Software incompatibility with steering angle sensor module
+U0329,M,Software incompatibility with steering column control module
+U0330,M,Software incompatibility with tire pressure monitor module
+U0331,M,Software incompatibility with body control module A
+U0400,M,Invalid data received
+U0401,M,Invalid data received from the engine computer (ECM/PCM)
+U0402,M,Invalid data received from the transmission computer (TCM)
+U0403,M,Invalid data received from transfer case control module
+U0404,M,Invalid data received from gear shift control module A
+U0405,M,Invalid data received from cruise control module
+U0406,M,Invalid data received from fuel injector control module
+U0407,M,Invalid data received from glow plug control module
+U0408,M,Invalid data received from throttle actuator A control module
+U0409,M,Invalid data received from alternative fuel control module
+U0410,M,Invalid data received from fuel pump control module A
+U0411,M,Invalid data received from drive motor control module A
+U0412,M,Invalid data received from battery energy control module A
+U0413,M,Invalid data received from battery energy control module B
+U0414,M,Invalid data received from four-wheel drive clutch control module
+U0415,M,Invalid data received from the ABS control module
+U0416,M,Invalid data received from vehicle dynamics control module
+U0417,M,Invalid data received from park brake control module
+U0418,M,Invalid data received from brake system control module A
+U0419,M,Invalid data received from steering effort control module
+U0420,M,Invalid data received from power steering control module A
+U0421,M,Invalid data received from suspension control module A
+U0422,M,Invalid data received from body control module
+U0423,M,Invalid data received from instrument panel cluster control module
+U0424,M,Invalid data received from HVAC control module
+U0425,M,Invalid data received from auxiliary heater control module
+U0426,M,Invalid data received from vehicle immobilizer control module
+U0427,M,Invalid data received from vehicle security control module
+U0428,M,Invalid data received from steering angle sensor module
+U0429,M,Invalid data received from steering column control module
+U0430,M,Invalid data received from tire pressure monitor module
+U0431,M,Invalid data received from body control module A
+U0432,M,Invalid data received from multi-axis acceleration sensor module A
+U0433,M,Invalid data received from front distance range sensor - single sensor or center
+U0434,M,Invalid data received from active roll control module
+U0435,M,Invalid data received from power steering control module - rear
+U0436,M,Invalid data received from differential control module - front
+U0437,M,Invalid data received from differential control module - rear
+U0438,M,Invalid data received from trailer brake control module
+U0439,M,Invalid data received from all terrain control module
+U0441,M,Invalid data received from emissions critical control information
+U0442,M,Invalid data received from ECM/PCM B
+U0443,M,Invalid data received from body control module B
+U0444,M,Invalid data received from body control module C
+U0445,M,Invalid data received from body control module D
+U0446,M,Invalid data received from body control module E
+U0447,M,Invalid data received from serial data gateway module A
+U0448,M,Invalid data received from serial data gateway module B
+U0449,M,Invalid data received from serial data gateway module C
+U044A,M,Invalid data received from serial data gateway module D
+U0451,M,Invalid data received from serial data gateway module E
+U0452,M,Invalid data received from restraints control module
+U0453,M,Invalid data received from side restraints control module - left
+U0454,M,Invalid data received from side restraints control module - right
+U0455,M,Invalid data received from restraints occupant classification system module
+U0456,M,Invalid data received from coolant temperature control module
+U0457,M,Invalid data received from information center A
+U0458,M,Invalid data received from information center B
+U0459,M,Invalid data received from head up display
+U045A,M,Invalid data received from parking assist control module A
+U0461,M,Invalid data received from audible alert control module
+U0462,M,Invalid data received from compass module
+U0463,M,Invalid data received from navigation display module
+U0464,M,Invalid data received from navigation control module
+U0465,M,Invalid data received from PTO control module
+U0466,M,Invalid data received from HVAC control module - rear
+U0467,M,Invalid data received from fuel additive control module
+U0468,M,Invalid data received from fuel cell control module
+U0469,M,Invalid data received from starter/generator control module
+U046A,M,Invalid data received from sunroof control module
+U0471,M,Invalid data received from restraints system sensor A
+U0472,M,Invalid data received from restraints system sensor B
+U0473,M,Invalid data received from restraints system sensor C
+U0474,M,Invalid data received from restraints system sensor D
+U0475,M,Invalid data received from restraints system sensor E
+U0476,M,Invalid data received from restraints system sensor F
+U0477,M,Invalid data received from restraints system sensor G
+U0478,M,Invalid data received from restraints system sensor H
+U0479,M,Invalid data received from restraints system sensor i
+U047A,M,Invalid data received from restraints system sensor J
+U047B,M,Invalid data received from restraints system sensor K
+U047C,M,Invalid data received from restraints system sensor L
+U047D,M,Invalid data received from restraints system sensor m
+U047E,M,Invalid data received from restraints system sensor n
+U0481,M,Invalid data received from automatic lighting control module
+U0482,M,Invalid data received from headlamp leveling control module A
+U0483,M,Invalid data received from lighting control module - front
+U0484,M,Invalid data received from lighting control module - rear A
+U0485,M,Invalid data received from radio
+U0486,M,Invalid data received from antenna control module
+U0487,M,Invalid data received from audio amplifier A
+U0488,M,Invalid data received from digital disc player/changer module A
+U0489,M,Invalid data received from digital disc player/changer module B
+U0491,M,Invalid data received from digital disc player/changer module D
+U0492,M,Invalid data received from television
+U0493,M,Invalid data received from personal computer
+U0494,M,Invalid data received from digital audio control module A
+U0495,M,Invalid data received from digital audio control module B
+U0496,M,Invalid data received from subscription entertainment receiver module
+U0497,M,Invalid data received from entertainment control module - rear A
+U0498,M,Invalid data received from telephone control module
+U0499,M,Invalid data received from telematic control module
+U049A,M,Invalid data received from door control module A
+U0501,M,Invalid data received from door control module B
+U0502,M,Invalid data received from door control module C
+U0503,M,Invalid data received from door control module D
+U0504,M,Invalid data received from door control module E
+U0505,M,Invalid data received from door control module F
+U0506,M,Invalid data received from door control module G
+U0507,M,Invalid data received from folding top control module
+U0508,M,Invalid data received from moveable roof control module A
+U0509,M,Invalid data received from seat control module A
+U050A,M,Invalid data received from seat control module B
+U0511,M,Invalid data received from seat control module C
+U0512,M,Invalid data received from seat control module D
+U0513,M,Invalid data received from yaw rate sensor module
+U0514,M,Invalid data received from mirror control module A
+U0515,M,Invalid data received from remote function actuation module
+U0516,M,Invalid data received from door switch A
+U0517,M,Invalid data received from door switch B
+U0518,M,Invalid data received from door switch C
+U0519,M,Invalid data received from door switch D
+U051A,M,Invalid data received from door switch E
+U0521,M,Invalid data received from door switch F
+U0522,M,Invalid data received from door switch G
+U0523,M,Invalid data received from door window motor A
+U0524,M,Invalid data received from door window motor B
+U0525,M,Invalid data received from door window motor C
+U0526,M,Invalid data received from door window motor D
+U0527,M,Invalid data received from door window motor E
+U0528,M,Invalid data received from door window motor F
+U0529,M,Invalid data received from door window motor G
+U052A,M,Invalid data received from heated steering wheel module
+U0531,M,Invalid data received from rear gate module
+U0532,M,Invalid data received from rain sensing module
+U0533,M,Invalid data received from side obstacle detection control module A
+U0535,M,Invalid data received from convenience recall module
+U0536,M,Invalid data received from lateral acceleration sensor module
+U0537,M,Invalid data received from column lock module
+U0538,M,Invalid data received from digital audio control module C
+U0539,M,Invalid data received from digital audio control module D
+U053A,M,Invalid data received from entrapment control module A
+U0541,M,Invalid data received from entrapment control module B
+U0542,M,Invalid data received from headlamp control module A
+U0543,M,Invalid data received from headlamp control module B
+U0544,M,Invalid data received from parking assist control module B
+U0545,M,Invalid data received from running board control module A
+U0546,M,Invalid data received from entertainment control module - front
+U0547,M,Invalid data received from seat control module E
+U0548,M,Invalid data received from seat control module F
+U0549,M,Invalid data received from remote accessory module
+U054A,M,Invalid data received from entertainment control module - rear B
+U0551,M,Invalid data received from impact classification system module
+U0552,M,Invalid data received from running board control module B
+U0553,M,Invalid data received from lighting control module - rear B
+U0592,M,Invalid data received from gear shift control module B
+U0593,M,Invalid data received from drive motor control module B
+U0594,M,Invalid data received from hybrid/EV powertrain control module
+U0595,M,Invalid data received from powertrain control monitor module
+U0596,M,Invalid data received from AC/AC converter control module
+U0599,M,Invalid data received from DC/DC converter control module A
+U059A,M,Invalid data received from DC/DC converter control module B
+U3000,H,Control module
+U3001,H,Control module improper shutdown performance
+U3002,U,Vehicle identification number
+U3003,H,Battery voltage
+U3004,H,Accessory power relay
+U3005,U,Retained accessory power
+U3006,H,Control module input power A circuit/open
+U3007,H,Control module input power B circuit/open
+U3008,H,Control module ground A
+U3009,H,Control module ground B
+U300A,U,Ignition switch
+U300B,U,Ignition input accessory/on/start
+U300C,U,Ignition input off/on/start
+U300D,U,Ignition input on/start
+U300E,U,Ignition input on
+U300F,U,Ignition input accessory
+U3010,U,Ignition input start

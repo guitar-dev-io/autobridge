@@ -49,6 +49,25 @@ object GaugePages {
         ),
     )
 
+    /**
+     * [DEFAULT] for the profile in use. Gearbox oil has no standard reading, so on a profile without
+     * it that place shows the engine oil instead of a gauge that can never fill.
+     */
+    fun defaults(): List<GaugePage> = DEFAULT.map { page -> page.copy(gauges = page.gauges.map(::orOil)) }
+
+    private fun orOil(gauge: Gauge): Gauge =
+        if (gauge == Gauge.ATF && Gauge.ATF !in GaugeCatalog.gauges()) Gauge.OIL_TEMP else gauge
+
+    private val PHONE = listOf(
+        Gauge.RPM, Gauge.SPEED,
+        Gauge.COOLANT, Gauge.ATF, Gauge.BOOST, Gauge.BATTERY, Gauge.LOAD, Gauge.INTAKE,
+        Gauge.THROTTLE, Gauge.FUEL_LEVEL, Gauge.AMBIENT, Gauge.MAP, Gauge.BARO,
+    )
+
+    /** The gauges the phone shows: a fixed set, then whatever else is on one of the car's [pages]. */
+    fun phone(pages: List<GaugePage>): List<Gauge> =
+        (PHONE.map(::orOil) + pages.flatMap { it.gauges }.filter { it in GaugeCatalog.gauges() }).distinct()
+
     fun encode(pages: List<GaugePage>): String =
         pages.joinToString(";") { page -> page.layout.name + ":" + page.gauges.joinToString(",") { it.id } }
 

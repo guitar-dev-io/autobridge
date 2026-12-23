@@ -79,7 +79,7 @@ class CarDtcScreen(carContext: CarContext) : Screen(carContext) {
                     list.addItem(
                         Row.Builder()
                             .setTitle(code)
-                            .addText(CarDtcAlerts.describe(carContext, code))
+                            .addText(CarDtcAlerts.describe(carContext, code, current.report.make))
                             .addText(carContext.getString(if (pending) R.string.obd_dtc_pending else R.string.obd_dtc_stored))
                             .build()
                     )

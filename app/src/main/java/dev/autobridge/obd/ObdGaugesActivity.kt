@@ -48,10 +48,6 @@ class ObdGaugesActivity : Activity() {
         private const val TICK_MS = 250L
 
         private val DIALS = listOf(Gauge.RPM, Gauge.SPEED)
-        private val TILES = listOf(
-            Gauge.COOLANT, Gauge.ATF, Gauge.BOOST, Gauge.BATTERY, Gauge.LOAD, Gauge.INTAKE,
-            Gauge.THROTTLE, Gauge.FUEL_LEVEL, Gauge.AMBIENT, Gauge.MAP, Gauge.BARO,
-        )
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -128,7 +124,7 @@ class ObdGaugesActivity : Activity() {
         }
         body.stack(dialRow)
 
-        for (pair in TILES.chunked(2)) {
+        for (pair in (GaugePages.phone(ObdSettings.pages(this)) - DIALS.toSet()).chunked(2)) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for ((index, gauge) in pair.withIndex()) {
                 val tile = Tile(this, GaugeLabels.text(this, gauge))

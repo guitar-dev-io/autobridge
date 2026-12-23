@@ -126,7 +126,7 @@ class ObdDtcActivity : Activity() {
         message(getString(R.string.obd_dtc_reading))
         job = scope.launch {
             try {
-                val report = ObdConnection.readDtcs()
+                val report = ObdConnection.readDtcs(permanent = true)
                 if (report == null) message(getString(R.string.obd_dtc_connect_first)) else show(report)
             } catch (e: CancellationException) {
                 throw e
@@ -141,24 +141,30 @@ class ObdDtcActivity : Activity() {
         box.removeAllViews()
         hasCodes = report.stored.isNotEmpty() || report.pending.isNotEmpty()
         unknown = false
-        section(box, R.string.obd_dtc_stored, report.stored, pending = false)
-        section(box, R.string.obd_dtc_pending, report.pending, pending = true)
+        section(box, R.string.obd_dtc_stored, report.stored, report.make, pending = false)
+        section(box, R.string.obd_dtc_pending, report.pending, report.make, pending = true)
+        if (report.permanent.isNotEmpty()) {
+            section(box, R.string.obd_dtc_permanent, report.permanent, report.make, pending = false)
+            note(box, R.string.obd_dtc_permanent_note)
+        }
         if (unknown) {
-            box.stack(
-                TextView(this).apply {
-                    text = getString(R.string.obd_dtc_lookup)
-                    textSize = 12f
-                    setTextColor(AutoBridgeDesign.TEXT_MUTED)
-                    setPadding(dp(6), dp(4), dp(6), 0)
-                }
-            )
+            note(box, R.string.obd_dtc_lookup)
         }
     }
+
+    private fun note(box: LinearLayout, textId: Int) = box.stack(
+        TextView(this).apply {
+            text = getString(textId)
+            textSize = 12f
+            setTextColor(AutoBridgeDesign.TEXT_MUTED)
+            setPadding(dp(6), dp(4), dp(6), 0)
+        }
+    )
 
     /** Set while drawing when some code has no description, so the hint about looking it up shows. */
     private var unknown = false
 
-    private fun section(box: LinearLayout, title: Int, codes: List<String>, pending: Boolean) {
+    private fun section(box: LinearLayout, title: Int, codes: List<String>, make: String?, pending: Boolean) {
         box.stack(AutoBridgeDesign.sectionLabel(this, getString(title)), gap = 2)
         if (codes.isEmpty()) {
             box.stack(
@@ -183,17 +189,27 @@ class ObdDtcActivity : Activity() {
                     DtcSystem.NETWORK -> R.string.obd_dtc_system_network
                 }
             )
-            val kind = getString(if (dtc.generic) R.string.obd_dtc_generic else R.string.obd_dtc_ford)
-            val description = DtcDatabase.describe(this, code)
-            if (description == null) unknown = true
+            val kind = when {
+                dtc.generic -> getString(R.string.obd_dtc_generic)
+                make != null -> getString(R.string.obd_dtc_make, make)
+                else -> getString(R.string.obd_dtc_maker)
+            }
+            val info = DtcDatabase.lookup(this, code, make)
+            if (info == null) unknown = true
+            val urgency = when (info?.urgency) {
+                DtcUrgency.HIGH -> R.string.obd_dtc_urgency_high
+                DtcUrgency.MEDIUM -> R.string.obd_dtc_urgency_medium
+                DtcUrgency.LOW -> R.string.obd_dtc_urgency_low
+                null -> null
+            }?.let(::getString)
             box.stack(
                 AutoBridgeDesign.contentRow(
                     context = this,
                     title = code,
-                    subtitle = if (description != null) "$description\n$system • $kind" else "$system • $kind",
+                    subtitle = listOfNotNull(info?.description, urgency, "$system • $kind").joinToString("\n"),
                     accent = if (pending) AutoBridgeDesign.TEXT_MUTED else ZoneColors.CAUTION,
                     badgeText = code.first().toString(),
-                    subtitleMaxLines = 3,
+                    subtitleMaxLines = 5,
                     onClick = {}
                 )
             )
