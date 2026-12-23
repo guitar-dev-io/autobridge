@@ -27,7 +27,7 @@ class CarBrowserHistoryScreen(carContext: CarContext) : Screen(carContext) {
                 .setOnClickListener { page--; invalidate() }.build())
         }
         visited.drop(page * 4).take(4).forEach { entry ->
-            val age = RecentActivityStore.relativeAge(entry.timestampMs)
+            val age = RecentActivityStore.relativeAge(carContext, entry.timestampMs)
             items.addItem(
                 Row.Builder()
                     .setTitle(entry.title)
@@ -49,7 +49,7 @@ class CarBrowserHistoryScreen(carContext: CarContext) : Screen(carContext) {
             )
         }
         if ((page + 1) * 4 < visited.size) {
-            items.addItem(Row.Builder().setTitle(carContext.getString(R.string.car_browser_history_more))
+            items.addItem(Row.Builder().setTitle(carContext.getString(R.string.car_iptv_show_more))
                 .setOnClickListener { page++; invalidate() }.build())
         }
         return ListTemplate.Builder()

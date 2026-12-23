@@ -43,7 +43,7 @@ class CarLogScreen(carContext: CarContext) : Screen(carContext) {
             )
         }
         if (paged.hasMore) {
-            items.addItem(Row.Builder().setTitle(carContext.getString(R.string.car_log_more)).setOnClickListener { page++; invalidate() }.build())
+            items.addItem(Row.Builder().setTitle(carContext.getString(R.string.car_iptv_show_more)).setOnClickListener { page++; invalidate() }.build())
         }
 
         return ListTemplate.Builder()

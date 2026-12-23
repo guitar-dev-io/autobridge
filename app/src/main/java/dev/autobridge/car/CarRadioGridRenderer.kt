@@ -131,7 +131,8 @@ internal class CarRadioGridRenderer(private val context: Context) {
         text.textSize = layout.dp(look.text(TAB_TEXT_DP))
         text.color = ink
         val room = box.width - iconSize - layout.dp(CarRadioGridLayout.TAB_ICON_GAP_DP) - layout.dp(16f)
-        val label = TextUtils.ellipsize(tab.label, text, room.coerceAtLeast(0f), TextUtils.TruncateAt.END).toString()
+        val label = if (layout.iconOnlyTabs && !selected) "" else
+            TextUtils.ellipsize(tab.label, text, room.coerceAtLeast(0f), TextUtils.TruncateAt.END).toString()
         val labelWidth = if (label.isEmpty()) 0f else text.measureText(label)
         val total = iconSize + (if (label.isEmpty()) 0f else layout.dp(CarRadioGridLayout.TAB_ICON_GAP_DP) + labelWidth)
         val start = box.centerX - total / 2f

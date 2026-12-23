@@ -3,7 +3,6 @@ package dev.autobridge.car
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import dev.autobridge.obd.CellKind
 import dev.autobridge.obd.ColorMode
 import dev.autobridge.obd.DialStyle
@@ -46,7 +45,7 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         val pageCount: Int,
         val pageTitle: String,
         val status: String,
-        /** Shown over the gauges when there is nothing to show yet, e.g. "choose an adapter". */
+        /** Shown in a bar above the gauges when there is nothing to show yet, e.g. "choose an adapter". */
         val notice: String?,
         /** The worst reading right now, e.g. "Coolant 108 °C", or null while everything is fine. */
         val alert: String?,
@@ -61,12 +60,18 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         strokeCap = Paint.Cap.ROUND
     }
     private val label = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val value = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
+    private val value = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val faces = CarTypefaces()
     private val box = RectF()
 
     fun draw(canvas: Canvas, area: RectF, frame: Frame) {
         canvas.drawColor(frame.look.background)
-        val layout = GaugeCarLayout.compute(area.left, area.top, area.right, area.bottom, frame.density, frame.page)
+        faces.update(frame.look.font, frame.look.thai)
+        label.typeface = faces.regular
+        value.typeface = faces.bold
+        // The notice takes its own row, so it never covers a dial.
+        val noticeRow = if (frame.notice == null) 0f else (NOTICE_DP + NOTICE_GAP_DP) * frame.density
+        val layout = GaugeCarLayout.compute(area.left, area.top + noticeRow, area.right, area.bottom, frame.density, frame.page)
         drawHeader(canvas, area, layout.headerHeight, frame)
         for (cell in layout.cells) {
             val reading = frame.telemetry.value(cell.gauge, frame.nowMs)
@@ -76,7 +81,7 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
                 CellKind.TILE -> drawTile(canvas, cell, reading, frame)
             }
         }
-        frame.notice?.let { drawNotice(canvas, area, it, frame) }
+        frame.notice?.let { drawNotice(canvas, area, area.top + layout.headerHeight + NOTICE_GAP_DP * frame.density, it, frame) }
     }
 
     // --- Colours -------------------------------------------------------------------------------
@@ -108,20 +113,20 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         label.textSize = height * 0.62f
         val baseline = area.top + height * 0.72f
         label.color = look.textPrimary
-        label.typeface = Typeface.DEFAULT_BOLD
+        label.typeface = faces.bold
         label.textAlign = Paint.Align.LEFT
         canvas.drawText(frame.pageTitle, area.left, baseline, label)
-        label.typeface = Typeface.DEFAULT
+        label.typeface = faces.regular
         label.textAlign = Paint.Align.RIGHT
         if (frame.alert != null) {
             label.color = danger(look)
-            label.typeface = Typeface.DEFAULT_BOLD
+            label.typeface = faces.bold
             canvas.drawText("! ${frame.alert}", area.right, baseline, label)
         } else {
             label.color = look.textSecondary
             canvas.drawText(frame.status, area.right, baseline, label)
         }
-        label.typeface = Typeface.DEFAULT
+        label.typeface = faces.regular
         label.textAlign = Paint.Align.LEFT
 
         // Page dots, centred.
@@ -363,17 +368,17 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         }
     }
 
-    private fun drawNotice(canvas: Canvas, area: RectF, notice: String, frame: Frame) {
+    private fun drawNotice(canvas: Canvas, area: RectF, top: Float, notice: String, frame: Frame) {
         val look = frame.look
-        val bandHeight = 74f * frame.density
-        val top = (area.top + area.bottom) / 2f - bandHeight / 2f
-        box.set(area.left, top, area.right, top + bandHeight)
-        fill.color = (look.background and 0x00FFFFFF) or 0xE6000000.toInt()
-        canvas.drawRect(box, fill)
+        val height = NOTICE_DP * frame.density
+        val radius = height / 2f
+        box.set(area.left, top, area.right, top + height)
+        fill.color = look.accentSoft
+        canvas.drawRoundRect(box, radius, radius, fill)
         label.color = look.textPrimary
         label.textAlign = Paint.Align.CENTER
-        fit(label, notice, area.width() - 32f * frame.density, 22f * frame.density)
-        canvas.drawText(notice, (area.left + area.right) / 2f, top + bandHeight * 0.62f, label)
+        fit(label, notice, area.width() - radius * 2f, 20f * frame.density)
+        canvas.drawText(notice, (area.left + area.right) / 2f, box.centerY() - (label.ascent() + label.descent()) / 2f, label)
         label.textAlign = Paint.Align.LEFT
     }
 
@@ -387,5 +392,7 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
     private companion object {
         /** Divisions of a dial's scale when the preset marks them. */
         const val TICKS = 10
+        const val NOTICE_DP = 48f
+        const val NOTICE_GAP_DP = 10f
     }
 }

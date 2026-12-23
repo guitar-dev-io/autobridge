@@ -70,7 +70,7 @@ class CarRecentScreen(carContext: CarContext) : Screen(carContext) {
     }
 
     private fun row(entry: RecentActivityStore.Entry): Row {
-        val age = RecentActivityStore.relativeAge(entry.timestampMs)
+        val age = RecentActivityStore.relativeAge(carContext, entry.timestampMs)
         val subtitle = listOfNotNull(entry.subtitle, age.takeIf { it.isNotBlank() }).joinToString("  •  ")
         val builder = Row.Builder().setTitle(entry.title)
         if (subtitle.isNotBlank()) builder.addText(subtitle)

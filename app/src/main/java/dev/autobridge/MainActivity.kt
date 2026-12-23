@@ -2273,6 +2273,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
             },
             links = listOf(
                 dev.autobridge.ui.SettingsLink(
+                    R.drawable.ic_menu_map,
+                    getString(R.string.trip_title),
+                    getString(R.string.trip_settings_caption)
+                ) { startActivity(dev.autobridge.trip.TripActivity.intent(this)) },
+                dev.autobridge.ui.SettingsLink(
                     R.drawable.ic_menu_tablet,
                     getString(R.string.rear_settings_title),
                     getString(R.string.rear_settings_caption)

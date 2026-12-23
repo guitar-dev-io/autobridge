@@ -33,11 +33,11 @@ import dev.autobridge.library.HomeSection
  * The order is now by how often someone actually wants a thing in a car, not by where it happens to
  * sit in the enum:
  *
- *  - **[frequentGroup]** — what is already playing, the user's own shortcuts, Mirror, Recent and the
- *    Agent. Putting the phone on the screen and picking up where you left off are the two things
- *    done at almost every stop, and the Agent is the only input that is safe while moving.
+ *  - **[frequentGroup]** — what is already playing, Mirror, Gauges, My Car (fuel, trips, parking,
+ *    weather, driving mode), Settings and the user's own shortcuts: what the home cards do not
+ *    show, kept short enough to fit a six-row host's first page.
+ *  - **[otherGroup]** — what was saved, the Agent and the flavor's extra tools.
  *  - **[deviceGroup]** — on-device libraries; browsing files is a parked activity.
- *  - **[otherGroup]** — My Car (fuel, maintenance, parking, weather, driving mode) and Settings.
  *  - **[contentGroup]** — last on purpose: the home cards again, kept only so the rotary controller
  *    (which cannot focus the surface-drawn cards) can still reach every section.
  *
@@ -87,23 +87,35 @@ class CarHomeMoreScreen(
         R.string.car_more_group_frequent,
         listOfNotNull(
             nowPlayingEntry(),
-            // On the car, HomeSection.APPS opens CarQuickLaunchScreen — the user's own shortcuts —
-            // and not the phone's installed-app list, so it is labelled for what it does here.
-            entry(R.string.car_more_quick_launch, R.drawable.ic_tile_apps) {
-                CarHomeNavigator.open(carContext, screenManager, HomeSection.APPS, requestSafety)
-            },
             section(HomeSection.MIRROR),
             entry(R.string.car_gauges_title, R.drawable.ic_tile_gauge) {
                 CarNavigation.open(screenManager, "CarGaugesScreen") { CarGaugesScreen(carContext) }
+            },
+            // Everything about the vehicle and the trip lives behind this one row.
+            entry(R.string.car_my_car_title, R.drawable.ic_tile_car) {
+                CarNavigation.open(screenManager, "CarMyCarScreen") {
+                    CarMyCarScreen(carContext, requestSafety)
+                }
+            },
+            section(HomeSection.SETTINGS),
+            // On the car, HomeSection.APPS opens CarQuickLaunchScreen — the user's own shortcuts —
+            // and not the phone's installed-app list, so it carries that screen's own title.
+            entry(R.string.car_quicklaunch_title, R.drawable.ic_tile_apps) {
+                CarHomeNavigator.open(carContext, screenManager, HomeSection.APPS, requestSafety)
             }
-        ) + extensions(CarExtensionEntry.Placement.FREQUENT) + listOf(
+        )
+    )
+
+    private fun otherGroup() = Group(
+        R.string.car_more_group_other,
+        listOf(
             entry(R.string.car_saved_title, R.drawable.ic_browser_bookmarks) {
                 CarNavigation.open(screenManager, "CarSavedScreen") { CarSavedScreen(carContext, requestSafety) }
             },
             entry(R.string.car_more_agent, R.drawable.ic_browser_agent) {
                 CarNavigation.open(screenManager, "CarAgentScreen") { CarAgentScreen(carContext) }
             }
-        )
+        ) + extensions(CarExtensionEntry.Placement.TOOLS)
     )
 
     private fun contentGroup() = Group(
@@ -129,26 +141,9 @@ class CarHomeMoreScreen(
             .map(::section)
     )
 
-    /**
-     * Everything about the vehicle and the trip lives behind one row ([CarMyCarScreen]); it used to
-     * be seven rows here that are opened now and then. Settings stays on this page: it is the only
-     * route to them from the host-drawn list.
-     */
-    private fun otherGroup() = Group(
-        R.string.car_more_group_other,
-        listOf(
-            entry(R.string.car_my_car_title, R.drawable.ic_tile_car) {
-                CarNavigation.open(screenManager, "CarMyCarScreen") {
-                    CarMyCarScreen(carContext, requestSafety)
-                }
-            },
-            section(HomeSection.SETTINGS)
-        )
-    )
-
     private fun groups(): List<Group> {
         extensionEntries = CarExtensions.moreEntries(carContext, screenManager)
-        return listOf(frequentGroup(), deviceGroup(), otherGroup(), contentGroup())
+        return listOf(frequentGroup(), otherGroup(), deviceGroup(), contentGroup())
             .filter { it.entries.isNotEmpty() }
     }
 
