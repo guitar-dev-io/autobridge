@@ -1103,28 +1103,9 @@
     </plurals>
 
     <!-- Car Media screen -->
-    <string name="car_media_title">มีเดีย</string>
-    <string name="car_media_default_title">AutoBridge Media</string>
-    <string name="car_media_playing">กำลังเล่น</string>
-    <string name="car_media_paused">หยุดอยู่</string>
-    <string name="car_media_session_connected">เชื่อมต่อเซสชันแล้ว</string>
-    <string name="car_media_session_connecting">กำลังเชื่อมต่อ MediaSession…</string>
     <string name="car_media_session_error">ใช้เซสชันไม่ได้: %1$s</string>
     <string name="car_media_session_unknown_error">ข้อผิดพลาดที่ไม่ทราบสาเหตุ</string>
-    <string name="car_media_session_disconnected">เซสชันหลุดการเชื่อมต่อ</string>
-    <string name="car_media_sample">เล่นเพลย์ลิสต์ตัวอย่าง</string>
-    <string name="car_media_sample_caption">แจ๊ส เพลงโปรเกรสซีฟ และสื่อสำหรับทดสอบ</string>
-    <string name="car_media_pause">หยุดชั่วคราว</string>
     <string name="car_media_resume">เล่นต่อ</string>
-    <string name="car_media_play_pause_caption">เล่น/หยุด ผ่าน MediaSession</string>
-    <string name="car_media_previous">เพลงก่อนหน้า</string>
-    <string name="car_media_previous_caption">รายการก่อนหน้าในคิวปัจจุบัน</string>
-    <string name="car_media_next">เพลงถัดไป</string>
-    <string name="car_media_next_caption">รายการถัดไปในคิวปัจจุบัน</string>
-    <string name="car_media_stop">หยุด</string>
-    <string name="car_media_stop_caption">หยุดเล่นเสียง</string>
-    <string name="car_media_artist_state">%1$s • %2$s</string>
-    <string name="car_media_state_connection">%1$s • %2$s</string>
 
     <!-- Car Diagnostics screen -->
     <string name="car_diag_title">การวินิจฉัย</string>
@@ -1172,7 +1153,7 @@
     <string name="car_mirror_apps">แอป</string>
     <string name="car_mirror_apps_caption">เปิดแอปที่ใช้บ่อย</string>
     <string name="car_mirror_media">มีเดีย</string>
-    <string name="car_mirror_media_caption">เพลย์ลิสต์และการควบคุม MediaSession</string>
+    <string name="car_mirror_media_caption">เล่น หยุด เปลี่ยนเพลง และคลังสื่อ</string>
     <string name="car_mirror_settings">ตั้งค่า</string>
     <string name="car_mirror_settings_caption">ตั้งค่ามิเรอร์ การสัมผัส และความปลอดภัย</string>
     <string name="car_mirror_phone_back">ย้อนกลับบนโทรศัพท์</string>
@@ -1307,19 +1288,16 @@
     <string name="car_browser_bookmarks_empty">บันทึกหน้าด้วยไอคอนดาวในแถบเครื่องมือเบราว์เซอร์</string>
     <string name="car_browser_bookmarks_removed">ลบ %1$s แล้ว</string>
     <string name="car_browser_bookmarks_previous">บุ๊กมาร์กก่อนหน้า</string>
-    <string name="car_browser_bookmarks_more">บุ๊กมาร์กเพิ่มเติม</string>
 
     <!-- Car Browser history list -->
     <string name="car_browser_history_title">ประวัติ</string>
     <string name="car_browser_history_empty">หน้าที่คุณเข้าชมจะแสดงที่นี่</string>
     <string name="car_browser_history_previous">ก่อนหน้า</string>
-    <string name="car_browser_history_more">เพิ่มเติม</string>
 
     <!-- Car Browser downloads list -->
     <string name="car_browser_downloads_title">ดาวน์โหลด</string>
     <string name="car_browser_downloads_empty">ไฟล์ที่คุณดาวน์โหลดจะแสดงที่นี่</string>
     <string name="car_browser_downloads_previous">ก่อนหน้า</string>
-    <string name="car_browser_downloads_more">เพิ่มเติม</string>
 
     <!-- Car Favorites -->
     <string name="car_favorites_title">รายการโปรด</string>
@@ -1331,7 +1309,6 @@
     <string name="car_log_title">บันทึกแอป</string>
     <string name="car_log_empty">ยังไม่มีรายการบันทึก</string>
     <string name="car_log_previous">ก่อนหน้า</string>
-    <string name="car_log_more">เพิ่มเติม</string>
     <string name="car_log_cleared">ล้างบันทึกแล้ว</string>
 
     <!-- Car Recent activity -->
@@ -1428,11 +1405,7 @@
     <string name="car_disclaimer_cancel">ยกเลิก</string>
 
     <!-- Car web entry -->
-    <string name="car_web_title">เบราว์เซอร์และรายการโปรด</string>
     <string name="car_web_open_browser">เปิดเบราว์เซอร์</string>
-    <string name="car_web_open_browser_caption">กรอกที่อยู่เว็บหรือค้นหาบนเว็บ</string>
-    <string name="car_web_youtube">YouTube</string>
-    <string name="car_web_youtube_caption">เปิด m.youtube.com บนจอรถ</string>
 
     <!-- Car streaming list -->
     <string name="car_streaming_title">สตรีมมิง</string>
@@ -1618,7 +1591,6 @@
     <string name="car_more_group_content">เนื้อหา</string>
     <string name="car_more_group_device">ในโทรศัพท์เครื่องนี้</string>
     <string name="car_more_group_other">อื่น ๆ</string>
-    <string name="car_more_quick_launch">ทางลัด</string>
 
     <!-- Quick Launch: adding a shortcut -->
     <string name="car_quicklaunch_add_title">เพิ่มทางลัด</string>
@@ -1807,7 +1779,7 @@
     <string name="trip_history">ทริปที่ผ่านมา</string>
     <string name="trip_empty_title">ยังไม่มีทริป</string>
     <string name="trip_empty_message">เริ่มทริปพร้อมจำนวนคน เมื่อจบจะได้ระยะทางและค่าใช้จ่ายต่อคน คือค่าน้ำมันหรือค่าชาร์จจากบันทึกของคุณ บวกค่าทางด่วนและที่จอดรถ</string>
-    <string name="trip_car_empty">เริ่มได้ที่นี่ หรือบนโทรศัพท์ (ตั้งค่า &gt; ทริป)</string>
+    <string name="trip_car_empty">เริ่มได้ที่นี่ หรือบนโทรศัพท์ (รถของฉัน &gt; ทริป)</string>
     <string name="trip_field_people">จำนวนคน</string>
     <string name="trip_field_other">ทางด่วน ที่จอดรถ และอื่น ๆ (บาท)</string>
     <string name="trip_invalid_end">เลขไมล์ตอนจบต้องมากกว่าตอนเริ่ม</string>

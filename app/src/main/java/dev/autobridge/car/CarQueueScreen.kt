@@ -37,7 +37,7 @@ class CarQueueScreen(carContext: CarContext, private val page: Int = 0) : Screen
             if (paged.hasMore) {
                 list.addItem(
                     Row.Builder()
-                        .setTitle(carContext.getString(R.string.car_home_more))
+                        .setTitle(carContext.getString(R.string.car_iptv_show_more))
                         .setOnClickListener { screenManager.push(CarQueueScreen(carContext, page + 1)) }
                         .build()
                 )

@@ -86,7 +86,8 @@ internal object CarExtensions {
         val entries = mutableListOf(
             CarExtensionEntry(
                 carContext.getString(R.string.car_more_multi_app),
-                CarExtensionEntry.Placement.FREQUENT,
+                // It has a home card, so its row sits with the other home cards.
+                CarExtensionEntry.Placement.CONTENT,
                 icon = R.drawable.ic_browser_split,
                 homeGlyph = HomeMenuGlyph.SPLIT,
                 homeAccent = HomeDashboardTheme.ACCENT_MULTI_APP
@@ -97,7 +98,7 @@ internal object CarExtensions {
         if (desktopSupported(carContext)) {
             entries += CarExtensionEntry(
                 carContext.getString(dev.autobridge.desktop.R.string.desktop_engine_car_label),
-                CarExtensionEntry.Placement.FREQUENT,
+                CarExtensionEntry.Placement.TOOLS,
                 icon = R.drawable.ic_browser_desktop,
             ) { openDesktop(carContext, screenManager) }
             val engine = DesktopEngine.chosenInstalledBrowser()?.displayName

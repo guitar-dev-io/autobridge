@@ -57,7 +57,7 @@ class CarBrowserBookmarksScreen(carContext: CarContext) : Screen(carContext) {
             )
         }
         if ((page + 1) * 4 < saved.size) {
-            items.addItem(Row.Builder().setTitle(carContext.getString(R.string.car_browser_bookmarks_more))
+            items.addItem(Row.Builder().setTitle(carContext.getString(R.string.car_iptv_show_more))
                 .setOnClickListener { page++; invalidate() }.build())
         }
         return ListTemplate.Builder()
