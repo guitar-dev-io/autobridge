@@ -2480,7 +2480,7 @@ class LibraryActivity : Activity() {
                 title = bookmark.title,
                 subtitle = hostOf(bookmark.url),
                 accent = AutoBridgeDesign.ACCENT_WEB,
-                badgeText = "@",
+                badgeText = "🌐",
                 onClick = {
                     startActivity(
                         Intent(this, dev.autobridge.browser.BrowserActivity::class.java)

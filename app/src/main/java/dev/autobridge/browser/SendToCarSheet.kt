@@ -176,8 +176,9 @@ class SendToCarSheet(
         val title = currentTitle() ?: BrowserDisplayUrl.compact(url)
         // A favicon-sized placeholder chip. The real favicon is not held by the activity, so a
         // neutral glyph keeps the row's shape without claiming an image it does not have.
-        val favicon = TextView(activity).apply {
+        val favicon = dev.autobridge.ui.GlyphIcons.IconTextView(activity).apply {
             text = "🌐"
+            setTextColor(BrowserTheme.iconEnabled)
             gravity = Gravity.CENTER
             textSize = shell.sp(AutoUiSizes.ICON_MEDIUM_DP)
             val side = sizes.dpInt(AutoUiSizes.ICON_LARGE_DP + AutoUiSizes.CONTENT_GAP_DP * 2)

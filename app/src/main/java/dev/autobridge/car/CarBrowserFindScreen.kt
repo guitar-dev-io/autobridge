@@ -69,8 +69,8 @@ class CarBrowserFindScreen(
         // submitted. Previous/next are the two that have nowhere else to live — changing the term
         // is already reachable by tapping the row below.
         val controls = ActionStrip.Builder()
-            .addAction(iconAction(android.R.drawable.ic_media_previous) { renderer.findNext(false) })
-            .addAction(iconAction(android.R.drawable.ic_media_next) { renderer.findNext(true) })
+            .addAction(iconAction(dev.autobridge.R.drawable.ic_menu_collapse) { renderer.findNext(false) })
+            .addAction(iconAction(dev.autobridge.R.drawable.ic_menu_expand) { renderer.findNext(true) })
             .build()
 
         return ListTemplate.Builder()

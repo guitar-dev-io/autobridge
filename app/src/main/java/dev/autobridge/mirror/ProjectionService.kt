@@ -292,7 +292,7 @@ class ProjectionService : Service() {
         )
 
         return Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_view)
+            .setSmallIcon(dev.autobridge.R.drawable.ic_tile_mirror)
             .setContentTitle(getString(R.string.projection_notification_title))
             .setContentText(getString(R.string.projection_notification_text))
             .setContentIntent(openIntent)

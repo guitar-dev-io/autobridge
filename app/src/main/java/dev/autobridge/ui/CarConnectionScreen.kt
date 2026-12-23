@@ -162,7 +162,7 @@ fun CarConnectionScreen(
                 SettingsLink(R.drawable.ic_tile_car, stringResource(R.string.setup_title), state.setupCaption, onOpenSetup)
             )
             SwitchRow(
-                icon = R.drawable.ic_tile_remote,
+                icon = R.drawable.ic_menu_autostart,
                 title = stringResource(R.string.setup_autostart_title),
                 caption = stringResource(if (state.autoStart) R.string.setup_autostart_on else R.string.setup_autostart_off),
                 checked = state.autoStart,
@@ -286,7 +286,7 @@ private fun ToolRows(tiles: List<MyCarTile>) {
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text("›", color = ComposeTokens.TextMuted, fontSize = 22.sp)
+                GlyphIcon("›", color = ComposeTokens.TextMuted, fontSize = 18.sp)
             }
         }
     }
@@ -368,7 +368,7 @@ fun SettingsLinkRow(link: SettingsLink) {
                 Text(link.title, color = ComposeTokens.Text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 Text(link.caption, color = ComposeTokens.TextMuted, fontSize = 12.sp)
             }
-            Text("›", color = ComposeTokens.TextMuted, fontSize = 22.sp)
+            GlyphIcon("›", color = ComposeTokens.TextMuted, fontSize = 18.sp)
         }
     }
 }

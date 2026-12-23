@@ -404,8 +404,8 @@ class PlayerActivity : Activity() {
         // Exit-fullscreen affordance, pinned top-right over the picture. Hidden by default and
         // only shown while fullscreen, so there is always a visible way out without relying on the
         // system Back gesture. Tapping the picture toggles it (see attachChannelGesture's host).
-        exitFullscreenButton = TextView(this).apply {
-            text = "✕"
+        exitFullscreenButton = dev.autobridge.ui.GlyphIcons.IconTextView(this).apply {
+            text = "🡼"
             textSize = scaledText(20f)
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
@@ -475,7 +475,7 @@ class PlayerActivity : Activity() {
 
     private fun buildArtworkPanel(): View {
         val panel = FrameLayout(this)
-        artworkGlyph = TextView(this).apply {
+        artworkGlyph = dev.autobridge.ui.GlyphIcons.IconTextView(this).apply {
             text = if (kind == ContentKind.AUDIO) "♪" else "▶"
             textSize = 54f
             gravity = Gravity.CENTER

@@ -94,7 +94,7 @@ internal object AppearancePreview {
                 val chip = AppearanceModel.chip(spec.iconStyle, category, palette)
                 addView(FrameLayout(context).apply {
                     background = AppearanceUi.shape(context, chip.fill, small.miniChip)
-                    addView(GlyphView(context, glyph, chip.glyph, 2.2f), FrameLayout.LayoutParams(context.dp(12), context.dp(12), Gravity.CENTER))
+                    addView(GlyphView(context, glyph, chip.glyph), FrameLayout.LayoutParams(context.dp(12), context.dp(12), Gravity.CENTER))
                 }, FrameLayout.LayoutParams(context.dp(20), context.dp(20), Gravity.CENTER))
                 minimumHeight = context.dp(36)
             }
@@ -155,7 +155,7 @@ internal object AppearancePreview {
             val chip = AppearanceModel.chip(carSpec.iconStyle, category, palette)
             addView(FrameLayout(context).apply {
                 background = AppearanceUi.shape(context, chip.fill, small.miniChip)
-                addView(GlyphView(context, glyph, chip.glyph, 2.2f), FrameLayout.LayoutParams(context.dp(11), context.dp(11), Gravity.CENTER))
+                addView(GlyphView(context, glyph, chip.glyph), FrameLayout.LayoutParams(context.dp(11), context.dp(11), Gravity.CENTER))
             }, FrameLayout.LayoutParams(context.dp(18), context.dp(18), Gravity.CENTER))
         }
         val now = card().apply {

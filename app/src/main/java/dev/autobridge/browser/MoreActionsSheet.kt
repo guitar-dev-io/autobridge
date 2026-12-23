@@ -14,8 +14,8 @@ import androidx.core.content.ContextCompat
 import dev.autobridge.R
 
 /**
- * "All actions": every action the phone browser offers, grouped so the catalog is scannable
- * instead of one list of thirty rows. Reached from the quick menu's "All actions ›" and from the
+ * "More actions": what the quick menu does not already show, grouped so the catalog is scannable
+ * instead of one list of thirty rows. Reached from the quick menu's "More actions ›" and from the
  * floating button when it is bound to it.
  *
  * Section order, membership and *shape* follow the mockup (`docs/design/10_PhoneBrowserMenu.png`).
@@ -34,6 +34,9 @@ import dev.autobridge.R
  * the mockup shows Tabs / New tab / Split: the phone keeps one page per Activity (see
  * [BrowserActivity]), so those tiles would have nothing to switch between.
  * [BrowserActivity.runMenuAction] already treats them as no-ops on [MenuSurface.PHONE].
+ *
+ * Bookmark, Find, History and Downloads are one tap away on [BrowserMenuSheet], which is the only
+ * way into this sheet, so they are not repeated here.
  *
  * Every control dispatches a [DrawerAction] straight back to [BrowserActivity.runMenuAction]
  * through [onAction]; this sheet implements no browser behaviour of its own, exactly as
@@ -70,11 +73,12 @@ class MoreActionsSheet(
     )
 
     /**
-     * One row of a grouped list card: a label, an optional right-hand hint ([hintRes] of 0 for the
+     * One row of a grouped list card: an icon, a label, an optional right-hand hint ([hintRes] of 0 for the
      * rows the mockup leaves bare), and a trailing glyph.
      */
     private data class CardRow(
         val action: DrawerAction,
+        val icon: BrowserIcon,
         @StringRes val titleRes: Int,
         @StringRes val hintRes: Int = 0,
         /** ↗ for rows that leave the app, › for rows that open another screen inside it. */
@@ -89,8 +93,6 @@ class MoreActionsSheet(
     )
 
     private val thisPageTiles = listOf(
-        Tile(DrawerAction.BOOKMARK_PAGE, BrowserIcon.BOOKMARK_ADD, R.string.drawer_bookmark),
-        Tile(DrawerAction.FIND_IN_PAGE, BrowserIcon.SEARCH, R.string.more_find_in_page),
         Tile(DrawerAction.TOGGLE_FULLSCREEN, BrowserIcon.FULLSCREEN_ENTER, R.string.drawer_fullscreen),
         Tile(DrawerAction.COPY_URL, BrowserIcon.COPY, R.string.more_copy_url),
         Tile(DrawerAction.PASTE_AND_GO, BrowserIcon.PASTE, R.string.more_paste_and_go),
@@ -99,24 +101,22 @@ class MoreActionsSheet(
     // The phone's stand-ins for the car's Media Center and Agent screens: each is a normal Activity
     // away, so they are listed as plain labelled tiles rather than browser controls.
     private val autoBridgeTiles = listOf(
-        Tile(DrawerAction.NOW_PLAYING, null, R.string.drawer_now_playing),
-        Tile(DrawerAction.MEDIA_LIBRARY, null, R.string.drawer_library),
-        Tile(DrawerAction.AGENT, null, R.string.drawer_agent),
+        Tile(DrawerAction.NOW_PLAYING, BrowserIcon.PLAY, R.string.drawer_now_playing),
+        Tile(DrawerAction.MEDIA_LIBRARY, BrowserIcon.LIBRARY, R.string.drawer_library),
+        Tile(DrawerAction.AGENT, BrowserIcon.AGENT, R.string.drawer_agent),
     )
 
     private val savedRows = listOf(
-        CardRow(DrawerAction.BOOKMARKS, R.string.drawer_bookmarks),
-        CardRow(DrawerAction.HISTORY, R.string.more_history, R.string.more_history_hint),
-        CardRow(DrawerAction.DOWNLOADS, R.string.more_downloads, R.string.more_downloads_hint),
-        CardRow(DrawerAction.OPEN_EXTERNAL, R.string.more_open_external, leavesApp = true),
+        CardRow(DrawerAction.BOOKMARKS, BrowserIcon.BOOKMARK_LIST, R.string.drawer_bookmarks),
+        CardRow(DrawerAction.OPEN_EXTERNAL, BrowserIcon.OPEN_EXTERNAL, R.string.more_open_external, leavesApp = true),
     )
 
     private val settingsRows = listOf(
-        CardRow(DrawerAction.SETTINGS, R.string.more_browser_settings),
-        CardRow(DrawerAction.CLEAR_DATA, R.string.more_clear_browsing_data),
-        CardRow(DrawerAction.SUPPORT, R.string.more_support, R.string.more_support_hint, leavesApp = true),
-        CardRow(DrawerAction.LICENSES, R.string.more_licenses),
-        CardRow(DrawerAction.GITHUB, R.string.more_github, R.string.more_github_hint, leavesApp = true),
+        CardRow(DrawerAction.SETTINGS, BrowserIcon.SETTINGS, R.string.more_browser_settings),
+        CardRow(DrawerAction.CLEAR_DATA, BrowserIcon.DELETE, R.string.more_clear_browsing_data),
+        CardRow(DrawerAction.SUPPORT, BrowserIcon.SUPPORT, R.string.more_support, R.string.more_support_hint, leavesApp = true),
+        CardRow(DrawerAction.LICENSES, BrowserIcon.LICENSES, R.string.more_licenses),
+        CardRow(DrawerAction.GITHUB, BrowserIcon.CODE, R.string.more_github, R.string.more_github_hint, leavesApp = true),
     )
 
     fun show() {
@@ -151,7 +151,7 @@ class MoreActionsSheet(
     }
 
     /**
-     * Header: "All actions" title and a round ✕. The [onBack] constructor param is kept for callers
+     * Header: "More actions" title and a round ✕. The [onBack] constructor param is kept for callers
      * but the back arrow is no longer rendered — the header is just the title and the close button.
      */
     private fun header(): View {
@@ -206,7 +206,7 @@ class MoreActionsSheet(
     private fun carPairRow(): View = LinearLayout(activity).apply {
         orientation = LinearLayout.HORIZONTAL
         addView(
-            inlineTile(BrowserIcon.ADD, R.string.send_queue_title) { onAction(DrawerAction.ADD_TO_QUEUE) },
+            inlineTile(BrowserIcon.QUEUE_ADD, R.string.send_queue_title) { onAction(DrawerAction.ADD_TO_QUEUE) },
             LinearLayout.LayoutParams(0, sizes.dpInt(AutoUiSizes.SHEET_ROW_HEIGHT_DP), 1f)
         )
         addView(
@@ -328,6 +328,9 @@ class MoreActionsSheet(
             contentDescription = label
             isClickable = true
             isFocusable = true
+            addView(tintedIcon(row.icon, BrowserTheme.iconEnabled).apply {
+                (layoutParams as LinearLayout.LayoutParams).marginEnd = shell.pad()
+            })
             // The title takes its natural width and the hint absorbs what is left: the other way
             // round, a long translated hint measures first and squeezes the title to nothing.
             addView(

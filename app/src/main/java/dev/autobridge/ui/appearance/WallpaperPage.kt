@@ -175,7 +175,7 @@ internal object WallpaperPage {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = context.dp(36)
-            addView(AppearanceUi.glyph(context, glyph, tint, 18, 2.2f))
+            addView(AppearanceUi.glyph(context, glyph, tint, 18))
             addView(AppearanceUi.text(context, text, 14f, if (tint == p.accent) p.text else p.textSecondary),
                 LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = context.dp(10) })
         }
@@ -238,7 +238,7 @@ internal object WallpaperPage {
                     )
                     addView(FrameLayout(context).apply {
                         background = AppearanceUi.oval(0x8C000000.toInt())
-                        addView(GlyphView(context, if (light) Glyphs.SUN else Glyphs.MOON, Color.WHITE, 2f),
+                        addView(GlyphView(context, if (light) Glyphs.SUN else Glyphs.MOON, Color.WHITE),
                             FrameLayout.LayoutParams(context.dp(14), context.dp(14), Gravity.CENTER))
                     }, FrameLayout.LayoutParams(context.dp(24), context.dp(24), Gravity.START or Gravity.TOP).apply {
                         setMargins(context.dp(6), context.dp(6), 0, 0)
@@ -272,7 +272,7 @@ internal object WallpaperPage {
                 foreground = AppearanceUi.shape(context, Color.TRANSPARENT, p.corners.tile, if (on) p.accent else p.hairline, strokeDp = 2)
                 if (on) addView(FrameLayout(context).apply {
                     background = AppearanceUi.oval(p.accent)
-                    addView(GlyphView(context, Glyphs.CHECK, p.onAccent, 3f), FrameLayout.LayoutParams(context.dp(14), context.dp(14), Gravity.CENTER))
+                    addView(GlyphView(context, Glyphs.CHECK, p.onAccent), FrameLayout.LayoutParams(context.dp(14), context.dp(14), Gravity.CENTER))
                 }, FrameLayout.LayoutParams(context.dp(22), context.dp(22), Gravity.END or Gravity.TOP).apply { setMargins(0, context.dp(6), context.dp(6), 0) })
             }, LinearLayout.LayoutParams(-1, context.dp(heightDp)))
             addView(AppearanceUi.text(context, name, 13f, if (on) p.accent else p.textSecondary, bold = on, lines = 1).apply { gravity = Gravity.CENTER },

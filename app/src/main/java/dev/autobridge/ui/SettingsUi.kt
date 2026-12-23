@@ -93,6 +93,7 @@ object SettingsUi {
 
     /**
      * A row whose answer fits on the row: title on the left, the value it is set to on the right.
+     * [icon] adds the same badge [row] has, for a value row listed among rows that carry one.
      * For settings that are a single choice — the UI language, a named action — where showing the
      * current value is more use than a sentence describing the screen behind it.
      */
@@ -100,12 +101,15 @@ object SettingsUi {
         context: Context,
         title: String,
         value: String,
+        icon: Int = 0,
+        accent: Int = AutoBridgeDesign.ACCENT_SYSTEM,
         onClick: () -> Unit,
     ): View = base(context).apply {
         contentDescription = title
         isClickable = true
         isFocusable = true
         setOnClickListener { onClick() }
+        if (icon != 0) addView(badge(context, icon, accent))
         addView(
             TextView(context).apply {
                 text = title
@@ -113,7 +117,7 @@ object SettingsUi {
                 setTextColor(AutoBridgeDesign.TEXT)
                 typeface = AppFonts.medium()
             },
-            LinearLayout.LayoutParams(-2, -2)
+            LinearLayout.LayoutParams(-2, -2).apply { if (icon != 0) marginStart = context.dp(12) }
         )
         addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
         addView(
@@ -373,7 +377,7 @@ object SettingsUi {
             })
         }
 
-    private fun chevron(context: Context): View = TextView(context).apply {
+    private fun chevron(context: Context): View = GlyphIcons.IconTextView(context).apply {
         text = "›"
         textSize = 20f
         gravity = Gravity.CENTER

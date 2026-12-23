@@ -57,7 +57,7 @@ class StorageSettingsActivity : Activity() {
                 title = getString(R.string.storage_clear_cache),
                 subtitle = getString(R.string.storage_clear_cache_caption, formatSize(cacheBytes())),
                 accent = accent,
-                badgeText = "↻"
+                badgeText = "🗑"
             ) { confirmClearCache() }
         )
 

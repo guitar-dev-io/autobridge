@@ -221,7 +221,7 @@ object AutoBridgeDesign {
         filled: Boolean = false,
         tint: Int? = null,
         onClick: () -> Unit
-    ): TextView = TextView(context).apply {
+    ): TextView = GlyphIcons.IconTextView(context).apply {
         text = glyph
         textSize = size
         gravity = Gravity.CENTER
@@ -342,7 +342,7 @@ object AutoBridgeDesign {
             background = surface(context, tint(accent, 0.16f), 12, tint(accent, 0.28f))
             clipToOutline = true
         }
-        val initial = TextView(context).apply {
+        val initial = GlyphIcons.IconTextView(context).apply {
             text = (badgeText ?: title.trim().take(1)).uppercase()
             textSize = 17f
             gravity = Gravity.CENTER
@@ -447,7 +447,7 @@ object AutoBridgeDesign {
             background = surface(context, tint(accent, 0.14f), 12, tint(accent, 0.26f))
             clipToOutline = true
         }
-        val initial = TextView(context).apply {
+        val initial = GlyphIcons.IconTextView(context).apply {
             text = (badgeText ?: title.trim().take(1)).uppercase()
             textSize = 26f
             gravity = Gravity.CENTER
@@ -596,7 +596,7 @@ object AutoBridgeDesign {
         primary: Boolean = false,
         accent: Int = ACCENT,
         onClick: () -> Unit
-    ): View = TextView(context).apply {
+    ): View = GlyphIcons.IconTextView(context).apply {
         text = label
         textSize = 13f
         gravity = Gravity.CENTER

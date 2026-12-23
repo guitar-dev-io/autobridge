@@ -105,7 +105,7 @@ class CarMediaCenterScreen(carContext: CarContext) : Screen(carContext) {
         Tab.Builder()
             .setTitle(title)
             .setContentId(contentId)
-            .setIcon(DashboardArtwork.icon(artwork, compact = true))
+            .setIcon(DashboardArtwork.icon(carContext, artwork, compact = true))
             .build()
 
     private fun contentFor(tabId: String): Template = when (tabId) {

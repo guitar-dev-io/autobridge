@@ -325,12 +325,18 @@ fun ControlScreen(
                                     modifier = Modifier.weight(1f).height(44.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            "⏭  " + stringResource(R.string.bridge_controller_play_next),
-                                            color = TextPrimary,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            GlyphIcon("⏭", color = TextPrimary, fontSize = 14.sp)
+                                            Text(
+                                                stringResource(R.string.bridge_controller_play_next),
+                                                color = TextPrimary,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
                                     }
                                 }
                                 TextButton(
@@ -437,7 +443,7 @@ fun CommandHistoryScreen(context: android.content.Context, onBack: () -> Unit) {
             title = stringResource(R.string.history_title),
             subtitle = stringResource(R.string.history_subtitle),
             onBack = onBack,
-            action = HeaderButton("⌫", stringResource(R.string.history_clear)) {
+            action = HeaderButton("🗑", stringResource(R.string.history_clear)) {
                 if (history.isNotEmpty()) confirmClear = true
             }
         )
@@ -455,9 +461,10 @@ fun CommandHistoryScreen(context: android.content.Context, onBack: () -> Unit) {
                     )
                 }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
+                        GlyphIcon(
                             if (entry.success) "✓" else "✕",
-                            color = if (entry.success) AccentGreen else ComposeTokens.Danger
+                            color = if (entry.success) AccentGreen else ComposeTokens.Danger,
+                            fontSize = 14.sp
                         )
                         Text(
                             entry.label,
@@ -473,7 +480,7 @@ fun CommandHistoryScreen(context: android.content.Context, onBack: () -> Unit) {
                             modifier = Modifier.size(48.dp).semantics {
                                 contentDescription = context.getString(R.string.history_remove_entry, entry.label)
                             }
-                        ) { Text("✕", color = TextMuted, fontSize = 16.sp) }
+                        ) { GlyphIcon("✕", color = TextMuted, fontSize = 16.sp) }
                     }
                 }
             }
@@ -562,7 +569,7 @@ fun AgentCommandsScreen(
                         Text(stringResource(R.string.agent_command_history), color = TextPrimary, fontSize = 15.sp)
                         Text(stringResource(R.string.agent_command_history_caption), color = TextMuted, fontSize = 12.sp)
                     }
-                    Text("›", color = TextMuted, fontSize = 22.sp)
+                    GlyphIcon("›", color = TextMuted, fontSize = 18.sp)
                 }
             }
         }
@@ -648,7 +655,7 @@ fun AndroidAutoStatusCard(
                 if (showPill) {
                     StatusPill(status.pill, status.connected)
                 } else if (onClick != null) {
-                    Text("›", color = TextMuted, fontSize = 22.sp)
+                    GlyphIcon("›", color = TextMuted, fontSize = 18.sp)
                 }
             }
             if (actions != null) {
@@ -737,7 +744,7 @@ fun CommandField(placeholder: String, filled: Boolean = false, onSubmitted: (Str
             shape = RoundedCornerShape(if (filled) 16.dp else 12.dp),
             modifier = Modifier.size(52.dp).semantics { contentDescription = "Send" }
         ) {
-            Box(contentAlignment = Alignment.Center) { Text("➤", fontSize = 20.sp, color = ComposeTokens.Ink) }
+            Box(contentAlignment = Alignment.Center) { GlyphIcon("➤", fontSize = 20.sp, color = ComposeTokens.Ink) }
         }
     }
 }
@@ -895,7 +902,7 @@ private fun OnTheCarCard(state: AutoBridgeSessionManager.SessionState, onOpenCon
                     Modifier.size(64.dp).background(sourceTint.copy(alpha = 0.16f), RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (state.isPlaying) "♪" else "▶", color = sourceTint, fontSize = 24.sp)
+                    GlyphIcon(if (state.isPlaying) "♪" else "▶", color = sourceTint, fontSize = 24.sp)
                 }
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
                     Text(
@@ -1012,11 +1019,10 @@ private fun TransportButton(glyph: String, descriptionRes: Int, primary: Boolean
         modifier = Modifier.size(size).semantics { contentDescription = description }
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(
+            GlyphIcon(
                 glyph,
                 color = if (primary) ComposeTokens.Ink else TextPrimary,
-                fontSize = if (primary) 26.sp else if (glyph.length > 1) 13.sp else 18.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = if (primary) 26.sp else 18.sp
             )
         }
     }
@@ -1077,7 +1083,7 @@ private fun BridgeInputField(value: String, onValueChange: (String) -> Unit, pla
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.size(52.dp).semantics { contentDescription = sendDesc }
         ) {
-            Box(contentAlignment = Alignment.Center) { Text("➤", fontSize = 20.sp, color = ComposeTokens.Ink) }
+            Box(contentAlignment = Alignment.Center) { GlyphIcon("➤", fontSize = 20.sp, color = ComposeTokens.Ink) }
         }
     }
 }
@@ -1185,7 +1191,7 @@ private fun LinkRow(
                     onClick = { menuExpanded = true },
                     modifier = Modifier.semantics { contentDescription = overflowDesc }
                 ) {
-                    Text("⋯", color = TextMuted, fontSize = 20.sp)
+                    GlyphIcon("⋯", color = TextMuted, fontSize = 20.sp)
                 }
                 DropdownMenu(
                     expanded = menuExpanded,
@@ -1274,7 +1280,7 @@ private fun QuickChip(
                 Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(icon, fontSize = 16.sp, color = Accent)
+                GlyphIcon(icon, fontSize = 16.sp, color = Accent)
                 Text(
                     label,
                     color = TextPrimary,
@@ -1295,7 +1301,7 @@ private fun QuickChip(
                 modifier = Modifier.align(Alignment.TopEnd).size(20.dp)
                     .semantics { contentDescription = removeDesc }
             ) {
-                Box(contentAlignment = Alignment.Center) { Text("✕", fontSize = 11.sp, color = ComposeTokens.Ink) }
+                Box(contentAlignment = Alignment.Center) { GlyphIcon("✕", fontSize = 11.sp, color = ComposeTokens.Ink) }
             }
         }
     }
@@ -1327,7 +1333,7 @@ private fun QuickCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(icon, fontSize = 20.sp, color = Accent)
+                GlyphIcon(icon, fontSize = 20.sp, color = Accent)
                 Text(
                     label,
                     color = TextPrimary,
@@ -1348,7 +1354,7 @@ private fun QuickCard(
                 modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(22.dp)
                     .semantics { contentDescription = removeDesc }
             ) {
-                Box(contentAlignment = Alignment.Center) { Text("✕", fontSize = 12.sp, color = ComposeTokens.Ink) }
+                Box(contentAlignment = Alignment.Center) { GlyphIcon("✕", fontSize = 12.sp, color = ComposeTokens.Ink) }
             }
         }
     }

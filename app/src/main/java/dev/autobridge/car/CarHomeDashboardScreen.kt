@@ -784,7 +784,7 @@ class CarHomeDashboardScreen(
                     // IMAGE_TYPE_ICON tells the host to tint the bitmap as a monochrome mask, which
                     // flattens this custom multi-color glyph+card artwork into a blank tinted square.
                     // IMAGE_TYPE_LARGE preserves the actual pixel colors.
-                    .setImage(DashboardArtwork.icon(artwork(section), compact = true), GridItem.IMAGE_TYPE_LARGE)
+                    .setImage(DashboardArtwork.icon(carContext, artwork(section), compact = true), GridItem.IMAGE_TYPE_LARGE)
                     .setOnClickListener { CarHomeNavigator.open(carContext, screenManager, section, ::requestSafety) }
                     .build()
             )
@@ -795,7 +795,7 @@ class CarHomeDashboardScreen(
                 // tile with the same label going somewhere else is just a trap.
                 .setTitle(carContext.getString(R.string.car_home_more))
                 .setImage(
-                    DashboardArtwork.icon(DashboardArtwork.Kind.MORE, compact = true),
+                    DashboardArtwork.icon(carContext, DashboardArtwork.Kind.MORE, compact = true),
                     GridItem.IMAGE_TYPE_LARGE
                 )
                 .setOnClickListener {

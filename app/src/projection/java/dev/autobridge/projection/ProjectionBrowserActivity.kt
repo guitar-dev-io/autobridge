@@ -610,7 +610,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
         // its last shortcut.
         val back = glyphButton("‹", "Back") { navigateBack() }
         backButton = back
-        val forward = glyphButton("›", "Forward") {
+        val forward = glyphButton("→", "Forward") {
             if (webView?.canGoForward() == true) webView?.goForward()
         }
         forwardButton = forward
@@ -755,7 +755,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
         Gravity.BOTTOM or (if (BrowserControlsStore.floatingButtonOnLeft(this)) Gravity.START else Gravity.END)
 
     /** The floating button: an M3 primary-container circle carrying the menu. */
-    private fun floatingButton(): TextView = TextView(this).apply {
+    private fun floatingButton(): TextView = dev.autobridge.ui.GlyphIcons.IconTextView(this).apply {
         text = "☰"
         contentDescription = "Browser menu"
         setTextColor(scheme.onFabContainer)
@@ -798,7 +798,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
      * reads — so the control stays accessible while costing the width of one character.
      */
     private fun glyphButton(symbol: String, label: String, onClick: () -> Unit): TextView =
-        TextView(this).apply {
+        dev.autobridge.ui.GlyphIcons.IconTextView(this).apply {
             text = symbol
             contentDescription = label
             setTextColor(scheme.iconEnabled)
@@ -1174,7 +1174,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
             isFocusable = true
             setOnClickListener { onClick() }
             addView(
-                TextView(this@ProjectionBrowserActivity).apply {
+                dev.autobridge.ui.GlyphIcons.IconTextView(this@ProjectionBrowserActivity).apply {
                     this.text = glyph
                     setTextColor(scheme.textPrimary)
                     textSize = 20f
@@ -1238,7 +1238,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { topMargin = 6.dp() }
                 )
                 addView(
-                    menuRow("▭", getString(R.string.bridge_web_menu_car_search)) { dismissOverlay(); openAddressEntry() },
+                    menuRow("🔍", getString(R.string.bridge_web_menu_car_search)) { dismissOverlay(); openAddressEntry() },
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                         topMargin = 6.dp()
                         marginStart = 6.dp()
@@ -1421,7 +1421,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
         val entries = WebHistoryStore.list(this)
         showOverlay(getString(R.string.car_browser_history_title)) {
             if (entries.isEmpty()) addView(emptyRow(R.string.car_browser_history_empty))
-            else addView(menuRow("⌫", getString(R.string.browser_history_clear_all)) { confirmClearHistory() })
+            else addView(menuRow("🗑", getString(R.string.browser_history_clear_all)) { confirmClearHistory() })
             entries.forEach { entry ->
                 addView(menuRow(
                     "↺", entry.title.ifBlank { entry.url }, BrowserDisplayUrl.compact(entry.url),
@@ -1440,7 +1440,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
     /** The sheet has no AlertDialog, so the confirmation is a sheet of its own. */
     private fun confirmClearHistory() {
         showOverlay(getString(R.string.browser_history_clear_confirm)) {
-            addView(menuRow("⌫", getString(R.string.action_clear)) {
+            addView(menuRow("🗑", getString(R.string.action_clear)) {
                 WebHistoryStore.clear(this@ProjectionBrowserActivity)
                 openHistory()
             })
@@ -1512,7 +1512,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
             })
             // The split screen has its own sheet; a way there rather than a copy of it.
             val split = BrowserSplitStore.projection.layout(activity)
-            addView(menuRow(split.glyph, getString(R.string.drawer_split_choose), splitDetail(split)) {
+            addView(menuRow("◫", getString(R.string.drawer_split_choose), splitDetail(split)) {
                 openSplitChooser()
             })
         }
@@ -1609,7 +1609,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
             activateTab(tab.id)
         }.apply {
             addView(
-                TextView(this@ProjectionBrowserActivity).apply {
+                dev.autobridge.ui.GlyphIcons.IconTextView(this@ProjectionBrowserActivity).apply {
                     text = "\u2715"
                     contentDescription = "Close ${tab.displayTitle}"
                     setTextColor(scheme.textSecondary)
@@ -2453,7 +2453,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
     }
 
     private fun keyButton(key: CarKey): TextView {
-        return TextView(this).apply {
+        return dev.autobridge.ui.GlyphIcons.IconTextView(this).apply {
             text = keyLabel(key)
             contentDescription = keyDescription(key)
             setTextColor(keyCapInk(key))

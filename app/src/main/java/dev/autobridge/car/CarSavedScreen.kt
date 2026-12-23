@@ -22,17 +22,17 @@ class CarSavedScreen(
 ) : Screen(carContext) {
 
     override fun onGetTemplate(): Template {
-        fun row(titleRes: Int, action: () -> Unit) =
-            Row.Builder().setTitle(carContext.getString(titleRes)).setOnClickListener(action).build()
+        fun row(titleRes: Int, icon: Int, action: () -> Unit) =
+            Row.Builder().setTitle(carContext.getString(titleRes)).setImage(CarIcons.of(carContext, icon)).setOnClickListener(action).build()
 
         val list = ItemList.Builder()
-            .addItem(row(R.string.car_more_recent) {
+            .addItem(row(R.string.car_more_recent, R.drawable.ic_browser_history) {
                 CarNavigation.open(screenManager, "CarRecentScreen") { CarRecentScreen(carContext) }
             })
-            .addItem(row(R.string.section_favorites) {
+            .addItem(row(R.string.section_favorites, R.drawable.ic_tile_favorite) {
                 CarHomeNavigator.open(carContext, screenManager, HomeSection.FAVORITES, requestSafety)
             })
-            .addItem(row(R.string.car_more_bookmarks) {
+            .addItem(row(R.string.car_more_bookmarks, R.drawable.ic_browser_bookmarks) {
                 CarNavigation.open(screenManager, "CarBookmarksScreen") { CarBookmarksScreen(carContext) }
             })
             .build()

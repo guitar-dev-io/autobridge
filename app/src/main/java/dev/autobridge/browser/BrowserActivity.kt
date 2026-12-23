@@ -302,7 +302,7 @@ class BrowserActivity : Activity() {
             FrameLayout.LayoutParams(-1, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP)
         )
 
-        handle = TextView(this).apply {
+        handle = dev.autobridge.ui.GlyphIcons.IconTextView(this).apply {
             text = "⌄"
             contentDescription = "Show browser toolbar"
             gravity = Gravity.CENTER
@@ -434,7 +434,7 @@ class BrowserActivity : Activity() {
         }
         backButton = control(BrowserIcon.BACK, "Back") { if (web.canGoBack()) web.goBack() }
         // Forward and Reload left the toolbar with the phase-4 redesign: the mockup's bar is Back,
-        // address, menu and nothing else. Both still exist, one level in, under All actions ▸
+        // address, menu and nothing else. Both still exist, one level in, under More actions ▸
         // Navigate — see [MoreActionsSheet]'s `more_section_navigate` rows.
         address = buildAddressField()
         toolbar.addView(
@@ -1499,7 +1499,7 @@ class BrowserActivity : Activity() {
     }
 
     /**
-     * Opens "All actions": every action this surface offers, grouped into sections. Each row
+     * Opens "More actions": what the quick menu does not show, grouped into sections. Each row
      * dispatches straight back through [runMenuAction], so no behaviour is duplicated here.
      */
     private fun openMoreActions() {

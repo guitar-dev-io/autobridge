@@ -113,7 +113,7 @@ class AudioEffectsService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
+            .setSmallIcon(dev.autobridge.R.drawable.ic_tile_sound)
             .setContentTitle(getString(R.string.eq_notification_title))
             .setContentText(getString(R.string.eq_notification_text))
             .setContentIntent(open)

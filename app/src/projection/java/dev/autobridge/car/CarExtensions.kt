@@ -87,6 +87,7 @@ internal object CarExtensions {
             CarExtensionEntry(
                 carContext.getString(R.string.car_more_multi_app),
                 CarExtensionEntry.Placement.FREQUENT,
+                icon = R.drawable.ic_browser_split,
                 homeGlyph = HomeMenuGlyph.SPLIT,
                 homeAccent = HomeDashboardTheme.ACCENT_MULTI_APP
             ) {
@@ -97,12 +98,14 @@ internal object CarExtensions {
             entries += CarExtensionEntry(
                 carContext.getString(dev.autobridge.desktop.R.string.desktop_engine_car_label),
                 CarExtensionEntry.Placement.FREQUENT,
+                icon = R.drawable.ic_browser_desktop,
             ) { openDesktop(carContext, screenManager) }
             val engine = DesktopEngine.chosenInstalledBrowser()?.displayName
                 ?: carContext.getString(R.string.desktop_settings_choice_autobridge)
             entries += CarExtensionEntry(
                 carContext.getString(R.string.car_more_browser_engine, engine),
-                CarExtensionEntry.Placement.CONTENT
+                CarExtensionEntry.Placement.CONTENT,
+                icon = R.drawable.ic_browser_settings
             ) {
                 CarNavigation.open(screenManager, "DesktopEngineChoiceCarScreen") { DesktopEngineChoiceCarScreen(carContext) }
             }

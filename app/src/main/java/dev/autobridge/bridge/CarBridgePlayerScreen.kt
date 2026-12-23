@@ -153,14 +153,14 @@ class CarBridgePlayerScreen(carContext: CarContext) : Screen(carContext), Surfac
                     .addAction(Action.BACK)
                     .addAction(
                         control(
-                            if (state.isPlaying) android.R.drawable.ic_media_pause
-                            else android.R.drawable.ic_media_play,
+                            if (state.isPlaying) dev.autobridge.R.drawable.ic_radio_pause
+                            else dev.autobridge.R.drawable.ic_radio_play,
                             enabled = allowed(),
                             tint = dev.autobridge.car.CarAccent.color()
                         ) { AutoBridgeSessionManager.togglePlayPause() }
                     )
                     .addAction(
-                        control(android.R.drawable.ic_media_next, enabled = state.queueSize > 0) {
+                        control(dev.autobridge.R.drawable.ic_radio_next, enabled = state.queueSize > 0) {
                             AutoBridgeSessionManager.next(carContext)
                         }
                     )
@@ -169,12 +169,12 @@ class CarBridgePlayerScreen(carContext: CarContext) : Screen(carContext), Surfac
             .setMapActionStrip(
                 ActionStrip.Builder()
                     .addAction(
-                        control(android.R.drawable.ic_media_rew) {
+                        control(dev.autobridge.R.drawable.ic_menu_replay_10) {
                             AutoBridgeSessionManager.seekBy(-SEEK_STEP_MS)
                         }
                     )
                     .addAction(
-                        control(android.R.drawable.ic_media_ff) {
+                        control(dev.autobridge.R.drawable.ic_menu_forward_10) {
                             AutoBridgeSessionManager.seekBy(SEEK_STEP_MS)
                         }
                     )

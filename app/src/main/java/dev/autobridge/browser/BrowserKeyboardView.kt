@@ -62,7 +62,7 @@ class BrowserKeyboardView(
         isClickable = true
         // No key takes focus: the field keeps it, and with it the cursor.
         descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        addView(TextView(context).apply {
+        addView(dev.autobridge.ui.GlyphIcons.IconTextView(context).apply {
             text = "⌄"
             contentDescription = context.getString(R.string.car_keyboard_hide)
             textSize = 22f
@@ -113,7 +113,7 @@ class BrowserKeyboardView(
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private fun button(key: BrowserKey): TextView = TextView(context).apply {
+    private fun button(key: BrowserKey): TextView = dev.autobridge.ui.GlyphIcons.IconTextView(context).apply {
         text = label(key)
         contentDescription = description(key)
         gravity = Gravity.CENTER
@@ -163,8 +163,8 @@ class BrowserKeyboardView(
             context.getString(if (mode == BrowserKeyboardMode.URL) R.string.car_keyboard_go else R.string.car_keyboard_search)
         )
         is BrowserKey.Language -> if (language == CarKeyboardLanguage.THAI) "EN" else "ไทย"
-        is BrowserKey.CursorLeft -> "◀"
-        is BrowserKey.CursorRight -> "▶"
+        is BrowserKey.CursorLeft -> "❮"
+        is BrowserKey.CursorRight -> "❯"
     }
 
     private fun description(key: BrowserKey): String = when (key) {

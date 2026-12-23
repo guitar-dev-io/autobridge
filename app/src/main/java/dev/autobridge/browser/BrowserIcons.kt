@@ -31,7 +31,7 @@ enum class BrowserIcon(@DrawableRes val resId: Int) {
     HOME_PAGE(R.drawable.ic_car_home),
     /** Leaves the browser for AutoBridge's dashboard; see [DrawerAction.APP_HOME]. */
     APP_HOME(R.drawable.ic_browser_exit_to_app),
-    BOOKMARK_LIST(R.drawable.ic_browser_star_border),
+    BOOKMARK_LIST(R.drawable.ic_browser_bookmarks),
     BOOKMARK_ADD(R.drawable.ic_browser_star),
     SETTINGS(R.drawable.ic_browser_settings),
     MORE(R.drawable.ic_browser_more),
@@ -60,6 +60,13 @@ enum class BrowserIcon(@DrawableRes val resId: Int) {
     CAR(R.drawable.ic_browser_car),
     RECEIVE(R.drawable.ic_browser_receive),
     LOCK(R.drawable.ic_browser_lock),
+    MIRROR(R.drawable.ic_tile_mirror),
+    NAVIGATE(R.drawable.ic_menu_navigation),
+    PIN(R.drawable.ic_menu_pin),
+    BLOCK(R.drawable.ic_menu_block),
+    QUEUE_ADD(R.drawable.ic_menu_queue_add),
+    SWAP(R.drawable.ic_menu_swap),
+    SIDE_PAGE(R.drawable.ic_menu_side),
     WARNING(R.drawable.ic_browser_warning),
     CHEVRON_RIGHT(R.drawable.ic_browser_chevron_right),
     /** Keyboard keys (Material Symbols, 960 viewport). */

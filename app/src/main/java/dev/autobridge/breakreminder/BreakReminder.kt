@@ -78,7 +78,7 @@ object BreakReminder {
         manager.notify(
             NOTIFICATION_ID,
             NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_menu_recent_history)
+                .setSmallIcon(dev.autobridge.R.drawable.ic_car_break)
                 .setContentTitle(context.getString(R.string.break_reminder_title))
                 .setContentText(message)
                 .setAutoCancel(true)

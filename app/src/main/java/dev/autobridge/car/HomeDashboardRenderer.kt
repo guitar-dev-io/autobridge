@@ -18,6 +18,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
+import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import dev.autobridge.R
 import dev.autobridge.design.HomeLayout
@@ -76,7 +77,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
     }
 
     private val logo: Drawable? = ContextCompat.getDrawable(context, R.drawable.ic_autobridge_launcher)
-    private val card = HomeMenuCard()
+    private val card = HomeMenuCard(context)
 
     private val wordmark = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sectionTitle = TextPaint(Paint.ANTI_ALIAS_FLAG)
@@ -427,9 +428,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
         dashedRoundRect(canvas, box, layout.dp(look.buttonRadius), look.emptyOutline, layout)
         val iconSize = layout.dp(24f)
         val start = box.left + layout.dp(24f)
-        stroke.color = look.textDisabled
-        stroke.strokeWidth = 2f * iconSize / 24f
-        icon(canvas, Icon.PHONE, start, box.centerY - iconSize / 2f, iconSize)
+        drawIcon(canvas, Icon.PHONE.res, start, box.centerY - iconSize / 2f, iconSize, look.textDisabled)
         meta.textSize = layout.sp(HomeDashboardTheme.Dp.COMPACT_META)
         meta.color = look.textDisabled
         drawEllipsized(
@@ -439,7 +438,12 @@ internal class HomeDashboardRenderer(private val context: Context) {
         meta.color = look.textSecondary
     }
 
-    private enum class Glyph { PREVIOUS, PLAY, PAUSE, NEXT }
+    private enum class Glyph(@DrawableRes val res: Int) {
+        PREVIOUS(R.drawable.ic_radio_prev),
+        PLAY(R.drawable.ic_radio_play),
+        PAUSE(R.drawable.ic_radio_pause),
+        NEXT(R.drawable.ic_radio_next)
+    }
 
     private fun drawControl(
         canvas: Canvas,
@@ -464,38 +468,8 @@ internal class HomeDashboardRenderer(private val context: Context) {
             enabled -> look.textPrimary
             else -> look.controlDisabledGlyph
         }
-        fill.color = color
-        // Glyphs on a 24-unit grid, the same shapes the design uses.
         val size = layout.dp(if (primary) HomeDashboardTheme.Dp.CONTROL_PRIMARY_GLYPH else HomeDashboardTheme.Dp.CONTROL_GLYPH)
-        val unit = size / 24f
-        val ox = box.centerX - size / 2f
-        val oy = box.centerY - size / 2f
-        fun x(v: Float) = ox + v * unit
-        fun y(v: Float) = oy + v * unit
-        when (glyph) {
-            Glyph.PREVIOUS -> {
-                rect.set(x(6f), y(5f), x(8f), y(19f))
-                canvas.drawRect(rect, fill)
-                path.reset(); path.moveTo(x(20f), y(5f)); path.lineTo(x(20f), y(19f)); path.lineTo(x(9f), y(12f)); path.close()
-                canvas.drawPath(path, fill)
-            }
-            Glyph.NEXT -> {
-                rect.set(x(16f), y(5f), x(18f), y(19f))
-                canvas.drawRect(rect, fill)
-                path.reset(); path.moveTo(x(4f), y(5f)); path.lineTo(x(4f), y(19f)); path.lineTo(x(15f), y(12f)); path.close()
-                canvas.drawPath(path, fill)
-            }
-            Glyph.PAUSE -> {
-                rect.set(x(6f), y(5f), x(10f), y(19f))
-                canvas.drawRect(rect, fill)
-                rect.set(x(14f), y(5f), x(18f), y(19f))
-                canvas.drawRect(rect, fill)
-            }
-            Glyph.PLAY -> {
-                path.reset(); path.moveTo(x(8f), y(5f)); path.lineTo(x(8f), y(19f)); path.lineTo(x(19f), y(12f)); path.close()
-                canvas.drawPath(path, fill)
-            }
-        }
+        drawIcon(canvas, glyph.res, box.centerX - size / 2f, box.centerY - size / 2f, size, color)
     }
 
     private fun heroTitleLayout(text: String, width: Int): StaticLayout {
@@ -533,9 +507,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
         if (title != null) canvas.drawText(context.getString(R.string.car_home_recent_from_phone), title.left, baselineIn(sectionTitle, title), sectionTitle)
         layout.recentHeader?.let { box ->
             val size = layout.dp(HomeDashboardTheme.Dp.SECTION_CHEVRON)
-            stroke.color = if (headerPressed) look.accent else look.textSecondary
-            stroke.strokeWidth = 2f * size / 24f
-            icon(canvas, Icon.CHEVRON, box.right - size, box.centerY - size / 2f, size)
+            drawIcon(canvas, Icon.CHEVRON.res, box.right - size, box.centerY - size / 2f, size, if (headerPressed) look.accent else look.textSecondary)
         }
 
         layout.queueHeader?.let { box ->
@@ -552,9 +524,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
             dashedRoundRect(canvas, box, rowRadius(layout), look.emptyOutline, layout)
             val iconSize = layout.dp(24f)
             val start = box.left + layout.dp(20f)
-            stroke.color = look.textDisabled
-            stroke.strokeWidth = 2f * iconSize / 24f
-            icon(canvas, Icon.SEND, start, box.centerY - iconSize / 2f, iconSize)
+            drawIcon(canvas, Icon.SEND.res, start, box.centerY - iconSize / 2f, iconSize, look.textDisabled)
             meta.textSize = layout.sp(HomeDashboardTheme.Dp.ROW_TITLE)
             val textLeft = start + iconSize + layout.dp(14f)
             drawEllipsized(
@@ -576,10 +546,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
 
         var x = box.left + layout.dp(HomeDashboardTheme.Dp.QUEUE_PILL_PADDING_START)
         val iconSize = layout.dp(HomeDashboardTheme.Dp.QUEUE_PILL_ICON)
-        stroke.color = look.queuePillText
-        fill.color = look.queuePillText
-        stroke.strokeWidth = 2f * iconSize / 24f
-        icon(canvas, Icon.QUEUE, x, box.centerY - iconSize / 2f, iconSize)
+        drawIcon(canvas, Icon.QUEUE.res, x, box.centerY - iconSize / 2f, iconSize, look.queuePillText)
         x += iconSize + layout.dp(HomeDashboardTheme.Dp.QUEUE_PILL_GAP)
 
         pillText.textSize = layout.sp(HomeDashboardTheme.Dp.SECTION_LINK)
@@ -587,10 +554,8 @@ internal class HomeDashboardRenderer(private val context: Context) {
         canvas.drawText(label, x, baselineIn(pillText, box), pillText)
 
         val chevron = layout.dp(HomeDashboardTheme.Dp.QUEUE_PILL_CHEVRON)
-        stroke.color = look.queuePillText
-        stroke.strokeWidth = 2f * chevron / 24f
-        icon(canvas, Icon.CHEVRON, box.right - layout.dp(HomeDashboardTheme.Dp.QUEUE_PILL_PADDING_END) - chevron,
-            box.centerY - chevron / 2f, chevron)
+        drawIcon(canvas, Icon.CHEVRON.res, box.right - layout.dp(HomeDashboardTheme.Dp.QUEUE_PILL_PADDING_END) - chevron,
+            box.centerY - chevron / 2f, chevron, look.queuePillText)
     }
 
     /** The queue button's place when the queue is empty: an outline that says so, not a button. */
@@ -598,10 +563,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
         dashedRoundRect(canvas, box, box.height / 2f, look.emptyPillOutline, layout, width = 1f)
         var x = box.left + layout.dp(HomeDashboardTheme.Dp.QUEUE_PILL_PADDING_START)
         val iconSize = layout.dp(HomeDashboardTheme.Dp.QUEUE_PILL_ICON)
-        stroke.color = look.textDisabled
-        fill.color = look.textDisabled
-        stroke.strokeWidth = 2f * iconSize / 24f
-        icon(canvas, Icon.QUEUE, x, box.centerY - iconSize / 2f, iconSize)
+        drawIcon(canvas, Icon.QUEUE.res, x, box.centerY - iconSize / 2f, iconSize, look.textDisabled)
         x += iconSize + layout.dp(HomeDashboardTheme.Dp.QUEUE_PILL_GAP)
         pillText.textSize = layout.sp(HomeDashboardTheme.Dp.SECTION_LINK)
         pillText.color = look.textDisabled
@@ -630,9 +592,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
         val tileRadius = layout.dp(look.chipRadius(HomeDashboardTheme.Dp.EMPTY_ICON))
         canvas.drawRoundRect(rect, tileRadius, tileRadius, fill)
         val glyph = tile * 34f / 72f
-        stroke.color = look.accent
-        stroke.strokeWidth = 2f * glyph / 24f
-        icon(canvas, Icon.PHONE, left + (tile - glyph) / 2f, y + (tile - glyph) / 2f, glyph)
+        drawIcon(canvas, Icon.PHONE.res, left + (tile - glyph) / 2f, y + (tile - glyph) / 2f, glyph, look.accent)
         y += tile + gap
 
         drawEllipsized(canvas, context.getString(R.string.car_home_nothing_playing), emptyTitle, left, right, y, titleLine)
@@ -663,41 +623,24 @@ internal class HomeDashboardRenderer(private val context: Context) {
         canvas.drawRoundRect(rect, radius, radius, dashed)
     }
 
-    private enum class Icon { CHEVRON, QUEUE, PHONE, SEND }
+    private enum class Icon(@DrawableRes val res: Int) {
+        CHEVRON(R.drawable.ic_browser_chevron_right),
+        QUEUE(R.drawable.ic_radio_list),
+        PHONE(R.drawable.ic_menu_phone),
+        SEND(R.drawable.ic_browser_forward)
+    }
 
-    /**
-     * The small line icons of the section, on the design's 24-unit grid at ([left], [top]) and
-     * [size] square. Strokes use [stroke] as the caller set it; QUEUE's play mark uses [fill].
-     */
-    private fun icon(canvas: Canvas, kind: Icon, left: Float, top: Float, size: Float) {
-        val k = size / 24f
-        fun x(v: Float) = left + v * k
-        fun y(v: Float) = top + v * k
-        path.reset()
-        when (kind) {
-            Icon.CHEVRON -> {
-                path.moveTo(x(9f), y(5f)); path.lineTo(x(16f), y(12f)); path.lineTo(x(9f), y(19f))
-                canvas.drawPath(path, stroke)
-            }
-            Icon.SEND -> {
-                path.moveTo(x(4f), y(12f)); path.lineTo(x(16f), y(12f))
-                path.moveTo(x(12f), y(6f)); path.lineTo(x(18f), y(12f)); path.lineTo(x(12f), y(18f))
-                canvas.drawPath(path, stroke)
-            }
-            Icon.QUEUE -> {
-                canvas.drawLine(x(4f), y(6f), x(16f), y(6f), stroke)
-                canvas.drawLine(x(4f), y(12f), x(16f), y(12f), stroke)
-                canvas.drawLine(x(4f), y(18f), x(12f), y(18f), stroke)
-                path.moveTo(x(16f), y(15f)); path.lineTo(x(21f), y(18f)); path.lineTo(x(16f), y(21f)); path.close()
-                canvas.drawPath(path, fill)
-                canvas.drawPath(path, stroke)
-            }
-            Icon.PHONE -> {
-                rect.set(x(6f), y(2.5f), x(18f), y(21.5f))
-                canvas.drawRoundRect(rect, 2.5f * k, 2.5f * k, stroke)
-                canvas.drawLine(x(10.5f), y(18.5f), x(13.5f), y(18.5f), stroke)
-            }
-        }
+    private val icons = HashMap<Int, Drawable?>()
+
+    /** One of the app's icons at ([left], [top]), [size] square, in [color]. */
+    private fun drawIcon(canvas: Canvas, @DrawableRes res: Int, left: Float, top: Float, size: Float, color: Int) {
+        val icon = icons.getOrPut(res) { ContextCompat.getDrawable(context, res)?.mutate() } ?: return
+        icon.setTint(color)
+        icon.setBounds(0, 0, size.roundToInt(), size.roundToInt())
+        canvas.save()
+        canvas.translate(left, top)
+        icon.draw(canvas)
+        canvas.restore()
     }
 
     private fun drawRow(
@@ -759,8 +702,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
                 canvas,
                 MenuBox(box.centerX - glyph / 2f, box.centerY - glyph / 2f, box.centerX + glyph / 2f, box.centerY + glyph / 2f),
                 artwork.glyph,
-                look.hue(artwork.accent),
-                WHITE
+                look.hue(artwork.accent)
             )
             return
         }

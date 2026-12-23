@@ -268,10 +268,9 @@
     <string name="car_tap_to_retry">Tap to try again</string>
 
     <!-- Phone browser: the "More actions" sheet ([MoreActionsSheet]). -->
-    <string name="more_title">All actions</string>
+    <string name="more_title">More actions</string>
     <string name="more_get_from_car">Get from car</string>
     <string name="more_get_from_car_caption">Bring the car screen\'s URL back to the phone</string>
-    <string name="more_find_in_page">Find in page</string>
     <string name="more_find_in_page_caption">Search for text on this page</string>
     <string name="more_copy_url">Copy URL</string>
     <string name="more_copy_url_caption">Copy the current page\'s link</string>
@@ -281,9 +280,7 @@
     <string name="more_open_external_caption">Open the link in another browser</string>
     <string name="more_start_page">Start page</string>
     <string name="more_start_page_caption">Go to the start page</string>
-    <string name="more_history">History</string>
     <string name="more_history_caption">Pages visited</string>
-    <string name="more_downloads">Downloads</string>
     <string name="more_downloads_caption">Downloaded files</string>
     <string name="more_support">Support AutoBridge</string>
     <string name="more_support_caption">Support the developer (Ko-fi)</string>
@@ -315,10 +312,8 @@
     <string name="more_clear_browsing_data_caption">History, cookies and cached files</string>
     <string name="more_exit_browser">Exit browser</string>
     <string name="more_exit_browser_caption">Close and return to AutoBridge</string>
-    <!-- Short right-hand hints on the All actions list rows; the longer *_caption strings above
+    <!-- Short right-hand hints on the More actions list rows; the longer *_caption strings above
          are the sheet's own descriptions and are too long for a trailing column. -->
-    <string name="more_history_hint">Pages visited</string>
-    <string name="more_downloads_hint">Downloaded files</string>
     <string name="more_support_hint">Ko-fi</string>
     <string name="more_github_hint">Source code</string>
 
@@ -640,7 +635,7 @@
     <string name="settings_youtube_caption">SponsorBlock and playback quality</string>
     <string name="settings_group_advanced">Advanced</string>
     <string name="settings_advanced">Advanced</string>
-    <string name="settings_advanced_caption">Diagnostics and debug tools</string>
+    <string name="settings_advanced_caption">Diagnostics and storage</string>
     <string name="settings_group_about">About</string>
     <string name="settings_about">About</string>
     <string name="settings_about_caption">Version, licenses and support</string>
@@ -754,9 +749,7 @@
     <string name="settings_group_general">General</string>
     <string name="advanced_subtitle">Developer tools</string>
     <string name="advanced_diagnostics">Diagnostics</string>
-    <string name="advanced_diagnostics_caption">Logs, crash reports and mirror events</string>
-    <string name="advanced_debug">Debug</string>
-    <string name="advanced_debug_caption">Internal runtime state</string>
+    <string name="advanced_diagnostics_caption">Send log, crash reports, mirror events and internal state</string>
     <string name="advanced_storage">Storage</string>
     <string name="advanced_storage_caption">Clear cache or reset app data</string>
 
@@ -968,7 +961,6 @@
     <string name="diag_subtitle">LOGS, CRASHES AND MIRROR EVENTS</string>
     <string name="diag_section_log">APP LOG</string>
     <string name="diag_no_log">No log entries yet</string>
-    <string name="diag_copy">COPY DIAGNOSTICS</string>
     <string name="diag_clipboard_unavailable">The clipboard is not available</string>
     <string name="diag_copied">Diagnostics copied</string>
     <string name="diag_no_share_target">No app available to share with</string>
@@ -1277,9 +1269,6 @@
     <!-- Shared across the car launcher, apps grid and quick-launch list. -->
     <string name="car_could_not_launch">Could not launch %1$s</string>
 
-    <!-- Car Launcher ([CarLauncherScreen]). -->
-    <string name="car_launcher_title">AutoBridge</string>
-    <string name="car_launcher_web_video">Web / Video</string>
 
     <!-- Car Apps grid ([CarAppsScreen]). -->
     <string name="car_apps_title">Quick Apps</string>
@@ -2273,8 +2262,6 @@
     <string name="my_car_phone_battery">Phone battery</string>
     <string name="my_car_temperature">Temperature</string>
     <string name="my_car_no_reading">—</string>
-    <string name="my_car_diagnostics">Connection diagnostics</string>
-    <string name="my_car_diagnostics_caption">Connection log and mirror events</string>
 
     <!-- My Car tool pages -->
     <string name="parking_parked_ago">Parked %1$s</string>

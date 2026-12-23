@@ -1,6 +1,7 @@
 package dev.autobridge.library
 
 import android.content.Context
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import dev.autobridge.R
 import dev.autobridge.design.DesignTokens
@@ -48,6 +49,27 @@ enum class HomeSection(
     APPS(R.string.section_apps, R.string.section_apps_caption, Accents.SYSTEM),
     REMOTE(R.string.section_remote, R.string.section_remote_caption, Accents.SYSTEM),
     SETTINGS(R.string.section_settings, R.string.section_settings_caption, Accents.SYSTEM);
+
+    /** The section's icon, the same on the phone and on the car. */
+    @get:DrawableRes
+    val iconRes: Int
+        get() = when (this) {
+            TV -> R.drawable.ic_tile_tv
+            RADIO -> R.drawable.ic_tile_radio
+            WEB -> R.drawable.ic_tile_web
+            YOUTUBE -> R.drawable.ic_tile_youtube
+            YOUTUBE_MUSIC -> R.drawable.ic_tile_youtube_music
+            STREAMING -> R.drawable.ic_tile_streaming
+            FOLDERS -> R.drawable.ic_tile_folder
+            FAVORITES -> R.drawable.ic_tile_favorite
+            PLAYLISTS -> R.drawable.ic_tile_playlist
+            GALLERY -> R.drawable.ic_tile_gallery
+            WEATHER -> R.drawable.ic_tile_weather
+            MIRROR -> R.drawable.ic_tile_mirror
+            APPS -> R.drawable.ic_tile_apps
+            REMOTE -> R.drawable.ic_tile_remote
+            SETTINGS -> R.drawable.ic_tile_settings
+        }
 
     fun title(context: Context): String = context.getString(titleRes)
 

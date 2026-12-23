@@ -88,7 +88,7 @@ class ObdLayoutActivity : Activity() {
                 title = getString(R.string.obd_layout_reset),
                 subtitle = getString(R.string.obd_layout_reset_caption),
                 accent = AutoBridgeDesign.TEXT_MUTED,
-                badgeText = "↺",
+                badgeText = "↻",
                 onClick = { save(GaugePages.defaults()) }
             )
         )

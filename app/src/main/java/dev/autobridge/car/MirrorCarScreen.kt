@@ -126,7 +126,7 @@ class MirrorCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
                 androidx.car.app.model.CarIcon.Builder(
                     androidx.core.graphics.drawable.IconCompat.createWithResource(
                         carContext,
-                        android.R.drawable.ic_lock_lock
+                        dev.autobridge.R.drawable.ic_menu_shield
                     )
                 ).build()
             )

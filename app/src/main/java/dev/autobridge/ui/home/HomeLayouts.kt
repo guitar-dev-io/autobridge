@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.autobridge.ui.GlyphIcon
 import dev.autobridge.ui.PhoneHomeLayout
 
 /** One place Home opens, as the three layouts draw it. */
@@ -158,7 +159,7 @@ fun CompactList(look: HomeLook, entries: List<HomeEntry>) {
                         Text(entry.title, color = look.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(entry.caption, color = look.textSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Text("›", color = look.textTertiary, fontSize = 22.sp, modifier = Modifier.padding(start = 8.dp))
+                    GlyphIcon("›", color = look.textTertiary, fontSize = 18.sp, modifier = Modifier.padding(start = 8.dp))
                 }
             }
         }

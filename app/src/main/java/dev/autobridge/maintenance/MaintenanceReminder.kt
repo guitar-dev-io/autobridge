@@ -50,7 +50,7 @@ object MaintenanceReminder {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = NotificationCompat.Builder(app, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_info_details)
+            .setSmallIcon(dev.autobridge.R.drawable.ic_car_maintenance)
             .setContentTitle(app.resources.getQuantityString(R.plurals.maint_reminder_title, due.size, due.size))
             .setContentText(lines.first())
             .setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))

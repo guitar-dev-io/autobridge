@@ -55,7 +55,7 @@ class MiniPlayer(
         scaleType = ImageView.ScaleType.CENTER_CROP
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
-    private val glyph = TextView(context).apply {
+    private val glyph = GlyphIcons.IconTextView(context).apply {
         text = "♪"
         textSize = 18f
         gravity = Gravity.CENTER

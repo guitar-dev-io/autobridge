@@ -183,7 +183,9 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private val statusHandler = Handler(Looper.getMainLooper())
     private val refreshStatusRunnable = object : Runnable {
         override fun run() {
-            if (::statusView.isInitialized || debugStateView != null) refreshStatus()
+            if (::statusView.isInitialized) refreshStatus()
+            // Only the internal state ticks; the logs beside it wait for REFRESH, so they can be read.
+            debugStateView?.text = debugStateText()
             statusHandler.postDelayed(this, 1_000L)
         }
     }
@@ -439,7 +441,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
             PhoneScreen.INPUT_TOUCH -> buildInputTouchScreen()
             PhoneScreen.ADVANCED -> buildAdvancedScreen()
             PhoneScreen.DEVELOPER -> buildDeveloperScreen()
-            PhoneScreen.DEBUG -> buildDebugScreen()
             PhoneScreen.CAR_CONNECTION -> buildCarConnectionScreen()
             PhoneScreen.AGENT_COMMANDS -> buildAgentCommandsScreen()
             PhoneScreen.ABOUT -> buildAboutScreen()
@@ -478,13 +479,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 dev.autobridge.ui.PhoneHomeLayout.Tile.BROWSER, dev.autobridge.ui.PhoneHomeLayout.Tile.YOUTUBE,
                 dev.autobridge.ui.PhoneHomeLayout.Tile.RADIO, dev.autobridge.ui.PhoneHomeLayout.Tile.TV -> {
                     val section = layout.directSection.getValue(tile)
-                    dev.autobridge.ui.HomeTileUi(getString(tile.titleRes), tileIcon(section), section.accent) { openHomeSection(section) }
+                    dev.autobridge.ui.HomeTileUi(getString(tile.titleRes), section.iconRes, section.accent) { openHomeSection(section) }
                 }
                 // Music opens the Library screen directly, with its chip row pre-selected, instead
                 // of the old chooser page — Library itself is the chooser now (phase 3). Favorite
                 // apps stay reachable from Settings > Apps & profiles.
                 dev.autobridge.ui.PhoneHomeLayout.Tile.MUSIC -> dev.autobridge.ui.HomeTileUi(
-                    getString(tile.titleRes), R.drawable.ic_tile_youtube_music, design.ACCENT_FILES
+                    getString(tile.titleRes), R.drawable.ic_browser_music, design.ACCENT_FILES
                 ) {
                     startActivity(
                         dev.autobridge.library.LibraryActivity.intent(
@@ -493,7 +494,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     )
                 }
                 dev.autobridge.ui.PhoneHomeLayout.Tile.MORE -> dev.autobridge.ui.HomeTileUi(
-                    getString(tile.titleRes), R.drawable.ic_tile_apps, design.ACCENT_SYSTEM
+                    getString(tile.titleRes), R.drawable.ic_browser_more, design.ACCENT_SYSTEM
                 ) { showPhoneScreen(PhoneScreen.HOME_MORE) }
             }
         }
@@ -644,7 +645,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             entries = sections.map { section ->
                 dev.autobridge.ui.PhoneLauncherUi.Entry(
                     title = section.title(this),
-                    icon = tileIcon(section),
+                    icon = section.iconRes,
                     caption = section.caption(this),
                     accent = section.accent,
                     open = { openHomeSection(section) }
@@ -654,25 +655,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
             home = { goBack() },
             applyInsets = false
         )
-
-    private fun tileIcon(section: dev.autobridge.library.HomeSection): Int =
-        when (section) {
-            dev.autobridge.library.HomeSection.TV -> R.drawable.ic_tile_tv
-            dev.autobridge.library.HomeSection.RADIO -> R.drawable.ic_tile_radio
-            dev.autobridge.library.HomeSection.WEB -> R.drawable.ic_tile_web
-            dev.autobridge.library.HomeSection.YOUTUBE -> R.drawable.ic_tile_youtube
-            dev.autobridge.library.HomeSection.YOUTUBE_MUSIC -> R.drawable.ic_tile_youtube_music
-            dev.autobridge.library.HomeSection.STREAMING -> R.drawable.ic_tile_streaming
-            dev.autobridge.library.HomeSection.FOLDERS -> R.drawable.ic_tile_folder
-            dev.autobridge.library.HomeSection.FAVORITES -> R.drawable.ic_tile_favorite
-            dev.autobridge.library.HomeSection.PLAYLISTS -> R.drawable.ic_tile_playlist
-            dev.autobridge.library.HomeSection.GALLERY -> R.drawable.ic_tile_gallery
-            dev.autobridge.library.HomeSection.WEATHER -> R.drawable.ic_tile_weather
-            dev.autobridge.library.HomeSection.MIRROR -> R.drawable.ic_tile_mirror
-            dev.autobridge.library.HomeSection.APPS -> R.drawable.ic_tile_apps
-            dev.autobridge.library.HomeSection.REMOTE -> R.drawable.ic_tile_remote
-            dev.autobridge.library.HomeSection.SETTINGS -> R.drawable.ic_tile_settings
-        }
 
     /**
      * The radio station the media session is on, when it is one (not a TV channel, not a song).
@@ -915,9 +897,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
     )
 
     /**
-     * One row on a settings list. [value], when set, draws the row as a value row (no icon badge,
-     * the value right-aligned) matching the GENERAL rows in design 07; otherwise it is a normal
-     * icon-badge row. [icon] is only used when [value] is null.
+     * One row on a settings list. [value], when set, draws the row as a value row (icon badge, the
+     * value right-aligned); otherwise it is a normal row with a caption under the title.
      */
     private class SettingsRow(
         val title: String,
@@ -943,13 +924,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
     )
 
     /**
-     * A GENERAL-style row: no icon badge, the current [value] shown right-aligned before the
+     * A GENERAL-style row: icon badge, the current [value] shown right-aligned before the
      * chevron (design 07 "Agent & Commands → Quick actions, history", "Language → ไทย").
      */
-    private fun settingsValueEntry(title: String, value: String, action: () -> Unit) = SettingsRow(
+    private fun settingsValueEntry(title: String, value: String, icon: Int, action: () -> Unit) = SettingsRow(
         title = title,
         caption = "",
-        icon = 0,
+        icon = icon,
         accent = dev.autobridge.ui.AutoBridgeDesign.ACCENT_SYSTEM,
         value = value,
         open = action
@@ -1009,6 +990,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
                             context = this@MainActivity,
                             title = entry.title,
                             value = entry.value,
+                            icon = entry.icon,
+                            accent = entry.accent,
                             onClick = entry.open
                         ) else ui.row(
                             context = this@MainActivity,
@@ -1048,7 +1031,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 if (bypassOn) R.string.bypass_setting_summary_on
                 else R.string.bypass_setting_summary_off
             ),
-            icon = R.drawable.ic_tile_settings,
+            icon = R.drawable.ic_menu_shield,
             accent = design.ACCENT_RADIO,
             checked = bypassOn,
             onToggle = {
@@ -1133,7 +1116,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     settingsEntry(
                         getString(R.string.settings_video),
                         getString(R.string.settings_video_caption_full),
-                        R.drawable.ic_tile_tv,
+                        R.drawable.ic_menu_movie,
                         accent = design.ACCENT_VIDEO
                     ) {
                         startActivity(dev.autobridge.library.VideoSettingsActivity.intent(this))
@@ -1170,7 +1153,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 SettingsGroup(getString(R.string.settings_group_general), listOf(
                     settingsValueEntry(
                         getString(R.string.agent_screen_title),
-                        getString(R.string.agent_screen_subtitle)
+                        getString(R.string.agent_screen_subtitle),
+                        R.drawable.ic_browser_agent
                     ) {
                         showPhoneScreen(PhoneScreen.AGENT_COMMANDS)
                     },
@@ -1186,28 +1170,30 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     },
                     settingsValueEntry(
                         getString(R.string.appearance_title),
-                        dev.autobridge.ui.AppearanceScreen.summary(this)
+                        dev.autobridge.ui.AppearanceScreen.summary(this),
+                        R.drawable.ic_menu_palette
                     ) { showPhoneScreen(PhoneScreen.APPEARANCE) },
                     settingsValueEntry(
                         getString(R.string.settings_language),
-                        getString(AppLocale.selectedOption(this).labelRes)
+                        getString(AppLocale.selectedOption(this).labelRes),
+                        R.drawable.ic_menu_translate
                     ) { chooseLanguage() },
                     settingsEntry(
                         getString(R.string.settings_advanced),
                         getString(R.string.settings_advanced_caption),
-                        R.drawable.ic_tile_debug
+                        R.drawable.ic_action_controls
                     ) {
                         showPhoneScreen(PhoneScreen.ADVANCED)
                     },
                     settingsEntry(
                         getString(R.string.settings_send_log),
                         getString(R.string.settings_send_log_caption),
-                        R.drawable.ic_tile_debug
+                        R.drawable.ic_menu_send
                     ) { maintenance.sendLogReport() },
                     settingsEntry(
                         getString(R.string.settings_about),
                         getString(R.string.settings_about_caption),
-                        R.drawable.ic_tile_settings
+                        R.drawable.ic_browser_info
                     ) {
                         showPhoneScreen(PhoneScreen.ABOUT)
                     }
@@ -1230,7 +1216,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             settingsEntry(
                 getString(R.string.settings_duo_screen),
                 getString(R.string.settings_duo_screen_caption),
-                R.drawable.ic_tile_settings,
+                R.drawable.ic_browser_split,
                 accent = dev.autobridge.ui.AutoBridgeDesign.ACCENT_SYSTEM
             ) { startActivity(intent) }
         )
@@ -1248,7 +1234,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             settingsEntry(
                 getString(R.string.settings_projection_setup),
                 getString(R.string.settings_projection_setup_caption),
-                R.drawable.ic_tile_settings,
+                R.drawable.ic_menu_car_entry,
                 accent = dev.autobridge.ui.AutoBridgeDesign.ACCENT_SYSTEM
             ) { startActivity(intent) }
         )
@@ -1291,21 +1277,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 settingsEntry(
                     getString(R.string.advanced_diagnostics),
                     getString(R.string.advanced_diagnostics_caption),
-                    R.drawable.ic_tile_debug
+                    R.drawable.ic_menu_diagnostics
                 ) {
                     showPhoneScreen(PhoneScreen.DEVELOPER)
                 },
                 settingsEntry(
-                    getString(R.string.advanced_debug),
-                    getString(R.string.advanced_debug_caption),
-                    R.drawable.ic_tile_settings
-                ) {
-                    showPhoneScreen(PhoneScreen.DEBUG)
-                },
-                settingsEntry(
                     getString(R.string.advanced_storage),
                     getString(R.string.advanced_storage_caption),
-                    R.drawable.ic_tile_settings
+                    R.drawable.ic_menu_storage
                 ) {
                     startActivity(dev.autobridge.library.StorageSettingsActivity.intent(this))
                 }
@@ -1346,7 +1325,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     settingsEntry(
                         getString(R.string.about_developer),
                         getString(R.string.about_developer_caption),
-                        R.drawable.ic_tile_favorite
+                        R.drawable.ic_menu_person
                     ) {
                         Toast.makeText(this@MainActivity, getString(R.string.about_developer_caption), Toast.LENGTH_SHORT).show()
                     }
@@ -1357,7 +1336,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 settingsEntry(
                     getString(R.string.about_build_title),
                     "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                    R.drawable.ic_tile_folder
+                    R.drawable.ic_browser_info
                 ) {
                     dev.autobridge.obd.CodingGate.onBuildTap(this@MainActivity)?.let {
                         Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show()
@@ -1366,21 +1345,21 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 settingsEntry(
                     getString(R.string.about_check_update),
                     updateCheckCaption(),
-                    R.drawable.ic_tile_remote
+                    R.drawable.ic_menu_update
                 ) {
                     checkForUpdates()
                 },
                 settingsEntry(
                     getString(R.string.about_github),
                     "github.com/guitar-dev-io/autobridge",
-                    R.drawable.ic_tile_web
+                    R.drawable.ic_browser_code
                 ) {
                     openInAppUrl(GITHUB_URL)
                 },
                 settingsEntry(
                     getString(R.string.about_facebook),
                     getString(R.string.about_facebook_caption),
-                    R.drawable.ic_tile_web
+                    R.drawable.ic_menu_community
                 ) {
                     openInAppUrl(FACEBOOK_URL)
                 }
@@ -1389,14 +1368,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 settingsEntry(
                     getString(R.string.about_credits),
                     getString(R.string.about_credits_caption),
-                    R.drawable.ic_tile_folder
+                    R.drawable.ic_menu_credits
                 ) {
                     showCreditsDialog()
                 },
                 settingsEntry(
                     getString(R.string.about_licenses),
                     getString(R.string.about_licenses_caption),
-                    R.drawable.ic_tile_folder
+                    R.drawable.ic_browser_licenses
                 ) {
                     showOpenSourceLicenses()
                 }
@@ -1579,34 +1558,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
             true
         }.getOrDefault(false)
         if (!opened) openInAppUrl("$GITHUB_URL/blob/main/LICENSE")
-    }
-
-    /**
-     * Settings > Advanced > Debug: the internal values (mode, environment such as REAL_CAR/DHU,
-     * raw vehicle state, renderer) that user-facing screens deliberately do not show. Refreshed
-     * by the 1s status tick.
-     */
-    private fun buildDebugScreen(): View {
-        val content = screenContent()
-        content.addView(
-            screenHeader(
-                getString(R.string.advanced_debug),
-                getString(R.string.advanced_debug_subtitle),
-                back = { goBack() }
-            )
-        )
-        val state = TextView(this).apply {
-            debugStateView = this
-            textSize = 13f
-            setTextColor(COLOR_TEXT)
-            typeface = Typeface.MONOSPACE
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = roundedBackground(COLOR_SURFACE, COLOR_BORDER)
-            text = debugStateText()
-        }
-        addCard(content, state, top = 4)
-        addCard(content, actionCard(getString(R.string.diag_copy)) { copyDiagnosticsToClipboard() }, top = 12)
-        return screenScroll(content)
     }
 
     private fun debugStateText(): String {
@@ -2161,6 +2112,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
         return screenScroll(content)
     }
 
+    /**
+     * Settings > Advanced > Diagnostics: logs and crash reports, the same Send log as Settings, and the
+     * internal values (mode, environment such as REAL_CAR/DHU, raw vehicle state, renderer) that
+     * user-facing screens deliberately do not show.
+     */
     private fun buildDeveloperScreen(): View {
         val content = screenContent()
         content.addView(
@@ -2169,6 +2125,12 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 getString(R.string.diag_subtitle),
                 back = { goBack() }
             )
+        )
+
+        addCard(
+            content,
+            actionCard(getString(R.string.settings_send_log), primary = true) { maintenance.sendLogReport() },
+            top = 4
         )
 
         content.addView(sectionLabel(getString(R.string.diag_section_log)))
@@ -2218,19 +2180,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
         }
         addCard(content, crashView, top = 4)
 
-        val crashActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        crashActions.addView(
-            actionCard("SHARE") { maintenance.sendLogReport() },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
-        )
-        crashActions.addView(
+        addCard(
+            content,
             actionCard("CLEAR", destructive = true) {
                 CrashReportStore.clear(this)
                 crashReportView?.text = crashReportSummary()
             },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) }
+            top = 8
         )
-        addCard(content, crashActions, top = 8)
 
         content.addView(sectionLabel(getString(R.string.diag_section_mirror_events)))
         val mirrorEventsView = TextView(this).apply {
@@ -2242,6 +2199,19 @@ class MainActivity : androidx.activity.ComponentActivity() {
             text = MirrorDiagnostics.format(limit = 30).ifEmpty { getString(R.string.diag_no_mirror_events) }
         }
         addCard(content, mirrorEventsView, top = 4)
+
+        // Refreshed by the 1s status tick.
+        content.addView(sectionLabel(getString(R.string.advanced_debug_subtitle)))
+        val state = TextView(this).apply {
+            debugStateView = this
+            textSize = 13f
+            setTextColor(COLOR_TEXT)
+            typeface = Typeface.MONOSPACE
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = roundedBackground(COLOR_SURFACE, COLOR_BORDER)
+            text = debugStateText()
+        }
+        addCard(content, state, top = 4)
 
         content.addView(sectionLabel("WEBVIEW / DRM"))
         val drmView = TextView(this).apply {
@@ -2258,7 +2228,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     /**
      * Settings > Car & Connection (the old Devices tab). The vehicle card is live from
-     * RuntimeContextStore; the rows reuse the existing Car setup activity and diagnostics page.
+     * RuntimeContextStore; the rows reuse the existing Car setup activity.
      */
     private fun buildCarConnectionScreen(): View = composeScreen {
         dev.autobridge.ui.CarConnectionScreen(
@@ -2277,17 +2247,12 @@ class MainActivity : androidx.activity.ComponentActivity() {
             },
             links = listOf(
                 dev.autobridge.ui.SettingsLink(
-                    R.drawable.ic_tile_debug,
-                    getString(R.string.my_car_diagnostics),
-                    getString(R.string.my_car_diagnostics_caption)
-                ) { showPhoneScreen(PhoneScreen.DEVELOPER) },
-                dev.autobridge.ui.SettingsLink(
-                    R.drawable.ic_tile_tv,
+                    R.drawable.ic_menu_tablet,
                     getString(R.string.rear_settings_title),
                     getString(R.string.rear_settings_caption)
                 ) { startActivity(dev.autobridge.rear.wifi.RearScreenSettingsActivity.intent(this)) },
                 dev.autobridge.ui.SettingsLink(
-                    R.drawable.ic_tile_folder,
+                    R.drawable.ic_menu_backup,
                     getString(R.string.backup_title),
                     getString(R.string.backup_settings_caption)
                 ) { startActivity(dev.autobridge.backup.BackupActivity.intent(this)) }
@@ -2623,7 +2588,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             addView(textColumn, LinearLayout.LayoutParams(0, -2, 1f))
 
             // Its own touch target, so tapping the star never opens the profile screen by accident.
-            addView(TextView(context).apply {
+            addView(dev.autobridge.ui.GlyphIcons.IconTextView(context).apply {
                 text = if (isQuickApp) "★" else "☆"
                 textSize = 18f
                 gravity = Gravity.CENTER

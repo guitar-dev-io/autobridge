@@ -558,7 +558,7 @@ object BrowserStartPage {
             textSize = spFor(context, LABEL_TEXT_DP + 1f)
             setTypeface(typeface, Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        head.addView(TextView(context).apply {
+        head.addView(dev.autobridge.ui.GlyphIcons.IconTextView(context).apply {
             text = "✕"
             textSize = spFor(context, LABEL_TEXT_DP)
             gravity = Gravity.CENTER
