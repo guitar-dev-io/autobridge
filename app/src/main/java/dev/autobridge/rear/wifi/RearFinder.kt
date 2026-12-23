@@ -81,14 +81,25 @@ class RearFinder(private val context: Context, private val onFound: (Found) -> U
     }
 
     /** Asks the tablet who it is, so the list shows its name and the phone can match it later. */
-    private fun ask(host: String, port: Int) {
+    private fun ask(host: String, port: Int, triesLeft: Int = ASK_TRIES) {
         io.execute {
-            val info = RearClient.info(host, port) ?: return@execute
-            main.post { if (running) onFound(Found(host, port, info)) }
+            val info = RearClient.info(host, port)
+            main.post {
+                when {
+                    !running -> Unit
+                    info != null -> onFound(Found(host, port, info))
+                    // Discovery reports a tablet once, so giving up here would hide it until the
+                    // page is opened again.
+                    triesLeft > 1 -> main.postDelayed({ if (running) ask(host, port, triesLeft - 1) }, ASK_AGAIN_MS)
+                    else -> StructuredLog.w(TAG, "$host:$port was announced but does not answer")
+                }
+            }
         }
     }
 
     private companion object {
         const val TAG = "REAR_WIFI_FIND"
+        const val ASK_TRIES = 4
+        const val ASK_AGAIN_MS = 1_000L
     }
 }

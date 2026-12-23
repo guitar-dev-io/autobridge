@@ -32,6 +32,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import dev.autobridge.settings.AspectRatio
 import dev.autobridge.R
+import dev.autobridge.logging.StructuredLog
 import dev.autobridge.core.model.Feature
 import dev.autobridge.core.policy.FeaturePolicy
 import dev.autobridge.entertainment.ContentKind
@@ -116,7 +117,7 @@ class PlayerActivity : Activity() {
     }
 
     private val url by lazy { intent.getStringExtra(EXTRA_URL)?.trim().orEmpty() }
-    private val title by lazy { intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { "Playing" } }
+    private val title by lazy { intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { getString(R.string.player_untitled) } }
     private val subtitleText by lazy { intent.getStringExtra(EXTRA_SUBTITLE).orEmpty() }
     private val artworkUrl by lazy { intent.getStringExtra(EXTRA_ARTWORK).orEmpty() }
     private val kind by lazy {
@@ -157,6 +158,7 @@ class PlayerActivity : Activity() {
 
     /** Set when the session reports a playback error; cleared when playback actually starts. */
     private var failure: String? = null
+    private lateinit var retryButton: View
     private var scrubbing = false
     private var surfaceAttached = false
 
@@ -188,9 +190,7 @@ class PlayerActivity : Activity() {
     private data class LayoutSignature(
         val dpi: PlayerDpi,
         val split: SplitLayout,
-        val orientation: Int,
-        /** A rear screen is connected or a rear tablet is paired, which adds its button to the header. */
-        val rear: Boolean
+        val orientation: Int
     )
 
     private val ticker = Handler(Looper.getMainLooper())
@@ -227,7 +227,8 @@ class PlayerActivity : Activity() {
                 // and used to restore the (black, empty) video view over the message instantly.
                 // A dead IPTV channel therefore looked identical to one that simply had not
                 // started yet.
-                failure = "Playback failed: ${error.errorCodeName}. Tap play to retry."
+                StructuredLog.w("PLAYER", "playback failed: ${error.errorCodeName}")
+                failure = getString(PlaybackErrorText.of(error.errorCode))
                 render()
                 scheduleAutoNext("after ${error.errorCodeName}")
             }
@@ -268,18 +269,16 @@ class PlayerActivity : Activity() {
                 if (url.isNotEmpty()) {
                     startPlayback()
                 } else if (playback.currentTitle.isNullOrBlank()) {
-                    showNotice("Nothing is playing.")
+                    showNotice(getString(R.string.player_nothing_playing))
                 } else {
                     started = true
                 }
                 render()
             },
-            onError = { showNotice("Could not reach the player service.") }
+            onError = { showNotice(getString(R.string.player_no_service)) }
         )
         ParkingStateStore.addListener(parkingListener)
         dev.autobridge.media.VideoSurfaceArbiter.registerPhone(phoneOutput)
-        // A rear screen plugged in or out adds or removes its header button.
-        stopWatchingDisplays = dev.autobridge.display.RearDisplays.watch(this) { rebuildIfStale() }
     }
 
     /** Hands the video output to the car and takes it back when the car is done with it. */
@@ -305,11 +304,7 @@ class PlayerActivity : Activity() {
     private fun signature(): LayoutSignature = LayoutSignature(
         dpi = VideoSettings.playerDpi(this),
         split = VideoSettings.splitLayout(this),
-        orientation = resources.configuration.orientation,
-        rear = kind == ContentKind.VIDEO && (
-            dev.autobridge.rear.RearScreenActivity.isAvailable(this) ||
-                dev.autobridge.rear.wifi.RearSender.hasTablet(this)
-            )
+        orientation = resources.configuration.orientation
     )
 
     private fun buildUi(): View {
@@ -319,24 +314,15 @@ class PlayerActivity : Activity() {
         val header = AutoBridgeDesign.header(
             context = this,
             title = title,
-            subtitle = subtitleText.ifBlank { if (kind == ContentKind.AUDIO) "Audio" else "Video" },
+            subtitle = subtitleText.ifBlank { getString(if (kind == ContentKind.AUDIO) R.string.player_kind_audio else R.string.player_kind_video) },
             onBack = { finish() },
             actions = buildList {
-                // Send-to-car and fullscreen only make sense for the picture, so audio skips both.
+                // Kept to three so the channel's name has room. Fullscreen is on the player's own
+                // controls, and the rest is in the menu, where each entry has a name.
                 if (kind == ContentKind.VIDEO) {
-                    add(AutoBridgeDesign.HeaderAction("📺", { sendToCar() }))
-                    if (builtFor?.rear == true) {
-                        add(AutoBridgeDesign.HeaderAction("🖥", { sendToRear() }))
-                    }
-                    add(AutoBridgeDesign.HeaderAction(if (fullscreen) "🡼" else "⛶", { toggleFullscreen() }))
+                    add(AutoBridgeDesign.HeaderAction("📺", { onSendButton() }))
                 }
-                // The subtitle screen is only translation settings, so a build without the
-                // engines has nothing to show behind this button.
-                if (SubtitleSettings.isSupported) {
-                    add(AutoBridgeDesign.HeaderAction("💬", { startActivity(SubtitleSettingsActivity.intent(this@PlayerActivity)) }))
-                }
-                add(AutoBridgeDesign.HeaderAction("🎚", { AudioEffectsSheet(this@PlayerActivity).show() }))
-                add(AutoBridgeDesign.HeaderAction("⚙", { startActivity(VideoSettingsActivity.intent(this@PlayerActivity)) }))
+                add(AutoBridgeDesign.HeaderAction("⋯", { showMoreMenu() }))
                 // Back keeps audio, and anything the car is showing, playing on purpose; this is
                 // how a channel is actually turned off.
                 add(AutoBridgeDesign.HeaderAction("✕", { closePlayback() }))
@@ -378,8 +364,11 @@ class PlayerActivity : Activity() {
             setTextColor(AutoBridgeDesign.TEXT_MUTED)
             gravity = Gravity.CENTER
             visibility = View.GONE
+            setLineSpacing(0f, 1.2f)
             setPadding(dp(24), dp(24), dp(24), dp(24))
         }
+        retryButton = AutoBridgeDesign.pill(this, getString(R.string.player_retry), primary = true) { retry() }
+            .apply { visibility = View.GONE }
         subtitleView = TextView(this).apply {
             textSize = scaledText(16f)
             setTextColor(0xFFFFFFFF.toInt())
@@ -399,6 +388,9 @@ class PlayerActivity : Activity() {
         stage.addView(artworkPanel, FrameLayout.LayoutParams(-1, -1))
         stage.addView(video, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         stage.addView(notice, FrameLayout.LayoutParams(-1, -1))
+        stage.addView(retryButton, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = dp(20)
+        })
         // Not added to the stage for video: PlayerView draws its own buffering spinner, and two
         // spinners on top of each other look broken. Kept as a view so setLoading stays harmless.
         // Exit-fullscreen affordance, pinned top-right over the picture. Hidden by default and
@@ -597,7 +589,7 @@ class PlayerActivity : Activity() {
             setPadding(dp(10), dp(8), dp(10), dp(8))
         }
         column.addView(TextView(this).apply {
-            text = "UP NEXT"
+            text = getString(R.string.player_queue)
             textSize = scaledText(11f)
             letterSpacing = dev.autobridge.design.ScriptTracking.letterSpacing(text, 0.14f)
             setTextColor(AutoBridgeDesign.TEXT_MUTED)
@@ -692,7 +684,7 @@ class PlayerActivity : Activity() {
         val player = playback.player ?: return
         val available = if (forward) player.hasNextMediaItem() else player.hasPreviousMediaItem()
         if (!available) {
-            announce(if (forward) "Last in the queue" else "First in the queue")
+            announce(getString(if (forward) R.string.player_queue_last else R.string.player_queue_first))
             return
         }
         failure = null
@@ -735,7 +727,8 @@ class PlayerActivity : Activity() {
             failure = null
             val target = player.currentMediaItemIndex + 1
             playback.next()
-            announce("Auto next $reason: " + nameAt(target))
+            StructuredLog.i("PLAYER", "auto next $reason")
+            announce(getString(R.string.player_auto_next, nameAt(target)))
             render()
         }, AUTO_NEXT_DELAY_MS)
     }
@@ -744,7 +737,7 @@ class PlayerActivity : Activity() {
         queueTitles.getOrNull(index)?.takeIf { it.isNotBlank() }
             ?: queue.getOrNull(index)
             ?: playback.currentTitle
-            ?: "Next"
+            ?: getString(R.string.player_next)
 
     private fun announce(message: String) {
         android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
@@ -794,8 +787,18 @@ class PlayerActivity : Activity() {
         return live == wanted
     }
 
-    /** Re-issues the original request after a failure. */
+    /** Tries the failed item again: the queue's current one, or the original request without a queue. */
     private fun retry() {
+        val player = playback.player
+        if (player != null && player.mediaItemCount > 0) {
+            failure = null
+            // A live channel's old position may have left its window by now.
+            if (player.isCurrentMediaItemLive) player.seekToDefaultPosition()
+            player.prepare()
+            player.play()
+            render()
+            return
+        }
         if (url.isEmpty()) return
         started = false
         failure = null
@@ -932,6 +935,67 @@ class PlayerActivity : Activity() {
         announce(message)
     }
 
+    /** Sends to the car, after asking which screen when there is a rear one too. */
+    private fun onSendButton() {
+        val hasRear = dev.autobridge.rear.RearScreenActivity.isAvailable(this) ||
+            dev.autobridge.rear.wifi.RearSender.hasTablet(this)
+        if (!hasRear) return sendToCar()
+        showActions(
+            getString(R.string.player_send_menu),
+            listOf(
+                getString(R.string.drawer_send_to_car) to { sendToCar() },
+                getString(R.string.rear_settings_title) to { onRearButton() },
+            )
+        )
+    }
+
+    private fun showMoreMenu() = showActions(title, buildList {
+        // The subtitle screen is only translation settings, so a build without the engines has
+        // nothing to show behind this entry.
+        if (SubtitleSettings.isSupported) {
+            add(getString(R.string.player_menu_subtitles) to
+                { startActivity(SubtitleSettingsActivity.intent(this@PlayerActivity)) })
+        }
+        add(getString(R.string.eq_title) to { AudioEffectsSheet(this@PlayerActivity).show() })
+        add(getString(R.string.player_menu_settings) to
+            { startActivity(VideoSettingsActivity.intent(this@PlayerActivity)) })
+    })
+
+    private fun showActions(heading: String, actions: List<Pair<String, () -> Unit>>) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle(heading)
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+    }
+
+    /**
+     * Sends to the rear screen, or, while the tablet is already playing something from this phone,
+     * offers its controls: the notification that also has them sinks below the others.
+     */
+    private fun onRearButton() {
+        if (dev.autobridge.rear.RearScreenActivity.isAvailable(this)) return sendToRear()
+        dev.autobridge.rear.wifi.RearSender.nowShowing(this) { status ->
+            if (isFinishing || isDestroyed) return@nowShowing
+            if (status == null) sendToRear() else showRearControls(status)
+        }
+    }
+
+    private fun showRearControls(status: dev.autobridge.rear.wifi.RearProtocol.Status) {
+        val sender = dev.autobridge.rear.wifi.RearSender
+        showActions(
+            getString(R.string.player_rear_controls, status.title),
+            listOf(
+                getString(if (status.playing) R.string.rear_notification_pause else R.string.rear_notification_play) to
+                    { sender.control(this, sender.ACTION_TOGGLE) },
+                getString(if (status.muted) R.string.rear_notification_unmute else R.string.rear_notification_mute) to
+                    { sender.control(this, sender.ACTION_MUTE) },
+                getString(R.string.rear_notification_stop) to { sender.control(this, sender.ACTION_STOP) },
+                getString(R.string.player_rear_send_this) to { sendToRear() },
+            )
+        )
+    }
+
     /**
      * Shows the video on the rear screen too: the passengers' player opens there at the same point
      * while this one (and the car, which shares it) keeps playing. While this one plays, the rear
@@ -983,6 +1047,8 @@ class PlayerActivity : Activity() {
         val videoAllowed = videoAllowed()
 
         val failed = failure
+        // The failed picture takes PlayerView's play button with it, so the retry is its own.
+        retryButton.visibility = if (failed != null && !isInPictureInPictureMode) View.VISIBLE else View.GONE
         if (failed != null) {
             detachSurface()
             showNotice(failed)
@@ -1023,7 +1089,7 @@ class PlayerActivity : Activity() {
         }
 
         toggle.text = if (playback.isPlaying) "❚❚" else "▶"
-        toggle.contentDescription = if (playback.isPlaying) "Pause" else "Play"
+        toggle.contentDescription = getString(if (playback.isPlaying) R.string.rear_notification_pause else R.string.rear_notification_play)
 
         // Session metadata wins over the intent's artwork once the session supplies its own.
         playback.currentArtworkData?.takeIf { it.isNotEmpty() }?.let { bytes ->
@@ -1273,9 +1339,6 @@ class PlayerActivity : Activity() {
         }
     }
 
-    /** Stops watching for a rear screen being plugged in or out; see [rebuildIfStale]. */
-    private var stopWatchingDisplays: () -> Unit = {}
-
     override fun onPause() {
         super.onPause()
         ticker.removeCallbacks(tick)
@@ -1329,7 +1392,6 @@ class PlayerActivity : Activity() {
     override fun onDestroy() {
         super.onDestroy()
         releaseBack()
-        stopWatchingDisplays()
         ticker.removeCallbacksAndMessages(null)
         ParkingStateStore.removeListener(parkingListener)
         dev.autobridge.media.VideoSurfaceArbiter.unregisterPhone(phoneOutput)

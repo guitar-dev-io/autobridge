@@ -7,16 +7,21 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /**
  * The tablet's end: a very small HTTP server that takes commands from a paired phone.
  *
- * Small on purpose. A request is a handful of bytes of JSON and the answer is the same, one at a
- * time, so a single accept thread that handles each connection in turn is enough, and needs no
- * library. [handle] and [readRequest] are kept apart from the socket so the routing and the
+ * Small on purpose: a request is a handful of bytes of JSON and the answer is the same, so it needs
+ * no library. Each connection is answered on its own thread, up to [MAX_CONNECTIONS], because one
+ * that opens and says nothing (a port scan, a dropped phone) would otherwise hold up every command
+ * until it timed out. [handle] and [readRequest] are kept apart from the socket so the routing and the
  * parsing can be tested on the JVM.
  *
- * [target] is called on the server thread; it hands the work to the main thread itself.
+ * [target] is called on a connection's thread; it hands the work to the main thread itself.
  */
 class RearServer(
     private val gate: PairingGate,
@@ -28,7 +33,7 @@ class RearServer(
         fun toggle()
         fun mute()
         fun stop()
-        /** Read from the server thread, so it must be safe to call off the main thread. */
+        /** Read from a connection's thread, so it must be safe to call off the main thread. */
         fun status(): RearProtocol.Status
     }
 
@@ -98,14 +103,31 @@ class RearServer(
     }
 
     private fun serve(server: ServerSocket) {
+        val workers = ThreadPoolExecutor(0, MAX_CONNECTIONS, 10, TimeUnit.SECONDS, SynchronousQueue()) { task ->
+            Thread(task, "AutoBridgeRearClient").apply { isDaemon = true }
+        }
+        try {
+            accept(server, workers)
+        } finally {
+            workers.shutdown()
+        }
+    }
+
+    private fun accept(server: ServerSocket, workers: ThreadPoolExecutor) {
         while (!server.isClosed) {
             val client = try {
                 server.accept()
             } catch (_: SocketException) {
                 return // closed by stop()
             }
-            runCatching { answer(client) }
-            runCatching { client.close() }
+            try {
+                workers.execute {
+                    runCatching { answer(client) }
+                    runCatching { client.close() }
+                }
+            } catch (_: RejectedExecutionException) {
+                runCatching { client.close() } // full: the phone may try again
+            }
         }
     }
 
@@ -127,6 +149,7 @@ class RearServer(
 
     companion object {
         private const val MAX_BODY = 16 * 1024
+        private const val MAX_CONNECTIONS = 16
 
         /** Reads one HTTP/1.1 request; null for anything malformed or too large. */
         fun readRequest(input: InputStream): Request? {

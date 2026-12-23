@@ -114,6 +114,20 @@ class RearWifiTest {
         assertNull(RearServer.readRequest(ByteArrayInputStream(ByteArray(0))))
     }
 
+    @Test fun aSilentConnectionDoesNotHoldUpAPhone() {
+        val server = RearServer(PairingGate(), RearProtocol.Info("id1", "Tab"), FakeTarget())
+        val port = server.start()
+        val silent = List(3) { java.net.Socket("127.0.0.1", port) }
+        try {
+            Thread.sleep(100) // let the server pick them up first
+            // Well under the 5 s a silent connection is given before it is dropped.
+            assertEquals("Tab", RearClient.info("127.0.0.1", port)?.name)
+        } finally {
+            silent.forEach { it.close() }
+            server.stop()
+        }
+    }
+
     // --- sending ---
 
     @Test fun onlyAddressesTheTabletCanOpenAreSent() {
@@ -132,6 +146,22 @@ class RearWifiTest {
         assertEquals(RearSender.Outcome.NOT_PAIRED, RearSender.outcomeOf(RearClient.Reply(401, "{}")))
         assertEquals(RearSender.Outcome.FAILED, RearSender.outcomeOf(RearClient.Reply(400, "{}")))
         assertEquals(RearSender.Outcome.UNREACHABLE, RearSender.outcomeOf(null))
+    }
+
+    @Test fun onlyTheTabletsAnswerClearsTheControls() {
+        val ok = RearClient.Reply(200, "{}")
+        val playing = RearProtocol.Status(playing = true, muted = false, title = "Ch 1")
+        val paused = playing.copy(playing = false)
+        val idle = RearProtocol.Status(playing = false, muted = true, title = "")
+        assertEquals(RearSender.AfterControl.CLEAR, RearSender.afterControl(true, ok, null))
+        // No answer to Stop: the tablet may still be playing, so the controls stay.
+        assertEquals(RearSender.AfterControl.LOST, RearSender.afterControl(true, null, null))
+        assertEquals(RearSender.AfterControl.LOST, RearSender.afterControl(false, ok, null))
+        assertEquals(RearSender.AfterControl.NOT_PAIRED, RearSender.afterControl(true, RearClient.Reply(401, "{}"), null))
+        assertEquals(RearSender.AfterControl.SHOW, RearSender.afterControl(false, ok, playing))
+        assertEquals(RearSender.AfterControl.SHOW, RearSender.afterControl(false, ok, paused))
+        // Ended on the tablet itself: nothing left to control.
+        assertEquals(RearSender.AfterControl.CLEAR, RearSender.afterControl(false, ok, idle))
     }
 
     // --- the phone's tablet list ---
