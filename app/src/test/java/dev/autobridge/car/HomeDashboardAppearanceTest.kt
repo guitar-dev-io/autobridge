@@ -5,6 +5,8 @@ import dev.autobridge.bridge.BridgeStore
 import dev.autobridge.bridge.EngineKind
 import dev.autobridge.design.AccentColor
 import dev.autobridge.design.AppearanceSpec
+import dev.autobridge.design.ThemePreset
+import dev.autobridge.design.CarLook
 import dev.autobridge.design.CardStyle
 import dev.autobridge.design.Corners
 import dev.autobridge.design.HomeLayout
@@ -287,6 +289,34 @@ class HomeDashboardAppearanceTest {
         val custom = AppearanceSpec(wallpaper = Wallpaper.IMAGE_DUNES, wallpaperBlur = 12, carSameLook = false)
         assertEquals(Wallpaper.GLOW, look(custom).wallpaper)
         assertEquals(0, look(custom).wallpaperBlur)
+    }
+
+    @Test
+    fun `an expressive preset draws differently and moves nothing`() {
+        for (home in HomeLayout.entries) {
+            val plain = layout(look(AppearanceSpec(homeLayout = home)))
+            for (preset in ThemePreset.entries) {
+                val styled = layout(look(AppearanceSpec(homeLayout = home).withPreset(preset)))
+                assertEquals("$home $preset cards", plain.cards, styled.cards)
+                assertEquals("$home $preset rows", plain.recentRows, styled.recentRows)
+                assertEquals("$home $preset empty card", plain.emptyHero, styled.emptyHero)
+            }
+        }
+    }
+
+    @Test
+    fun `every preset's chip glyph reads on its chip`() {
+        for (preset in ThemePreset.entries) for (mode in listOf(ThemeMode.DARK, ThemeMode.LIGHT, ThemeMode.AMOLED)) {
+            val chip = look(AppearanceSpec(mode = mode).withPreset(preset)).chip(HomeDashboardTheme.ACCENT_RADIO)
+            assertTrue("$preset $mode", CarLook.contrast(chip.glyph, chip.fill) >= 3.0)
+        }
+    }
+
+    @Test
+    fun `an original preset's now playing card is a card like the others`() {
+        val look = look(AppearanceSpec())
+        assertEquals(look.card, look.hero)
+        assertEquals(look.cardEdge, look.heroEdge)
     }
 
     @Test

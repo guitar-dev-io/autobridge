@@ -62,6 +62,10 @@ object ScreenAppearance {
             AccentColor.VIOLET -> if (light) R.style.ToolDialogLight_Violet else R.style.ToolDialogDark_Violet
             AccentColor.ROSE -> if (light) R.style.ToolDialogLight_Rose else R.style.ToolDialogDark_Rose
             AccentColor.LIME -> if (light) R.style.ToolDialogLight_Lime else R.style.ToolDialogDark_Lime
+            AccentColor.SAGE -> if (light) R.style.ToolDialogLight_Sage else R.style.ToolDialogDark_Sage
+            AccentColor.CRIMSON -> if (light) R.style.ToolDialogLight_Crimson else R.style.ToolDialogDark_Crimson
+            AccentColor.STEEL -> if (light) R.style.ToolDialogLight_Steel else R.style.ToolDialogDark_Steel
+            AccentColor.CHAMPAGNE -> if (light) R.style.ToolDialogLight_Champagne else R.style.ToolDialogDark_Champagne
         }
     }
 

@@ -1,5 +1,9 @@
 package dev.autobridge.ui.home
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -33,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import dev.autobridge.R
 import dev.autobridge.core.state.RuntimeContextStore
 import dev.autobridge.ui.ConnectionStatusText
+import dev.autobridge.ui.PhoneMotion
 
 /**
  * Home's Android Auto card, drawn from the palette so it follows light mode and the card style:
@@ -60,8 +66,9 @@ fun HomeConnectionCard(
     val status = ConnectionStatusText.of(runtime, labels)
     val title = stringResource(R.string.control_android_auto)
     Surface(onClick = onOpen, color = Color.Transparent, shape = look.cardShape, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.homeCard(look).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.heroCard(look).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val art = look.heroArt
+            if (art != null) ExpressiveStatus(look, title, status, art) else Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).background(look.accentSoft, look.chipShape), contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_tile_car), contentDescription = null, tint = look.accent, modifier = Modifier.size(24.dp))
                 }
@@ -100,6 +107,45 @@ fun HomeConnectionCard(
     }
 }
 
+/**
+ * The Expressive presets' head of the card: "Android Auto" with its state dot, the connection in
+ * large type, and the preset's car beside it while the text leaves room.
+ */
+@Composable
+private fun ExpressiveStatus(look: HomeLook, title: String, status: ConnectionStatusText.Status, art: Int) {
+    val dot by animateColorAsState(
+        if (status.connected) look.good else look.textSecondary,
+        tween(if (PhoneMotion.enabled) look.palette.style.motionMs else 0),
+        label = "connection"
+    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_tile_car), contentDescription = null, tint = look.accent, modifier = Modifier.size(19.dp))
+                Text(title, color = look.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 6.dp).weight(1f, fill = false))
+                Box(Modifier.size(7.dp).background(dot, CircleShape))
+            }
+            Text(
+                status.summary,
+                color = look.text,
+                fontSize = 21.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 6.dp).semantics { contentDescription = "$title: ${status.summary}" }
+            )
+        }
+        if (!look.largeText) Image(
+            painterResource(art),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.padding(start = 8.dp).size(width = 124.dp, height = 84.dp)
+        )
+    }
+}
+
 @Composable
 private fun StatusPill(look: HomeLook, label: String, connected: Boolean) {
     val color = if (connected) look.good else look.textSecondary
@@ -115,10 +161,12 @@ private fun StatusPill(look: HomeLook, label: String, connected: Boolean) {
 @Composable
 private fun CardButton(look: HomeLook, label: String, icon: Int, primary: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val ink = if (primary) look.onAccent else look.text
+    val expressive = look.heroArt != null
     Surface(
         onClick = onClick,
         shape = look.buttonShape,
-        color = if (primary) look.accent else look.raised,
+        color = if (primary) look.accent else if (expressive) look.surface else look.raised,
+        border = if (!primary && expressive) BorderStroke(1.dp, look.hairline) else null,
         modifier = modifier.heightIn(min = 48.dp)
     ) {
         Row(
@@ -128,7 +176,7 @@ private fun CardButton(look: HomeLook, label: String, icon: Int, primary: Boolea
         ) {
             Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(label, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = if (look.largeText) 2 else 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

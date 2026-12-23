@@ -62,7 +62,7 @@ class MirrorStatusCard(
         orientation = VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
         val p = ThemeHolder.palette
-        background = AutoBridgeDesign.surface(context, p.cardFill, p.corners.card, p.cardEdge)
+        background = AutoBridgeDesign.surface(context, p.cardFill, p.corners.card, p.cardEdge, exact = true)
         setPadding(context.dp(20), context.dp(20), context.dp(20), context.dp(20))
 
         val link = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -136,7 +136,7 @@ class MirrorStatusCard(
     private fun style(label: Int, fill: Int, text: Int, stroke: Int, action: (() -> Unit)?) {
         button.text = context.getString(label)
         button.setTextColor(text)
-        button.background = AutoBridgeDesign.surface(context, fill, ThemeHolder.palette.corners.button, stroke)
+        button.background = AutoBridgeDesign.surface(context, fill, ThemeHolder.palette.corners.button, stroke, exact = true)
         button.isEnabled = action != null
         button.setOnClickListener(action?.let { run -> View.OnClickListener { run() } })
         button.contentDescription = context.getString(label)

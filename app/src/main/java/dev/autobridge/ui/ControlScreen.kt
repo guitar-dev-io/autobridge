@@ -220,7 +220,7 @@ fun ControlScreen(
 
             item {
                 // One capsule with two halves, so the pair reads as a single either/or switch.
-                Surface(color = CardColor, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                Surface(color = CardColor, shape = corner(22), modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         SegmentChip(
                             stringResource(R.string.control_mode_open_search),
@@ -319,7 +319,7 @@ fun ControlScreen(
                                         revision++
                                     },
                                     color = CardAltColor,
-                                    shape = RoundedCornerShape(22.dp),
+                                    shape = corner(22),
                                     modifier = Modifier.weight(1f).height(44.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -612,11 +612,11 @@ fun AndroidAutoStatusCard(
             Row(Modifier.padding(if (homeStyle) 18.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     if (homeStyle) {
-                        Modifier.size(44.dp).background(HomeCardIconChip, RoundedCornerShape(14.dp))
+                        Modifier.size(44.dp).background(HomeCardIconChip, corner(14))
                     } else {
                         Modifier.size(46.dp)
-                            .background(ComposeTokens.Ok.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
-                            .border(1.dp, ComposeTokens.Ok.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                            .background(ComposeTokens.Ok.copy(alpha = 0.16f), corner(12))
+                            .border(1.dp, ComposeTokens.Ok.copy(alpha = 0.3f), corner(12))
                     },
                     contentAlignment = Alignment.Center
                 ) {
@@ -662,7 +662,7 @@ fun AndroidAutoStatusCard(
             }
         }
     }
-    val shape = RoundedCornerShape(if (homeStyle) 24.dp else 16.dp)
+    val shape = corner(if (homeStyle) 24 else 16)
     val color = if (homeStyle) HomeCardColor else CardColor
     if (onClick != null) {
         Surface(onClick = onClick, color = color, shape = shape, modifier = Modifier.fillMaxWidth()) { body() }
@@ -676,6 +676,10 @@ fun AndroidAutoStatusCard(
 private val HomeCardColor: Color get() = Color(ThemeHolder.palette.accentSoft)
 private val HomeCardIconChip: Color get() = Color(ThemeResolver.withAlpha(ThemeHolder.palette.accent, 0x40))
 private val HomeCardCaption: Color get() = Color(ThemeHolder.palette.textSecondary)
+
+/** A radius of this page as the theme draws it ([AutoBridgeDesign.radius]); its 22 and 24 are cards. */
+private fun corner(designed: Int): RoundedCornerShape =
+    RoundedCornerShape(if (ThemeHolder.spec.preset.expressive) AutoBridgeDesign.radius(minOf(designed, 20)).dp else designed.dp)
 
 /** A small accent dot plus one word — [AndroidAutoStatusCard]'s Home-only connection pill. */
 @Composable
@@ -722,7 +726,7 @@ fun CommandField(placeholder: String, filled: Boolean = false, onSubmitted: (Str
             keyboardActions = KeyboardActions(onSend = { send() }),
             // Home's field sits on the page as a filled, rounded box (the design's Send to Car
             // row); Control keeps the plain outlined field.
-            shape = if (filled) RoundedCornerShape(16.dp) else OutlinedTextFieldDefaults.shape,
+            shape = if (filled) corner(16) else OutlinedTextFieldDefaults.shape,
             colors = if (filled) {
                 OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = CardColor,
@@ -739,7 +743,7 @@ fun CommandField(placeholder: String, filled: Boolean = false, onSubmitted: (Str
         Surface(
             onClick = { send() },
             color = Accent,
-            shape = RoundedCornerShape(if (filled) 16.dp else 12.dp),
+            shape = corner(if (filled) 16 else 12),
             modifier = Modifier.size(52.dp).semantics { contentDescription = "Send" }
         ) {
             Box(contentAlignment = Alignment.Center) { GlyphIcon("➤", fontSize = 20.sp, color = Color(AutoBridgeDesign.ON_ACCENT)) }
@@ -787,7 +791,7 @@ fun ResultBanner(
     onOpenConnection: (() -> Unit)? = null
 ) {
     val ok = result.status == CommandStatus.SUCCESS
-    Surface(color = CardAltColor, shape = RoundedCornerShape(12.dp)) {
+    Surface(color = CardAltColor, shape = corner(12)) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text(
                 stringResource(if (ok) R.string.control_result_sent else R.string.control_result_failed),
@@ -867,7 +871,7 @@ private fun OnTheCarCard(state: AutoBridgeSessionManager.SessionState, onOpenCon
     val context = LocalContext.current
     val sourceTint = state.source?.let { linkTint(it.url) } ?: TextMuted
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = corner(24),
         color = CardColor,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -897,7 +901,7 @@ private fun OnTheCarCard(state: AutoBridgeSessionManager.SessionState, onOpenCon
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(64.dp).background(sourceTint.copy(alpha = 0.16f), RoundedCornerShape(14.dp)),
+                    Modifier.size(64.dp).background(sourceTint.copy(alpha = 0.16f), corner(14)),
                     contentAlignment = Alignment.Center
                 ) {
                     GlyphIcon(if (state.isPlaying) "♪" else "▶", color = sourceTint, fontSize = 24.sp)
@@ -1065,7 +1069,7 @@ private fun BridgeInputField(value: String, onValueChange: (String) -> Unit, pla
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { onSend() }),
             // Same filled box and light send button as Home's Send to Car field.
-            shape = RoundedCornerShape(16.dp),
+            shape = corner(16),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = CardColor,
                 unfocusedContainerColor = CardColor,
@@ -1078,7 +1082,7 @@ private fun BridgeInputField(value: String, onValueChange: (String) -> Unit, pla
         Surface(
             onClick = onSend,
             color = Accent,
-            shape = RoundedCornerShape(16.dp),
+            shape = corner(16),
             modifier = Modifier.size(52.dp).semantics { contentDescription = sendDesc }
         ) {
             Box(contentAlignment = Alignment.Center) { GlyphIcon("➤", fontSize = 20.sp, color = Color(AutoBridgeDesign.ON_ACCENT)) }
@@ -1156,9 +1160,9 @@ private fun LinkRow(
     val sendLabel = stringResource(R.string.bridge_controller_send)
     val overflowDesc = stringResource(R.string.control_queue_overflow)
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = corner(14),
         color = CardColor,
-        modifier = Modifier.fillMaxWidth().border(1.dp, ComposeTokens.Hairline, RoundedCornerShape(14.dp))
+        modifier = Modifier.fillMaxWidth().border(1.dp, ComposeTokens.Hairline, corner(14))
     ) {
         Row(
             Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
@@ -1169,8 +1173,8 @@ private fun LinkRow(
             val tint = linkTint(subtitle)
             Box(
                 Modifier.size(42.dp)
-                    .background(tint.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
-                    .border(1.dp, tint.copy(alpha = 0.3f), RoundedCornerShape(12.dp)),
+                    .background(tint.copy(alpha = 0.16f), corner(12))
+                    .border(1.dp, tint.copy(alpha = 0.3f), corner(12)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -1220,9 +1224,9 @@ private fun DisconnectButton(onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         color = ComposeTokens.Danger.copy(alpha = 0.16f),
-        shape = RoundedCornerShape(16.dp),
+        shape = corner(16),
         modifier = Modifier.fillMaxWidth().padding(16.dp)
-            .border(1.dp, ComposeTokens.Danger.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+            .border(1.dp, ComposeTokens.Danger.copy(alpha = 0.4f), corner(16))
             .semantics { contentDescription = disconnectDesc }
     ) {
         Box(Modifier.fillMaxWidth().padding(14.dp), contentAlignment = Alignment.Center) {
@@ -1304,7 +1308,7 @@ private fun QuickCard(
     Box(modifier) {
         Surface(
             onClick = if (removable) ({}) else onClick,
-            shape = RoundedCornerShape(16.dp),
+            shape = corner(16),
             color = CardAltColor,
             modifier = Modifier.fillMaxWidth().height(84.dp)
         ) {
@@ -1369,7 +1373,7 @@ private fun ToggleRow(label: String, caption: String, checked: Boolean, onChange
 
 @Composable
 private fun Card(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = corner(16)
     if (onClick != null) {
         Surface(onClick = onClick, color = CardColor, shape = shape, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }

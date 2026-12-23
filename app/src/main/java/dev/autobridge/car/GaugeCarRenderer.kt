@@ -170,6 +170,8 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         val cy = (cell.top + cell.bottom) / 2f
         val thickness = size * 0.075f
         val radius = size / 2f - thickness * 1.6f
+        // The preset may draw the scale thinner or square-ended; where everything sits stays the same.
+        val arc = thickness * look.style.arcScale
         val name = labelOf(cell.gauge)
 
         value.color = if (reading == null) look.textTertiary else look.textPrimary
@@ -181,8 +183,9 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
             DialStyle.ARC, DialStyle.RING -> {
                 val ring = frame.style.dial == DialStyle.RING
                 box.set(cx - radius, cy - radius, cx + radius, cy + radius)
-                stroke.strokeWidth = thickness
+                stroke.strokeWidth = arc
                 stroke.color = look.progressTrack
+                if (look.style.buttArc) stroke.strokeCap = Paint.Cap.BUTT
                 val start = if (ring) -90f else 135f
                 val sweep = if (ring) 360f else 270f
                 canvas.drawArc(box, start, sweep, false, stroke)
@@ -190,6 +193,8 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
                     stroke.color = color
                     canvas.drawArc(box, start, sweep * fraction, false, stroke)
                 }
+                stroke.strokeCap = Paint.Cap.ROUND
+                if (look.style.arcTicks) drawTicks(canvas, cx, cy, radius - arc, size, start, sweep, look)
                 fit(value, shown, radius * 1.5f, size * 0.30f * mul)
                 canvas.drawText(shown, cx, cy + value.textSize * 0.2f, value)
                 label.textSize = size * 0.085f * mul
@@ -198,9 +203,12 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
             }
             DialStyle.NEEDLE -> {
                 box.set(cx - radius, cy - radius, cx + radius, cy + radius)
-                stroke.strokeWidth = thickness * 0.7f
+                stroke.strokeWidth = arc * 0.7f
                 stroke.color = look.progressTrack
+                if (look.style.buttArc) stroke.strokeCap = Paint.Cap.BUTT
                 canvas.drawArc(box, 135f, 270f, false, stroke)
+                stroke.strokeCap = Paint.Cap.ROUND
+                if (look.style.arcTicks) drawTicks(canvas, cx, cy, radius - arc, size, 135f, 270f, look)
                 if (fraction != null) {
                     val angle = Math.toRadians((135f + 270f * fraction).toDouble())
                     stroke.color = color
@@ -242,6 +250,23 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
             }
         }
         label.textAlign = Paint.Align.LEFT
+    }
+
+    /** Ten marks inside the scale, every fifth one longer, for a preset that asks for them. */
+    private fun drawTicks(canvas: Canvas, cx: Float, cy: Float, outer: Float, size: Float, start: Float, sweep: Float, look: HomeDashboardLook) {
+        stroke.color = look.textTertiary
+        // A full ring's last mark would fall on its first.
+        val last = if (sweep >= 360f) TICKS - 1 else TICKS
+        for (i in 0..last) {
+            val major = i % 5 == 0
+            val angle = Math.toRadians((start + sweep * i / TICKS).toDouble())
+            val inner = outer - size * if (major) 0.035f else 0.02f
+            stroke.strokeWidth = size * if (major) 0.012f else 0.006f
+            canvas.drawLine(
+                cx + (outer * cos(angle)).toFloat(), cy + (outer * sin(angle)).toFloat(),
+                cx + (inner * cos(angle)).toFloat(), cy + (inner * sin(angle)).toFloat(), stroke
+            )
+        }
     }
 
     /** A compass card that turns under a fixed mark at the top, with the heading in the middle. */
@@ -357,5 +382,10 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         paint.textSize = preferred
         val measured = paint.measureText(text)
         if (measured > maxWidth && measured > 0f) paint.textSize = preferred * maxWidth / measured
+    }
+
+    private companion object {
+        /** Divisions of a dial's scale when the preset marks them. */
+        const val TICKS = 10
     }
 }

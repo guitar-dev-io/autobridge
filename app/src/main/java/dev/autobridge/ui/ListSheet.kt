@@ -159,10 +159,10 @@ class BottomSheet(private val context: Context, private val title: CharSequence,
                 ColorStateList.valueOf(AutoBridgeDesign.tint(AutoBridgeDesign.TEXT, 0.12f)),
                 InsetDrawable(
                     AutoBridgeDesign.surface(
-                        context, if (disc) AutoBridgeDesign.SURFACE_RAISED else Color.TRANSPARENT, 20, Color.TRANSPARENT
+                        context, if (disc) AutoBridgeDesign.SURFACE_RAISED else Color.TRANSPARENT, 20, Color.TRANSPARENT, exact = true
                     ), edge
                 ),
-                InsetDrawable(AutoBridgeDesign.surface(context, Color.WHITE, 20, Color.TRANSPARENT), edge)
+                InsetDrawable(AutoBridgeDesign.surface(context, Color.WHITE, 20, Color.TRANSPARENT, exact = true), edge)
             )
             // After the background, which brings the inset's own padding.
             val inset = context.dp(15)

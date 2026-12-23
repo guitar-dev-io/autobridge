@@ -20,6 +20,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
+import dev.autobridge.design.PresetStyle
 import dev.autobridge.R
 import dev.autobridge.design.HomeLayout
 import dev.autobridge.design.ThemeHolder
@@ -329,8 +330,9 @@ internal class HomeDashboardRenderer(private val context: Context) {
         val cardPressed = state.pressed?.region == HomeRegion.CONTINUE
         card.drawBody(
             canvas, hero.card, heroRadius(layout), look,
-            if (cardPressed) HomeMenuCard.State.PRESSED else HomeMenuCard.State.NORMAL, layout.density
+            if (cardPressed) HomeMenuCard.State.PRESSED else HomeMenuCard.State.NORMAL, layout.density, hero = true
         )
+        if (look.style.cornerAccent) card.drawAccentMark(canvas, hero.card, heroRadius(layout), look.accent, layout.density, hero = true)
 
         drawThumbnail(canvas, hero.art, layout.dp(look.artRadius), item.artwork, thumbnails)
 
@@ -389,8 +391,12 @@ internal class HomeDashboardRenderer(private val context: Context) {
         return listOf(item.sourceLabel, status).filter { it.isNotBlank() }.joinToString(" · ")
     }
 
-    /** The Now Playing card and its empty state are a step rounder than the grid's cards. */
-    private fun heroRadius(layout: HomeDashboardLayout) = layout.dp(look.cardRadius + HERO_EXTRA_RADIUS)
+    /**
+     * The Now Playing card and its empty state are a step rounder than the grid's cards, except
+     * under an Expressive preset, whose cards share one radius.
+     */
+    private fun heroRadius(layout: HomeDashboardLayout) =
+        layout.dp(look.cardRadius + if (look.style == PresetStyle.BASE) HERO_EXTRA_RADIUS else 0f)
 
     // ------------------------------------------------------------- Compact now-playing strip
 
@@ -462,6 +468,15 @@ internal class HomeDashboardRenderer(private val context: Context) {
             else -> look.control
         }
         canvas.drawCircle(box.centerX, box.centerY, radius, fill)
+        // An Expressive hero has a tint of its own, close enough to the button's to lose it.
+        if (!primary && look.style != PresetStyle.BASE) {
+            val ring = layout.dp(1f)
+            fill.color = look.emptyPillOutline
+            fill.style = Paint.Style.STROKE
+            fill.strokeWidth = ring
+            canvas.drawCircle(box.centerX, box.centerY, radius - ring / 2f, fill)
+            fill.style = Paint.Style.FILL
+        }
 
         val color = when {
             primary -> look.onAccent

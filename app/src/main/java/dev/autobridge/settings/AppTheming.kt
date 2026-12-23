@@ -48,6 +48,10 @@ object AppTheming : Application.ActivityLifecycleCallbacks {
         AccentColor.VIOLET -> if (light) R.style.AccentOverlay_Violet_Light else R.style.AccentOverlay_Violet_Dark
         AccentColor.ROSE -> if (light) R.style.AccentOverlay_Rose_Light else R.style.AccentOverlay_Rose_Dark
         AccentColor.LIME -> if (light) R.style.AccentOverlay_Lime_Light else R.style.AccentOverlay_Lime_Dark
+        AccentColor.SAGE -> if (light) R.style.AccentOverlay_Sage_Light else R.style.AccentOverlay_Sage_Dark
+        AccentColor.CRIMSON -> if (light) R.style.AccentOverlay_Crimson_Light else R.style.AccentOverlay_Crimson_Dark
+        AccentColor.STEEL -> if (light) R.style.AccentOverlay_Steel_Light else R.style.AccentOverlay_Steel_Dark
+        AccentColor.CHAMPAGNE -> if (light) R.style.AccentOverlay_Champagne_Light else R.style.AccentOverlay_Champagne_Dark
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit

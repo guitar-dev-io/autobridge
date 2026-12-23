@@ -748,7 +748,7 @@ class LibraryActivity : Activity() {
                 imageTintList = android.content.res.ColorStateList.valueOf(color)
                 setPadding(dp(14), dp(4), dp(14), dp(4))
                 background = if (on) AutoBridgeDesign.surface(
-                    this@LibraryActivity, MediaTheme.palette.accentSoft, 15, MediaTheme.palette.accent
+                    this@LibraryActivity, MediaTheme.palette.accentSoft, 15, MediaTheme.palette.accent, exact = true
                 ) else null
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(dp(52), dp(30)))

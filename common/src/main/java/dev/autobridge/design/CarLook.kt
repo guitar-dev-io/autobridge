@@ -102,7 +102,7 @@ data class CarLook(
             return CarLook(
                 palette = palette,
                 cardStyle = car.cardStyle,
-                corners = car.corners,
+                corners = palette.corners,
                 textScale = TextScaleCurve.carScale(spec, systemFontScale),
                 font = car.font,
                 thai = car.thai

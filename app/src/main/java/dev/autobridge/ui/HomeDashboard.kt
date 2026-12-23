@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -47,7 +48,7 @@ import dev.autobridge.ui.home.HomeResultBanner
 import dev.autobridge.ui.home.HomeSectionHeader
 import dev.autobridge.ui.home.HomeSendField
 import dev.autobridge.ui.home.HomeWallpaper
-import dev.autobridge.ui.home.QuickLaunchRow
+import dev.autobridge.ui.home.QuickLaunch
 import dev.autobridge.ui.appearance.WallDevice
 import dev.autobridge.ui.appearance.WallpaperDrawable
 import dev.autobridge.ui.appearance.WallpaperPhoto
@@ -121,16 +122,15 @@ fun HomeDashboard(
 
     HomeWallpaperBehindPage(look)
 
-    Column(
-        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    val quickLaunchLabel = stringResource(R.string.home_quick_launch)
+    val editLabel = stringResource(R.string.home_quick_launch_edit)
+
+    val wide = LocalConfiguration.current.screenWidthDp >= AutoBridgeDesign.WIDE_DP
+
+    // What the car is doing and what is playing. On a wide window this is the first column.
+    val lead: @Composable () -> Unit = {
         if (updateVersion != null) UpdateCard(look, updateVersion, onOpenUpdate, onDismissUpdate)
-
         HomeConnectionCard(look, onOpen = onOpenAndroidAuto, onMirror = onMirror, onBridgeDuo = onBridgeDuo)
-
-        val quickLaunchLabel = stringResource(R.string.home_quick_launch)
-        val editLabel = stringResource(R.string.home_quick_launch_edit)
         when (layout) {
             HomeLayout.DASHBOARD -> {
                 HomeNowPlayingHero(
@@ -141,20 +141,21 @@ fun HomeDashboard(
                     onOpenMusic = entries.getValue(PhoneHomeLayout.Item.MUSIC).onClick
                 )
                 DashboardCards(look, PhoneHomeLayout.dashboardCards(displays).map { entries.getValue(it) })
-                HomeSectionHeader(look, quickLaunchLabel, editLabel, onEditQuickLaunch)
-                QuickLaunchRow(look, PhoneHomeLayout.dashboardQuickLaunch(displays).map { entries.getValue(it) })
             }
-            HomeLayout.CLASSIC -> {
-                // The station on the air: the mini player leaves radio to this card.
-                if (resumeRadio != null) HomeRadioCard(look, resumeRadio, onOpenRadio, onToggleRadio)
-                HomeSectionHeader(look, quickLaunchLabel, editLabel, onEditQuickLaunch)
-                ClassicGrid(look, PhoneHomeLayout.allItems(displays).map { entries.getValue(it) })
+            // The station on the air: the mini player leaves radio to this card.
+            HomeLayout.CLASSIC, HomeLayout.COMPACT -> if (resumeRadio != null) HomeRadioCard(look, resumeRadio, onOpenRadio, onToggleRadio)
+        }
+    }
+    // Where to go and what to send: under the first part, or beside it.
+    val follow: @Composable () -> Unit = {
+        HomeSectionHeader(look, quickLaunchLabel, editLabel, onEditQuickLaunch)
+        when (layout) {
+            HomeLayout.DASHBOARD -> {
+                val quick = PhoneHomeLayout.dashboardQuickLaunch(displays).map { entries.getValue(it) }
+                QuickLaunch(look, quick, perRow = if (wide || look.largeText) 3 else quick.size)
             }
-            HomeLayout.COMPACT -> {
-                if (resumeRadio != null) HomeRadioCard(look, resumeRadio, onOpenRadio, onToggleRadio)
-                HomeSectionHeader(look, quickLaunchLabel, editLabel, onEditQuickLaunch)
-                CompactList(look, PhoneHomeLayout.allItems(displays).map { entries.getValue(it) })
-            }
+            HomeLayout.CLASSIC -> ClassicGrid(look, PhoneHomeLayout.allItems(displays).map { entries.getValue(it) })
+            HomeLayout.COMPACT -> CompactList(look, PhoneHomeLayout.allItems(displays).map { entries.getValue(it) })
         }
 
         // The full controller (queue, recents, favorites, transport) is one tap away; the field
@@ -167,6 +168,20 @@ fun HomeDashboard(
         if (recents.isNotEmpty()) {
             HomeSectionHeader(look, stringResource(R.string.home_recent))
             HomeRecentRow(look, recents)
+        }
+    }
+
+    val gap = Arrangement.spacedBy(12.dp)
+    val page = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp)
+    if (wide) {
+        Row(page, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = gap) { lead() }
+            Column(Modifier.weight(1f), verticalArrangement = gap) { follow() }
+        }
+    } else {
+        Column(page, verticalArrangement = gap) {
+            lead()
+            follow()
         }
     }
 }

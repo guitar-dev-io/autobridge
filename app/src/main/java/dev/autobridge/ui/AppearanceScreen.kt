@@ -53,6 +53,9 @@ object AppearanceScreen {
     private var page = Page.MAIN
     private var scrollY = 0
 
+    /** Whether the page's bar was in its short form when [scrollY] was read. */
+    private var barShort = false
+
     /** The Wallpaper page's own state (tab, theme being edited, crop device); fresh on every visit. */
     private var wallpaperUi = WallpaperUiState()
 
@@ -65,6 +68,7 @@ object AppearanceScreen {
         if (!restoring) {
             page = Page.MAIN
             scrollY = 0
+            barShort = false
             wallpaperUi = WallpaperUiState()
         }
         restoring = false
@@ -75,13 +79,16 @@ object AppearanceScreen {
         val back = object : OnBackPressedCallback(page != Page.MAIN) {
             override fun handleOnBackPressed() {
                 AppearanceModel.parent(page)?.let { page = it; isEnabled = it != Page.MAIN; render(0) }
+                host.getChildAt(0)?.let { PhoneMotion.sharedAxis(it, forward = false) }
             }
         }
         // Registered while the page is on screen only: the shell's own Back handler (added in
-        // onCreate, so beneath this one) takes over again once the page is gone.
+        // onCreate, so beneath this one) takes over again once the page is gone. It follows the
+        // activity's lifecycle as the shell's does: that one is put in place at every start, and
+        // would land on top of a callback added outright before it.
         host.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
-                activity?.onBackPressedDispatcher?.addCallback(back)
+                activity?.let { it.onBackPressedDispatcher.addCallback(it, back) }
             }
 
             override fun onViewDetachedFromWindow(v: View) = back.remove()
@@ -98,6 +105,7 @@ object AppearanceScreen {
                 AppearanceStore.update(context, transform)
                 if (AppearanceStore.current() == before) return
                 scrollY = AutoBridgeDesign.pageScroll(host)?.scrollY ?: 0
+                barShort = isBarShort(host)
                 restoring = true
                 onChanged()
             }
@@ -106,6 +114,7 @@ object AppearanceScreen {
                 this@AppearanceScreen.page = page
                 back.isEnabled = page != Page.MAIN
                 render(0)
+                host.getChildAt(0)?.let { PhoneMotion.sharedAxis(it, forward = true) }
             }
 
             override fun pickPhoto() {
@@ -158,6 +167,8 @@ object AppearanceScreen {
         }
 
         render = { scroll ->
+            // A page already here (a redraw in place) hands its bar on; a restored one was kept.
+            val short = if (host.childCount > 0) isBarShort(host) else barShort
             val view = AutoBridgeDesign.page(
                 context = context,
                 header = AutoBridgeDesign.header(
@@ -173,6 +184,7 @@ object AppearanceScreen {
             host.addView(view, FrameLayout.LayoutParams(-1, -1))
             val scrollView = AutoBridgeDesign.pageScroll(view)
             if (scroll > 0 && scrollView != null) {
+                AutoBridgeDesign.restoreBar(view, short, scroll)
                 scrollView.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
                     override fun onPreDraw(): Boolean {
                         scrollView.viewTreeObserver.removeOnPreDrawListener(this)
@@ -185,6 +197,9 @@ object AppearanceScreen {
         render(scrollY)
         return host
     }
+
+    private fun isBarShort(host: FrameLayout): Boolean =
+        host.getChildAt(0)?.let(AutoBridgeDesign::appBar)?.collapsed == true
 
     /** One line for the Settings row: "Dark · AutoBridge · Sky". */
     fun summary(context: Context): String {

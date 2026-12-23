@@ -7,6 +7,7 @@ import dev.autobridge.design.Corners
 import dev.autobridge.design.HomeLayout
 import dev.autobridge.design.FontChoice
 import dev.autobridge.design.IconStyle
+import dev.autobridge.design.PresetStyle
 import dev.autobridge.design.TextScaleCurve
 import dev.autobridge.design.ThaiStyle
 import dev.autobridge.design.ThemeHolder
@@ -80,7 +81,14 @@ internal data class HomeDashboardLook(
     val control: Int get() = palette.raised
     val controlPressed: Int get() = HomeDashboardTheme.mix(palette.raised, palette.text, 0.14f)
     val controlDisabledGlyph: Int get() = HomeDashboardTheme.mix(palette.raised, palette.text, 0.30f)
-    val progressTrack: Int get() = palette.hairline
+    /** The unfilled part of a progress bar or a dial. */
+    val progressTrack: Int get() = palette.track
+
+    /** The preset's drawing style: edges, dial thickness and the accent mark. Nothing it sets moves a control. */
+    val style: PresetStyle get() = palette.style
+    /** The Now Playing card, tinted by an Expressive preset and like any other card otherwise. */
+    val hero: Int get() = palette.hero
+    val heroEdge: Int get() = palette.heroEdge
 
     val queuePill: Int get() = HomeDashboardTheme.mix(palette.surface, palette.accent, if (light) 0.12f else 0.15f)
     val queuePillPressed: Int get() = HomeDashboardTheme.mix(palette.surface, palette.accent, if (light) 0.22f else 0.27f)
@@ -130,7 +138,10 @@ internal data class HomeDashboardLook(
     fun chip(featureAccent: Int): Chip = when (iconStyle) {
         IconStyle.TINTED, IconStyle.COLORFUL -> {
             val h = if (iconStyle == IconStyle.COLORFUL) hue(featureAccent) else palette.accent
-            Chip(
+            val own = palette.iconFill
+            if (style.outlinedChips) Chip(fill = palette.surface, edge = palette.hairline, glyph = h)
+            else if (own != null && h == palette.accent) Chip(fill = own, edge = own, glyph = h)
+            else Chip(
                 fill = HomeDashboardTheme.mix(palette.surface, h, if (light) 0.12f else HomeDashboardTheme.ICON_TILE_TINT * 2f),
                 edge = HomeDashboardTheme.mix(palette.surface, h, HomeDashboardTheme.ICON_TILE_BORDER_TINT),
                 glyph = h
@@ -175,7 +186,7 @@ internal data class HomeDashboardLook(
                 homeLayout = car.homeLayout,
                 iconStyle = car.iconStyle,
                 cardStyle = car.cardStyle,
-                corners = car.corners,
+                corners = palette.corners,
                 showTileLabels = car.showTileLabels,
                 wallpaper = if (wallpaperShown) wall.wallpaper else Wallpaper.NONE,
                 wallpaperDim = wall.dim.coerceIn(0, AppearanceSpec.MAX_DIM),
