@@ -26,8 +26,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -1154,7 +1152,8 @@ private fun LinkRow(
     onClick: () -> Unit,
     onAction: () -> Unit
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val sendLabel = stringResource(R.string.bridge_controller_send)
     val overflowDesc = stringResource(R.string.control_queue_overflow)
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -1186,32 +1185,13 @@ private fun LinkRow(
                 Text(title, color = TextPrimary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, color = TextMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Box {
-                IconButton(
-                    onClick = { menuExpanded = true },
-                    modifier = Modifier.semantics { contentDescription = overflowDesc }
-                ) {
-                    GlyphIcon("⋯", color = TextMuted, fontSize = 20.sp)
-                }
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.bridge_controller_send)) },
-                        onClick = {
-                            menuExpanded = false
-                            onClick()
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(actionLabel) },
-                        onClick = {
-                            menuExpanded = false
-                            onAction()
-                        }
-                    )
-                }
+            IconButton(
+                onClick = {
+                    ListSheet.menu(context, title, listOf(sendLabel to onClick, actionLabel to onAction))
+                },
+                modifier = Modifier.semantics { contentDescription = overflowDesc }
+            ) {
+                GlyphIcon("⋯", color = TextMuted, fontSize = 20.sp)
             }
         }
     }

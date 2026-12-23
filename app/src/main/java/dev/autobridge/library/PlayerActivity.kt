@@ -962,11 +962,7 @@ class PlayerActivity : Activity() {
     })
 
     private fun showActions(heading: String, actions: List<Pair<String, () -> Unit>>) {
-        android.app.AlertDialog.Builder(this)
-            .setTitle(heading)
-            .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
-            .setNegativeButton(R.string.action_cancel, null)
-            .show()
+        dev.autobridge.ui.ListSheet.menu(this, heading, actions)
     }
 
     /**

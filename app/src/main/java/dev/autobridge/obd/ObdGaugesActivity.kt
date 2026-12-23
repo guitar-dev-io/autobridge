@@ -16,7 +16,6 @@ import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -26,6 +25,7 @@ import dev.autobridge.profile.ActiveCarProfile
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.dp
 import dev.autobridge.ui.AutoBridgeDesign.stack
+import dev.autobridge.ui.ListSheet
 import dev.autobridge.ui.SettingsUi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -428,15 +428,15 @@ class ObdGaugesActivity : Activity() {
 
     private fun chooseProfile(current: dev.autobridge.obd.profile.VehicleProfile) {
         val options = dev.autobridge.obd.profile.BuiltInProfiles.all
-        val labels = options.map { (if (it.id == current.id) "● " else "   ") + profileName(it) }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.obd_transmission)
-            .setItems(labels.toTypedArray()) { _, index ->
-                ObdSettings.setProfileId(this, options[index].id)
-                restartConnection()
-                render()
-            }
-            .show()
+        ListSheet.choose(
+            this, getString(R.string.obd_transmission), options, options.firstOrNull { it.id == current.id },
+            label = { it.name },
+            caption = { if (it.verified) "" else getString(R.string.obd_profile_unverified) }
+        ) {
+            ObdSettings.setProfileId(this, it.id)
+            restartConnection()
+            render()
+        }
     }
 
     /** The running connection chose what to ask the car at start; restart it to apply a new profile. */
@@ -454,19 +454,15 @@ class ObdGaugesActivity : Activity() {
         val year = car.year
         val model = car.model
         val open = getString(R.string.obd_car_not_chosen)
-        val parts = buildList<Pair<String, () -> Unit>> {
-            add("${getString(R.string.obd_car_make)}: ${car.make}" to { chooseMake() })
-            add("${getString(R.string.obd_car_year)}: ${year ?: open}" to { chooseYear(car) })
-            if (year != null) add("${getString(R.string.obd_car_model)}: ${model ?: open}" to { chooseModel(car, year) })
+        val parts = buildList {
+            add(ListSheet.Item(getString(R.string.obd_car_make), car.make) { chooseMake() })
+            add(ListSheet.Item(getString(R.string.obd_car_year), year?.toString() ?: open) { chooseYear(car) })
+            if (year != null) add(ListSheet.Item(getString(R.string.obd_car_model), model ?: open) { chooseModel(car, year) })
             if (year != null && model != null) {
-                add("${getString(R.string.obd_car_engine)}: ${car.engine ?: open}" to { chooseEngine(car, year, model) })
+                add(ListSheet.Item(getString(R.string.obd_car_engine), car.engine ?: open) { chooseEngine(car, year, model) })
             }
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.obd_car)
-            .setItems(parts.map { it.first }.toTypedArray()) { _, index -> parts[index].second() }
-            .setNegativeButton(R.string.action_cancel, null)
-            .show()
+        ListSheet(this, getString(R.string.obd_car)).items(parts).show()
     }
 
     private fun saveCar(car: Vehicle?) {
@@ -512,17 +508,13 @@ class ObdGaugesActivity : Activity() {
 
     /** One step: a list to tap, with "not in the list" to type a name and [clear] to leave it open. */
     private fun pick(title: Int, options: List<String>, current: String?, typed: Boolean, clear: (() -> Unit)?, onPick: (String) -> Unit) {
-        val rows = ArrayList<Pair<String, () -> Unit>>()
-        if (clear != null) rows += "   " + getString(R.string.obd_car_unknown) to clear
-        if (typed) rows += "   " + getString(R.string.obd_car_type) to { typeName(title, options, onPick) }
-        options.forEach { option -> rows += (if (option == current) "● " else "   ") + option to { onPick(option) } }
-        val dialog = AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(title)
-            .setItems(rows.map { it.first }.toTypedArray()) { _, index -> rows[index].second() }
-            .setNegativeButton(R.string.action_cancel, null)
-            .show()
-        val at = options.indexOf(current)
-        if (at > 0) dialog.listView?.setSelection(rows.size - options.size + at)
+        val rows = ArrayList<ListSheet.Item>()
+        if (clear != null) rows += ListSheet.Item(getString(R.string.obd_car_unknown), onClick = clear)
+        if (typed) rows += ListSheet.Item(getString(R.string.obd_car_type)) { typeName(title, options, onPick) }
+        options.mapTo(rows) { option ->
+            ListSheet.Item(option, mark = ListSheet.Mark.ONE, selected = option == current) { onPick(option) }
+        }
+        ListSheet(this, getString(title)).items(rows).show()
     }
 
     private fun typeName(title: Int, options: List<String>, onPick: (String) -> Unit) {
@@ -548,38 +540,31 @@ class ObdGaugesActivity : Activity() {
 
     private fun showScanDialog(showAll: Boolean) {
         val found = ArrayList<AdapterHit>()
-        val labels = ArrayList<String>()
-        val list = ArrayAdapter(this, android.R.layout.simple_list_item_1, labels)
-        val builder = AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.obd_scanning)
-            .setAdapter(list) { _, index -> found.getOrNull(index)?.let { chosen(it) } }
-            .setNegativeButton(R.string.action_cancel, null)
-        if (!showAll) builder.setNeutralButton(R.string.obd_show_all) { _, _ -> showScanDialog(true) }
-        val dialog = builder.create()
-        dialog.setOnDismissListener { scanJob?.cancel() }
-        dialog.show()
+        val rows = ArrayList<ListSheet.Item>()
+        val sheet = ListSheet(this, getString(R.string.obd_scanning))
+        fun add(hit: AdapterHit, note: String) {
+            found.add(hit)
+            rows += ListSheet.Item(ObdAdapterMatcher.display(hit.name) ?: hit.address, note) { chosen(hit) }
+            sheet.items(rows)
+        }
+        if (!showAll) sheet.button(getString(R.string.obd_show_all)) { showScanDialog(true) }
 
         // Paired adapters first: they are listed even when they are not advertising right now.
-        ObdScanner.paired(this).filter { showAll || it.likely }.forEach { hit ->
-            found.add(hit)
-            labels.add("${ObdAdapterMatcher.display(hit.name) ?: hit.address}   ${getString(R.string.obd_paired)}")
-        }
-        list.notifyDataSetChanged()
+        ObdScanner.paired(this).filter { showAll || it.likely }.forEach { add(it, getString(R.string.obd_paired)) }
+        sheet.show()
 
         scanJob?.cancel()
-        scanJob = scope.launch {
+        val job = scope.launch {
             try {
                 ObdScanner.scan(this@ObdGaugesActivity).collect { hit ->
                     if (!showAll && !hit.likely) return@collect
                     if (found.any { it.address == hit.address }) return@collect
-                    found.add(hit)
-                    labels.add("${ObdAdapterMatcher.display(hit.name) ?: hit.address}   ${hit.rssi} dBm")
-                    list.notifyDataSetChanged()
+                    add(hit, "${hit.rssi} dBm")
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                dialog.dismiss()
+                sheet.dismiss()
                 Toast.makeText(
                     this@ObdGaugesActivity,
                     getString(R.string.obd_scan_failed, e.message.orEmpty()),
@@ -587,6 +572,9 @@ class ObdGaugesActivity : Activity() {
                 ).show()
             }
         }
+        scanJob = job
+        // This sheet's own scan: "show all" has started the next one by the time this is told.
+        sheet.onDismiss { job.cancel() }
     }
 
     private fun chosen(hit: AdapterHit) {

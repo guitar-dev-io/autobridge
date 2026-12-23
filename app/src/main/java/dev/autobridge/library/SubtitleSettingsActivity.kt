@@ -30,6 +30,7 @@ import java.io.FileNotFoundException
 import java.util.Locale
 import kotlin.concurrent.thread
 import dev.autobridge.ui.AppFonts
+import dev.autobridge.ui.ListSheet
 
 /**
  * The Subtitles section of settings: whether a track is translated, by which engine, between
@@ -413,15 +414,9 @@ class SubtitleSettingsActivity : Activity() {
         label: (T) -> String,
         onPick: (T) -> Unit
     ) {
-        val labels = options.map { option ->
-            if (option == current) "● " + label(option) else "   " + label(option)
+        ListSheet.choose(this, title, options, current, label) {
+            onPick(it)
+            render()
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(title)
-            .setItems(labels.toTypedArray()) { _, index ->
-                onPick(options[index])
-                render()
-            }
-            .show()
     }
 }

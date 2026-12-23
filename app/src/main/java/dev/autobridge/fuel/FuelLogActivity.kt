@@ -16,6 +16,7 @@ import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.stack
 import dev.autobridge.ui.CarToolForm
 import dev.autobridge.ui.CarToolViews
+import dev.autobridge.ui.ListSheet
 import androidx.core.widget.doAfterTextChanged
 import java.io.File
 import java.text.DateFormat
@@ -267,12 +268,11 @@ class FuelLogActivity : Activity() {
 
     /** Tapping a row: edit it (including its date) or delete it. */
     private fun showEntryActions(entry: FuelEntry) {
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(getString(rowTitleRes(), decimal(entry.liters), money(entry.totalBaht)))
-            .setItems(arrayOf(getString(R.string.fuel_edit), getString(R.string.fuel_delete))) { _, which ->
-                if (which == 0) showAddDialog(entry) else confirmDelete(entry)
-            }
-            .show()
+        val delete = getString(R.string.fuel_delete)
+        ListSheet.menu(this, getString(rowTitleRes(), decimal(entry.liters), money(entry.totalBaht)), listOf(
+            getString(R.string.fuel_edit) to { showAddDialog(entry) },
+            delete to { confirmDelete(entry) },
+        ), danger = delete)
     }
 
     private fun confirmDelete(entry: FuelEntry) {

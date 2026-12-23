@@ -39,6 +39,7 @@ import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.dp
 import dev.autobridge.ui.AutoBridgeDesign.stack
 import dev.autobridge.ui.CarToolViews
+import dev.autobridge.ui.ListSheet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -566,19 +567,17 @@ class ObdToolsActivity : Activity() {
 
     private fun pickNibble(d: BlockDraft, index: Int) {
         val now = d.nibble(index)
-        val labels = Array(16) { v ->
-            "%X    %s%s".format(v, BlockDraft.binary(v), if (v == d.nibble(index, d.original)) "   " + getString(R.string.editor_original_mark) else "")
+        ListSheet.choose(
+            this,
+            getString(R.string.editor_pick_title, index + 1, index / 2, "%X".format(now), BlockDraft.binary(now)),
+            (0..15).toList(), now,
+            label = { "%X    %s".format(it, BlockDraft.binary(it)) },
+            caption = { if (it == d.nibble(index, d.original)) getString(R.string.editor_original_mark) else "" }
+        ) {
+            d.set(index, it)
+            plans = null
+            render()
         }
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.editor_pick_title, index + 1, index / 2, "%X".format(now), BlockDraft.binary(now)))
-            .setSingleChoiceItems(labels, now) { dialog, which ->
-                d.set(index, which)
-                plans = null
-                dialog.dismiss()
-                render()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
     }
 
     private fun checkDraft(d: BlockDraft) {

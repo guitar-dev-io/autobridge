@@ -2,7 +2,6 @@ package dev.autobridge.voice
 
 import android.Manifest
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -22,6 +21,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import dev.autobridge.ui.AppFonts
+import dev.autobridge.ui.ListSheet
 
 /**
  * Settings &gt; Voice Recognition &gt; Test Voice Recognition.
@@ -358,18 +358,14 @@ class VoiceTestActivity : Activity() {
     }
 
     private fun chooseModel(installed: List<WhisperModelInfo>, selected: WhisperModelInfo?) {
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.voice_model_title)
-            .setSingleChoiceItems(
-                installed.map { it.displayName }.toTypedArray(),
-                installed.indexOfFirst { it.id == selected?.id }
-            ) { dialog, index ->
-                VoiceRuntime.modelStore(this).selectModel(installed[index].id)
-                dialog.dismiss()
-                build()
-                scope.launch { show(recognizer.state.value) }
-            }
-            .show()
+        ListSheet.choose(
+            this, getString(R.string.voice_model_title), installed, installed.firstOrNull { it.id == selected?.id },
+            label = { it.displayName }
+        ) {
+            VoiceRuntime.modelStore(this).selectModel(it.id)
+            build()
+            scope.launch { show(recognizer.state.value) }
+        }
     }
 
     private fun describe(command: VoiceCommand): String = buildString {

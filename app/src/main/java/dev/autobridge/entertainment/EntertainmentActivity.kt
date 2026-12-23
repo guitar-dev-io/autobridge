@@ -2,7 +2,6 @@ package dev.autobridge.entertainment
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
@@ -34,6 +33,7 @@ import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.media.MediaPlaybackClient
 import dev.autobridge.safety.ParkingStateStore
+import dev.autobridge.ui.ListSheet
 
 /** Phone-hosted browser/audio/video content projected through the consent-based mirror engine. */
 class EntertainmentActivity : Activity() {
@@ -484,9 +484,8 @@ YouTube · TV · Web
     private fun favorites() {
         val items = prefs.getStringSet("favorites", emptySet()).orEmpty().sorted()
         if (items.isEmpty()) return message(getString(R.string.ent_no_favorites))
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme()).setTitle(R.string.ent_favorites_title)
-            .setItems(items.toTypedArray()) { _, index ->
-                val item = items[index]
+        ListSheet.menu(this, getString(R.string.ent_favorites_title), items.map { item ->
+            item to {
                 val separator = item.indexOf('|')
                 val prefix = if (separator > 0) item.substring(0, separator) else "WEB"
                 val url = if (separator > 0) item.substring(separator + 1) else item
@@ -496,7 +495,8 @@ YouTube · TV · Web
                     else -> decodeKind(prefix, false)
                 }
                 open(url, kind)
-            }.setNegativeButton(R.string.action_close, null).show()
+            }
+        })
     }
 
     private fun voiceSearch() {

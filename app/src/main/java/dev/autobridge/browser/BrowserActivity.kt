@@ -54,6 +54,7 @@ import dev.autobridge.settings.AppearanceStore
 import dev.autobridge.ui.AppearanceContext
 import dev.autobridge.remote.CarScreenController
 import dev.autobridge.safety.ParkingStateStore
+import dev.autobridge.ui.ListSheet
 
 /**
  * Phone presentation of the car browser; native views keep keyboard and touch accessible.
@@ -1769,36 +1770,31 @@ class BrowserActivity : Activity() {
             BrowserUserAgentMode.DESKTOP -> 1
             BrowserUserAgentMode.CUSTOM -> if (matchedPresetIndex >= 0) matchedPresetIndex + 3 else 2
         }
-        val labels = buildList {
-            add(getString(R.string.browser_ua_mobile))
-            add(getString(R.string.browser_ua_desktop))
-            add(
-                if (checkedIndex == 2) {
-                    getString(R.string.browser_ua_custom_selected, custom.take(40))
-                } else {
-                    getString(R.string.browser_ua_custom)
-                }
-            )
-            presets.forEach { preset -> add(preset.label) }
-        }.toTypedArray<CharSequence>()
-        // A real radio list instead of a "✓ "-prefixed plain list: the dialog draws the selection
-        // itself, so there is nothing to keep in sync by hand when the labels above change.
-        AlertDialog.Builder(this)
-            .setTitle("User-Agent")
-            .setSingleChoiceItems(labels, checkedIndex) { dialog, index ->
-                dialog.dismiss()
-                when (index) {
-                    0 -> { BrowserUserAgentStore.select(this, BrowserUserAgentMode.MOBILE); applyUserAgentChange() }
-                    1 -> { BrowserUserAgentStore.select(this, BrowserUserAgentMode.DESKTOP); applyUserAgentChange() }
-                    2 -> showCustomUserAgentEditor()
-                    else -> {
-                        BrowserUserAgentStore.saveCustom(this, presets[index - 3].userAgent)
-                        applyUserAgentChange()
-                    }
-                }
+        fun row(index: Int, title: String, onClick: () -> Unit) =
+            ListSheet.Item(title, mark = ListSheet.Mark.ONE, selected = index == checkedIndex, onClick = onClick)
+        val rows = buildList {
+            add(row(0, getString(R.string.browser_ua_mobile)) {
+                BrowserUserAgentStore.select(this@BrowserActivity, BrowserUserAgentMode.MOBILE)
+                applyUserAgentChange()
+            })
+            add(row(1, getString(R.string.browser_ua_desktop)) {
+                BrowserUserAgentStore.select(this@BrowserActivity, BrowserUserAgentMode.DESKTOP)
+                applyUserAgentChange()
+            })
+            val customLabel = if (checkedIndex == 2) {
+                getString(R.string.browser_ua_custom_selected, custom.take(40))
+            } else {
+                getString(R.string.browser_ua_custom)
             }
-            .setNegativeButton(R.string.action_cancel, null)
-            .show()
+            add(row(2, customLabel) { showCustomUserAgentEditor() })
+            presets.forEachIndexed { index, preset ->
+                add(row(index + 3, preset.label) {
+                    BrowserUserAgentStore.saveCustom(this@BrowserActivity, preset.userAgent)
+                    applyUserAgentChange()
+                })
+            }
+        }
+        ListSheet(this, "User-Agent").items(rows).show()
     }
 
     private fun showCustomUserAgentEditor() {
@@ -1952,98 +1948,58 @@ class BrowserActivity : Activity() {
     private fun showDownloads() {
         val downloads = BrowserDownloads.list(this)
         if (downloads.isEmpty()) { toast(getString(R.string.browser_no_downloads)); return }
-        val labels = downloads.map { entry ->
-            val status = BrowserDownloads.status(this, entry.id)
-            if (status == null) entry.fileName else "${entry.fileName}  •  $status"
-        }
-        AlertDialog.Builder(this).setTitle(R.string.browser_downloads_title)
-            .setItems(labels.toTypedArray(), null)
-            .setNeutralButton(R.string.browser_downloads_clear_list) { _, _ ->
-                BrowserDownloads.clear(this)
-            }
-            .setNegativeButton(R.string.action_close, null)
+        // The list only reports; a tap closes it.
+        ListSheet(this, getString(R.string.browser_downloads_title))
+            .items(downloads.map { entry ->
+                ListSheet.Item(entry.fileName, BrowserDownloads.status(this, entry.id).orEmpty()) {}
+            })
+            .button(getString(R.string.browser_downloads_clear_list)) { BrowserDownloads.clear(this) }
             .show()
     }
 
-    /** Tap opens the page; long-press removes it, matching the bookmarks long-press-to-remove pattern. */
+    /** Tap opens the page; ✕ or a long press removes it. */
     private fun showBookmarks() {
         val saved = WebBookmarkStore.list(this).toMutableList()
         if (saved.isEmpty()) { toast(getString(R.string.browser_no_bookmarks)); return }
-        val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, saved.map { it.title }.toMutableList())
-        val dialog = AlertDialog.Builder(this).setTitle(R.string.browser_bookmarks_title)
-            .setAdapter(adapter) { _, i -> navigate(saved[i].url) }
-            .setNegativeButton(R.string.action_close, null)
-            .create()
-        dialog.show()
-        dialog.listView.setOnItemLongClickListener { _, _, i, _ ->
-            WebBookmarkStore.remove(this, saved[i].url)
-            saved.removeAt(i)
-            adapter.remove(adapter.getItem(i))
-            toast(getString(R.string.browser_bookmark_removed))
-            if (saved.isEmpty()) dialog.dismiss()
-            true
+        val sheet = ListSheet(this, getString(R.string.browser_bookmarks_title))
+        fun rows(): List<ListSheet.Item> = saved.map { bookmark ->
+            ListSheet.Item(bookmark.title, onRemove = {
+                WebBookmarkStore.remove(this, bookmark.url)
+                saved.remove(bookmark)
+                toast(getString(R.string.browser_bookmark_removed))
+                if (saved.isEmpty()) sheet.dismiss() else sheet.items(rows())
+            }) { navigate(bookmark.url) }
         }
+        sheet.items(rows()).show()
     }
 
-    /** Tap opens the page; long-press removes just that entry. */
+    /** Tap opens the page; ✕ or a long press removes just that entry. */
     private fun showHistory() {
         val visited = WebHistoryStore.list(this).toMutableList()
         if (visited.isEmpty()) { toast(getString(R.string.browser_no_history)); return }
-        lateinit var dialog: AlertDialog
-        lateinit var adapter: ArrayAdapter<WebHistoryEntry>
-        val removeAt = { i: Int ->
-            WebHistoryStore.remove(this, visited[i].url)
-            visited.removeAt(i)
-            adapter.notifyDataSetChanged()
-            if (visited.isEmpty()) dialog.dismiss()
+        val sheet = ListSheet(this, getString(R.string.browser_history_title))
+        fun rows(): List<ListSheet.Item> = visited.map { entry ->
+            ListSheet.Item(entry.title, onRemove = {
+                WebHistoryStore.remove(this, entry.url)
+                visited.remove(entry)
+                if (visited.isEmpty()) sheet.dismiss() else sheet.items(rows())
+            }) { navigate(entry.url) }
         }
-        adapter = object : ArrayAdapter<WebHistoryEntry>(this, android.R.layout.simple_list_item_1, visited) {
-            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
-                val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                val title = TextView(context).apply {
-                    text = visited[position].title
-                    textSize = 16f
-                    maxLines = 2
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                    setPadding(16.dp(), 12.dp(), 8.dp(), 12.dp())
-                }
-                val remove = TextView(context).apply {
-                    text = "\u2715"
-                    textSize = 18f
-                    gravity = Gravity.CENTER
-                    minWidth = 48.dp()
-                    minHeight = 48.dp()
-                    contentDescription = getString(R.string.action_delete)
-                    setOnClickListener { removeAt(position) }
-                }
-                row.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(remove, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-                return row
+        sheet.items(rows())
+            // Asked on top of the list, which stays when the answer is no.
+            .button(getString(R.string.browser_history_clear_all), closes = false) {
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.browser_history_clear_all)
+                    .setMessage(R.string.browser_history_clear_confirm)
+                    .setPositiveButton(R.string.action_clear) { _, _ ->
+                        WebHistoryStore.clear(this)
+                        toast(getString(R.string.browser_history_cleared))
+                        sheet.dismiss()
+                    }
+                    .setNegativeButton(R.string.action_cancel, null)
+                    .show()
             }
-        }
-        dialog = AlertDialog.Builder(this).setTitle(R.string.browser_history_title)
-            .setAdapter(adapter) { _, i -> navigate(visited[i].url) }
-            .setNeutralButton(R.string.browser_history_clear_all, null)
-            .setNegativeButton(R.string.action_close, null)
-            .create()
-        dialog.show()
-        // Overridden after show() so the confirm sits on top of the list instead of closing it.
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.browser_history_clear_all)
-                .setMessage(R.string.browser_history_clear_confirm)
-                .setPositiveButton(R.string.action_clear) { _, _ ->
-                    WebHistoryStore.clear(this)
-                    toast(getString(R.string.browser_history_cleared))
-                    dialog.dismiss()
-                }
-                .setNegativeButton(R.string.action_cancel, null)
-                .show()
-        }
-        dialog.listView.setOnItemLongClickListener { _, _, i, _ ->
-            removeAt(i)
-            true
-        }
+            .show()
     }
 
     /**

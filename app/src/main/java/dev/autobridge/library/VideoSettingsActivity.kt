@@ -2,7 +2,6 @@ package dev.autobridge.library
 
 import dev.autobridge.R
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -27,6 +26,7 @@ import dev.autobridge.ui.AutoBridgeDesign.dp
 import dev.autobridge.ui.AutoBridgeDesign.stack
 import dev.autobridge.ui.SettingsUi
 import dev.autobridge.ui.AppFonts
+import dev.autobridge.ui.ListSheet
 
 /**
  * The Video section of settings: how the phone player decodes, lays out and hands over a picture.
@@ -79,7 +79,7 @@ class VideoSettingsActivity : Activity() {
             val engine = VideoSettings.videoEngine(this)
             playback.add(
                 choiceRow(getString(R.string.video_engine), R.drawable.ic_browser_settings, getString(engine.labelRes), getString(engine.captionRes)) {
-                    choose(getString(R.string.video_engine), VideoEngine.entries, engine, { getString(it.labelRes) }) {
+                    choose(getString(R.string.video_engine), VideoEngine.entries, engine, { getString(it.labelRes) }, { getString(it.captionRes) }) {
                         VideoSettings.setVideoEngine(this, it)
                     }
                 }
@@ -98,7 +98,7 @@ class VideoSettingsActivity : Activity() {
                 getString(player.labelRes),
                 if (engineIsVlc) getString(R.string.video_media3_only) else getString(player.captionRes)
             ) {
-                choose(getString(R.string.video_preferred_player), PreferredPlayer.entries, player, { getString(it.labelRes) }) {
+                choose(getString(R.string.video_preferred_player), PreferredPlayer.entries, player, { getString(it.labelRes) }, { getString(it.captionRes) }) {
                     VideoSettings.setPreferredPlayer(this, it)
                 }
             }
@@ -164,7 +164,7 @@ class VideoSettingsActivity : Activity() {
         val gesture = VideoSettings.channelGesture(this)
         playback.add(
             choiceRow(getString(R.string.video_change_channel), R.drawable.ic_tile_touch, getString(gesture.labelRes), getString(gesture.captionRes)) {
-                choose(getString(R.string.video_change_channel), ChannelGesture.entries, gesture, { getString(it.labelRes) }) {
+                choose(getString(R.string.video_change_channel), ChannelGesture.entries, gesture, { getString(it.labelRes) }, { getString(it.captionRes) }) {
                     VideoSettings.setChannelGesture(this, it)
                 }
             }
@@ -173,7 +173,7 @@ class VideoSettingsActivity : Activity() {
         val split = VideoSettings.splitLayout(this)
         picture.add(
             choiceRow(getString(R.string.video_split), R.drawable.ic_browser_split, getString(split.labelRes), getString(split.captionRes)) {
-                choose(getString(R.string.video_split), SplitLayout.entries, split, { getString(it.labelRes) }) {
+                choose(getString(R.string.video_split), SplitLayout.entries, split, { getString(it.labelRes) }, { getString(it.captionRes) }) {
                     VideoSettings.setSplitLayout(this, it)
                 }
             }
@@ -182,7 +182,7 @@ class VideoSettingsActivity : Activity() {
         val ratio = VideoSettings.aspectRatio(this)
         picture.add(
             choiceRow(getString(R.string.video_ratio), R.drawable.ic_menu_scale, getString(ratio.labelRes), getString(ratio.captionRes)) {
-                choose(getString(R.string.video_ratio), AspectRatio.entries, ratio, { getString(it.labelRes) }) {
+                choose(getString(R.string.video_ratio), AspectRatio.entries, ratio, { getString(it.labelRes) }, { getString(it.captionRes) }) {
                     VideoSettings.setAspectRatio(this, it)
                 }
             }
@@ -191,7 +191,7 @@ class VideoSettingsActivity : Activity() {
         val dpi = VideoSettings.playerDpi(this)
         picture.add(
             choiceRow(getString(R.string.video_dpi), R.drawable.ic_menu_phone, getString(dpi.labelRes), getString(dpi.captionRes)) {
-                choose(getString(R.string.video_dpi), PlayerDpi.entries, dpi, { getString(it.labelRes) }) {
+                choose(getString(R.string.video_dpi), PlayerDpi.entries, dpi, { getString(it.labelRes) }, { getString(it.captionRes) }) {
                     VideoSettings.setPlayerDpi(this, it)
                 }
             }
@@ -286,19 +286,12 @@ class VideoSettingsActivity : Activity() {
         options: List<T>,
         current: T,
         label: (T) -> String,
+        caption: (T) -> String = { "" },
         onPick: (T) -> Unit
     ) {
-        val labels = options.map { option ->
-            // The current value is marked rather than only highlighted, so the list says what it
-            // is doing now even before anything is picked.
-            if (option == current) "● " + label(option) else "   " + label(option)
+        ListSheet.choose(this, title, options, current, label, caption) {
+            onPick(it)
+            render()
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(title)
-            .setItems(labels.toTypedArray()) { _, index ->
-                onPick(options[index])
-                render()
-            }
-            .show()
     }
 }
