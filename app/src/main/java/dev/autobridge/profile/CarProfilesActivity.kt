@@ -19,6 +19,7 @@ import dev.autobridge.i18n.AppLocale
 import dev.autobridge.settings.SettingsStore
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.stack
+import dev.autobridge.ui.ListSheet
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -155,25 +156,16 @@ class CarProfilesActivity : Activity() {
     }
 
     private fun showOptions(profile: CarProfile) {
-        val options = arrayOf(
-            getString(R.string.car_profiles_use),
-            getString(R.string.car_profiles_share),
-            getString(R.string.car_profiles_delete)
-        )
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(profile.name)
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> {
-                        CarProfileStore.select(this, profile.id)
-                        toast(getString(R.string.car_profiles_now_using, profile.name))
-                        render()
-                    }
-                    1 -> share(profile)
-                    2 -> confirmDelete(profile)
-                }
-            }
-            .show()
+        val delete = getString(R.string.car_profiles_delete)
+        ListSheet.menu(this, profile.name, listOf(
+            getString(R.string.car_profiles_use) to {
+                CarProfileStore.select(this, profile.id)
+                toast(getString(R.string.car_profiles_now_using, profile.name))
+                render()
+            },
+            getString(R.string.car_profiles_share) to { share(profile) },
+            delete to { confirmDelete(profile) },
+        ), danger = delete)
     }
 
     private fun confirmDelete(profile: CarProfile) {

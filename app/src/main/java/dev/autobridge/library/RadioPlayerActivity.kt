@@ -1,7 +1,6 @@
 package dev.autobridge.library
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -34,6 +33,7 @@ import dev.autobridge.ui.AutoBridgeDesign.dp
 import dev.autobridge.ui.ImageLoader
 import dev.autobridge.ui.SystemBack
 import dev.autobridge.ui.AppFonts
+import dev.autobridge.ui.ListSheet
 
 /**
  * The radio player on the phone: the station's logo large, "Live", the song and artist when the
@@ -401,25 +401,20 @@ class RadioPlayerActivity : Activity() {
 
     /** The sleep timer's choices, with "turn off" first while one is running. */
     private fun chooseSleepTimer() {
-        val minutes = RadioSleepTimer.OPTIONS_MINUTES
-        val labels = buildList {
-            if (RadioSleepTimer.isSet) add(getString(R.string.radio_sleep_off))
-            minutes.forEach { add(getString(R.string.radio_sleep_minutes, it)) }
-        }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.radio_sleep_timer)
-            .setItems(labels.toTypedArray()) { _, which ->
-                val offset = if (RadioSleepTimer.isSet) 1 else 0
-                if (which < offset) {
-                    RadioSleepTimer.cancel()
-                } else {
-                    val chosen = minutes[which - offset]
-                    RadioSleepTimer.start(this, chosen)
-                    toast(getString(R.string.radio_sleep_set, chosen))
-                }
+        val actions = buildList<Pair<String, () -> Unit>> {
+            if (RadioSleepTimer.isSet) add(getString(R.string.radio_sleep_off) to {
+                RadioSleepTimer.cancel()
                 update()
+            })
+            RadioSleepTimer.OPTIONS_MINUTES.forEach { minutes ->
+                add(getString(R.string.radio_sleep_minutes, minutes) to {
+                    RadioSleepTimer.start(this@RadioPlayerActivity, minutes)
+                    toast(getString(R.string.radio_sleep_set, minutes))
+                    update()
+                })
             }
-            .show()
+        }
+        ListSheet.menu(this, getString(R.string.radio_sleep_timer), actions)
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()

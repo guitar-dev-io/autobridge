@@ -67,6 +67,7 @@ import dev.autobridge.ui.MiniPlayer
 import dev.autobridge.ui.ImageLoader
 import dev.autobridge.ui.SystemBack
 import dev.autobridge.ui.AppFonts
+import dev.autobridge.ui.ListSheet
 
 /**
  * Phone host for the home grid's content sections: TV, Radio, Folders, Playlists, Gallery and
@@ -989,15 +990,14 @@ class LibraryActivity : Activity() {
      * so the Local grid re-queries for that state.
      */
     private fun openProvincePicker(onPicked: () -> Unit) {
-        val provinces = ThaiProvinces.all
-        val labels = provinces.map { getString(it.labelRes) }.toTypedArray()
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(getString(R.string.radio_local_pick_title))
-            .setItems(labels) { _, which ->
-                RadioProvinceRepository.setSelected(this, provinces[which].state)
-                onPicked()
-            }
-            .show()
+        ListSheet.choose(
+            this, getString(R.string.radio_local_pick_title), ThaiProvinces.all,
+            ThaiProvinces.all.firstOrNull { it.state == RadioProvinceRepository.selected(this) },
+            label = { getString(it.labelRes) }
+        ) {
+            RadioProvinceRepository.setSelected(this, it.state)
+            onPicked()
+        }
     }
 
     private fun openLibrarySource(source: IptvSource, allSources: List<IptvSource>) {
@@ -1244,38 +1244,24 @@ class LibraryActivity : Activity() {
             addSourceChooser()
             return
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.library_switch_source)
-            .setItems(allSources.map { it.name }.toTypedArray()) { _, index ->
-                val chosen = allSources[index]
-                if (chosen.id != current.id) {
-                    // Replace the current categories page rather than stacking a second copy.
-                    stack.removeLastOrNull()
-                    openLibrarySource(chosen, allSources)
-                }
+        ListSheet.choose(
+            this, getString(R.string.library_switch_source), allSources, allSources.firstOrNull { it.id == current.id },
+            label = { it.name }
+        ) { chosen ->
+            if (chosen.id != current.id) {
+                // Replace the current categories page rather than stacking a second copy.
+                stack.removeLastOrNull()
+                openLibrarySource(chosen, allSources)
             }
-            .setNegativeButton(R.string.action_cancel, null)
-            .show()
+        }
     }
 
     private fun addSourceChooser() {
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.library_add_source)
-            .setItems(
-                arrayOf(
-                    getString(R.string.library_browse_public_lists),
-                    getString(R.string.library_add_xtream),
-                    getString(R.string.library_add_m3u)
-                )
-            ) { _, index ->
-                when (index) {
-                    0 -> addFromDirectory()
-                    1 -> addSource(IptvSourceType.XTREAM)
-                    else -> addSource(IptvSourceType.M3U)
-                }
-            }
-            .setNegativeButton(R.string.action_cancel, null)
-            .show()
+        ListSheet.menu(this, getString(R.string.library_add_source), listOf(
+            getString(R.string.library_browse_public_lists) to { addFromDirectory() },
+            getString(R.string.library_add_xtream) to { addSource(IptvSourceType.XTREAM) },
+            getString(R.string.library_add_m3u) to { addSource(IptvSourceType.M3U) },
+        ))
     }
 
     /** One category row: name, entry count, and a pin star — the main way to pin and unpin. */
@@ -1348,19 +1334,17 @@ class LibraryActivity : Activity() {
     private fun editPinnedCategories(source: IptvSource, data: IptvCatalogData) {
         val categories = data.categories
         if (categories.isEmpty()) return
-        val names = categories.map { it.name }.toTypedArray()
-        val checked = BooleanArray(categories.size) {
-            IptvPinnedCategoryStore.isPinned(this, source.id, categories[it].id)
-        }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.library_pinned_categories)
-            .setMultiChoiceItems(names, checked) { _, which, isChecked ->
-                if (isChecked != IptvPinnedCategoryStore.isPinned(this, source.id, categories[which].id)) {
-                    IptvPinnedCategoryStore.toggle(this, source.id, categories[which].id)
-                }
+        val sheet = ListSheet(this, getString(R.string.library_pinned_categories))
+        fun rows(): List<ListSheet.Item> = categories.map { category ->
+            val pinned = IptvPinnedCategoryStore.isPinned(this, source.id, category.id)
+            ListSheet.Item(category.name, mark = ListSheet.Mark.MANY, selected = pinned) {
+                IptvPinnedCategoryStore.toggle(this, source.id, category.id)
+                sheet.items(rows())
             }
-            .setOnDismissListener { refresh() }
-            .setPositiveButton(R.string.control_quick_actions_done, null)
+        }
+        sheet.items(rows())
+            .button(getString(R.string.control_quick_actions_done)) {}
+            .onDismiss { refresh() }
             .show()
     }
 
@@ -1859,7 +1843,7 @@ class LibraryActivity : Activity() {
     private fun sendChannelMenu(source: IptvSource, entry: IptvEntry) {
         // Each label pairs with the action to run; the programme guide is offered only for live
         // channels, the only kind that has a now/next guide to show.
-        val actions = buildList {
+        val actions = buildList<Pair<String, () -> Unit>> {
             add(getString(R.string.library_play_here) to { openEntry(source, entry) })
             add(getString(R.string.drawer_send_to_car) to { sendToCar(source, entry) })
             if (entry.type == IptvEntryType.LIVE) {
@@ -1867,10 +1851,7 @@ class LibraryActivity : Activity() {
             }
             add(getString(R.string.library_ping) to { pingEntry(entry) })
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(entry.title)
-            .setItems(actions.map { it.first }.toTypedArray()) { _, index -> actions[index].second() }
-            .show()
+        ListSheet.menu(this, entry.title, actions)
     }
 
     /**
@@ -2019,15 +2000,13 @@ class LibraryActivity : Activity() {
             showEpisodeList(source, series.title, episodes)
             return
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(series.title)
-            .setItems(seasons.toTypedArray()) { _, index ->
-                val season = seasons[index]
+        ListSheet.menu(this, series.title, seasons.map { season ->
+            season to {
                 showEpisodeList(
                     source, "${series.title} • $season", episodes.filter { it.subtitle == season }
                 )
             }
-            .show()
+        })
     }
 
     private fun showEpisodeList(source: IptvSource, title: String, episodes: List<IptvEntry>) = push {
@@ -2075,27 +2054,17 @@ class LibraryActivity : Activity() {
     // ----- Source editing -----
 
     private fun sourceMenu(source: IptvSource) {
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(source.name)
-            .setItems(
-                arrayOf(
-                    getString(R.string.car_diag_refresh),
-                    getString(R.string.library_edit_pinned),
-                    getString(R.string.action_delete)
-                )
-            ) { _, index ->
-                when (index) {
-                    0 -> {
-                        // Replace the stale categories page rather than stacking a second copy.
-                        stack.removeLastOrNull()
-                        IptvCatalog.invalidate(source.id)
-                        openLibrarySource(source, IptvSourceStore.list(this, iptvKind))
-                    }
-                    1 -> addSource(source.type, source)
-                    else -> confirmDelete(source)
-                }
-            }
-            .show()
+        val delete = getString(R.string.action_delete)
+        ListSheet.menu(this, source.name, listOf(
+            getString(R.string.car_diag_refresh) to {
+                // Replace the stale categories page rather than stacking a second copy.
+                stack.removeLastOrNull()
+                IptvCatalog.invalidate(source.id)
+                openLibrarySource(source, IptvSourceStore.list(this, iptvKind))
+            },
+            getString(R.string.library_edit_pinned) to { addSource(source.type, source) },
+            delete to { confirmDelete(source) },
+        ), danger = delete)
     }
 
     /**
@@ -2134,23 +2103,17 @@ class LibraryActivity : Activity() {
             return
         }
         val existing = IptvSourceStore.list(this).map { it.url }.toSet()
-        val labels = offers.map { offer ->
-            val note = if (offer.url in existing) getString(R.string.library_already_added, offer.note) else offer.note
-            offer.name + "\n" + note
-        }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.library_free_public_lists)
-            .setItems(labels.toTypedArray()) { _, index ->
-                val offer = offers[index]
-                if (offer.url in existing) {
+        ListSheet(this, getString(R.string.library_free_public_lists)).items(offers.map { offer ->
+            val added = offer.url in existing
+            ListSheet.Item(offer.name, if (added) getString(R.string.library_already_added, offer.note) else offer.note) {
+                if (added) {
                     alert(offer.name, getString(R.string.library_already_source))
-                    return@setItems
+                } else {
+                    IptvSourceStore.save(this, IptvDirectory.toSource(offer, IptvSourceStore.newId()))
+                    refresh()
                 }
-                IptvSourceStore.save(this, IptvDirectory.toSource(offer, IptvSourceStore.newId()))
-                refresh()
             }
-            .setNegativeButton(R.string.action_cancel, null)
-            .show()
+        }).show()
     }
 
     /**

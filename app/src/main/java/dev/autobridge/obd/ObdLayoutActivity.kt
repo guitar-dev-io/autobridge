@@ -1,7 +1,6 @@
 package dev.autobridge.obd
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -15,6 +14,7 @@ import dev.autobridge.i18n.AppLocale
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.dp
 import dev.autobridge.ui.AutoBridgeDesign.stack
+import dev.autobridge.ui.ListSheet
 
 /**
  * Where the car's gauge pages are arranged: how many there are, the shape of each and which gauge
@@ -175,7 +175,8 @@ class ObdLayoutActivity : Activity() {
         }
         if (index > 0) actions += getString(R.string.obd_layout_up) to { save(move(pages, index, index - 1)) }
         if (index < pages.lastIndex) actions += getString(R.string.obd_layout_down) to { save(move(pages, index, index + 1)) }
-        actions += getString(R.string.obd_layout_delete) to {
+        val delete = getString(R.string.obd_layout_delete)
+        actions += delete to {
             if (pages.size <= 1) {
                 Toast.makeText(this, R.string.obd_layout_last, Toast.LENGTH_SHORT).show()
             } else {
@@ -183,42 +184,32 @@ class ObdLayoutActivity : Activity() {
             }
         }
 
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(getString(R.string.obd_layout_page, (index + 1).toString()))
-            .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
-            .show()
+        ListSheet.menu(this, getString(R.string.obd_layout_page, (index + 1).toString()), actions, danger = delete)
     }
 
     private fun move(pages: List<GaugePage>, from: Int, to: Int): List<GaugePage> =
         pages.toMutableList().also { it.add(to, it.removeAt(from)) }
 
     private fun chooseLayout(index: Int, page: GaugePage) {
-        val options = PageLayout.entries
-        val labels = options.map { layout ->
-            (if (layout == page.layout) "● " else "   ") + getString(layoutName(layout))
+        ListSheet.choose(
+            this, getString(R.string.obd_layout_pick_layout), PageLayout.entries, page.layout,
+            label = { getString(layoutName(it)) }
+        ) { layout ->
+            replace(index, GaugePages.withLayout(page, layout))
+            editPage(index)
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.obd_layout_pick_layout)
-            .setItems(labels.toTypedArray()) { _, which ->
-                replace(index, GaugePages.withLayout(page, options[which]))
-                editPage(index)
-            }
-            .show()
     }
 
     private fun chooseGauge(index: Int, page: GaugePage, slot: Int) {
         val options = (GaugeCatalog.gauges() + page.gauges).distinct()
-        val labels = options.map { gauge ->
-            (if (gauge == page.gauges[slot]) "● " else "   ") + GaugeLabels.text(this, gauge) +
-                (if (ObdConnection.isUnreported(gauge)) " • " + getString(R.string.obd_layout_unreported) else "")
+        ListSheet.choose(
+            this, getString(R.string.obd_layout_pick_gauge), options, page.gauges[slot],
+            label = { GaugeLabels.text(this, it) },
+            caption = { if (ObdConnection.isUnreported(it)) getString(R.string.obd_layout_unreported) else "" }
+        ) { gauge ->
+            replace(index, GaugePages.withGauge(page, slot, gauge))
+            editPage(index)
         }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.obd_layout_pick_gauge)
-            .setItems(labels.toTypedArray()) { _, which ->
-                replace(index, GaugePages.withGauge(page, slot, options[which]))
-                editPage(index)
-            }
-            .show()
     }
 
     private fun replace(index: Int, page: GaugePage) {
@@ -270,14 +261,10 @@ class ObdLayoutActivity : Activity() {
         )
 
     private fun <T> choose(title: Int, options: List<T>, current: T, name: (T) -> String, onPick: (T) -> Unit) {
-        val labels = options.map { (if (it == current) "● " else "   ") + name(it) }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(title)
-            .setItems(labels.toTypedArray()) { _, which ->
-                onPick(options[which])
-                render()
-            }
-            .show()
+        ListSheet.choose(this, getString(title), options, current, name) {
+            onPick(it)
+            render()
+        }
     }
 
     private fun dialName(style: DialStyle): String = getString(

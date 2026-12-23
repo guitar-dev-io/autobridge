@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dev.autobridge.ui.AppFonts
+import dev.autobridge.ui.ListSheet
 
 /**
  * Settings &gt; Voice Recognition: the switches for voice commands, and the Whisper models -
@@ -399,29 +400,19 @@ class VoiceSettingsActivity : Activity() {
     }
 
     private fun chooseKind(words: String) {
-        val kinds = listOf(VoiceShortcut.Kind.SCREEN, VoiceShortcut.Kind.URL, VoiceShortcut.Kind.COMMAND)
-        val labels = listOf(R.string.voice_shortcut_kind_screen, R.string.voice_shortcut_kind_url, R.string.voice_shortcut_kind_command)
-            .map { getString(it) }
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(getString(R.string.voice_shortcut_kind_title, words))
-            .setItems(labels.toTypedArray()) { _, index ->
-                when (kinds[index]) {
-                    VoiceShortcut.Kind.SCREEN -> chooseScreen(words)
-                    VoiceShortcut.Kind.URL -> askValue(words, VoiceShortcut.Kind.URL, R.string.voice_shortcut_url_hint)
-                    VoiceShortcut.Kind.COMMAND -> askValue(words, VoiceShortcut.Kind.COMMAND, R.string.voice_shortcut_command_hint)
-                }
-            }
-            .show()
+        ListSheet.menu(this, getString(R.string.voice_shortcut_kind_title, words), listOf(
+            getString(R.string.voice_shortcut_kind_screen) to { chooseScreen(words) },
+            getString(R.string.voice_shortcut_kind_url) to
+                { askValue(words, VoiceShortcut.Kind.URL, R.string.voice_shortcut_url_hint) },
+            getString(R.string.voice_shortcut_kind_command) to
+                { askValue(words, VoiceShortcut.Kind.COMMAND, R.string.voice_shortcut_command_hint) },
+        ))
     }
 
     private fun chooseScreen(words: String) {
-        val screens = VoiceScreen.entries
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(getString(R.string.voice_shortcut_kind_title, words))
-            .setItems(screens.map { getString(it.section.titleRes) }.toTypedArray()) { _, index ->
-                save(VoiceShortcut(words, VoiceShortcut.Kind.SCREEN, screens[index].name))
-            }
-            .show()
+        ListSheet.menu(this, getString(R.string.voice_shortcut_kind_title, words), VoiceScreen.entries.map { screen ->
+            getString(screen.section.titleRes) to { save(VoiceShortcut(words, VoiceShortcut.Kind.SCREEN, screen.name)) }
+        })
     }
 
     private fun askValue(words: String, kind: VoiceShortcut.Kind, hintRes: Int) {
@@ -652,13 +643,9 @@ class VoiceSettingsActivity : Activity() {
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
     private fun <T> choose(title: String, options: List<T>, current: T, label: (T) -> String, onPick: (T) -> Unit) {
-        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(title)
-            .setSingleChoiceItems(options.map(label).toTypedArray(), options.indexOf(current)) { dialog, index ->
-                onPick(options[index])
-                dialog.dismiss()
-                render()
-            }
-            .show()
+        ListSheet.choose(this, title, options, current, label) {
+            onPick(it)
+            render()
+        }
     }
 }
