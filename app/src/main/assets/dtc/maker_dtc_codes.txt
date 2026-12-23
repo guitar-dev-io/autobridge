@@ -1,0 +1,896 @@
+# code|make|years|models;...|engines;...|urgency|description
+P1336|Ford|2015-2023|||H|Noisy crankshaft position signal, or no camshaft/crankshaft sync
+P1336|Lincoln|2015-2023|||H|Noisy crankshaft position signal, or no camshaft/crankshaft sync
+P1450|Ford|2015-2025|||L|Unable to bleed up fuel tank vacuum (excessive vacuum)
+P1450|Lincoln|2015-2025|||L|Unable to bleed up fuel tank vacuum (excessive vacuum)
+P1450|Toyota|2020-2023|Highlander|2.5 hybrid|L|Fuel tank pressure sensor fault
+P1450|Toyota|2021-2023|RAV4|2.5 hybrid;2.5 plug-in hybrid|L|Fuel tank pressure sensor fault
+P144A|Ford|2020-2025|||L|EVAP purge vapour line restricted or blocked
+P144A|Lincoln|2020-2025|||L|EVAP purge vapour line restricted or blocked
+P144C|Ford|2020-2025|||L|EVAP purge check valve performance
+P144C|Lincoln|2020-2025|||L|EVAP purge check valve performance
+P164A|Ford|2020-2025|||M|Oxygen sensor positive current trim circuit performance (bank 1 sensor 1)
+P164A|Lincoln|2020-2025|||M|Oxygen sensor positive current trim circuit performance (bank 1 sensor 1)
+P164B|Ford|2020-2025|||M|Oxygen sensor positive current trim circuit performance (bank 2 sensor 1)
+P164B|Lincoln|2020-2025|||M|Oxygen sensor positive current trim circuit performance (bank 2 sensor 1)
+P1646|Ford|2020-2025|||M|Linear oxygen sensor control chip (bank 1)
+P1646|Lincoln|2020-2025|||M|Linear oxygen sensor control chip (bank 1)
+P1647|Ford|2020-2025|||M|Linear oxygen sensor control chip (bank 2)
+P1647|Lincoln|2020-2025|||M|Linear oxygen sensor control chip (bank 2)
+P1326|Kia|2012-2013|Forte|2.4 I4|H|Knock signal range/performance
+P1326|Kia|2014-2015|Forte|2.0 I4|H|Knock signal range/performance
+P1326|Kia|2011-2013|Optima|2.0 hybrid|H|Knock signal range/performance
+P1326|Kia|2011-2018|Optima|2.4 I4;2.0 turbo|H|Knock signal range/performance
+P1326|Kia|2011-2018|Sorento|2.4 I4|H|Knock signal range/performance
+P1326|Kia|2015-2018|Sorento|2.0 turbo|H|Knock signal range/performance
+P1326|Kia|2012-2013|Soul|1.6 I4|H|Knock signal range/performance
+P1326|Kia|2014-2016|Soul|1.6 I4;2.0 I4|H|Knock signal range/performance
+P1326|Kia|2011-2018|Sportage|2.0 turbo|H|Knock signal range/performance
+P1326|Kia|2011-2011|Sportage|2.4 I4|H|Knock signal range/performance
+P1326|Kia|2012-2012|Sportage|2.4 I4|H|Knock signal range/performance
+P1326|Kia|2013-2013|Sportage|2.4 I4|H|Knock signal range/performance
+P1326|Kia|2014-2018|Sportage|2.4 I4|H|Knock signal range/performance
+P1AA6|Kia|2019-2022|Niro EV||H|Drive battery abnormal performance detected
+P1AA7|Kia|2019-2022|Niro EV||H|Drive battery cell voltage deviation
+P1AA7|Hyundai|2025-2025|Ioniq 5||H|Drive battery abnormal performance: cell voltage deviation
+P1AA7|Hyundai|2019-2023|Kona Electric||H|Drive battery cell voltage deviation
+P1AA8|Kia|2019-2022|Niro EV||H|Drive battery insulation resistance breakdown
+P1AA8|Hyundai|2019-2023|Kona Electric||H|Drive battery insulation resistance error
+P1AA9|Kia|2019-2022|Niro EV||H|Drive battery cell voltage movement
+P1AA9|Hyundai|2019-2023|Kona Electric||H|Abnormal cell voltage change after charging
+P1AAA|Kia|2019-2022|Niro EV||H|Drive battery cell voltage deviation while charging
+P1AAB|Kia|2019-2022|Niro EV||H|Drive battery temperature too high
+P1AAB|Hyundai|2019-2023|Kona Electric||H|Drive battery overtemperature
+P1AAC|Kia|2019-2022|Niro EV||H|Drive battery cell voltage too high
+P1AAC|Hyundai|2019-2023|Kona Electric||H|Drive battery overvoltage
+P1AAD|Kia|2019-2022|Niro EV||H|Drive battery cell voltage too low
+P1AAD|Hyundai|2019-2023|Kona Electric||H|Drive battery low voltage
+P1AAE|Kia|2019-2022|Niro EV||M|Drive battery temperature deviation
+P1AAE|Hyundai|2019-2023|Kona Electric||M|Drive battery temperature deviation
+P1AAF|Kia|2019-2022|Niro EV||M|Drive battery abnormal voltage change detection fault
+P17A0|Kia|2022-2024|Sorento|1.6 turbo hybrid|L|Navigation unit requested the check-engine light
+P17A0|Kia|2023-2025|Sportage|1.6 turbo hybrid|L|Navigation unit requested the check-engine light
+P1C2D|Kia|2021-2022|K5;Sorento|2.5 turbo|H|High-pressure electric oil pump motor position sensor
+P1C2D|Kia|2023-2023|K5;Sorento|2.5 turbo|H|High-pressure electric oil pump motor position sensor
+P1C2D|Hyundai|2022-2022|Elantra;Kona|2.0 turbo (N)|H|High-pressure electric oil pump motor position sensor
+P1C2D|Hyundai|2022-2022|Santa Cruz|2.5 turbo|H|High-pressure electric oil pump motor position sensor
+P1C2D|Hyundai|2023-2023|Santa Fe|2.5 turbo|H|High-pressure electric oil pump motor position sensor
+P1C2D|Hyundai|2021-2022|Santa Fe;Sonata|2.5 turbo|H|High-pressure electric oil pump motor position sensor
+P1C2D|Hyundai|2020-2022|Veloster|2.0 turbo (N)|H|High-pressure electric oil pump motor position sensor
+P1BB2|Kia|2023-2024|Niro|1.6 hybrid|M|12-volt lithium battery cell voltage high
+P1BB2|Kia|2023-2024|Sportage|1.6 turbo hybrid|M|12-volt lithium battery cell voltage high
+P1BB2|Hyundai|2021-2023|Elantra|1.6 hybrid|M|12-volt lithium battery cell voltage high
+P1BB2|Hyundai|2020-2022|Sonata|2.0 hybrid|M|12-volt lithium battery cell voltage high
+P1BB2|Hyundai|2022-2024|Tucson|1.6 turbo hybrid|M|12-volt lithium battery cell voltage high
+P1A90|Kia|2022-2024|EV6||H|DC/DC converter input voltage sensor fault
+P1A90|Hyundai|2022-2024|Ioniq 5||H|DC/DC converter input voltage sensor fault
+P1A90|Hyundai|2023-2025|Ioniq 6||H|DC/DC converter input voltage sensor fault
+P1A90|Genesis|2023-2024|GV60||H|DC/DC converter input voltage sensor fault
+P1E01|Kia|2024-2024|EV9||M|Charger input voltage sensor self-check failed
+P1E01|Hyundai|2022-2024|Ioniq 5||M|Charger input voltage sensor self-check failed
+P1E01|Hyundai|2023-2025|Ioniq 6||M|Charger input voltage sensor self-check failed
+P1E02|Kia|2024-2024|EV9||M|Charger input voltage sensor reading low
+P1E02|Hyundai|2022-2024|Ioniq 5||M|Charger input voltage sensor reading low
+P1E02|Hyundai|2023-2025|Ioniq 6||M|Charger input voltage sensor reading low
+P1E13|Kia|2024-2024|EV9||M|Charger power module voltage fault
+P1E13|Hyundai|2022-2024|Ioniq 5||M|Inverter charging relay fault
+P1E13|Hyundai|2023-2025|Ioniq 6||M|Inverter charging relay fault
+P1E0C|Kia|2024-2024|EV9||M|Input relay stuck closed
+P1E0C|Hyundai|2022-2024|Ioniq 5||M|Input relay stuck closed
+P1E0C|Hyundai|2023-2025|Ioniq 6||M|Input relay stuck closed
+P1BA8|Kia|2023-2023|Niro EV||M|Battery heater relay fault
+P1603|Kia|2019-2020|Forte|2.0 I4|M|CVT self-learning (P-learning) not completed
+P1603|Kia|2021-2021|Seltos|2.0 I4|M|CVT self-learning (P-learning) not completed
+P1603|Kia|2020-2021|Soul|2.0 I4|M|CVT self-learning (P-learning) not completed
+P1C2E|Kia|2021-2023|K5;Sorento|2.5 turbo|H|High-pressure electric oil pump motor control fault
+P1C2E|Hyundai|2022-2022|Elantra;Kona|2.0 turbo (N)|H|High-pressure electric oil pump motor control fault
+P1C2E|Hyundai|2022-2022|Santa Cruz|2.5 turbo|H|High-pressure electric oil pump motor control fault
+P1C2E|Hyundai|2021-2022|Santa Fe;Sonata|2.5 turbo|H|High-pressure electric oil pump motor control fault
+P1C2E|Hyundai|2020-2022|Veloster|2.0 turbo (N)|H|High-pressure electric oil pump motor control fault
+P1441|Kia|2021-2023|Sorento|1.6 turbo hybrid|L|Purge valve downstream hose off
+P1441|Hyundai|2021-2023|Santa Fe|1.6 turbo hybrid|L|Fuel vapour flow while purge is off
+P1441|Hyundai|2022-2023|Tucson|1.6 turbo hybrid|L|Fuel vapour flow while purge is off
+P1441|Toyota|2005-2009|4Runner|4.7 V8|M|Secondary air injection switching valve no. 2 stuck open (bank 1)
+P1441|Toyota|2006-2007|LandCruiser|4.7 V8 petrol|M|Secondary air injection switching valve no. 2 stuck open (bank 1)
+P1441|Toyota|2005-2006|Tundra|4.7 V8|M|Secondary air injection switching valve no. 2 stuck open (bank 1)
+P1A77|Kia|2021-2023|Sorento|1.6 turbo hybrid|M|Hybrid starter-generator belt fault
+P1A77|Hyundai|2021-2023|Santa Fe|1.6 turbo hybrid|M|Starter-generator belt warning
+P1A77|Hyundai|2022-2023|Tucson|1.6 turbo hybrid|M|Starter-generator belt warning
+P1233|Hyundai|2015-2019|Sonata||M|Low pressure fuel system
+P1B77|Hyundai|2016-2017|Sonata|2.4 hybrid;2.0 hybrid|H|High-voltage battery pre-charging fault
+P1990|Hyundai|2016-2017|Sonata|2.4 hybrid;2.0 hybrid|H|Oil pump unit high-voltage input wiring open
+P1990|Porsche|2009-2012|Boxster;Cayman||M|Engine torque intervention not possible
+P1AD3|Hyundai|2025-2025|Ioniq 5||H|Drive battery abnormal performance: MISD
+P193B|Hyundai|2022-2022|Elantra;Kona|2.0 turbo (N)|H|High-pressure electric oil pump low hydraulic pressure
+P193B|Hyundai|2022-2022|Santa Cruz|2.5 turbo|H|High-pressure electric oil pump low hydraulic pressure
+P193B|Hyundai|2021-2022|Santa Fe;Sonata|2.5 turbo|H|High-pressure electric oil pump low hydraulic pressure
+P193B|Hyundai|2020-2022|Veloster|2.0 turbo (N)|H|High-pressure electric oil pump low hydraulic pressure
+P193D|Hyundai|2022-2022|Elantra;Kona|2.0 turbo (N)|H|Second gearbox oil pump system fault
+P193D|Hyundai|2022-2022|Santa Cruz|2.5 turbo|H|Second gearbox oil pump system fault
+P193D|Hyundai|2021-2022|Santa Fe;Sonata|2.5 turbo|H|Second gearbox oil pump system fault
+P193D|Hyundai|2020-2022|Veloster|2.0 turbo (N)|H|Second gearbox oil pump system fault
+P193E|Hyundai|2022-2022|Elantra;Kona|2.0 turbo (N)|H|Second gearbox oil pump performance
+P193E|Hyundai|2022-2022|Santa Cruz|2.5 turbo|H|Second gearbox oil pump performance
+P193E|Hyundai|2021-2022|Santa Fe;Sonata|2.5 turbo|H|Second gearbox oil pump performance
+P193E|Hyundai|2020-2022|Veloster|2.0 turbo (N)|H|Second gearbox oil pump performance
+U1135|Hyundai|2022-2022|Elantra;Kona|2.0 turbo (N)|H|Gearbox computer lost contact with second oil pump
+U1135|Hyundai|2022-2022|Santa Cruz|2.5 turbo|H|Gearbox computer lost contact with second oil pump
+U1135|Hyundai|2021-2022|Santa Fe;Sonata|2.5 turbo|H|Gearbox computer lost contact with second oil pump
+U1135|Hyundai|2020-2022|Veloster|2.0 turbo (N)|H|Gearbox computer lost contact with second oil pump
+P1E14|Hyundai|2022-2024|Ioniq 5||M|Charger input stage output voltage too high
+P1E14|Hyundai|2023-2025|Ioniq 6||M|Charger input stage output voltage too high
+P1604|Toyota|2009-2019|Tundra|5.7 V8|M|Startability malfunction
+P1604|Subaru|2022-2022|WRX|2.4 turbo|M|Startability malfunction
+P1605|Toyota|2012-2015|Tundra|5.7 V8|M|Rough idling
+P1C84|Toyota|2018-2023|Camry|2.5 hybrid|H|High-voltage power circuit short during READY
+P1C84|Toyota|2022-2022|Corolla|1.8 hybrid;2.0 hybrid|H|High-voltage power circuit short during READY
+P1C84|Toyota|2020-2023|Highlander|2.5 hybrid|H|High-voltage power circuit short during READY
+P1C84|Toyota|2016-2022|Prius|1.8 hybrid|H|High-voltage power circuit short during READY
+P1C84|Toyota|2017-2022|Prius|1.8 plug-in hybrid|H|High-voltage power circuit short during READY
+P1C84|Toyota|2019-2023|RAV4|2.5 hybrid|H|High-voltage power circuit short during READY
+P1C84|Toyota|2021-2022|RAV4|2.5 plug-in hybrid|H|High-voltage power circuit short during READY
+P1C84|Toyota|2022-2023|Tundra|3.5 twin-turbo V6 hybrid|H|High-voltage power circuit short during READY
+P3004|Toyota|2018-2023|Camry|2.5 hybrid|H|High-voltage power circuit short during pre-charge
+P3004|Toyota|2022-2022|Corolla|1.8 hybrid;2.0 hybrid|H|High-voltage power circuit short during pre-charge
+P3004|Toyota|2020-2023|Highlander|2.5 hybrid|H|High-voltage power circuit short during pre-charge
+P3004|Toyota|2016-2022|Prius|1.8 hybrid|H|High-voltage power circuit short during pre-charge
+P3004|Toyota|2017-2022|Prius|1.8 plug-in hybrid|H|High-voltage power circuit short during pre-charge
+P3004|Toyota|2019-2023|RAV4|2.5 hybrid|H|High-voltage power circuit short during pre-charge
+P3004|Toyota|2021-2022|RAV4|2.5 plug-in hybrid|H|High-voltage power circuit short during pre-charge
+P3004|Toyota|2022-2023|Tundra|3.5 twin-turbo V6 hybrid|H|High-voltage power circuit short during pre-charge
+P1CE9|Toyota|2021-2021|RAV4|2.5 plug-in hybrid|L|Charger cooling fan speed sensor: no signal
+P1CCC|Toyota|2021-2021|RAV4|2.5 plug-in hybrid|H|DC/DC converter internal failure
+P1C1B|Toyota|2021-2022|RAV4|2.5 plug-in hybrid|M|Charger boost circuit malfunction
+P1BD3|Toyota|2021-2022|RAV4|2.5 plug-in hybrid|M|Charger B boost circuit malfunction
+P1442|Toyota|2005-2009|4Runner|4.7 V8|M|Secondary air injection switching valve no. 2 stuck closed (bank 1)
+P1442|Toyota|2006-2007|LandCruiser|4.7 V8 petrol|M|Secondary air injection switching valve no. 2 stuck closed (bank 1)
+P1442|Toyota|2005-2006|Tundra|4.7 V8|M|Secondary air injection switching valve no. 2 stuck closed (bank 1)
+P1444|Toyota|2005-2009|4Runner|4.7 V8|M|Secondary air injection switching valve no. 2 stuck open (bank 2)
+P1444|Toyota|2006-2007|LandCruiser|4.7 V8 petrol|M|Secondary air injection switching valve no. 2 stuck open (bank 2)
+P1444|Toyota|2005-2006|Tundra|4.7 V8|M|Secondary air injection switching valve no. 2 stuck open (bank 2)
+P1445|Toyota|2005-2009|4Runner|4.7 V8|M|Secondary air injection switching valve no. 2 stuck closed (bank 2)
+P1445|Toyota|2006-2007|LandCruiser|4.7 V8 petrol|M|Secondary air injection switching valve no. 2 stuck closed (bank 2)
+P1445|Toyota|2005-2006|Tundra|4.7 V8|M|Secondary air injection switching valve no. 2 stuck closed (bank 2)
+P3190|Toyota|2010-2013|Prius|1.8 hybrid|M|Poor engine power
+P3191|Toyota|2010-2013|Prius|1.8 hybrid|H|Engine does not start
+P1C5D|Toyota|2019-2020|Camry|2.5 hybrid|H|Drive motor A inverter current above threshold
+P1C5D|Toyota|2019-2020|RAV4|2.5 hybrid|H|Drive motor A inverter current above threshold
+P1C5F|Toyota|2019-2020|Camry|2.5 hybrid|H|Generator inverter current above threshold
+P1C5F|Toyota|2019-2020|RAV4|2.5 hybrid|H|Generator inverter current above threshold
+P1C80|Toyota|2019-2021|RAV4|2.5 hybrid|H|High-voltage insulation fault (rear motor area)
+P107A|Toyota|2020-2022|Highlander|3.5 V6;2.5 hybrid|M|Low-pressure fuel sensor fault
+P107A|Toyota|2019-2022|RAV4|2.5|M|Low-pressure fuel sensor fault
+P1378|Lexus|2016-2017|IS|2.0 turbo|H|Pre-ignition detected
+P1101|Chevrolet|2006-2006|Cobalt|2.0 supercharged (SS);2.2 I4|M|Intake rationality crosscheck out of range
+P1101|Chevrolet|2006-2006|Colorado|2.8 I4|M|Intake rationality crosscheck out of range
+P1101|Chevrolet|2006-2006|Malibu|2.2 I4|M|Intake rationality crosscheck out of range
+P1101|Chevrolet|2006-2006|TrailBlazer|4.2 I6|M|Intake rationality crosscheck out of range
+P1101|Saturn|2006-2006|Ion|2.0 supercharged;2.2 I4|M|Intake rationality crosscheck out of range
+P1101|GMC|2006-2006|Canyon|2.8 I4|M|Intake rationality crosscheck out of range
+P1101|GMC|2006-2006|Envoy|4.2 I6|M|Intake rationality crosscheck out of range
+P1101|Saab|2006-2006|9-7X|4.2 I6|M|Intake rationality crosscheck out of range
+P1101|Isuzu|2006-2006|Ascender|4.2 I6|M|Intake rationality crosscheck out of range
+P1101|Buick|2016-2022|Encore|1.4 turbo|M|Intake air flow system performance
+P1101|Chevrolet|2016-2019|Cruze|1.4 turbo|M|Intake air flow system performance
+P1101|Chevrolet|2018-2022|Equinox|1.5 turbo|M|Intake air flow system performance
+P1101|Chevrolet|2016-2022|Malibu|1.5 turbo|M|Intake air flow system performance
+P1101|Chevrolet|2019-2022|Trax|1.4 turbo|M|Intake air flow system performance
+P1101|Chevrolet|2016-2019|Volt|1.5 plug-in hybrid|M|Intake air flow system performance
+P1101|GMC|2018-2022|Terrain|1.5 turbo|M|Intake air flow system performance
+P1101|Holden|2018-2020|Equinox|1.5 turbo|M|Intake air flow system performance
+P1133|Chevrolet|2006-2006|Cobalt|2.0 supercharged (SS);2.2 I4|M|Oxygen sensor insufficient switching (bank 1, sensor 1)
+P1133|Chevrolet|2006-2006|Colorado|2.8 I4|M|Oxygen sensor insufficient switching (bank 1, sensor 1)
+P1133|Chevrolet|2006-2006|Malibu|2.2 I4|M|Oxygen sensor insufficient switching (bank 1, sensor 1)
+P1133|Chevrolet|2006-2006|TrailBlazer|4.2 I6|M|Oxygen sensor insufficient switching (bank 1, sensor 1)
+P1133|Saturn|2006-2006|Ion|2.0 supercharged;2.2 I4|M|Oxygen sensor insufficient switching (bank 1, sensor 1)
+P1133|GMC|2006-2006|Canyon|2.8 I4|M|Oxygen sensor insufficient switching (bank 1, sensor 1)
+P1133|GMC|2006-2006|Envoy|4.2 I6|M|Oxygen sensor insufficient switching (bank 1, sensor 1)
+P1133|Saab|2006-2006|9-7X|4.2 I6|M|Oxygen sensor insufficient switching (bank 1, sensor 1)
+P1133|Isuzu|2006-2006|Ascender|4.2 I6|M|Oxygen sensor insufficient switching (bank 1, sensor 1)
+P1682|Chevrolet|2019-2021|Silverado|5.3 V8;6.2 V8|M|Ignition 1 switch circuit 2
+P1682|GMC|2019-2021|Sierra|5.3 V8;6.2 V8|M|Ignition 1 switch circuit 2
+P1B0F|Chevrolet|2011-2013|Volt|1.4 plug-in hybrid|M|Drive motor A position sensor learn incorrect
+P1B0F|Jeep|2023-2024|Wrangler;Grand Cherokee|2.0 turbo plug-in hybrid (4xe)|M|Drive motor A position sensor offset incorrect
+P1B10|Chevrolet|2011-2013|Volt|1.4 plug-in hybrid|M|Drive motor B position sensor learn incorrect
+P12A6|Cadillac|2023-2024|Escalade|3.0 diesel|H|Fuel pump control module enable circuit performance
+P12A6|Chevrolet|2022-2025|Silverado|3.0 diesel|H|Fuel pump control module enable circuit performance
+P12A6|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|H|Fuel pump control module enable circuit performance
+P12A6|GMC|2022-2025|Sierra|3.0 diesel|H|Fuel pump control module enable circuit performance
+P12A6|GMC|2023-2025|Yukon|3.0 diesel|H|Fuel pump control module enable circuit performance
+P129F|Cadillac|2023-2024|Escalade|3.0 diesel|H|Fuel pump control module: fuel pump speed signal incorrect
+P129F|Chevrolet|2022-2025|Silverado|3.0 diesel|H|Fuel pump control module: fuel pump speed signal incorrect
+P129F|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|H|Fuel pump control module: fuel pump speed signal incorrect
+P129F|GMC|2022-2025|Sierra|3.0 diesel|H|Fuel pump control module: fuel pump speed signal incorrect
+P129F|GMC|2023-2025|Yukon|3.0 diesel|H|Fuel pump control module: fuel pump speed signal incorrect
+P3187|Cadillac|2023-2024|Escalade|3.0 diesel|H|Fuel pump pressure low
+P3187|Chevrolet|2022-2025|Silverado|3.0 diesel|H|Fuel pump pressure low
+P3187|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|H|Fuel pump pressure low
+P3187|GMC|2022-2025|Sierra|3.0 diesel|H|Fuel pump pressure low
+P3187|GMC|2023-2025|Yukon|3.0 diesel|H|Fuel pump pressure low
+P1098|Cadillac|2023-2024|Escalade|3.0 diesel|M|Engine coolant control valve position sensor: minimum stop fault
+P1098|Chevrolet|2022-2025|Silverado|3.0 diesel|M|Engine coolant control valve position sensor: minimum stop fault
+P1098|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|M|Engine coolant control valve position sensor: minimum stop fault
+P1098|GMC|2022-2025|Sierra|3.0 diesel|M|Engine coolant control valve position sensor: minimum stop fault
+P1098|GMC|2023-2025|Yukon|3.0 diesel|M|Engine coolant control valve position sensor: minimum stop fault
+P10C6|Cadillac|2023-2024|Escalade|3.0 diesel|M|Engine diagnostic status message counter incorrect
+P10C6|Chevrolet|2022-2025|Silverado|3.0 diesel|M|Engine diagnostic status message counter incorrect
+P10C6|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|M|Engine diagnostic status message counter incorrect
+P10C6|GMC|2022-2025|Sierra|3.0 diesel|M|Engine diagnostic status message counter incorrect
+P10C6|GMC|2023-2025|Yukon|3.0 diesel|M|Engine diagnostic status message counter incorrect
+P31C3|Cadillac|2023-2024|Escalade|3.0 diesel|L|Stop/start system performance
+P31C3|Chevrolet|2022-2025|Silverado|3.0 diesel|L|Stop/start system performance
+P31C3|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|L|Stop/start system performance
+P31C3|GMC|2022-2025|Sierra|3.0 diesel|L|Stop/start system performance
+P31C3|GMC|2023-2025|Yukon|3.0 diesel|L|Stop/start system performance
+P1789|Cadillac|2023-2024|Escalade|3.0 diesel|H|Current transmission range unknown
+P1789|Chevrolet|2022-2025|Silverado|3.0 diesel|H|Current transmission range unknown
+P1789|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|H|Current transmission range unknown
+P1789|GMC|2022-2025|Sierra|3.0 diesel|H|Current transmission range unknown
+P1789|GMC|2023-2025|Yukon|3.0 diesel|H|Current transmission range unknown
+P189C|Cadillac|2023-2024|Escalade|3.0 diesel|H|Transmission range command message performance
+P189C|Chevrolet|2022-2025|Silverado|3.0 diesel|H|Transmission range command message performance
+P189C|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|H|Transmission range command message performance
+P189C|GMC|2022-2025|Sierra|3.0 diesel|H|Transmission range command message performance
+P189C|GMC|2023-2025|Yukon|3.0 diesel|H|Transmission range command message performance
+P189C|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P189C|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+U1345|Cadillac|2023-2024|Escalade|3.0 diesel|M|Engine computer LIN bus 1 fault
+U1345|Chevrolet|2022-2025|Silverado|3.0 diesel|M|Engine computer LIN bus 1 fault
+U1345|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|M|Engine computer LIN bus 1 fault
+U1345|GMC|2022-2025|Sierra|3.0 diesel|M|Engine computer LIN bus 1 fault
+U1345|GMC|2023-2025|Yukon|3.0 diesel|M|Engine computer LIN bus 1 fault
+U1346|Cadillac|2023-2024|Escalade|3.0 diesel|M|Engine computer LIN bus 2 fault
+U1346|Chevrolet|2022-2025|Silverado|3.0 diesel|M|Engine computer LIN bus 2 fault
+U1346|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|M|Engine computer LIN bus 2 fault
+U1346|GMC|2022-2025|Sierra|3.0 diesel|M|Engine computer LIN bus 2 fault
+U1346|GMC|2023-2025|Yukon|3.0 diesel|M|Engine computer LIN bus 2 fault
+U1347|Cadillac|2023-2024|Escalade|3.0 diesel|M|Engine computer LIN bus 3 fault
+U1347|Chevrolet|2022-2025|Silverado|3.0 diesel|M|Engine computer LIN bus 3 fault
+U1347|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|M|Engine computer LIN bus 3 fault
+U1347|GMC|2022-2025|Sierra|3.0 diesel|M|Engine computer LIN bus 3 fault
+U1347|GMC|2023-2025|Yukon|3.0 diesel|M|Engine computer LIN bus 3 fault
+U1600|Cadillac|2023-2024|Escalade|3.0 diesel|M|Lost communication with transmission computer on engine LIN bus 1
+U1600|Chevrolet|2022-2025|Silverado|3.0 diesel|M|Lost communication with transmission computer on engine LIN bus 1
+U1600|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|M|Lost communication with transmission computer on engine LIN bus 1
+U1600|GMC|2022-2025|Sierra|3.0 diesel|M|Lost communication with transmission computer on engine LIN bus 1
+U1600|GMC|2023-2025|Yukon|3.0 diesel|M|Lost communication with transmission computer on engine LIN bus 1
+U1609|Cadillac|2023-2024|Escalade|3.0 diesel|M|Lost communication with gateway module on CAN bus 3
+U1609|Chevrolet|2022-2025|Silverado|3.0 diesel|M|Lost communication with gateway module on CAN bus 3
+U1609|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|M|Lost communication with gateway module on CAN bus 3
+U1609|GMC|2022-2025|Sierra|3.0 diesel|M|Lost communication with gateway module on CAN bus 3
+U1609|GMC|2023-2025|Yukon|3.0 diesel|M|Lost communication with gateway module on CAN bus 3
+U1610|Cadillac|2020-2023|CT4||M|Lost communication with brake control module on CAN bus 2
+U1610|Cadillac|2020-2020|CT5||M|Lost communication with brake control module on CAN bus 2
+U1610|Cadillac|2021-2021|Escalade||M|Lost communication with brake control module on CAN bus 2
+U1610|Cadillac|2023-2024|Escalade|3.0 diesel|M|Lost communication with brake control module on CAN bus 2
+U1610|Chevrolet|2020-2023|Corvette||M|Lost communication with brake control module on CAN bus 2
+U1610|Chevrolet|2022-2025|Silverado|3.0 diesel|M|Lost communication with brake control module on CAN bus 2
+U1610|Chevrolet|2021-2021|Suburban;Tahoe||M|Lost communication with brake control module on CAN bus 2
+U1610|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|M|Lost communication with brake control module on CAN bus 2
+U1610|GMC|2022-2025|Sierra|3.0 diesel|M|Lost communication with brake control module on CAN bus 2
+U1610|GMC|2021-2023|Yukon||M|Lost communication with brake control module on CAN bus 2
+U1610|GMC|2023-2025|Yukon|3.0 diesel|M|Lost communication with brake control module on CAN bus 2
+U1643|Cadillac|2023-2024|Escalade|3.0 diesel|M|Lost communication with transmission computer on CAN bus 2
+U1643|Chevrolet|2022-2025|Silverado|3.0 diesel|M|Lost communication with transmission computer on CAN bus 2
+U1643|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|M|Lost communication with transmission computer on CAN bus 2
+U1643|GMC|2022-2025|Sierra|3.0 diesel|M|Lost communication with transmission computer on CAN bus 2
+U1643|GMC|2023-2025|Yukon|3.0 diesel|M|Lost communication with transmission computer on CAN bus 2
+U2212|Cadillac|2023-2024|Escalade|3.0 diesel|M|AdBlue (exhaust fluid) module lost contact with engine computer
+U2212|Chevrolet|2022-2025|Silverado|3.0 diesel|M|AdBlue (exhaust fluid) module lost contact with engine computer
+U2212|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|M|AdBlue (exhaust fluid) module lost contact with engine computer
+U2212|GMC|2022-2025|Sierra|3.0 diesel|M|AdBlue (exhaust fluid) module lost contact with engine computer
+U2212|GMC|2023-2025|Yukon|3.0 diesel|M|AdBlue (exhaust fluid) module lost contact with engine computer
+U241C|Cadillac|2023-2024|Escalade|3.0 diesel|M|Gateway module lost contact with engine computer on CAN bus 2
+U241C|Chevrolet|2022-2025|Silverado|3.0 diesel|M|Gateway module lost contact with engine computer on CAN bus 2
+U241C|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|M|Gateway module lost contact with engine computer on CAN bus 2
+U241C|GMC|2022-2025|Sierra|3.0 diesel|M|Gateway module lost contact with engine computer on CAN bus 2
+U241C|GMC|2023-2025|Yukon|3.0 diesel|M|Gateway module lost contact with engine computer on CAN bus 2
+U241D|Cadillac|2023-2024|Escalade|3.0 diesel|M|Gateway module lost contact with engine computer on CAN bus 3
+U241D|Chevrolet|2022-2025|Silverado|3.0 diesel|M|Gateway module lost contact with engine computer on CAN bus 3
+U241D|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|M|Gateway module lost contact with engine computer on CAN bus 3
+U241D|GMC|2022-2025|Sierra|3.0 diesel|M|Gateway module lost contact with engine computer on CAN bus 3
+U241D|GMC|2023-2025|Yukon|3.0 diesel|M|Gateway module lost contact with engine computer on CAN bus 3
+U220F|Cadillac|2023-2024|Escalade|3.0 diesel|M|Gateway module lost contact with transmission computer
+U220F|Chevrolet|2022-2025|Silverado|3.0 diesel|M|Gateway module lost contact with transmission computer
+U220F|Chevrolet|2023-2025|Suburban;Tahoe|3.0 diesel|M|Gateway module lost contact with transmission computer
+U220F|GMC|2022-2025|Sierra|3.0 diesel|M|Gateway module lost contact with transmission computer
+U220F|GMC|2023-2025|Yukon|3.0 diesel|M|Gateway module lost contact with transmission computer
+P15FF|Buick|2021-2023|Envision||L|Battery monitor sensor message counter incorrect
+P15FF|Cadillac|2020-2023|CT4||L|Battery monitor sensor message counter incorrect
+P15FF|Cadillac|2021-2021|Escalade||L|Battery monitor sensor message counter incorrect
+P15FF|Chevrolet|2023-2023|Colorado||L|Battery monitor sensor message counter incorrect
+P15FF|Chevrolet|2020-2020|Corvette||L|Battery monitor sensor message counter incorrect
+P15FF|Chevrolet|2022-2023|Silverado||L|Battery monitor sensor message counter incorrect
+P15FF|Chevrolet|2021-2023|Suburban||L|Battery monitor sensor message counter incorrect
+P15FF|Chevrolet|2021-2021|Tahoe||L|Battery monitor sensor message counter incorrect
+P15FF|GMC|2023-2023|Canyon||L|Battery monitor sensor message counter incorrect
+P15FF|GMC|2022-2023|Sierra||L|Battery monitor sensor message counter incorrect
+P15FF|GMC|2021-2023|Yukon||L|Battery monitor sensor message counter incorrect
+P305D|Buick|2021-2023|Envision||L|DC/DC converter crank control circuit high voltage
+P305D|Cadillac|2020-2023|CT4||L|DC/DC converter crank control circuit high voltage
+P305D|Cadillac|2021-2021|Escalade||L|DC/DC converter crank control circuit high voltage
+P305D|Chevrolet|2023-2023|Colorado||L|DC/DC converter crank control circuit high voltage
+P305D|Chevrolet|2020-2020|Corvette||L|DC/DC converter crank control circuit high voltage
+P305D|Chevrolet|2022-2023|Silverado||L|DC/DC converter crank control circuit high voltage
+P305D|Chevrolet|2021-2023|Suburban||L|DC/DC converter crank control circuit high voltage
+P305D|Chevrolet|2021-2021|Tahoe||L|DC/DC converter crank control circuit high voltage
+P305D|GMC|2023-2023|Canyon||L|DC/DC converter crank control circuit high voltage
+P305D|GMC|2022-2023|Sierra||L|DC/DC converter crank control circuit high voltage
+P305D|GMC|2021-2023|Yukon||L|DC/DC converter crank control circuit high voltage
+P305E|Buick|2021-2023|Envision||L|DC/DC converter crank control circuit low voltage
+P305E|Cadillac|2020-2023|CT4||L|DC/DC converter crank control circuit low voltage
+P305E|Cadillac|2021-2021|Escalade||L|DC/DC converter crank control circuit low voltage
+P305E|Chevrolet|2023-2023|Colorado||L|DC/DC converter crank control circuit low voltage
+P305E|Chevrolet|2020-2020|Corvette||L|DC/DC converter crank control circuit low voltage
+P305E|Chevrolet|2022-2023|Silverado||L|DC/DC converter crank control circuit low voltage
+P305E|Chevrolet|2021-2023|Suburban||L|DC/DC converter crank control circuit low voltage
+P305E|Chevrolet|2021-2021|Tahoe||L|DC/DC converter crank control circuit low voltage
+P305E|GMC|2023-2023|Canyon||L|DC/DC converter crank control circuit low voltage
+P305E|GMC|2022-2023|Sierra||L|DC/DC converter crank control circuit low voltage
+P305E|GMC|2021-2023|Yukon||L|DC/DC converter crank control circuit low voltage
+U1611|Cadillac|2020-2023|CT4||L|Lost communication with engine computer on CAN bus 2
+U1611|Cadillac|2020-2020|CT5||L|Lost communication with engine computer on CAN bus 2
+U1611|Cadillac|2021-2021|Escalade||L|Lost communication with engine computer on CAN bus 2
+U1611|Chevrolet|2020-2023|Corvette||L|Lost communication with engine computer on CAN bus 2
+U1611|Chevrolet|2021-2021|Suburban;Tahoe||L|Lost communication with engine computer on CAN bus 2
+U1611|GMC|2021-2023|Yukon||L|Lost communication with engine computer on CAN bus 2
+U160F|Cadillac|2020-2023|CT4||L|Lost communication with brake control module on CAN bus 1
+U160F|Cadillac|2020-2020|CT5||L|Lost communication with brake control module on CAN bus 1
+U160F|Cadillac|2021-2021|Escalade||L|Lost communication with brake control module on CAN bus 1
+U160F|Chevrolet|2020-2023|Corvette||L|Lost communication with brake control module on CAN bus 1
+U160F|Chevrolet|2021-2021|Suburban;Tahoe||L|Lost communication with brake control module on CAN bus 1
+U160F|GMC|2021-2023|Yukon||L|Lost communication with brake control module on CAN bus 1
+U1608|Cadillac|2020-2023|CT4||L|Lost communication with gateway module on CAN bus 2
+U1608|Cadillac|2020-2020|CT5||L|Lost communication with gateway module on CAN bus 2
+U1608|Cadillac|2021-2021|Escalade||L|Lost communication with gateway module on CAN bus 2
+U1608|Chevrolet|2020-2023|Corvette||L|Lost communication with gateway module on CAN bus 2
+U1608|Chevrolet|2021-2021|Suburban;Tahoe||L|Lost communication with gateway module on CAN bus 2
+U1608|GMC|2021-2023|Yukon||L|Lost communication with gateway module on CAN bus 2
+P1467|Chevrolet|2019-2019|Silverado|2.7 turbo|M|EVAP purge pump running too slowly
+P1467|Chevrolet|2020-2020|Silverado|2.7 turbo|M|EVAP purge pump running too slowly
+P1467|GMC|2019-2019|Sierra|2.7 turbo|M|EVAP purge pump running too slowly
+P1467|GMC|2020-2020|Sierra|2.7 turbo|M|EVAP purge pump running too slowly
+P16A1|Chevrolet|2015-2022|Colorado|2.5 I4|H|Sensor communication circuit high voltage
+P16A2|Chevrolet|2015-2022|Colorado|2.5 I4|H|Sensor communication circuit performance
+P1456|Honda|1998-2002|Accord||L|EVAP control system leakage (fuel tank system)
+P1456|Honda|1998-2001|CR-V||L|EVAP control system leakage (fuel tank system)
+P1456|Honda|1996-2000|Civic||L|EVAP control system leakage (fuel tank system)
+P1456|Honda|2000-2005|Insight||L|EVAP control system leakage (fuel tank system)
+P1456|Honda|1999-2004|Odyssey||L|EVAP control system leakage (fuel tank system)
+P1456|Honda|2003-2004|Pilot||L|EVAP control system leakage (fuel tank system)
+P1456|Honda|2000-2006|S2000||L|EVAP control system leakage (fuel tank system)
+P1456|Acura|1997-2003|CL||L|EVAP control system leakage (fuel tank system)
+P1456|Acura|2001-2004|MDX||L|EVAP control system leakage (fuel tank system)
+P1456|Acura|1997-2005|NSX||L|EVAP control system leakage (fuel tank system)
+P1456|Acura|1996-2004|RL||L|EVAP control system leakage (fuel tank system)
+P1456|Acura|1999-2003|TL||L|EVAP control system leakage (fuel tank system)
+P1457|Honda|1998-2002|Accord||L|EVAP control system leakage (EVAP canister system)
+P1457|Honda|1998-2001|CR-V||L|EVAP control system leakage (EVAP canister system)
+P1457|Honda|1996-2000|Civic||L|EVAP control system leakage (EVAP canister system)
+P1457|Honda|2000-2005|Insight||L|EVAP control system leakage (EVAP canister system)
+P1457|Honda|1999-2004|Odyssey||L|EVAP control system leakage (EVAP canister system)
+P1457|Honda|2003-2004|Pilot||L|EVAP control system leakage (EVAP canister system)
+P1457|Honda|2000-2006|S2000||L|EVAP control system leakage (EVAP canister system)
+P1457|Acura|1997-2003|CL||L|EVAP control system leakage (EVAP canister system)
+P1457|Acura|2001-2004|MDX||L|EVAP control system leakage (EVAP canister system)
+P1457|Acura|1997-2005|NSX||L|EVAP control system leakage (EVAP canister system)
+P1457|Acura|1996-2004|RL||L|EVAP control system leakage (EVAP canister system)
+P1457|Acura|1999-2003|TL||L|EVAP control system leakage (EVAP canister system)
+P145E|Honda|2023-2024|CR-V|2.0 hybrid|L|EVAP purge flow fault 2
+P1440|Acura|2013-2013|ILX|1.5 hybrid|H|Hybrid inverter output circuit
+P1437|Acura|2013-2013|ILX|1.5 hybrid|H|Hybrid inverter short circuit
+P15A5|Acura|2013-2013|ILX|1.5 hybrid|H|Motor current sensor circuit
+P1634|Acura|2013-2013|ILX|1.5 hybrid|H|Hybrid inverter signal circuit
+B1403|Acura|2014-2015|MDX;RLX||L|Telematics GPS receiver error
+B1403|Acura|2015-2015|TLX||L|Telematics GPS receiver error
+P17F0|Nissan|2013-2016|Altima|2.5 I4|M|CVT judder (transmission inspection)
+P17F0|Nissan|2013-2017|Altima;Pathfinder|3.5 V6|M|CVT judder (transmission inspection)
+P17F0|Nissan|2018-2022|Kicks|1.6 I4|M|CVT judder (transmission inspection)
+P17F0|Nissan|2016-2017|Maxima|3.5 V6|M|CVT judder (transmission inspection)
+P17F0|Nissan|2015-2017|Murano|3.5 V6|M|CVT judder (transmission inspection)
+P17F0|Nissan|2014-2016|Rogue|2.5 I4|M|CVT judder (transmission inspection)
+P17F0|Nissan|2013-2017|Sentra||M|CVT judder (transmission inspection)
+P17F0|Porsche|2009-2012|Boxster;Cayman||H|Transmission overtemperature
+P17F0|Porsche|2010-2016|Panamera||H|Transmission overtemperature
+P17F1|Nissan|2013-2016|Altima|2.5 I4|M|CVT judder (control unit inspection)
+P17F1|Nissan|2013-2017|Altima;Pathfinder|3.5 V6|M|CVT judder (control unit inspection)
+P17F1|Nissan|2016-2017|Maxima|3.5 V6|M|CVT judder (control unit inspection)
+P17F1|Nissan|2015-2017|Murano|3.5 V6|M|CVT judder (control unit inspection)
+P17F1|Nissan|2014-2016|Rogue|2.5 I4|M|CVT judder (control unit inspection)
+P17F1|Porsche|2009-2012|Boxster;Cayman||H|Transmission overtemperature
+P17F1|Porsche|2010-2016|Panamera||H|Transmission overtemperature
+P17F4|Nissan|2018-2022|Kicks|1.6 I4|M|Auxiliary gearbox clutch judder
+P11A7|Nissan|2019-2021|Altima|2.0 VC-Turbo|M|Variable compression stopper position
+P11AB|Infiniti|2019-2019|QX50|2.0 VC-Turbo|M|Variable compression control module circuit
+P31E7|Nissan|2019-2025|Leaf||H|EV system blocking start-up (restart inhibition)
+U1009|Nissan|2018-2019|Leaf||M|Quick charger communication
+B2902|Nissan|2018-2019|Leaf||M|Power delivery module (PDM) fault
+B2E01|Infiniti|2020-2024|Q50;QX50;QX80||L|Telematics unit internal battery
+B2E01|Infiniti|2020-2022|Q60||L|Telematics unit internal battery
+B2E01|Infiniti|2022-2024|QX60||L|Telematics unit internal battery
+C111F|Nissan|2019-2023|Altima||M|G sensor fault
+C111F|Nissan|2021-2023|Kicks||M|G sensor fault
+C1170|Nissan|2013-2015|Altima|2.5 I4|M|ABS unit configuration not done
+C1170|Nissan|2015-2015|Murano||M|ABS unit configuration not done
+C1170|Nissan|2014-2015|Rogue||M|ABS unit configuration not done
+C1A03|Nissan|2017-2018|Rogue;Pathfinder;Murano;Sentra;Altima;Maxima||M|Driver assist: vehicle speed sensor
+C1A04|Nissan|2017-2018|Rogue;Pathfinder;Murano;Sentra;Altima;Maxima||M|Driver assist: ABS/TCS/VDC system
+C1B01|Nissan|2017-2018|Rogue;Pathfinder;Murano;Sentra;Altima;Maxima||M|Driver assist: camera aiming incomplete
+C1B56|Nissan|2019-2022|Altima||L|Rear sonar circuit
+U1000|Nissan|2005-2009|350Z||M|CAN communication missing
+U1000|Nissan|2009-2020|370Z||M|CAN communication missing
+U1000|Nissan|2005-2024|Altima||M|CAN communication missing
+U1000|Nissan|2005-2024|Frontier||M|CAN communication missing
+U1000|Nissan|2009-2024|GT-R||M|CAN communication missing
+U1000|Nissan|2011-2017|Juke||M|CAN communication missing
+U1000|Nissan|2018-2024|Kicks||M|CAN communication missing
+U1000|Nissan|2011-2024|Leaf||M|CAN communication missing
+U1000|Nissan|2005-2023|Maxima||M|CAN communication missing
+U1000|Nissan|2005-2024|Murano||M|CAN communication missing
+U1000|Nissan|2005-2021|Pathfinder||M|CAN communication missing
+U1000|Nissan|2008-2020|Rogue||M|CAN communication missing
+U1000|Nissan|2005-2019|Sentra||M|CAN communication missing
+U1000|Nissan|2005-2024|Titan||M|CAN communication missing
+U1000|Infiniti|2005-2013|G37||M|CAN communication missing
+U1000|Infiniti|2014-2022|Q50||M|CAN communication missing
+U1000|Infiniti|2014-2022|Q60||M|CAN communication missing
+U1000|Infiniti|2005-2019|Q70||M|CAN communication missing
+U1000|Infiniti|2008-2022|QX50||M|CAN communication missing
+U1000|Infiniti|2013-2021|QX60||M|CAN communication missing
+U1000|Infiniti|2005-2017|QX70||M|CAN communication missing
+U1000|Infiniti|2005-2022|QX80||M|CAN communication missing
+U1001|Nissan|2005-2009|350Z||M|CAN communication missing (emissions related)
+U1001|Nissan|2009-2020|370Z||M|CAN communication missing (emissions related)
+U1001|Nissan|2005-2024|Altima||M|CAN communication missing (emissions related)
+U1001|Nissan|2005-2024|Frontier||M|CAN communication missing (emissions related)
+U1001|Nissan|2009-2024|GT-R||M|CAN communication missing (emissions related)
+U1001|Nissan|2011-2017|Juke||M|CAN communication missing (emissions related)
+U1001|Nissan|2018-2024|Kicks||M|CAN communication missing (emissions related)
+U1001|Nissan|2011-2024|Leaf||M|CAN communication missing (emissions related)
+U1001|Nissan|2005-2023|Maxima||M|CAN communication missing (emissions related)
+U1001|Nissan|2005-2024|Murano||M|CAN communication missing (emissions related)
+U1001|Nissan|2005-2021|Pathfinder||M|CAN communication missing (emissions related)
+U1001|Nissan|2008-2020|Rogue||M|CAN communication missing (emissions related)
+U1001|Nissan|2005-2019|Sentra||M|CAN communication missing (emissions related)
+U1001|Nissan|2005-2024|Titan||M|CAN communication missing (emissions related)
+U1001|Infiniti|2005-2013|G37||M|CAN communication missing (emissions related)
+U1001|Infiniti|2014-2022|Q50||M|CAN communication missing (emissions related)
+U1001|Infiniti|2014-2022|Q60||M|CAN communication missing (emissions related)
+U1001|Infiniti|2005-2019|Q70||M|CAN communication missing (emissions related)
+U1001|Infiniti|2008-2022|QX50||M|CAN communication missing (emissions related)
+U1001|Infiniti|2013-2021|QX60||M|CAN communication missing (emissions related)
+U1001|Infiniti|2005-2017|QX70||M|CAN communication missing (emissions related)
+U1001|Infiniti|2005-2022|QX80||M|CAN communication missing (emissions related)
+U1002|Nissan|2005-2009|350Z||M|CAN communication missing (tighter timing)
+U1002|Nissan|2009-2020|370Z||M|CAN communication missing (tighter timing)
+U1002|Nissan|2005-2024|Altima||M|CAN communication missing (tighter timing)
+U1002|Nissan|2005-2024|Frontier||M|CAN communication missing (tighter timing)
+U1002|Nissan|2009-2024|GT-R||M|CAN communication missing (tighter timing)
+U1002|Nissan|2011-2017|Juke||M|CAN communication missing (tighter timing)
+U1002|Nissan|2018-2024|Kicks||M|CAN communication missing (tighter timing)
+U1002|Nissan|2011-2024|Leaf||M|CAN communication missing (tighter timing)
+U1002|Nissan|2005-2023|Maxima||M|CAN communication missing (tighter timing)
+U1002|Nissan|2005-2024|Murano||M|CAN communication missing (tighter timing)
+U1002|Nissan|2005-2021|Pathfinder||M|CAN communication missing (tighter timing)
+U1002|Nissan|2008-2020|Rogue||M|CAN communication missing (tighter timing)
+U1002|Nissan|2005-2019|Sentra||M|CAN communication missing (tighter timing)
+U1002|Nissan|2005-2024|Titan||M|CAN communication missing (tighter timing)
+U1002|Infiniti|2005-2013|G37||M|CAN communication missing (tighter timing)
+U1002|Infiniti|2014-2022|Q50||M|CAN communication missing (tighter timing)
+U1002|Infiniti|2014-2022|Q60||M|CAN communication missing (tighter timing)
+U1002|Infiniti|2005-2019|Q70||M|CAN communication missing (tighter timing)
+U1002|Infiniti|2008-2022|QX50||M|CAN communication missing (tighter timing)
+U1002|Infiniti|2013-2021|QX60||M|CAN communication missing (tighter timing)
+U1002|Infiniti|2005-2017|QX70||M|CAN communication missing (tighter timing)
+U1002|Infiniti|2005-2022|QX80||M|CAN communication missing (tighter timing)
+U1010|Nissan|2005-2009|350Z||M|Control unit internal fault
+U1010|Nissan|2009-2020|370Z||M|Control unit internal fault
+U1010|Nissan|2005-2024|Altima||M|Control unit internal fault
+U1010|Nissan|2005-2024|Frontier||M|Control unit internal fault
+U1010|Nissan|2009-2024|GT-R||M|Control unit internal fault
+U1010|Nissan|2011-2017|Juke||M|Control unit internal fault
+U1010|Nissan|2018-2024|Kicks||M|Control unit internal fault
+U1010|Nissan|2011-2024|Leaf||M|Control unit internal fault
+U1010|Nissan|2005-2023|Maxima||M|Control unit internal fault
+U1010|Nissan|2005-2024|Murano||M|Control unit internal fault
+U1010|Nissan|2005-2021|Pathfinder||M|Control unit internal fault
+U1010|Nissan|2008-2020|Rogue||M|Control unit internal fault
+U1010|Nissan|2005-2019|Sentra||M|Control unit internal fault
+U1010|Nissan|2005-2024|Titan||M|Control unit internal fault
+U1010|Infiniti|2005-2013|G37||M|Control unit internal fault
+U1010|Infiniti|2014-2022|Q50||M|Control unit internal fault
+U1010|Infiniti|2014-2022|Q60||M|Control unit internal fault
+U1010|Infiniti|2005-2019|Q70||M|Control unit internal fault
+U1010|Infiniti|2008-2022|QX50||M|Control unit internal fault
+U1010|Infiniti|2013-2021|QX60||M|Control unit internal fault
+U1010|Infiniti|2005-2017|QX70||M|Control unit internal fault
+U1010|Infiniti|2005-2022|QX80||M|Control unit internal fault
+P1C55|Nissan|2016-2016|Titan|5.0 V8 diesel|M|NOx sensor 1/1 intermittent
+P1C55|Ram|2015-2015|2500|6.7 diesel|M|NOx sensor intermittent (bank 1, sensor 1)
+P1C56|Nissan|2016-2016|Titan|5.0 V8 diesel|M|NOx sensor 1/2 intermittent
+P1715|Nissan|2013-2017|Altima|2.5 I4|M|CVT input speed sensor
+P1715|Nissan|2014-2016|Rogue|2.5 I4|M|CVT input speed sensor
+P1715|Nissan|2017-2018|Sentra|1.6 turbo|M|CVT input speed sensor
+P1715|Porsche|2010-2016|Panamera||H|PDK control unit internal fault
+P17F2|Nissan|2018-2022|Kicks|1.6 I4|M|CVT judder
+P17F2|Porsche|2009-2012|Boxster;Cayman||H|Transmission overtemperature
+P17F2|Porsche|2010-2016|Panamera||H|Transmission overtemperature
+P1260|Mazda|2020-2025|CX-30||M|Immobiliser system problem
+P1260|Mazda|2020-2025|CX-5||M|Immobiliser system problem
+P1260|Mazda|2020-2023|CX-9||M|Immobiliser system problem
+P1260|Mazda|2024-2025|CX-90||M|Immobiliser system problem
+P1260|Mazda|2020-2025|MX-5||M|Immobiliser system problem
+P1260|Mazda|2019-2025|Mazda3||M|Immobiliser system problem
+P1260|Mazda|2020-2021|Mazda6||M|Immobiliser system problem
+P1738|Mazda|2016-2021|CX-3||H|Automatic transmission internal malfunction
+P1738|Mazda|2013-2021|CX-5|2.0;2.5;2.5 turbo|H|Automatic transmission internal malfunction
+P1738|Mazda|2016-2021|CX-9||H|Automatic transmission internal malfunction
+P1738|Mazda|2014-2018|Mazda3|2.0;2.5|H|Automatic transmission internal malfunction
+P1738|Mazda|2014-2021|Mazda6|2.5;2.5 turbo|H|Automatic transmission internal malfunction
+P130C|Mazda|2016-2017|CX-9||H|Pre-ignition detected
+P1794|Mazda|2014-2014|Mazda3|2.0;2.5|M|i-ELOOP capacitor malfunction
+P1794|Mazda|2014-2015|Mazda6|2.5|M|i-ELOOP capacitor malfunction
+P3081|Volkswagen|2016-2017|Jetta|1.4 turbo|L|Engine temperature too low
+P3081|Audi|2018-2020|A6;S4;A5|3.0 turbo V6|L|Engine temperature too low
+P3081|Audi|2019-2020|A8|3.0 turbo V6|L|Engine temperature too low
+P3081|Audi|2018-2020|Q5|3.0 TFSI turbo (SQ5)|L|Engine temperature too low
+P3081|Audi|2020-2021|Q7|3.0 TFSI|L|Engine temperature too low
+P119A|Audi|2008-2012|A3|2.0 TFSI turbo|M|Fuel pressure sensor malfunction
+P119A|Audi|2009-2012|A4;TT|2.0 TFSI turbo|M|Fuel pressure sensor malfunction
+P119A|Audi|2009-2012|A5|2.0 turbo|M|Fuel pressure sensor malfunction
+P119A|Audi|2011-2012|Q5|2.0 TFSI turbo|M|Fuel pressure sensor malfunction
+P13CE|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: electrical fault
+P13CE|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: electrical fault
+P13CE|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: electrical fault
+P13CE|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: electrical fault
+P13D1|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: electrical fault
+P13D1|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: electrical fault
+P13D1|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: electrical fault
+P13D1|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: electrical fault
+P13D4|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: electrical fault
+P13D4|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: electrical fault
+P13D4|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: electrical fault
+P13D4|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: electrical fault
+P13D7|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: electrical fault
+P13D7|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: electrical fault
+P13D7|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: electrical fault
+P13D7|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: electrical fault
+P13CF|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: short circuit to ground
+P13CF|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: short circuit to ground
+P13CF|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: short circuit to ground
+P13CF|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: short circuit to ground
+P13D2|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: short circuit to ground
+P13D2|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: short circuit to ground
+P13D2|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: short circuit to ground
+P13D2|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: short circuit to ground
+P13D5|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: short circuit to ground
+P13D5|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: short circuit to ground
+P13D5|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: short circuit to ground
+P13D5|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: short circuit to ground
+P13D8|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: short circuit to ground
+P13D8|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: short circuit to ground
+P13D8|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: short circuit to ground
+P13D8|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: short circuit to ground
+P13D0|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: implausible signal
+P13D0|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: implausible signal
+P13D0|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: implausible signal
+P13D0|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: implausible signal
+P13D3|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: implausible signal
+P13D3|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: implausible signal
+P13D3|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: implausible signal
+P13D3|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: implausible signal
+P13D6|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: implausible signal
+P13D6|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: implausible signal
+P13D6|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: implausible signal
+P13D6|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: implausible signal
+P13D9|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: implausible signal
+P13D9|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: implausible signal
+P13D9|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: implausible signal
+P13D9|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: implausible signal
+P13E0|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: malfunction
+P13E0|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: malfunction
+P13E0|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: malfunction
+P13E0|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: malfunction
+P13E1|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: malfunction
+P13E1|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: malfunction
+P13E1|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: malfunction
+P13E1|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: malfunction
+P13E2|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: malfunction
+P13E2|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: malfunction
+P13E2|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: malfunction
+P13E2|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: malfunction
+P13E3|Volkswagen|2012-2014|Beetle|2.0 diesel|M|Cylinder pressure sensor: malfunction
+P13E3|Volkswagen|2010-2014|Golf|2.0 TDI diesel|M|Cylinder pressure sensor: malfunction
+P13E3|Volkswagen|2009-2014|Jetta|2.0 diesel|M|Cylinder pressure sensor: malfunction
+P13E3|Volkswagen|2012-2014|Passat|2.0 TDI diesel|M|Cylinder pressure sensor: malfunction
+P130A|Volkswagen|2008-2017|Beetle|1.6 I4;2.0 I4;2.5 I5;1.2 turbo;1.4 turbo;1.8 TSI;2.0 turbo|H|Cylinder switched off after misfires
+P130A|Volkswagen|2008-2017|CC|1.8 turbo;2.0 turbo;3.6 V6|H|Cylinder switched off after misfires
+P130A|Volkswagen|2008-2015|Eos|1.4 turbo;2.0 turbo;3.2 VR6;3.6 V6|H|Cylinder switched off after misfires
+P130A|Volkswagen|2008-2017|Golf|1.6;2.0;3.2 V6 (R32);2.0 TSI turbo (GTI/R);1.4 TSI;1.2 TSI;1.4;2.5 I5;1.0 TSI;1.4 TSI plug-in hybrid (GTE)|H|Cylinder switched off after misfires
+P130A|Volkswagen|2008-2017|Jetta|2.0 I4;2.5 I5;2.0 turbo;1.4 turbo;1.8 TSI;1.4 turbo hybrid|H|Cylinder switched off after misfires
+P130A|Volkswagen|2008-2017|Passat|2.0 TSI turbo;3.6 V6;2.0;3.2 VR6;1.8 TSI;1.4 TSI;2.5 I5;1.4 TSI plug-in hybrid (GTE)|H|Cylinder switched off after misfires
+P130A|Volkswagen|2008-2017|Tiguan|1.4 TSI;2.0 TSI turbo|H|Cylinder switched off after misfires
+P130A|Volkswagen|2008-2017|Touareg|4.2 V8;3.6 V6;6.0 W12;3.0 V6 TSI;3.0 V6 hybrid|H|Cylinder switched off after misfires
+P1250|Volkswagen|2008-2017|Beetle|1.6 I4;2.0 I4;2.5 I5;1.2 turbo;1.4 turbo;1.8 TSI;2.0 turbo|L|Fuel level too low
+P1250|Volkswagen|2008-2017|CC|1.8 turbo;2.0 turbo;3.6 V6|L|Fuel level too low
+P1250|Volkswagen|2008-2015|Eos|1.4 turbo;2.0 turbo;3.2 VR6;3.6 V6|L|Fuel level too low
+P1250|Volkswagen|2008-2017|Golf|1.6;2.0;3.2 V6 (R32);2.0 TSI turbo (GTI/R);1.4 TSI;1.2 TSI;1.4;2.5 I5;1.0 TSI;1.4 TSI plug-in hybrid (GTE)|L|Fuel level too low
+P1250|Volkswagen|2008-2017|Jetta|2.0 I4;2.5 I5;2.0 turbo;1.4 turbo;1.8 TSI;1.4 turbo hybrid|L|Fuel level too low
+P1250|Volkswagen|2008-2017|Passat|2.0 TSI turbo;3.6 V6;2.0;3.2 VR6;1.8 TSI;1.4 TSI;2.5 I5;1.4 TSI plug-in hybrid (GTE)|L|Fuel level too low
+P1250|Volkswagen|2008-2017|Tiguan|1.4 TSI;2.0 TSI turbo|L|Fuel level too low
+P1250|Volkswagen|2008-2017|Touareg|4.2 V8;3.6 V6;6.0 W12;3.0 V6 TSI;3.0 V6 hybrid|L|Fuel level too low
+P30C0|Volkswagen|2022-2022|Jetta;Taos||L|Poor fuel quality
+P148D|Volkswagen|2020-2021|Jetta|1.4 turbo|L|EVAP leak detection pump: implausible frequency
+P30DC|Volkswagen|2020-2021|Jetta|1.4 turbo|M|Fuel tank pressure can't be released for refuelling
+P1545|Volkswagen|2006-2009|Golf|2.0 TSI turbo (GTI/R)|H|Throttle valve control system malfunction
+P1545|Volkswagen|2006-2009|Jetta;Eos|2.0 turbo|H|Throttle valve control system malfunction
+P1545|Volkswagen|2006-2009|Passat|2.0 TSI turbo|H|Throttle valve control system malfunction
+P1545|Audi|2006-2009|A3|2.0 TFSI turbo|H|Throttle valve control system malfunction
+P1545|Audi|2005-2008|A4|2.0 TFSI turbo;3.2 V6|H|Throttle valve control system malfunction
+P1545|Audi|2005-2008|A6|3.2 V6|H|Throttle valve control system malfunction
+P1545|Audi|2007-2009|Q7|3.6 V6|H|Throttle valve control system malfunction
+P1545|Audi|2008-2008|TT|2.0 TFSI turbo|H|Throttle valve control system malfunction
+P1CC3|Volkswagen|2023-2023|ID.4||L|External charger malfunction
+P1DCB|Volkswagen|2023-2023|ID.4||L|External charger not ready (charging socket A)
+P1DCF|Volkswagen|2023-2023|ID.4||L|Charging socket B: emergency charging function active
+P1DD1|Volkswagen|2023-2023|ID.4||L|Charging socket temperature: emergency charging function active
+P1DD2|Volkswagen|2023-2023|ID.4||L|Charging socket temperature: emergency charging function active
+P1DD2|Jeep|2018-2018|Compass|2.4 I4|M|Torque request signal from gearbox denied
+P1CF4|Volkswagen|2023-2023|ID.4||L|Charging connector lock blocked (socket A)
+P31DD|Volkswagen|2023-2023|ID.4||L|Charging connector lock: electrical fault (socket A)
+P1CB5|Volkswagen|2023-2023|ID.4||L|Plug and Charge: vehicle certificate could not be installed
+P173B|Subaru|2019-2019|Forester|2.5|M|CVT electric fluid pump performance
+P1C06|Subaru|2014-2016|Crosstrek|2.0 hybrid|M|12-volt battery relay close circuit performance
+P1C07|Subaru|2014-2016|Crosstrek|2.0 hybrid|M|12-volt battery relay open circuit performance
+B1572|Subaru|2017-2019|Legacy;Outback||M|Immobiliser circuit fault (other than the antenna circuit)
+P1C14|Subaru|2014-2014|Crosstrek|2.0 hybrid|H|Generator performance
+P1449|Subaru|2019-2024|Ascent||L|EVAP system clog detected
+P1449|Subaru|2018-2023|Crosstrek|2.0 H4;2.5 H4|L|EVAP system clog detected
+P1449|Subaru|2019-2024|Forester|2.5|L|EVAP system clog detected
+P1449|Subaru|2017-2023|Impreza|2.0|L|EVAP system clog detected
+P1449|Subaru|2022-2024|WRX|2.4 turbo|L|EVAP system clog detected
+P119F|Subaru|2017-2019|BRZ|2.0|M|Air-fuel ratio imbalance (direct injection)
+U122E|Subaru|2020-2020|Legacy;Outback||L|Lost communication with a door mirror module
+U122F|Subaru|2020-2020|Legacy;Outback||L|Lost communication with a door mirror module
+U1235|Subaru|2020-2020|Impreza;Ascent||M|Lost communication with EyeSight
+B1441|Subaru|2020-2021|Legacy;Outback||L|Passenger air mix door actuator stuck
+U113B|Subaru|2023-2023|Solterra||M|Lost communication with the charging communication module
+U1566|Subaru|2023-2024|Ascent||L|Multi-View system data fault
+U1566|Subaru|2025-2025|Forester||L|Multi-View system data fault
+U1566|Subaru|2024-2024|Impreza;Crosstrek||L|Multi-View system data fault
+U1566|Subaru|2023-2025|Legacy;Outback||L|Multi-View system data fault
+P1590|Mitsubishi|2014-2015|Mirage|1.2 I3|M|Gearbox-to-engine communication error in torque reduction request
+P1797|Mitsubishi|2014-2015|Mirage|1.2 I3|M|G sensor and brake pressure sensor malfunction
+P1A15|Mitsubishi|2012-2013|i-MiEV||H|High-voltage system error
+C1219|Mitsubishi|2013-2015|Outlander Sport||M|Abnormality in steering wheel sensor signal
+P1315|Land Rover|2013-2014|Freelander|2.0 turbo|H|Persistent misfire
+P1315|Land Rover|2012-2014|Range Rover Evoque|2.0 turbo|H|Persistent misfire
+P1338|Land Rover|2018-2022|Defender;Discovery Sport;Range Rover Sport;Range Rover Evoque;Range Rover Velar|2.0 turbo|M|Fuel pump driver module communication: signal frequency incorrect
+P1338|Jaguar|2018-2022|XF;XE;E-Pace;F-Pace|2.0 turbo|M|Fuel pump driver module communication: signal frequency incorrect
+P1239|Chrysler|2011-2012|300|3.6 V6|L|Engine oil temperature too low
+P1239|Dodge|2011-2011|Avenger|3.6 V6|L|Engine oil temperature too low
+P1239|Dodge|2011-2012|Challenger|3.6 V6|L|Engine oil temperature too low
+P1239|Dodge|2011-2012|Charger|3.6 V6|L|Engine oil temperature too low
+P1239|Dodge|2011-2011|Grand Caravan|3.6 V6|L|Engine oil temperature too low
+P1239|Dodge|2011-2011|Journey|3.6 V6|L|Engine oil temperature too low
+P1D73|Chrysler|2017-2017|Pacifica|3.6 V6|L|Active grille shutter performance
+P1D73|Jeep|2019-2019|Cherokee|2.0 turbo|L|Active grille shutter performance
+P152F|Jeep|2019-2019|Cherokee|2.0 turbo|L|Engine hood switch 1 and 2 correlation
+P1B13|Chrysler|2017-2017|Pacifica|3.6 V6|H|Park-by-wire: unintended out-of-park position
+P1B13|Ram|2015-2015|1500|3.6 V6|H|Gearbox came out of Park unexpectedly
+P1DCD|Chrysler|2017-2017|Pacifica|3.6 V6|H|Gearbox monitoring processor: multiple clutches locked up
+P1DCD|Ram|2015-2015|1500|3.6 V6|H|Gearbox monitoring processor: multiple clutches locked up
+P1CC9|Chrysler|2017-2017|Pacifica|3.6 V6|H|Unable to engage gear
+P1DDE|Chrysler|2017-2017|Pacifica|3.6 V6|M|Ignition run/start input 1 and 2 correlation
+C1252|Jeep|2019-2019|Cherokee|2.0 turbo|H|Vacuum pump control circuit performance or incorrect operation
+C2222|Chrysler|2017-2017|Pacifica|3.6 V6|L|Improper power-down: event information
+C121C|Chrysler|2017-2017|Pacifica|3.6 V6|M|Torque request signal denied
+U145D|Chrysler|2017-2017|Pacifica|3.6 V6|M|Implausible data received from the gearbox computer
+U1465|Chrysler|2017-2017|Pacifica|3.6 V6|M|Implausible driver shift request signal received
+U1400|Chrysler|2017-2017|Pacifica|3.6 V6|M|Implausible throttle position signal received
+U1428|Jeep|2018-2018|Compass|2.4 I4|M|Inaccurate engine torque received
+P1DB7|Jeep|2024-2024|Wrangler|3.6 V6|M|Torque converter clutch performance
+P1DB7|Ram|2022-2023|1500|3.6 V6|M|Torque converter clutch performance
+P1CEA|Jeep|2022-2023|Grand Cherokee|2.0 turbo plug-in hybrid (4xe)|M|Boost side EVAP purge system performance
+P1CEA|Alfa Romeo|2017-2018|Giulia|2.0 turbo|M|Boost side EVAP purge system performance
+P1CEA|Alfa Romeo|2018-2018|Stelvio|2.0 turbo|M|Boost side EVAP purge system performance
+P16F0|Jeep|2023-2023|Grand Cherokee|2.0 turbo plug-in hybrid (4xe)|M|Hybrid control processor internal communication fault
+B23C3|Jeep|2016-2017|Grand Cherokee|3.6 V6|L|Stop/start off switch signals don't agree
+B23C3|Dodge|2016-2017|Durango|3.6 V6|L|Stop/start off switch signals don't agree
+U1424|Jeep|2017-2017|Grand Cherokee|5.7 V8;3.6 V6|M|Implausible engine torque signal received
+U1424|Dodge|2016-2016|Challenger;Charger|6.2 V8 supercharged|M|Implausible engine torque signal received
+U1424|Dodge|2017-2017|Durango|5.7 V8;3.6 V6|M|Implausible engine torque signal received
+P1610|Dodge|2015-2015|Challenger;Charger|6.2 V8 supercharged|M|Supercharger bypass valve position sensor 1 circuit low
+P1611|Dodge|2015-2015|Challenger;Charger|6.2 V8 supercharged|M|Supercharger bypass valve position sensor 1 circuit high
+P1616|Dodge|2015-2015|Challenger;Charger|6.2 V8 supercharged|M|Supercharger bypass valve position sensor 2 circuit low
+P1617|Dodge|2015-2015|Challenger;Charger|6.2 V8 supercharged|M|Supercharger bypass valve position sensor 2 circuit high
+P1627|Dodge|2015-2015|Challenger;Charger|6.2 V8 supercharged|M|Supercharger bypass valve position sensor 1 and 2 correlation
+P1620|Dodge|2015-2015|Challenger;Charger|6.2 V8 supercharged|M|Supercharger bypass valve control open circuit
+P162C|Dodge|2015-2015|Challenger;Charger|6.2 V8 supercharged|M|Supercharger bypass valve control circuit
+P162A|Dodge|2015-2015|Challenger;Charger|6.2 V8 supercharged|M|Supercharger bypass valve actuator: maximum drive exceeded
+P1613|Dodge|2015-2015|Challenger;Charger|6.2 V8 supercharged|M|Boost pressure sensor and air flow sensor correlation
+P1217|Dodge|2015-2015|Challenger;Charger|6.2 V8 supercharged|L|Active exhaust valve 1 performance
+P121B|Dodge|2015-2015|Challenger;Charger|6.2 V8 supercharged|L|Active exhaust valve 2 performance
+P3032|Dodge|2016-2016|Challenger;Charger|6.2 V8 supercharged|M|Barometric pressure sensor performance plausibility
+P1B14|Ram|2020-2021|1500|6.2 supercharged V8 (TRX)|H|Park-by-wire: unintended park position
+P1775|Ram|2013-2013|2500|6.7 diesel|M|Solenoid switch valve latched in TCC position
+P1776|Ram|2013-2013|2500|6.7 diesel|M|Solenoid switch valve latched in LR position
+P1C70|Ram|2013-2013|2500|6.7 diesel|H|Exhaust fluid (SCR) error detected: engine disabled
+P1451|Ram|2013-2013|2500|6.7 diesel|M|Diesel particulate filter system performance
+P1451|Ram|2015-2015|2500|6.7 diesel|M|Diesel particulate filter system performance
+P1D90|Ram|2020-2021|1500|6.2 supercharged V8 (TRX)|H|Incorrect gear ratio: clutch 2 defective
+P1D91|Ram|2020-2021|1500|6.2 supercharged V8 (TRX)|H|Incorrect gear ratio: clutch 3 defective
+P1D92|Ram|2020-2021|1500|6.2 supercharged V8 (TRX)|H|Incorrect gear ratio: clutch 4 defective
+P1D93|Ram|2020-2021|1500|6.2 supercharged V8 (TRX)|H|Incorrect gear ratio: clutch 5 defective
+P1D99|Ram|2020-2021|1500|6.2 supercharged V8 (TRX)|H|Incorrect gear ratio: clutch B or E defective
+P1D9A|Ram|2020-2021|1500|6.2 supercharged V8 (TRX)|H|Incorrect gear ratio: clutch C or D defective
+P1D95|Ram|2020-2021|1500|6.2 supercharged V8 (TRX)|H|Gearbox clutch failure, undetermined
+U1421|Ram|2013-2013|2500|6.7 diesel|L|Implausible ignition key-off time received
+U1421|Ram|2015-2015|2500|6.7 diesel|L|Implausible ignition key-off time received
+U110E|Ram|2013-2013|2500|6.7 diesel|L|Lost ambient temperature message
+U110E|Ram|2015-2015|2500|6.7 diesel|L|Lost ambient temperature message
+U1A24|Ram|2013-2013|2500|6.7 diesel|M|Lost communication with ammonia sensor
+P1731|Porsche|2009-2012|Boxster;Cayman||M|Shift rod distance sensor reading outside valid range
+P1731|Porsche|2010-2016|Panamera||M|Shift rod distance sensor reading outside valid range
+P1732|Porsche|2009-2012|Boxster;Cayman||M|Shift rod distance sensor reading outside valid range
+P1732|Porsche|2010-2016|Panamera||M|Shift rod distance sensor reading outside valid range
+P1733|Porsche|2009-2012|Boxster;Cayman||M|Shift rod distance sensor reading outside valid range
+P1733|Porsche|2010-2016|Panamera||M|Shift rod distance sensor reading outside valid range
+P1734|Porsche|2009-2012|Boxster;Cayman||M|Shift rod distance sensor reading outside valid range
+P1734|Porsche|2010-2016|Panamera||M|Shift rod distance sensor reading outside valid range
+P1743|Porsche|2009-2012|Boxster;Cayman||M|Input shaft speed sensor plausibility (clutch 1)
+P1743|Porsche|2010-2016|Panamera||M|Input shaft speed sensor plausibility (clutch 1)
+P1744|Porsche|2009-2012|Boxster;Cayman||M|Input shaft speed sensor plausibility (clutch 2)
+P1744|Porsche|2010-2016|Panamera||M|Input shaft speed sensor plausibility (clutch 2)
+P1745|Porsche|2009-2012|Boxster;Cayman||H|Input shaft overspeed
+P1745|Porsche|2010-2016|Panamera||H|Input shaft overspeed
+P1749|Porsche|2009-2012|Boxster;Cayman||M|PDK control unit variant coding invalid
+P1749|Porsche|2010-2016|Panamera||M|PDK control unit variant coding invalid
+P174B|Porsche|2009-2012|Boxster;Cayman||M|PDK control unit and transmission mismatch
+P174B|Porsche|2010-2016|Panamera||M|PDK control unit and transmission mismatch
+P174C|Porsche|2009-2012|Boxster;Cayman||M|Gearbox data file doesn't match the software version
+P174C|Porsche|2010-2016|Panamera||M|Gearbox data file doesn't match the software version
+P174E|Porsche|2009-2012|Boxster;Cayman||M|Stored control unit data incorrect at start-up
+P174E|Porsche|2010-2016|Panamera||M|Stored control unit data incorrect at start-up
+P172D|Porsche|2009-2012|Boxster;Cayman||M|Transmission temperature sensor gradient fault
+P172D|Porsche|2010-2016|Panamera||M|Transmission temperature sensor gradient fault
+P17B1|Porsche|2009-2012|Boxster;Cayman||H|Clutch fault: activation pressure implausible
+P17B1|Porsche|2010-2016|Panamera||H|Clutch fault: activation pressure implausible
+P17B2|Porsche|2009-2012|Boxster;Cayman||H|Clutch fault: activation pressure implausible
+P17B2|Porsche|2010-2016|Panamera||H|Clutch fault: activation pressure implausible
+P17B3|Porsche|2009-2012|Boxster;Cayman||H|Clutch valve pressure stays too high after quick filling
+P17B3|Porsche|2010-2016|Panamera||H|Clutch valve pressure stays too high after quick filling
+P17B4|Porsche|2009-2012|Boxster;Cayman||H|Clutch valve pressure stays too high after quick filling
+P17B4|Porsche|2010-2016|Panamera||H|Clutch valve pressure stays too high after quick filling
+P17BB|Porsche|2009-2012|Boxster;Cayman||H|Clutch fault: clutch cannot be opened
+P17BB|Porsche|2010-2016|Panamera||H|Clutch fault: clutch cannot be opened
+P17BC|Porsche|2009-2012|Boxster;Cayman||H|Clutch fault: clutch cannot be opened
+P17BC|Porsche|2010-2016|Panamera||H|Clutch fault: clutch cannot be opened
+P17BD|Porsche|2009-2012|Boxster;Cayman||H|Clutch fault: clutch cannot be opened
+P17BD|Porsche|2010-2016|Panamera||H|Clutch fault: clutch cannot be opened
+P17BE|Porsche|2009-2012|Boxster;Cayman||H|Clutch fault: clutch cannot be opened
+P17BE|Porsche|2010-2016|Panamera||H|Clutch fault: clutch cannot be opened
+P17D0|Porsche|2009-2012|Boxster;Cayman||H|Hydraulic gear selection fault
+P17D0|Porsche|2010-2016|Panamera||H|Hydraulic gear selection fault
+P17D1|Porsche|2009-2012|Boxster;Cayman||H|Hydraulic gear selection fault
+P17D1|Porsche|2010-2016|Panamera||H|Hydraulic gear selection fault
+P17D2|Porsche|2009-2012|Boxster;Cayman||H|Hydraulic gear selection fault
+P17D2|Porsche|2010-2016|Panamera||H|Hydraulic gear selection fault
+P17D3|Porsche|2009-2012|Boxster;Cayman||H|Hydraulic gear selection fault
+P17D3|Porsche|2010-2016|Panamera||H|Hydraulic gear selection fault
+P17D4|Porsche|2009-2012|Boxster;Cayman||H|Hydraulic gear selection fault
+P17D4|Porsche|2010-2016|Panamera||H|Hydraulic gear selection fault
+P17D5|Porsche|2009-2012|Boxster;Cayman||H|Hydraulic gear selection fault
+P17D5|Porsche|2010-2016|Panamera||H|Hydraulic gear selection fault
+P17D6|Porsche|2009-2012|Boxster;Cayman||H|Hydraulic gear selection fault
+P17D6|Porsche|2010-2016|Panamera||H|Hydraulic gear selection fault
+P17D7|Porsche|2009-2012|Boxster;Cayman||H|Hydraulic gear selection fault
+P17D7|Porsche|2010-2016|Panamera||H|Hydraulic gear selection fault
+P17D8|Porsche|2009-2012|Boxster;Cayman||H|Hydraulic gear selection fault
+P17D8|Porsche|2010-2016|Panamera||H|Hydraulic gear selection fault
+P17D9|Porsche|2009-2012|Boxster;Cayman||H|Hydraulic gear selection fault
+P17D9|Porsche|2010-2016|Panamera||H|Hydraulic gear selection fault
+P1779|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be disengaged
+P1779|Porsche|2010-2016|Panamera||H|Synchronisation fault: gear cannot be disengaged
+P177A|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be disengaged
+P177A|Porsche|2010-2016|Panamera||H|Synchronisation fault: gear cannot be disengaged
+P177B|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be disengaged
+P177B|Porsche|2010-2016|Panamera||H|Synchronisation fault: gear cannot be disengaged
+P177C|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be disengaged
+P177C|Porsche|2010-2016|Panamera||H|Synchronisation fault: gear cannot be disengaged
+P177D|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be disengaged
+P177D|Porsche|2010-2016|Panamera||H|Synchronisation fault: gear cannot be disengaged
+P177E|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be disengaged
+P177E|Porsche|2010-2016|Panamera||H|Synchronisation fault: gear cannot be disengaged
+P177F|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be disengaged
+P177F|Porsche|2010-2016|Panamera||H|Synchronisation fault: gear cannot be disengaged
+P1764|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be engaged
+P1768|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be engaged
+P1769|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be engaged
+P176A|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be engaged
+P176B|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be engaged
+P176C|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be engaged
+P176D|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be engaged
+P176E|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be engaged
+P176F|Porsche|2009-2012|Boxster;Cayman||H|Synchronisation fault: gear cannot be engaged
+P1760|Porsche|2009-2012|Boxster;Cayman||H|Double fault
+P1870|Porsche|2009-2012|Boxster;Cayman||M|PDK control unit data record invalid
+P1870|Porsche|2010-2016|Panamera||M|PDK control unit data record invalid
+P1871|Porsche|2009-2012|Boxster;Cayman||M|PDK control unit data record invalid
+P1871|Porsche|2010-2016|Panamera||M|PDK control unit data record invalid
+P1872|Porsche|2009-2012|Boxster;Cayman||M|PDK control unit data record invalid
+P1872|Porsche|2010-2016|Panamera||M|PDK control unit data record invalid
+P186F|Porsche|2009-2012|Boxster;Cayman||M|PDK control unit data record invalid
+P186F|Porsche|2010-2016|Panamera||M|PDK control unit data record invalid
+P1897|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P1897|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P189A|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P189A|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P189D|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P189D|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18A0|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18A0|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18A1|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18A1|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18A2|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18A2|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18A3|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18A3|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18A4|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18A4|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18A5|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18A5|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18A6|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18A6|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18A7|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18A7|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18A8|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18A8|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18A9|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18A9|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18AA|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18AA|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18AB|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18AB|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18AC|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18AC|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18AD|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18AD|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18AE|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18AE|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18AF|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18AF|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18B0|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18B0|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18B1|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18B1|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18B2|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18B2|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18B3|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18B3|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18B4|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18B4|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P18B5|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P18B5|Porsche|2010-2016|Panamera||H|PDK control unit internal fault (software monitoring)
+P189B|Porsche|2009-2012|Boxster;Cayman||H|PDK control unit internal fault (software monitoring)
+P1991|Porsche|2009-2012|Boxster;Cayman||M|Engine torque intervention not possible
+P18D0|Porsche|2010-2016|Panamera||M|Clutch data file implausible
+P17E0|Porsche|2010-2016|Panamera||H|Hydraulic emergency hold cannot be cancelled (mechanical blockage)
+P164E|Alfa Romeo|2017-2018|Giulia|2.0 turbo|L|Air-con compressor clutch relay control fault
+P164E|Alfa Romeo|2018-2018|Stelvio|2.0 turbo|L|Air-con compressor clutch relay control fault
+U1008|Alfa Romeo|2017-2018|Giulia|2.0 turbo|L|LIN bus 1 fault
+U1008|Alfa Romeo|2018-2018|Stelvio|2.0 turbo|L|LIN bus 1 fault
+P1CEF|Mercedes-Benz|2019-2022|A-Class|2.0 turbo|M|Fuel injector balancing near its upper limit
+P1CEF|Mercedes-Benz|2019-2023|C-Class|2.0 turbo|M|Fuel injector balancing near its upper limit
+P1CEF|Mercedes-Benz|2020-2022|CLA|2.0 turbo|M|Fuel injector balancing near its upper limit
+P1CEF|Mercedes-Benz|2018-2023|E-Class|2.0 turbo|M|Fuel injector balancing near its upper limit
+P1CEF|Mercedes-Benz|2021-2022|GLA|2.0 turbo|M|Fuel injector balancing near its upper limit
+P1CEF|Mercedes-Benz|2020-2023|GLC|2.0 turbo|M|Fuel injector balancing near its upper limit
+P1CEF|Mercedes-Benz|2020-2023|GLE|2.0 turbo|M|Fuel injector balancing near its upper limit
+P1CE5|Mercedes-Benz|2019-2022|A-Class|2.0 turbo|M|Fuel injector balancing found a lean cylinder
+P1CE5|Mercedes-Benz|2019-2023|C-Class|2.0 turbo|M|Fuel injector balancing found a lean cylinder
+P1CE5|Mercedes-Benz|2020-2022|CLA|2.0 turbo|M|Fuel injector balancing found a lean cylinder
+P1CE5|Mercedes-Benz|2018-2023|E-Class|2.0 turbo|M|Fuel injector balancing found a lean cylinder
+P1CE5|Mercedes-Benz|2021-2022|GLA|2.0 turbo|M|Fuel injector balancing found a lean cylinder
+P1CE5|Mercedes-Benz|2020-2023|GLC|2.0 turbo|M|Fuel injector balancing found a lean cylinder
+P1CE5|Mercedes-Benz|2020-2023|GLE|2.0 turbo|M|Fuel injector balancing found a lean cylinder

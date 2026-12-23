@@ -89,7 +89,7 @@ class ObdLayoutActivity : Activity() {
                 subtitle = getString(R.string.obd_layout_reset_caption),
                 accent = AutoBridgeDesign.TEXT_MUTED,
                 badgeText = "↻",
-                onClick = { save(GaugePages.DEFAULT) }
+                onClick = { save(GaugePages.defaults()) }
             )
         )
 
@@ -209,7 +209,8 @@ class ObdLayoutActivity : Activity() {
     private fun chooseGauge(index: Int, page: GaugePage, slot: Int) {
         val options = (GaugeCatalog.gauges() + page.gauges).distinct()
         val labels = options.map { gauge ->
-            (if (gauge == page.gauges[slot]) "● " else "   ") + GaugeLabels.text(this, gauge)
+            (if (gauge == page.gauges[slot]) "● " else "   ") + GaugeLabels.text(this, gauge) +
+                (if (ObdConnection.isUnreported(gauge)) " • " + getString(R.string.obd_layout_unreported) else "")
         }
         AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
             .setTitle(R.string.obd_layout_pick_gauge)

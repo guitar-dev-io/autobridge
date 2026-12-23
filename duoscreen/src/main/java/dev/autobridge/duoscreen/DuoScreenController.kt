@@ -103,6 +103,16 @@ class DuoScreenController(
 
         /** App icons on the Arrange cards are decoded once at this size and kept. */
         const val ICON_PX = 128
+
+        /**
+         * When, after a session starts or comes back, each pane is checked for an app that is not
+         * showing (see [settleCheck]). Spread out because the phone is often still locked, or
+         * Shizuku still starting, in the first seconds after the car is switched on.
+         */
+        val SETTLE_CHECK_MS = longArrayOf(2_500L, 6_000L, 12_000L, 25_000L)
+
+        /** A pane is relaunched by [settleCheck] at most this many times per round. */
+        const val SETTLE_MAX_RELAUNCHES = 3
     }
 
     /** What the car screen has to do for the drawn controls that it alone can: toasts and screens. */
@@ -211,6 +221,7 @@ class DuoScreenController(
             CarScreenPower.sessionStarted(context)
             DuoSessionState.sessionStarted()
             recallVacatedPanes()
+            scheduleSettleChecks("resume")
             return true
         }
         stop()
@@ -261,6 +272,8 @@ class DuoScreenController(
         // the phone untouched.
         CarScreenPower.sessionStarted(context)
         DuoSessionState.sessionStarted()
+        registerWakeReceiver()
+        scheduleSettleChecks("start")
         StructuredLog.i(
             TAG,
             "Session started: ${paneSet.panes.size} panes on ${width}x$height" +
@@ -412,6 +425,7 @@ class DuoScreenController(
         mainHandler.removeCallbacks(dropPoll)
         mainHandler.removeCallbacks(backendPoll)
         mainHandler.removeCallbacks(lookPoll)
+        mainHandler.removeCallbacks(settleCheck)
         drawnLook = null
         // Kept alive, unlike in stop(): the session is only detached and resume() carries on with it.
         onInputThread {
@@ -557,8 +571,9 @@ class DuoScreenController(
      * already on its display to the front; our own app is not, because its pane launch always
      * makes a new instance and would stack a second browser on the first.
      */
-    private fun recallVacatedPanes() {
-        if (!ops.isAvailable) return
+    private fun recallVacatedPanes(): List<Int> {
+        if (!ops.isAvailable) return emptyList()
+        val recalled = ArrayList<Int>()
         panes.forEach { pane ->
             val packageName = pane.packageName ?: return@forEach
             val displayId = DuoScreenDisplays.displayId(pane.id)
@@ -567,8 +582,140 @@ class DuoScreenController(
             val isSelf = DuoScreenSelfPane.isSelf(packageName, context.packageName)
             if (occupied == true || (occupied == null && isSelf)) return@forEach
             val relaunched = reload(pane.id)
+            recalled += pane.id
             StructuredLog.i(TAG, "Pane ${pane.id}: $packageName ${if (occupied == false) "had left its display" else "state unknown"}; relaunched=$relaunched")
         }
+        return recalled
+    }
+
+    /**
+     * Panes whose app was called back from the phone when its screen went off. A launch while the
+     * phone is locked can fail to start, so [settleCheck] tries these again while their display
+     * is still empty, even though they drew before. Cleared when the driver unlocks the phone:
+     * from then on, an empty pane is again one whose app the driver is using on the phone.
+     */
+    private val recalledAtScreenOff = HashSet<Int>()
+
+    /** Which of [SETTLE_CHECK_MS] the next [settleCheck] is, and how often each pane was relaunched. */
+    private var settleStep = 0
+    private val settleRelaunches = HashMap<Int, Int>()
+
+    /**
+     * Starts a round of [settleCheck]s. The black car screen after switching the car off and on is
+     * a pane app launched before the phone could show it — still locked, its screen off, Shizuku
+     * not yet back — which the reload button fixed by hand. The check does the same on its own.
+     */
+    private fun scheduleSettleChecks(reason: String) {
+        if (!running) return
+        mainHandler.removeCallbacks(settleCheck)
+        settleStep = 0
+        settleRelaunches.clear()
+        mainHandler.postDelayed(settleCheck, SETTLE_CHECK_MS[0])
+        StructuredLog.i(TAG, "Pane check scheduled ($reason)")
+    }
+
+    /**
+     * Relaunches the app of every pane that has never drawn a frame: an app launched while the
+     * phone could not run it (locked, screen off, Shizuku not yet back), which leaves a black pane.
+     *
+     * A pane that has drawn and then lost its task is left alone. That is the driver opening the
+     * pane's app on the phone - Android moves its one task there - and relaunching it onto the car
+     * would pull the app out from under the driver's hands on the phone. Coming back to Duo Screen
+     * ([resume], [recallVacatedPanes]) or the reload button still brings it back to the car.
+     *
+     * Our own app is relaunched only when its display is known to be empty, since its pane launch
+     * always opens a new instance. Picture-blocking apps are left alone: their pane is meant to be
+     * covered by a note.
+     */
+    private val settleCheck: Runnable = Runnable {
+        if (!running || !ops.isAvailable || !compositor.hasContext) {
+            nextSettleCheck()
+            return@Runnable
+        }
+        var relaunched = 0
+        panes.forEach { pane ->
+            val packageName = pane.packageName ?: return@forEach
+            if (DuoScreenProtectedApps.isProtected(packageName)) return@forEach
+            val displayId = DuoScreenDisplays.displayId(pane.id)
+            if (displayId < 0) return@forEach
+            val occupied = ops.hasTaskOnDisplay(displayId)
+            val drawn = compositor.hasFrame(pane.id)
+            val isSelf = DuoScreenSelfPane.isSelf(packageName, context.packageName)
+            if (occupied == true) recalledAtScreenOff.remove(pane.id)
+            // Relaunching a third-party app already on its display only brings it to the front.
+            val neverShown = !drawn && (!isSelf || occupied == false)
+            val recallPending = pane.id in recalledAtScreenOff && occupied == false
+            if (!neverShown && !recallPending) return@forEach
+            val count = settleRelaunches[pane.id] ?: 0
+            if (count >= SETTLE_MAX_RELAUNCHES) return@forEach
+            settleRelaunches[pane.id] = count + 1
+            val ok = reload(pane.id)
+            if (ok) relaunched++
+            StructuredLog.i(
+                TAG,
+                "Pane ${pane.id}: $packageName not showing (task=$occupied frame=$drawn); relaunched=$ok"
+            )
+        }
+        if (relaunched > 0) refreshChrome()
+        nextSettleCheck()
+    }
+
+    private fun nextSettleCheck() {
+        settleStep++
+        if (!running || settleStep >= SETTLE_CHECK_MS.size) return
+        val wait = SETTLE_CHECK_MS[settleStep] - SETTLE_CHECK_MS[settleStep - 1]
+        mainHandler.postDelayed(settleCheck, wait)
+    }
+
+    /**
+     * The phone's screen turning on, off, or being unlocked while a session runs.
+     *
+     * On or unlocked: pane apps launched while it was locked may never have started; they are
+     * looked at again. Apps the driver has opened on the phone are left there: unlocking the phone
+     * to use it is not the driver asking for the car layout.
+     *
+     * Off: the driver is done with the phone, so apps they had moved to it go back to their panes
+     * on the car, and are retried while the phone stays locked (see [recalledAtScreenOff]).
+     */
+    private var wakeReceiver: android.content.BroadcastReceiver? = null
+
+    private fun registerWakeReceiver() {
+        if (wakeReceiver != null) return
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                if (!running) return
+                when (intent.action) {
+                    // The driver put the phone down: a pane app they had opened on it goes back
+                    // to its pane on the car by itself, with no reload to press.
+                    Intent.ACTION_SCREEN_OFF -> {
+                        recalledAtScreenOff += recallVacatedPanes()
+                        if (recalledAtScreenOff.isNotEmpty()) refreshChrome()
+                    }
+                    // The driver is using the phone again; stop calling apps back to the car.
+                    Intent.ACTION_USER_PRESENT -> recalledAtScreenOff.clear()
+                }
+                scheduleSettleChecks(intent.action?.substringAfterLast('.') ?: "wake")
+            }
+        }
+        val filter = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 33) {
+                context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                context.registerReceiver(receiver, filter)
+            }
+            wakeReceiver = receiver
+        }.onFailure { StructuredLog.w(TAG, "Could not listen for the phone waking: ${it.message}") }
+    }
+
+    private fun unregisterWakeReceiver() {
+        val receiver = wakeReceiver ?: return
+        wakeReceiver = null
+        runCatching { context.unregisterReceiver(receiver) }
     }
 
     /**
@@ -579,6 +726,7 @@ class DuoScreenController(
     fun onBackendReady() {
         if (!running) return
         recallVacatedPanes()
+        scheduleSettleChecks("backend ready")
         // Takes the setup card down.
         refreshChrome()
     }
@@ -988,6 +1136,8 @@ class DuoScreenController(
                 R.string.duo_screen_card_allow_title to R.string.duo_screen_card_allow_text
             DuoScreenOps.SetupStep.ALLOW_ROOT ->
                 R.string.duo_screen_card_root_title to R.string.duo_screen_card_root_text
+            DuoScreenOps.SetupStep.CONNECT_ADB ->
+                R.string.duo_screen_card_adb_title to R.string.duo_screen_card_adb_text
             null -> R.string.duo_screen_banner_title to R.string.duo_screen_banner_text
         }
         return SetupNotice(
@@ -1106,6 +1256,8 @@ class DuoScreenController(
         debouncer.cancelAll()
         pendingSizes.clear()
         releaseInputThread()
+        unregisterWakeReceiver()
+        recalledAtScreenOff.clear()
         router?.panes?.panes?.forEach { pane ->
             compositor.removePane(pane.id)
             DuoScreenDisplays.release(pane.id)

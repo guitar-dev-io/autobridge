@@ -170,4 +170,49 @@ class ProfilePollerTest {
         assertTrue(sent.indexOf("ATSP7") in 0 until sent.indexOf("ATSP0"))
         assertEquals('6', poller.protocolDigit)
     }
+
+    private val threeGauges = ProfileCodec.decode(
+        """
+        id: my_car
+        name: My car
+        pid: rpm | RPM | 010C | 2 | - | (A*256+B)/4 | rpm | 0..5000 | - | -
+        pid: battery | Battery | 0142 | 2 | - | (A*256+B)/1000 | V | 10..16 | - | -
+        pid: battery | Battery | 221172 | 1 | 7E0 | A/16 | V | 10..16 | - | -
+        pid: oil_temp | Oil | 015C | 1 | - | A-40 | °C | 0..150 | - | -
+        """.trimIndent()
+    ).profile!!
+
+    // 0140 lists 41 only, so 42 and 5C are missing from the car's own list.
+    private val support = setup + mapOf(
+        "0120" to "41 20 00 00 00 01\r>", "0140" to "41 40 80 00 00 00\r>",
+        "010C" to "41 0C 0B B8\r>", "221172" to "62 11 72 DC\r>",
+    )
+
+    @Test fun aReadingTheCarDoesNotListIsTriedOnceAndAListedOneGoesFirst() = runTest {
+        val adapter = FakeAdapter(support)
+        val seen = mutableMapOf<Gauge, Float>()
+        val poller = ObdPoller(ElmSession(adapter), threeGauges) { g, v -> seen[g] = v }
+        poller.initialize()
+        assertEquals(setOf("oil_temp"), poller.unlistedGauges)
+        val job = launch { poller.poll() }
+        testScheduler.advanceTimeBy(60_000)
+        job.cancel()
+        assertEquals(1, adapter.sent.count { it == "015C" })
+        assertEquals("the maker's own PID answers, so the unlisted one is never needed", 0, adapter.sent.count { it == "0142" })
+        assertEquals(13.75f, seen[Gauge.BATTERY]!!, 0.01f)
+    }
+
+    @Test fun aSlowGaugeNobodyShowsIsNotAskedFor() = runTest {
+        val adapter = FakeAdapter(support)
+        var shown = false
+        val poller = ObdPoller(ElmSession(adapter), threeGauges, wanted = { it != "battery" || shown }) { _, _ -> }
+        poller.initialize()
+        val job = launch { poller.poll() }
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(0, adapter.sent.count { it == "221172" })
+        shown = true
+        testScheduler.advanceTimeBy(5_000)
+        job.cancel()
+        assertTrue(adapter.sent.count { it == "221172" } > 1)
+    }
 }

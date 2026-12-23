@@ -29,6 +29,7 @@ import dev.autobridge.obd.ObdConnection
 import dev.autobridge.obd.ObdPermissions
 import dev.autobridge.obd.ObdSettings
 import dev.autobridge.obd.ObdState
+import dev.autobridge.obd.PhoneCompass
 import dev.autobridge.obd.Zone
 
 /**
@@ -69,11 +70,13 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
                 MirrorSurfaceOwnership.claim(this@CarGaugesScreen)
                 appManager.setSurfaceCallback(this@CarGaugesScreen)
                 startConnection()
+                PhoneCompass.start(carContext, this@CarGaugesScreen)
                 handler.post(frame)
             }
 
             override fun onStop(owner: LifecycleOwner) {
                 active = false
+                PhoneCompass.stop(this@CarGaugesScreen)
                 handler.removeCallbacksAndMessages(null)
                 releaseSurface()
                 if (MirrorSurfaceOwnership.release(this@CarGaugesScreen)) appManager.setSurfaceCallback(null)
@@ -180,7 +183,7 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
         if (surfaceWidth <= 0 || surfaceHeight <= 0) return
         val density = (if (surfaceDpi > 0) surfaceDpi else BASELINE_DPI) / BASELINE_DPI.toFloat()
         val now = SystemClock.elapsedRealtime()
-        val telemetry = ObdConnection.telemetry.value
+        val telemetry = PhoneCompass.addTo(ObdConnection.telemetry.value)
         val imperial = ObdSettings.imperial(carContext)
         val state = ObdConnection.state.value
         // Read each frame: the pages are arranged on the phone while the car is showing them.
@@ -193,9 +196,9 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
             page = pages[index],
             pageIndex = index,
             pageCount = pages.size,
-            pageTitle = carContext.getString(R.string.car_gauges_page_n, (index + 1).toString(), pages.size.toString()),
+            pageTitle = (if (state.demo) carContext.getString(R.string.obd_demo_badge) + " • " else "") + carContext.getString(R.string.car_gauges_page_n, (index + 1).toString(), pages.size.toString()),
             status = statusText(state),
-            notice = notice(),
+            notice = if (state.demo || pages[index].gauges.all { it == Gauge.COMPASS }) null else notice(),
             alert = worstAlert(telemetry, now, imperial, pages),
             density = density,
             style = ObdSettings.style(carContext),
@@ -217,7 +220,7 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
         ObdState.Status.IDLE -> carContext.getString(if (state.message == ObdConnection.GAVE_UP) R.string.obd_status_gave_up else R.string.obd_status_idle)
         ObdState.Status.CONNECTING -> carContext.getString(R.string.obd_status_connecting)
         ObdState.Status.INITIALIZING -> carContext.getString(R.string.obd_status_init)
-        ObdState.Status.LIVE -> carContext.getString(R.string.obd_status_live)
+        ObdState.Status.LIVE -> carContext.getString(if (state.demo) R.string.obd_status_demo else R.string.obd_status_live)
         ObdState.Status.RETRYING -> carContext.getString(R.string.obd_status_retry, state.message.orEmpty())
     }
 

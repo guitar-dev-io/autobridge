@@ -27,6 +27,9 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
+import androidx.media3.extractor.metadata.icy.IcyInfo
+import dev.autobridge.radio.RadioSongStore
 import androidx.media3.common.Timeline
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
@@ -225,6 +228,20 @@ class MediaPlaybackService : MediaLibraryService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             subtitles?.clear()
         }
+
+        /**
+         * A radio stream naming its song (ICY `StreamTitle`) goes into the recently played list.
+         * The station is the queue item's own title, which the stream's title does not replace.
+         */
+        @OptIn(UnstableApi::class)
+        override fun onMetadata(metadata: Metadata) {
+            for (index in 0 until metadata.length()) {
+                val icy = metadata.get(index) as? IcyInfo ?: continue
+                val station = player?.currentMediaItem?.mediaMetadata?.title?.toString()
+                runCatching { RadioSongStore.record(this@MediaPlaybackService, station, icy.title) }
+                    .onFailure { StructuredLog.w("MEDIA", "radio song not recorded: ${it.message}") }
+            }
+        }
     }
 
     /**
@@ -360,6 +377,32 @@ class MediaPlaybackService : MediaLibraryService() {
                 return Futures.immediateFailedFuture(UnsupportedOperationException("unresolvable media item"))
             }
             return Futures.immediateFuture(resolved.filterNotNull().toMutableList())
+        }
+
+        /** Play was asked for with an empty queue: see [PlaybackResumption]. */
+        @OptIn(UnstableApi::class)
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val ownScreen = PlaybackResumption.isOwnScreen(
+                uid = controller.uid,
+                ownUid = applicationInfo.uid,
+                isLegacy = controller.controllerVersion == MediaSession.ControllerInfo.LEGACY_CONTROLLER_VERSION,
+                isNotification = mediaSession.isMediaNotificationController(controller)
+            )
+            val items = if (ownScreen) null else {
+                PlaybackResumption.queue(this@MediaPlaybackService)
+                    ?.let { PlaybackResumption.toMediaItems(it, isForPlayback) }
+            }
+            StructuredLog.i(
+                "MEDIA",
+                "resumption asked by ${controller.packageName} forPlayback=$isForPlayback items=${items?.mediaItems?.size ?: 0}"
+            )
+            // A failure leaves the play request as it was: play on an empty queue, which is silent.
+            return if (items != null) Futures.immediateFuture(items)
+            else Futures.immediateFailedFuture(IllegalStateException("nothing to resume"))
         }
     }
     private val parkingListener: (ParkingStateStore.State) -> Unit = {

@@ -49,6 +49,19 @@ object IptvGuideRules {
     }
 
     /**
+     * The day's listings from [nowMs] on: the programme on now and everything after it, in order.
+     * Anything that has already ended is dropped — a guide line that cannot still happen is noise —
+     * and listings are de-duplicated by their start, so a file that repeats an entry shows it once.
+     * Empty when the guide knows nothing that is still to come.
+     */
+    fun schedule(programmes: List<IptvProgramme>, nowMs: Long): List<IptvProgramme> =
+        programmes.asSequence()
+            .filter { it.stopMs > nowMs && it.stopMs > it.startMs }
+            .sortedBy { it.startMs }
+            .distinctBy { it.startMs }
+            .toList()
+
+    /**
      * The listings in an Xtream `get_short_epg` answer. Titles are base64 on most portals and plain
      * on some; both are read. Listings without usable times are dropped, because a guide row that
      * cannot say *when* is a guess.

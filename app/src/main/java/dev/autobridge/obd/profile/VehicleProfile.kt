@@ -79,6 +79,9 @@ data class VehicleProfile(
     val pids: List<PidDef>,
     val derived: List<DerivedDef> = emptyList(),
 ) {
+    /** The make, or null for a profile that fits any car. */
+    val knownMake: String? get() = make.trim().takeIf { it.isNotEmpty() && !it.equals("Any", ignoreCase = true) }
+
     /** The gauges this profile can ask the car for, in the order they are first listed. */
     val gauges: List<String> get() = pids.map { it.gauge }.distinct()
 

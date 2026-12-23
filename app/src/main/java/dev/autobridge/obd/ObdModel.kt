@@ -26,6 +26,25 @@ data class Gauge(val id: String) {
         val THROTTLE = Gauge("throttle")
         val FUEL_LEVEL = Gauge("fuel")
         val AMBIENT = Gauge("ambient")
+        val OIL_TEMP = Gauge("oil_temp")
+        val MAF = Gauge("maf")
+        val TIMING = Gauge("timing")
+        val STFT1 = Gauge("stft1")
+        val LTFT1 = Gauge("ltft1")
+        val STFT2 = Gauge("stft2")
+        val LTFT2 = Gauge("ltft2")
+        val LAMBDA = Gauge("lambda")
+        val FUEL_RATE = Gauge("fuel_rate")
+        val FUEL_RAIL = Gauge("fuel_rail")
+        val CATALYST = Gauge("catalyst")
+        val EGR = Gauge("egr")
+        val TORQUE = Gauge("torque")
+        val HYBRID = Gauge("hybrid")
+        val ETHANOL = Gauge("ethanol")
+        val RUN_TIME = Gauge("run_time")
+        val ODOMETER = Gauge("odometer")
+        /** The phone's own compass, not the car; see [PhoneCompass]. */
+        val COMPASS = Gauge("compass")
 
         /**
          * The ids older versions saved pages with (the enum names), mapped to today's. A saved value

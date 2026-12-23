@@ -87,6 +87,19 @@ object IptvGuide {
     }
 
     /**
+     * The whole loaded schedule for [entry] from [nowMs] on — the programme on now and all that
+     * follow, in order — for a channel's full guide screen. Empty when nothing is loaded yet or the
+     * channel is not live; like [nowNext], this reads what [load] has already fetched and never
+     * fetches itself.
+     */
+    fun schedule(source: IptvSource, entry: IptvEntry, nowMs: Long = System.currentTimeMillis()): List<IptvProgramme> {
+        if (entry.type != IptvEntryType.LIVE) return emptyList()
+        val programmes = shortKey(source, entry)?.let { shortGuides[it]?.value }
+            ?: xmlProgrammes(source, entry)
+        return programmes?.let { IptvGuideRules.schedule(it, nowMs) }.orEmpty()
+    }
+
+    /**
      * The live channels among [entries] whose programme on now mentions [query]: "football" finds
      * the channels showing a match, not just the ones with "football" in their name. Only guides
      * already loaded are searched; this never fetches.

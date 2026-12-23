@@ -157,6 +157,9 @@ class ProfileTest {
         val known = setOf(
             Gauge.RPM, Gauge.SPEED, Gauge.COOLANT, Gauge.LOAD, Gauge.INTAKE, Gauge.MAP, Gauge.BARO, Gauge.THROTTLE,
             Gauge.FUEL_LEVEL, Gauge.AMBIENT, Gauge.BATTERY, Gauge.ATF, Gauge.BOOST,
+            Gauge.OIL_TEMP, Gauge.MAF, Gauge.TIMING, Gauge.STFT1, Gauge.LTFT1, Gauge.STFT2, Gauge.LTFT2,
+            Gauge.LAMBDA, Gauge.FUEL_RATE, Gauge.FUEL_RAIL, Gauge.CATALYST, Gauge.EGR, Gauge.TORQUE,
+            Gauge.HYBRID, Gauge.ETHANOL, Gauge.RUN_TIME, Gauge.ODOMETER,
         ).map { it.id }.toSet()
         for (profile in BuiltInProfiles.all) assertTrue(profile.allGauges.all { it in known })
     }
@@ -170,6 +173,26 @@ class ProfileTest {
         }
         assertEquals(24f, BuiltInProfiles.all.first { it.id == "ford_ranger_next_gen" }.derived.single().zone!!.safeMax, 0f)
         assertEquals(12f, BuiltInProfiles.all.first { it.id == "ford_ranger_pjpk" }.derived.single().zone!!.safeMax, 0f)
+    }
+
+    @Test fun theOptionalStandardReadingsDecodeAsTheStandardSays() {
+        val generic = BuiltInProfiles.findResolved(BuiltInProfiles.GENERIC_ID)!!
+        fun value(gauge: String, vararg data: Int) =
+            Formula.parse(generic.candidates(gauge).first().formula)!!.evaluate(data)!!
+        assertEquals(90f, value("oil_temp", 130), 0f)
+        assertEquals(0f, value("stft1", 128), 0f)
+        assertEquals(-100f, value("ltft2", 0), 0f)
+        assertEquals(1f, value("lambda", 0x80, 0), 0.001f)
+        assertEquals(5f, value("fuel_rate", 0, 100), 0.001f)
+        // 1,600 bar of diesel rail pressure is 160,000 kPa, sent in steps of 10 kPa.
+        assertEquals(1600f, value("fuel_rail", 0x3E, 0x80), 0.01f)
+        assertEquals(123456.7f, value("odometer", 0x00, 0x12, 0xD6, 0x87), 0.1f)
+        assertEquals(0f, value("torque", 125), 0f)
+    }
+
+    @Test fun onlyAProfileForOneMakeNamesAMake() {
+        assertNull(BuiltInProfiles.find(BuiltInProfiles.GENERIC_ID)!!.knownMake)
+        assertEquals("Ford", BuiltInProfiles.find("ford_ranger_px")!!.knownMake)
     }
 
     @Test fun derivedLinesAreCheckedToo() {

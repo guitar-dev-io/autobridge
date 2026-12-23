@@ -266,6 +266,8 @@ class RadioPlayerActivity : Activity() {
         }
         row.addView(roundIcon(R.drawable.ic_radio_collapse, getString(R.string.radio_player_collapse)) { finish() },
             LinearLayout.LayoutParams(dp(44), dp(44)))
+        // Balances the two icons on the right so the title stays centred.
+        row.addView(View(this), LinearLayout.LayoutParams(dp(52), 1))
         row.addView(TextView(this).apply {
             text = getString(R.string.radio_player_title)
             textSize = 14f
@@ -274,6 +276,10 @@ class RadioPlayerActivity : Activity() {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(0, -2, 1f))
+        // The songs the stations named, for "what was that song?" after it ended.
+        row.addView(roundIcon(R.drawable.ic_browser_history, getString(R.string.radio_songs_title)) {
+            RadioSongsSheet(this).show()
+        }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(8) })
         sleepIcon = roundIcon(R.drawable.ic_radio_timer, getString(R.string.radio_sleep_timer)) { chooseSleepTimer() }
         sleepMinutes = TextView(this).apply {
             textSize = 13f
