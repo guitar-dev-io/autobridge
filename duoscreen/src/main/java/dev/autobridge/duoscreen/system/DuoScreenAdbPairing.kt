@@ -26,12 +26,18 @@ import kotlin.concurrent.thread
 object DuoScreenAdbPairing {
     private const val TAG = "AutoBridgeDuoAdbPair"
     private const val CHANNEL_ID = "duo_adb_pairing"
-    private const val NOTIFICATION_ID = 4331
+    internal const val NOTIFICATION_ID = 4331
     internal const val KEY_CODE = "code"
     internal const val ACTION_PAIR = "dev.autobridge.duoscreen.ADB_PAIR"
 
-    @Volatile private var pairingHost: String? = null
-    @Volatile private var pairingPort: Int = -1
+    /** How long a typed code waits for the open dialog to be found; inside a broadcast's time. */
+    private const val FIND_DIALOG_MS = 7_000L
+
+    @Volatile private var endpoints = AdbPairingEndpoints()
+
+    /** The notification as last shown, which [DuoScreenAdbPairingService] runs under. */
+    @Volatile internal var current: Notification? = null
+        private set
     private var discovery: AdbMdns? = null
 
     /** What to do once paired, instead of starting Duo Screen's helper; see [begin]. */
@@ -48,8 +54,9 @@ object DuoScreenAdbPairing {
     fun begin(context: Context, onPaired: ((Context) -> Unit)? = null) {
         val app = context.applicationContext
         this.onPaired = onPaired
-        startDiscovery(app)
+        restartDiscovery(app)
         notify(app, app.getString(R.string.duo_screen_adb_pair_text), withReply = true)
+        DuoScreenAdbPairingService.start(app)
         runCatching {
             app.startActivity(
                 Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -60,16 +67,22 @@ object DuoScreenAdbPairing {
     fun cancel(context: Context) {
         stopDiscovery()
         onPaired = null
+        DuoScreenAdbPairingService.stop(context)
         context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
     }
 
+    /**
+     * Looks for pairing dialogs afresh. Each opening of the dialog listens on a new port, so what an
+     * earlier search found is dropped rather than trusted.
+     */
     @Synchronized
-    private fun startDiscovery(context: Context) {
-        if (discovery?.isRunning == true) return
+    private fun restartDiscovery(context: Context) {
+        stopDiscovery()
+        val found = AdbPairingEndpoints()
+        endpoints = found
         discovery = AdbMdns(context, AdbMdns.SERVICE_TYPE_TLS_PAIRING) { host, port ->
             if (host != null && port > 0) {
-                pairingHost = host.hostAddress
-                pairingPort = port
+                found.add(host.hostAddress, port)
                 DuoLog.i(TAG, "Pairing dialog found on port $port")
             }
         }.also { it.start() }
@@ -81,47 +94,75 @@ object DuoScreenAdbPairing {
         discovery = null
     }
 
-    /** The code typed into the notification; pairs on a worker thread and reports back. */
+    /**
+     * The code typed into the notification; pairs on a worker thread and reports back.
+     *
+     * The dialog is searched for again at this point. HyperOS freezes an app soon after it leaves
+     * the screen, so a dialog closed and opened again meanwhile went unnoticed, and the code would
+     * go to the old one's port.
+     */
     internal fun onCode(context: Context, code: String, done: () -> Unit) {
         val app = context.applicationContext
-        val port = pairingPort
-        if (port <= 0) {
-            // Also covers AutoBridge having been restarted since begin(), which ended the search.
-            startDiscovery(app)
-            notify(app, app.getString(R.string.duo_screen_adb_pair_no_dialog), withReply = true)
-            done()
-            return
-        }
         notify(app, app.getString(R.string.duo_screen_adb_pair_working), withReply = false)
+        // Holds the process through pairing and what follows, also when it was restarted meanwhile.
+        DuoScreenAdbPairingService.start(app)
         thread(name = "DuoAdbPair", isDaemon = true) {
-            // The dialog listens on the phone's own Wi-Fi address; loopback works on most phones
-            // and is tried first, then the address the dialog announced.
-            val hosts = listOfNotNull("127.0.0.1", pairingHost).distinct()
-            val paired = hosts.any { host -> DuoScreenAdbOps.pair(app, host, port, code) }
-            if (!paired) {
-                val reason = DuoScreenAdbOps.lastError.orEmpty()
-                notify(app, app.getString(R.string.duo_screen_adb_pair_failed, reason), withReply = true)
-                done()
+            restartDiscovery(app)
+            val result = pairWithOpenDialog(app, code)
+            // The broadcast is done here; what follows can take longer than it may run.
+            done()
+            if (result != DuoScreenAdbOps.PairResult.PAIRED) {
+                val text = if (result == DuoScreenAdbOps.PairResult.REJECTED) {
+                    app.getString(R.string.duo_screen_adb_pair_failed, DuoScreenAdbOps.lastError.orEmpty())
+                } else {
+                    app.getString(R.string.duo_screen_adb_pair_no_dialog)
+                }
+                notify(app, text, withReply = true)
                 return@thread
             }
             stopDiscovery()
             notify(app, app.getString(R.string.duo_screen_adb_pair_ok), withReply = false)
-            // The broadcast is done once paired; connecting can take longer than it may run.
-            done()
             DuoLog.i(TAG, "Paired; connecting")
-            onPaired?.let { next ->
-                cancel(app)
+            val next = onPaired
+            if (next != null) {
                 next(app)
+                // Unless that asked for pairing again, which put up a new notification.
+                if (onPaired === next) cancel(app)
                 return@thread
             }
-            val result = DuoScreenAdbOps.start(app)
+            val started = DuoScreenAdbOps.start(app)
             android.os.Handler(android.os.Looper.getMainLooper()).post {
-                if (result == DuoScreenAdbOps.Result.READY) {
+                if (started == DuoScreenAdbOps.Result.READY) {
                     DuoScreenHost.onBackendReady()
-                    app.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+                    cancel(app)
+                } else {
+                    notify(
+                        app,
+                        app.getString(R.string.duo_screen_adb_failed, DuoScreenAdbOps.lastError.orEmpty()),
+                        withReply = false,
+                    )
+                    DuoScreenAdbPairingService.stop(app)
                 }
             }
         }
+    }
+
+    /** Tries every dialog found within [FIND_DIALOG_MS], newest first, until one answers. */
+    private fun pairWithOpenDialog(app: Context, code: String): DuoScreenAdbOps.PairResult {
+        val deadline = android.os.SystemClock.elapsedRealtime() + FIND_DIALOG_MS
+        while (android.os.SystemClock.elapsedRealtime() < deadline) {
+            val endpoint = endpoints.takeNewest()
+            if (endpoint == null) {
+                Thread.sleep(100)
+                continue
+            }
+            // Loopback works on most phones and is tried first, then the address it announced.
+            for (host in listOfNotNull("127.0.0.1", endpoint.host).distinct()) {
+                val result = DuoScreenAdbOps.pair(app, host, endpoint.port, code)
+                if (result != DuoScreenAdbOps.PairResult.UNREACHABLE) return result
+            }
+        }
+        return DuoScreenAdbOps.PairResult.UNREACHABLE
     }
 
     private fun notify(context: Context, text: String, withReply: Boolean) {
@@ -159,7 +200,9 @@ object DuoScreenAdbPairing {
                     .build()
             )
         }
-        runCatching { manager.notify(NOTIFICATION_ID, builder.build()) }
+        val notification = builder.build()
+        current = notification
+        runCatching { manager.notify(NOTIFICATION_ID, notification) }
             .onFailure { DuoLog.w(TAG, "Could not post the pairing notification", it) }
     }
 }

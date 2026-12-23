@@ -41,6 +41,12 @@
             android:exported="true"
             android:label="Duo Screen spike"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|uiMode" />
+        <!-- Keeps the app running while the pairing code is fetched from Settings; HyperOS freezes it
+             otherwise. shortService: a few minutes, no further permission. -->
+        <service android:name="dev.autobridge.duoscreen.system.DuoScreenAdbPairingService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+
         <!-- ADB backend pairing: receives the six-digit Wireless debugging code typed into
              DuoScreenAdbPairing's notification. Not exported: only that notification's own
              PendingIntent reaches it. -->

@@ -204,18 +204,25 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps {
         }
     }
 
+    /** [UNREACHABLE]: that dialog is gone, and a newer one listens on another port. */
+    enum class PairResult { PAIRED, REJECTED, UNREACHABLE }
+
     /**
      * Pairs with Wireless debugging's "Pair device with pairing code" dialog listening on [port].
      * Blocks; never call it on the main thread. The key is kept, so this is done once.
      */
-    fun pair(context: Context, host: String, port: Int, code: String): Boolean {
+    fun pair(context: Context, host: String, port: Int, code: String): PairResult {
         val adb = manager(context.applicationContext)
         return try {
-            adb.pair(host, port, code.trim())
+            if (adb.pair(host, port, code.trim())) PairResult.PAIRED else PairResult.REJECTED
+        } catch (e: java.net.ConnectException) {
+            lastError = "the pairing dialog was closed"
+            DuoLog.i(TAG, "Nothing listens on $host:$port any more")
+            PairResult.UNREACHABLE
         } catch (e: Exception) {
             lastError = e.message ?: e.javaClass.simpleName
             DuoLog.w(TAG, "Pairing on $host:$port failed", e)
-            false
+            PairResult.REJECTED
         }
     }
 
