@@ -49,7 +49,7 @@ class CarRadioCategoryScreen(
     private sealed interface State {
         object Loading : State
         data class Ready(val key: String, val entries: List<IptvEntry>) : State
-        data class Failed(val key: String, val message: String) : State
+        object Failed : State
     }
 
     private val mediaPlayback = MediaPlaybackClient(carContext)
@@ -90,7 +90,7 @@ class CarRadioCategoryScreen(
             if (result.key != fetchedKey) return@load
             state = when (result) {
                 is RadioBrowserBrowse.Result.Ready -> State.Ready(result.key, result.entries)
-                is RadioBrowserBrowse.Result.Failed -> State.Failed(result.key, result.message)
+                is RadioBrowserBrowse.Result.Failed -> State.Failed
             }
             repaint()
         }
@@ -156,8 +156,15 @@ class CarRadioCategoryScreen(
             State.Loading -> list.addItem(
                 Row.Builder().setTitle(carContext.getString(R.string.radio_browse_loading)).build()
             )
-            is State.Failed -> list.addItem(
-                Row.Builder().setTitle(s.message).build()
+            State.Failed -> list.addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(R.string.radio_load_failed))
+                    .addText(carContext.getString(R.string.radio_load_failed_tap))
+                    .setOnClickListener {
+                        startLoad()
+                        invalidate()
+                    }
+                    .build()
             )
             is State.Ready -> {
                 if (s.entries.isEmpty()) {

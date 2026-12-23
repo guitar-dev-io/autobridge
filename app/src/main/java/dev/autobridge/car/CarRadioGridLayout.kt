@@ -26,6 +26,8 @@ internal class CarRadioGridLayout private constructor(
     val back: CarRadioBox,
     val search: CarRadioBox,
     val tabs: List<CarRadioBox>,
+    /** Whether the tabs that are not selected show only their icon, for want of width. */
+    val iconOnlyTabs: Boolean,
     val gridViewport: CarRadioBox,
     val cellWidth: Float,
     val cellHeight: Float,
@@ -75,6 +77,8 @@ internal class CarRadioGridLayout private constructor(
         /** Space around a tab's icon and label; [compute] shrinks it before it shrinks the text. */
         const val TAB_PADDING_DP = 18f
         const val TAB_ICON_DP = 24f
+        /** The widest an icon-only tab grows when there is room left over. */
+        const val ICON_TAB_MAX_DP = 88f
         const val TAB_ICON_GAP_DP = 8f
         const val CELL_PADDING_DP = 6f
         const val NAME_BLOCK_DP = 40f
@@ -82,9 +86,10 @@ internal class CarRadioGridLayout private constructor(
         /**
          * [tabLabelWidths]: each tab label's drawn width in pixels, measured by the renderer with
          * the paint it draws them with. When the pills do not fit between the two round buttons
-         * their padding shrinks first, then they share the width evenly.
+         * their padding shrinks first, then every tab but [selectedTab] drops to its icon, so a
+         * label is never cut.
          */
-        fun compute(area: CarRadioBox, density: Float, tabLabelWidths: List<Float>, cellCount: Int): CarRadioGridLayout {
+        fun compute(area: CarRadioBox, density: Float, tabLabelWidths: List<Float>, cellCount: Int, selectedTab: Int = 0): CarRadioGridLayout {
             fun dp(v: Float) = v * density
             val content = CarRadioBox(area.left + dp(26f), area.top + dp(18f), area.right - dp(26f), area.bottom - dp(16f))
             val header = dp(HEADER_DP)
@@ -100,9 +105,14 @@ internal class CarRadioGridLayout private constructor(
             fun widths(padding: Float) = tabLabelWidths.map { it + fixed + padding * 2 }
             var tabWidths = widths(dp(TAB_PADDING_DP))
             if (tabWidths.sum() + gaps > available) tabWidths = widths(dp(10f))
-            if (tabWidths.sum() + gaps > available && tabWidths.isNotEmpty()) {
-                val even = ((available - gaps) / tabWidths.size).coerceAtLeast(0f)
-                tabWidths = tabWidths.map { even }
+            val iconOnly = tabWidths.sum() + gaps > available && tabWidths.size > 1
+            if (iconOnly) {
+                val others = tabWidths.size - 1
+                val room = (available - gaps).coerceAtLeast(0f)
+                val chosen = (tabLabelWidths.getOrElse(selectedTab) { 0f } + fixed + dp(TAB_PADDING_DP) * 2)
+                    .coerceAtMost((room - header * others).coerceAtLeast(room / tabWidths.size))
+                val other = ((room - chosen) / others).coerceAtMost(dp(ICON_TAB_MAX_DP))
+                tabWidths = tabWidths.indices.map { if (it == selectedTab) chosen else other }
             }
             var x = tabsLeft
             val tabs = tabWidths.map { width ->
@@ -122,7 +132,7 @@ internal class CarRadioGridLayout private constructor(
                 viewport.centerX + actionWidth / 2f, message.bottom + dp(64f)
             )
             return CarRadioGridLayout(
-                density, content, back, search, tabs, viewport, cellWidth, cellHeight, imageHeight, gap,
+                density, content, back, search, tabs, iconOnly, viewport, cellWidth, cellHeight, imageHeight, gap,
                 cellCount, message, messageAction
             )
         }

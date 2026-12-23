@@ -480,6 +480,7 @@ internal class CarRadioNowPlayingRenderer(private val context: CarContext) {
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
     private val source = Rect()
+    private val radioIcon by lazy { androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_tile_radio)?.mutate() }
     private val path = Path()
 
     fun draw(
@@ -506,7 +507,12 @@ internal class CarRadioNowPlayingRenderer(private val context: CarContext) {
         text.textSize = layout.dp(look.text(28f))
         text.color = look.textSecondary
         val title = context.getString(R.string.car_lib_now_playing)
-        drawEllipsized(canvas, title, text, layout.back.right + layout.dp(14f), layout.eq.left - layout.dp(14f), layout.titleBaseline)
+        val titleLeft = layout.back.right + layout.dp(14f)
+        val titleRight = layout.eq.left - layout.dp(14f)
+        // On a narrow screen the pills leave no room: no title reads better than a cut one.
+        if (text.measureText(title) <= titleRight - titleLeft) {
+            drawEllipsized(canvas, title, text, titleLeft, titleRight, layout.titleBaseline)
+        }
         drawBack(canvas, layout, pressed == CarRadioRegion.Back)
 
         drawPill(canvas, layout, layout.eq, Icon.EQ, content.eqLabel, warm = false, pressed = pressed == CarRadioRegion.Eq)
@@ -672,6 +678,16 @@ internal class CarRadioNowPlayingRenderer(private val context: CarContext) {
                 val width = text.measureText(label)
                 val metrics = text.fontMetrics
                 canvas.drawText(label, box.centerX - width / 2f, box.centerY - (metrics.ascent + metrics.descent) / 2f, text)
+            } else {
+                radioIcon?.let { icon ->
+                    val half = box.width * 0.2f
+                    icon.setTint(look.textSecondary)
+                    icon.setBounds(
+                        (box.centerX - half).toInt(), (box.centerY - half).toInt(),
+                        (box.centerX + half).toInt(), (box.centerY + half).toInt()
+                    )
+                    icon.draw(canvas)
+                }
             }
         }
         if (cover != null && logo != null) {
@@ -722,15 +738,17 @@ internal class CarRadioNowPlayingRenderer(private val context: CarContext) {
         if (right - left < layout.dp(8f)) return
         val top = layout.textTop
 
-        // "● Live": the red dot says on air.
-        text.typeface = medium
-        text.textSize = layout.body(look.text(17f))
-        val badgeY = top + layout.body(CarRadioLayout.BADGE_LINE)
-        val dot = layout.body(5f)
-        fill.color = look.live
-        canvas.drawCircle(left + dot, badgeY - text.textSize * 0.35f, dot, fill)
-        text.color = look.live
-        canvas.drawText(context.getString(R.string.radio_live), left + dot * 2f + layout.body(8f), badgeY, text)
+        // "● Live": the red dot says on air, so it needs a station.
+        if (content.title != null) {
+            text.typeface = medium
+            text.textSize = layout.body(look.text(17f))
+            val badgeY = top + layout.body(CarRadioLayout.BADGE_LINE)
+            val dot = layout.body(5f)
+            fill.color = look.live
+            canvas.drawCircle(left + dot, badgeY - text.textSize * 0.35f, dot, fill)
+            text.color = look.live
+            canvas.drawText(context.getString(R.string.radio_live), left + dot * 2f + layout.body(8f), badgeY, text)
+        }
 
         // The song when the stream names it, the station otherwise; see RadioNowPlaying.
         val now = RadioNowPlaying.of(content.station, content.title, content.subtitle)
@@ -745,7 +763,7 @@ internal class CarRadioNowPlayingRenderer(private val context: CarContext) {
 
         val subtitle = when {
             !content.connected -> context.getString(R.string.car_lib_connecting_session)
-            content.title == null -> context.getString(R.string.car_lib_nothing_playing)
+            content.title == null -> context.getString(R.string.car_radio_pick_station)
             now.song != null -> listOfNotNull(now.artist, now.station).joinToString(" · ")
             else -> now.artist ?: context.getString(
                 if (content.playing) R.string.car_lib_playing else R.string.car_lib_paused
@@ -756,6 +774,7 @@ internal class CarRadioNowPlayingRenderer(private val context: CarContext) {
         text.textSize = layout.body(look.text(22f))
         drawEllipsized(canvas, subtitle, text, left, right, top + layout.body(CarRadioLayout.SUBTITLE_LINE))
 
+        if (content.title == null) return
         text.color = look.textTertiary
         text.textSize = layout.body(look.text(17f))
         drawEllipsized(canvas, context.getString(R.string.car_radio_wheel_hint), text, left, right, top + layout.body(CarRadioLayout.HINT_LINE))

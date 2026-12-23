@@ -35,6 +35,19 @@ class CarRadioGridLayoutTest {
         assertTrue(l.tabs.all { it.width > 0f })
     }
 
+    @Test fun onANarrowSurfaceOnlyTheSelectedTabKeepsItsLabel() {
+        val wide = labels.map { it * 1.2f }
+        assertTrue(!layout().iconOnlyTabs)
+        for (selected in wide.indices) {
+            val l = CarRadioGridLayout.compute(CarRadioBox(0f, 0f, 800f, 480f), 1f, wide, 6, selected)
+            assertTrue(l.iconOnlyTabs)
+            val needed = wide[selected] + CarRadioGridLayout.TAB_ICON_DP + CarRadioGridLayout.TAB_ICON_GAP_DP + 16f
+            assertTrue("tab $selected is cut", l.tabs[selected].width >= needed)
+            assertTrue(l.tabs.all { it.width >= CarRadioGridLayout.HEADER_DP })
+            assertTrue(l.tabs.last().right <= l.search.left)
+        }
+    }
+
     @Test fun scrollRangeCoversEveryRow() {
         val l = layout(cells = 30)
         assertTrue(l.maxScroll > 0f)

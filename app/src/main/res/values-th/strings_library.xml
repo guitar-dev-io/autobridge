@@ -176,4 +176,11 @@
     <!-- Car (Android Auto) radio screens -->
     <string name="car_radio_now_playing_title">วิทยุ</string>
     <string name="car_radio_nothing_playing">ไม่มีสถานีที่กำลังเล่น</string>
+    <string name="car_radio_pick_station">แตะ ทุกสถานี เพื่อเลือกสถานี</string>
+    <string name="radio_load_failed">โหลดสถานีไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต</string>
+    <string name="radio_load_failed_tap">แตะเพื่อลองใหม่</string>
+    <string name="car_touch_real_ready">Shizuku พร้อมแล้ว แต่รถไม่ส่งข้อมูลนิ้วดิบมาให้</string>
+    <string name="car_touch_accessibility">แตะและปัดได้ ถ่างนิ้วเป็นแบบจำลอง</string>
+    <string name="car_touch_shizuku">แตะและปัดได้ ถ่างนิ้วต้องเปิด Accessibility</string>
+    <string name="car_touch_off">ปิดอยู่ เปิด Accessibility หรือ Shizuku บนมือถือ</string>
 </resources>

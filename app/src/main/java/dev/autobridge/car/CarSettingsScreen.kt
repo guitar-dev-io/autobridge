@@ -187,7 +187,7 @@ class CarSettingsScreen(
                         when {
                             !FeaturePolicy.app.isAvailable(Feature.TOUCH) ->
                                 FeaturePolicy.app.denialMessage(Feature.TOUCH)
-                            else -> TouchRouter.multiTouchStatusLabel()
+                            else -> carContext.getString(TouchRouter.multiTouchStatusRes())
                         }
                     )
                     .setEnabled(false)

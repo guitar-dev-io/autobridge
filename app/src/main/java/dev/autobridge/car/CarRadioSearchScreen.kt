@@ -184,7 +184,7 @@ class CarRadioSearchScreen(carContext: CarContext) : Screen(carContext) {
         val pending = online == Online.Idle && key().length >= MIN_ONLINE_CHARS
         val status = when (val current = online) {
             is Online.Searching -> carContext.getString(R.string.radio_search_searching)
-            is Online.Failed -> carContext.getString(R.string.radio_search_failed, current.message)
+            is Online.Failed -> carContext.getString(R.string.radio_load_failed)
             else -> when {
                 pending -> carContext.getString(R.string.radio_search_searching)
                 queue.isEmpty() -> carContext.getString(R.string.car_find_no_matches)

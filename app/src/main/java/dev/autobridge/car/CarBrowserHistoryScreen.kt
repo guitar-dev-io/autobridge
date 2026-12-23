@@ -27,7 +27,7 @@ class CarBrowserHistoryScreen(carContext: CarContext) : Screen(carContext) {
                 .setOnClickListener { page--; invalidate() }.build())
         }
         visited.drop(page * 4).take(4).forEach { entry ->
-            val age = RecentActivityStore.relativeAge(entry.timestampMs)
+            val age = RecentActivityStore.relativeAge(carContext, entry.timestampMs)
             items.addItem(
                 Row.Builder()
                     .setTitle(entry.title)

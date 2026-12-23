@@ -74,7 +74,7 @@ class CarRadioHomeScreen(carContext: CarContext) : Screen(carContext), SurfaceCa
     private sealed interface State {
         object Loading : State
         data class Ready(val entries: List<IptvEntry>) : State
-        data class Failed(val message: String) : State
+        object Failed : State
     }
 
     /** What is on screen now: the drawing model and what each card does. */
@@ -177,7 +177,7 @@ class CarRadioHomeScreen(carContext: CarContext) : Screen(carContext), SurfaceCa
         RadioBrowserBrowse.load(category, province()) { result ->
             states[result.key] = when (result) {
                 is RadioBrowserBrowse.Result.Ready -> State.Ready(result.entries)
-                is RadioBrowserBrowse.Result.Failed -> State.Failed(result.message)
+                is RadioBrowserBrowse.Result.Failed -> State.Failed
             }
             handler.post { if (active) render() }
         }
@@ -221,7 +221,12 @@ class CarRadioHomeScreen(carContext: CarContext) : Screen(carContext), SurfaceCa
         val key = selected.cacheKey(province())
         return when (val state = key?.let { states[it] } ?: State.Loading) {
             State.Loading -> message(carContext.getString(R.string.radio_browse_loading))
-            is State.Failed -> message(state.message)
+            State.Failed -> message(
+                carContext.getString(R.string.radio_load_failed), carContext.getString(R.string.action_retry)
+            ) {
+                load(selected)
+                render()
+            }
             is State.Ready -> {
                 // The directory lists some stations twice (one per stream); the grid shows each once.
                 val stations = state.entries.filterNot { CarIptvCheck.isDead(it.url) || it.url.isBlank() }
@@ -389,7 +394,8 @@ class CarRadioHomeScreen(carContext: CarContext) : Screen(carContext), SurfaceCa
         renderer.look = CarLook.current()
         val built = buildModel().also { model = it }
         val computed = CarRadioGridLayout.compute(
-            safeArea(), density, renderer.measureTabLabels(built.content.tabs, density), built.content.cells.size
+            safeArea(), density, renderer.measureTabLabels(built.content.tabs, density), built.content.cells.size,
+            built.content.selectedTab
         ).also { layout = it }
         scroll = scroll.coerceIn(0f, computed.maxScroll)
         CarSurfaceCanvas.draw(carContext, target) { canvas ->

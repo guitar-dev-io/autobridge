@@ -5,6 +5,7 @@ import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.view.Display
 import android.view.WindowManager
+import androidx.annotation.StringRes
 import dev.autobridge.R
 import dev.autobridge.core.model.Feature
 import dev.autobridge.core.policy.FeaturePolicy
@@ -48,17 +49,12 @@ object TouchRouter {
     }
 
     /** Describes both the privileged sink and the Android Auto source limitation. */
-    fun multiTouchStatusLabel(): String = when {
-        ShizukuInputBackend.isRealTouchAvailable ->
-            "Real-touch injector ready; current Android Auto host still exposes no raw pointer stream"
-        AccessibilityInputBackend.isAvailable && ShizukuInputBackend.isAvailable ->
-            "Synthetic Accessibility pinch; raw multi-touch unavailable"
-        AccessibilityInputBackend.isAvailable ->
-            "Synthetic Accessibility pinch; raw pointer stream unavailable"
-        ShizukuInputBackend.isPermissionGranted ->
-            "Shizuku tap/swipe only; enable Accessibility for synthetic pinch"
-        else ->
-            "Unavailable; Android Auto raw multi-touch is not exposed"
+    @StringRes
+    fun multiTouchStatusRes(): Int = when {
+        ShizukuInputBackend.isRealTouchAvailable -> R.string.car_touch_real_ready
+        AccessibilityInputBackend.isAvailable -> R.string.car_touch_accessibility
+        ShizukuInputBackend.isPermissionGranted -> R.string.car_touch_shizuku
+        else -> R.string.car_touch_off
     }
 
     fun rawTouchStatusLabel(): String = when {
