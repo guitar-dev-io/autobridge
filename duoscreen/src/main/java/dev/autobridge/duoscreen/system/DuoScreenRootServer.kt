@@ -40,15 +40,10 @@ object DuoScreenRootServer : DuoScreenSystemOps() {
     fun main(args: Array<String>) {
         // Nothing here posts to a Handler, but framework code that does would need one.
         runCatching { Looper.prepareMainLooper() }
+        // The ADB backend names the app: that helper is reached over binder, not over this pipe.
+        if (args.size == 2) DuoScreenAdbRelay.serve(::systemBinder, args[0], args[1].toInt())
         val input = System.`in`.bufferedReader()
         val output = System.out
-        // The ADB backend passes the app to hand a relay to; without one the panes still work,
-        // but stop when the phone sleeps.
-        if (args.size == 2) {
-            runCatching {
-                DuoScreenAdbRelay.deliver(systemBinder("activity") ?: error("no activity service"), args[0], args[1].toInt())
-            }.onFailure { Log.w(TAG, "Could not hand over the relay", it) }
-        }
         output.println(DuoScreenRootProtocol.REPLY_PREFIX + DuoScreenRootProtocol.READY)
         output.flush()
         Log.i(TAG, "Root helper ready as uid ${android.os.Process.myUid()}")

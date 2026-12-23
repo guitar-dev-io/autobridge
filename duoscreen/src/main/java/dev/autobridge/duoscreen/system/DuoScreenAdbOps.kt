@@ -1,24 +1,16 @@
 package dev.autobridge.duoscreen.system
 
-import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.Parcel
-import android.os.Parcelable
-import android.view.KeyEvent
-import android.view.MotionEvent
 import dev.autobridge.duoscreen.DuoLog
-import dev.autobridge.duoscreen.system.DuoScreenRootProtocol.Command
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
 import io.github.muntashirakon.adb.AdbPairingRequiredException
-import io.github.muntashirakon.adb.AdbStream
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
-import java.io.BufferedWriter
 import java.io.File
 import java.math.BigInteger
 import java.security.KeyFactory
@@ -28,7 +20,6 @@ import java.security.cert.Certificate
 import java.security.cert.CertificateFactory
 import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Date
-import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -36,31 +27,25 @@ import kotlin.concurrent.thread
 /**
  * Duo Screen's privileged ops through this phone's own **Wireless debugging**, with neither
  * Shizuku nor root: AutoBridge pairs with the phone's adbd once (a six-digit code, see
- * [DuoScreenAdbPairing]), connects to it, and through ADB's `exec:` service starts the very helper
- * the root backend starts with `su` - [DuoScreenRootServer] - which then runs as the shell user,
- * the same user Shizuku lends. Requests and replies use [DuoScreenRootProtocol] over the ADB
- * stream exactly as they do over the `su` pipe.
+ * [DuoScreenAdbPairing]), connects to it, and starts a helper that runs as the shell user, the
+ * same user Shizuku lends.
  *
- * Creating a *trusted* pane display, one that stays on when the phone sleeps, carries the car's
- * Surface, a binder, which a byte stream cannot; the helper hands over a binder for that, see
- * [DuoScreenAdbRelayOps].
- *
- * Android turns Wireless debugging off after a restart, so [start] has to be run again then (one
- * tap: Connect); the pairing itself is kept.
+ * ADB is only how the helper gets started. It then runs on its own and is reached over binder
+ * ([DuoScreenAdbRelayOps], which does all the ops), so Wireless debugging may go off afterwards, as
+ * it does whenever the phone leaves its Wi-Fi - which a phone in a car does. It ends when the
+ * phone restarts, or when debugging is turned off altogether; [start] has to be run again then (one
+ * tap: Connect). The pairing itself is kept.
  *
  * Experimental: added alongside Shizuku and root, which it does not change.
  */
-object DuoScreenAdbOps : DuoScreenPrivilegedOps {
+object DuoScreenAdbOps : DuoScreenPrivilegedOps by DuoScreenAdbRelayOps {
     private const val TAG = "AutoBridgeDuoAdb"
 
     /** How long to look for Wireless debugging on the network before calling it off. */
     private const val CONNECT_TIMEOUT_MS = 10_000L
 
-    /** The helper prints READY once it is up; app_process starts in well under this. */
+    /** The helper hands its binder over once it is up; app_process starts in well under this. */
     private const val START_TIMEOUT_MS = 15_000L
-
-    /** As [DuoScreenRootOps]: under the five seconds that would ANR a pane launch. */
-    private const val REPLY_TIMEOUT_MS = 3_000L
 
     /** Why [start] did not bring the helper up, for the setup screen to say the right thing. */
     enum class Result { READY, NEEDS_PAIRING, WIRELESS_DEBUGGING_OFF, FAILED }
@@ -69,30 +54,10 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps {
     var lastError: String? = null
         private set
 
-    private class Session(
-        val stream: AdbStream,
-        val writer: BufferedWriter,
-        val replies: LinkedBlockingQueue<String>,
-    )
-
-    @Volatile
-    private var session: Session? = null
     private var manager: Manager? = null
 
-    private val requestLock = Any()
     private val startLock = Any()
     private val mainHandler = Handler(Looper.getMainLooper())
-
-    /**
-     * Writes requests. Panes are launched and touched from the main thread, and unlike the root
-     * backend's pipe this stream is a socket: Android throws NetworkOnMainThreadException there.
-     */
-    private val sender = Executors.newSingleThreadExecutor { task ->
-        Thread(task, "DuoAdbSend").apply { isDaemon = true }
-    }
-
-    override val isAvailable: Boolean
-        get() = session?.stream?.isClosed == false
 
     /**
      * Connects to Wireless debugging and starts the helper, unless it is already running. Blocks
@@ -102,37 +67,31 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps {
         if (isAvailable) return Result.READY
         val app = context.applicationContext
         val connected = connect(app)
+        // A helper from before this app was restarted finds it again within seconds, with or
+        // without Wireless debugging.
+        if (isAvailable) return ready()
         if (connected != Result.READY) return connected
-        val adb = manager(app)
-        val apk = app.applicationInfo.sourceDir
-        val command = "exec:CLASSPATH='$apk' exec /system/bin/app_process /system/bin ${DuoScreenRootServer::class.java.name} " +
-            "${app.packageName} ${app.applicationInfo.uid}"
-        val stream = runCatching { adb.openStream(command) }.getOrElse { error ->
-            lastError = error.message ?: error.javaClass.simpleName
-            DuoLog.w(TAG, "Could not start the helper over ADB", error)
+        // In its own session and with no stream of ADB's open, so that it outlives the connection.
+        // The wait lets it get there: adbd ends whatever is still in the command's own session
+        // when the command returns.
+        val command = "CLASSPATH='${app.applicationInfo.sourceDir}' setsid /system/bin/app_process /system/bin " +
+            "${DuoScreenRootServer::class.java.name} ${app.packageName} ${app.applicationInfo.uid} " +
+            "</dev/null >/dev/null 2>&1 & sleep 1; echo started"
+        val ran = runShell(app, command, START_TIMEOUT_MS)
+        if (ran.result != Result.READY) return ran.result
+        if (!DuoScreenAdbRelayOps.awaitRelay(START_TIMEOUT_MS)) {
+            lastError = "helper did not start"
+            DuoLog.w(TAG, "ADB helper did not start (${ran.output.trim()})")
             return Result.FAILED
         }
-        val replies = LinkedBlockingQueue<String>()
-        thread(name = "DuoAdbOut", isDaemon = true) {
-            runCatching {
-                stream.openInputStream().bufferedReader().forEachLine { line ->
-                    val body = DuoScreenRootProtocol.replyBody(line)
-                    if (body != null) replies.put(body) else DuoLog.i(TAG, "helper: $line")
-                }
-            }
-            DuoLog.i(TAG, "ADB helper stream closed")
-        }
-        val first = replies.poll(START_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        if (first != DuoScreenRootProtocol.READY) {
-            lastError = "helper did not start (${first ?: "no answer"})"
-            DuoLog.w(TAG, "ADB helper did not start (${first ?: "no answer"})")
-            runCatching { stream.close() }
-            return Result.FAILED
-        }
-        session = Session(stream, stream.openOutputStream().bufferedWriter(), replies)
+        ready()
+    }
+
+    private fun ready(): Result {
         lastError = null
+        runCatching { manager?.disconnect() }
         DuoLog.i(TAG, "ADB helper running as the shell user")
-        Result.READY
+        return Result.READY
     }
 
     /** Connects to Wireless debugging unless already connected. Hold [startLock]. */
@@ -171,7 +130,7 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps {
     /**
      * Runs one shell command as the shell user, for callers outside Duo Screen (the "show on
      * Android Auto" step). Independent of the helper: it needs only the connection, which is
-     * closed again when no helper is using it. Blocks; never call it on the main thread.
+     * closed again afterwards. Blocks; never call it on the main thread.
      */
     fun runShell(context: Context, command: String, timeoutMs: Long): ShellResult = synchronized(startLock) {
         val app = context.applicationContext
@@ -200,7 +159,7 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps {
             DuoLog.w(TAG, "Could not run a command over ADB", e)
             return ShellResult(Result.FAILED)
         } finally {
-            if (!isAvailable) runCatching { manager?.disconnect() }
+            runCatching { manager?.disconnect() }
         }
     }
 
@@ -235,76 +194,8 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps {
         }
     }
 
-    /** Ends the helper and the ADB connection. */
-    fun stop() {
-        val ended = synchronized(requestLock) { session.also { session = null } }
-        if (ended != null) DuoLog.i(TAG, "ADB helper stopped")
-        // Closing writes to the socket too, so not on the caller's (often main) thread.
-        thread(name = "DuoAdbStop", isDaemon = true) {
-            if (ended != null) runCatching { ended.stream.close() }
-            // A start that got in first has the connection in use again.
-            synchronized(startLock) { if (session == null) runCatching { manager?.disconnect() } }
-        }
-    }
-
-    override fun launchOnDisplay(
-        displayId: Int,
-        packageName: String,
-        component: ComponentName?,
-        allowSecondInstance: Boolean,
-    ): Boolean = request(
-        Command.Launch(displayId, packageName, component?.flattenToString(), allowSecondInstance)
-    ) == true
-
-    override fun hasTaskOnDisplay(displayId: Int): Boolean? = request(Command.Tasks(displayId))
-
-    override fun showImeOnDisplay(displayId: Int): Boolean = request(Command.Ime(displayId)) == true
-
-    override fun injectMotion(event: MotionEvent, displayId: Int): Boolean =
-        request(Command.Motion(displayId, marshall(event))) == true
-
-    override fun injectKey(event: KeyEvent, displayId: Int): Boolean =
-        request(Command.Key(displayId, marshall(event))) == true
-
-    /** Sends [command] and waits for its reply; null when the helper is gone or does not answer. */
-    private fun request(command: Command): Boolean? = synchronized(requestLock) {
-        val active = session ?: return null
-        if (active.stream.isClosed) {
-            session = null
-            DuoLog.w(TAG, "ADB helper has exited")
-            return null
-        }
-        active.replies.clear()
-        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(REPLY_TIMEOUT_MS)
-        val reply = runCatching {
-            sender.submit {
-                active.writer.write(DuoScreenRootProtocol.encode(command))
-                active.writer.newLine()
-                active.writer.flush()
-            }.get(REPLY_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-            active.replies.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)
-        }.onFailure { error ->
-            DuoLog.w(TAG, "Could not send ${command.javaClass.simpleName} to the ADB helper", error)
-        }.getOrNull()
-        if (reply == null) {
-            // As with root: a late reply would answer the next request, so start afresh next time.
-            DuoLog.w(TAG, "ADB helper did not answer ${command.javaClass.simpleName}; stopping it")
-            session = null
-            thread(name = "DuoAdbClose", isDaemon = true) { runCatching { active.stream.close() } }
-            return null
-        }
-        DuoScreenRootProtocol.parseResult(reply)
-    }
-
-    private fun marshall(event: Parcelable): ByteArray {
-        val parcel = Parcel.obtain()
-        try {
-            event.writeToParcel(parcel, 0)
-            return parcel.marshall()
-        } finally {
-            parcel.recycle()
-        }
-    }
+    /** Ends the helper. */
+    fun stop() = DuoScreenAdbRelayOps.endHelper()
 
     @Synchronized
     private fun manager(context: Context): Manager =
