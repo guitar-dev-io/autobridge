@@ -55,5 +55,7 @@ class DtcParserTest {
         assertEquals(DtcSystem.NETWORK, Dtc("U0100", true).system)
         assertEquals(true, Dtc("P0133", false).generic)
         assertEquals(false, Dtc("P1A2F", false).generic)
+        for (code in listOf("P2002", "P3400", "U0100", "U3000", "B0001", "C0035")) assertEquals(code, true, Dtc(code, false).generic)
+        for (code in listOf("P3000", "U1000", "U2100", "B1318", "B2234", "C1095", "C2200")) assertEquals(code, false, Dtc(code, false).generic)
     }
 }

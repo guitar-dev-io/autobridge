@@ -4,9 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import androidx.media3.common.MediaMetadata
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
@@ -183,9 +180,7 @@ class MediaPlaybackClient(private val context: Context) : RadioTransportClient {
     fun play(uri: String, title: String? = null) {
         if (!FeaturePolicy.app.isAvailable(Feature.MEDIA)) return
         val mediaController = controller ?: return dropped("no controller yet")
-        val source = buildMediaItem(uri) ?: return dropped("unusable source")
-        val item = if (title.isNullOrBlank()) source else source.buildUpon()
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build()).build()
+        val item = PlaybackItems.of(uri, title) ?: return dropped("unusable source")
         mediaController.setMediaItem(item)
         mediaController.prepare()
         mediaController.play()
@@ -212,15 +207,7 @@ class MediaPlaybackClient(private val context: Context) : RadioTransportClient {
         if (!FeaturePolicy.app.isAvailable(Feature.MEDIA)) return
         val mediaController = controller ?: return
         val items = uris.mapIndexedNotNull { index, uri ->
-            val source = buildMediaItem(uri) ?: return@mapIndexedNotNull null
-            val name = titles.getOrNull(index)?.takeIf { it.isNotBlank() }
-            val art = artworks.getOrNull(index)?.trim()
-                ?.takeIf { it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true) }
-            if (name == null && art == null) return@mapIndexedNotNull source
-            val metadata = MediaMetadata.Builder()
-            if (name != null) metadata.setTitle(name)
-            if (art != null) metadata.setArtworkUri(android.net.Uri.parse(art))
-            source.buildUpon().setMediaMetadata(metadata.build()).build()
+            PlaybackItems.of(uri, titles.getOrNull(index), artworks.getOrNull(index))
         }
         if (items.isEmpty()) return
         val safeIndex = startIndex.coerceIn(0, items.size - 1)
@@ -283,23 +270,6 @@ class MediaPlaybackClient(private val context: Context) : RadioTransportClient {
         if (same(bridge.current.source)) bridge.stop(context)
         val store = dev.autobridge.bridge.BridgeStore
         if (same(store.lastSession(context)?.source)) store.setLastSession(context, null)
-    }
-
-    /**
-     * Builds a [MediaItem] from an arbitrary source string via [MediaSourceResolver], attaching an
-     * explicit MIME type for HLS/DASH so the right source is used even when the URL has no
-     * recognizable extension (e.g. a manifest behind a query-only endpoint).
-     */
-    private fun buildMediaItem(uri: String): MediaItem? {
-        val resolved = MediaSourceResolver.resolve(uri) ?: return null
-        val builder = MediaItem.Builder().setUri(resolved.uri)
-        when (resolved.type) {
-            MediaSourceResolver.SourceType.HLS -> builder.setMimeType(MimeTypes.APPLICATION_M3U8)
-            MediaSourceResolver.SourceType.DASH -> builder.setMimeType(MimeTypes.APPLICATION_MPD)
-            MediaSourceResolver.SourceType.PROGRESSIVE,
-            MediaSourceResolver.SourceType.LOCAL -> Unit
-        }
-        return builder.build()
     }
 
     fun disconnect() {

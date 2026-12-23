@@ -2,7 +2,7 @@ package dev.autobridge.obd
 
 /**
  * The last things said to and heard from the adapter, kept so a reading that never arrives can be
- * explained instead of guessed at. Requests for Ford's own PIDs (service 22) get a small list of
+ * explained instead of guessed at. Requests for a maker's own PIDs (service 22) get a small list of
  * their own: the standard ones answer many times a second and would push them out of a shared one.
  */
 object ObdLog {

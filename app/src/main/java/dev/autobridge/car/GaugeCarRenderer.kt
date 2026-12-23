@@ -14,6 +14,7 @@ import dev.autobridge.obd.GaugeFormat
 import dev.autobridge.obd.GaugePage
 import dev.autobridge.obd.GaugeSpec
 import dev.autobridge.obd.GaugeStyle
+import dev.autobridge.obd.Heading
 import dev.autobridge.obd.Telemetry
 import dev.autobridge.obd.TileStyle
 import dev.autobridge.obd.Zone
@@ -70,7 +71,8 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         for (cell in layout.cells) {
             val reading = frame.telemetry.value(cell.gauge, frame.nowMs)
             when (cell.kind) {
-                CellKind.DIAL -> drawDial(canvas, cell, reading, frame)
+                CellKind.DIAL ->
+                    if (cell.gauge == Gauge.COMPASS) drawCompass(canvas, cell, reading, frame) else drawDial(canvas, cell, reading, frame)
                 CellKind.TILE -> drawTile(canvas, cell, reading, frame)
             }
         }
@@ -239,6 +241,48 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
                 }
             }
         }
+        label.textAlign = Paint.Align.LEFT
+    }
+
+    /** A compass card that turns under a fixed mark at the top, with the heading in the middle. */
+    private fun drawCompass(canvas: Canvas, cell: GaugeCell, reading: Float?, frame: Frame) {
+        val look = frame.look
+        drawCard(canvas, cell, look.cardRadius * frame.density, null, frame)
+        val size = min(cell.width, cell.height)
+        val mul = textMul(frame)
+        val cx = (cell.left + cell.right) / 2f
+        val cy = (cell.top + cell.bottom) / 2f
+        val radius = size * 0.36f
+        stroke.color = look.progressTrack
+        stroke.strokeWidth = size * 0.012f
+        canvas.drawCircle(cx, cy, radius, stroke)
+        value.textAlign = Paint.Align.CENTER
+        label.textAlign = Paint.Align.CENTER
+        if (reading != null) {
+            for (step in 0 until 24) {
+                val angle = Math.toRadians((step * 15f - reading).toDouble())
+                val dx = sin(angle).toFloat()
+                val dy = -cos(angle).toFloat()
+                if (step % 6 == 0) {
+                    label.color = if (step == 0) look.accent else look.textPrimary
+                    label.textSize = size * 0.09f
+                    canvas.drawText(Heading.POINTS[step / 3], cx + dx * radius * 0.8f, cy + dy * radius * 0.8f + label.textSize * 0.35f, label)
+                } else {
+                    stroke.color = look.textTertiary
+                    canvas.drawLine(cx + dx * radius * 0.9f, cy + dy * radius * 0.9f, cx + dx * radius, cy + dy * radius, stroke)
+                }
+            }
+            stroke.color = look.accent
+            stroke.strokeWidth = size * 0.025f
+            canvas.drawLine(cx, cy - radius * 1.14f, cx, cy - radius * 0.98f, stroke)
+        }
+        val shown = if (reading == null) "—" else GaugeFormat.text(cell.gauge, reading, frame.imperial) + "°"
+        value.color = if (reading == null) look.textTertiary else look.textPrimary
+        fit(value, shown, radius * 1.05f, size * 0.15f * mul)
+        canvas.drawText(shown, cx, cy + value.textSize * 0.35f, value)
+        label.color = look.textSecondary
+        label.textSize = size * 0.07f * mul
+        canvas.drawText(labelOf(cell.gauge), cx, cell.bottom - size * 0.035f, label)
         label.textAlign = Paint.Align.LEFT
     }
 

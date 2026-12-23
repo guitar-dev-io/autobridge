@@ -131,6 +131,9 @@
     <string name="guide_next">ต่อไป %1$s · %2$s</string>
     <string name="guide_url_hint">ลิงก์ผังรายการ (XMLTV, ไม่บังคับ)</string>
     <string name="guide_on_now">กำลังออกอากาศ</string>
+    <string name="guide_title">ผังรายการ</string>
+    <string name="guide_time_range">%1$s – %2$s</string>
+    <string name="guide_empty">ไม่มีผังรายการสำหรับช่องนี้</string>
     <string name="health_not_working">ใช้งานไม่ได้ · %1$s</string>
     <string name="health_ago_minutes">%1$d นาทีที่แล้ว</string>
     <string name="health_ago_hours">%1$d ชม. ที่แล้ว</string>

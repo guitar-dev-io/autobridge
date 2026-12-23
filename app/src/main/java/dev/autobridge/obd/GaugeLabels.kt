@@ -23,6 +23,24 @@ object GaugeLabels {
         Gauge.THROTTLE -> R.string.obd_g_throttle
         Gauge.FUEL_LEVEL -> R.string.obd_g_fuel
         Gauge.AMBIENT -> R.string.obd_g_ambient
+        Gauge.OIL_TEMP -> R.string.obd_g_oil_temp
+        Gauge.MAF -> R.string.obd_g_maf
+        Gauge.TIMING -> R.string.obd_g_timing
+        Gauge.STFT1 -> R.string.obd_g_stft1
+        Gauge.LTFT1 -> R.string.obd_g_ltft1
+        Gauge.STFT2 -> R.string.obd_g_stft2
+        Gauge.LTFT2 -> R.string.obd_g_ltft2
+        Gauge.LAMBDA -> R.string.obd_g_lambda
+        Gauge.FUEL_RATE -> R.string.obd_g_fuel_rate
+        Gauge.FUEL_RAIL -> R.string.obd_g_fuel_rail
+        Gauge.CATALYST -> R.string.obd_g_catalyst
+        Gauge.EGR -> R.string.obd_g_egr
+        Gauge.TORQUE -> R.string.obd_g_torque
+        Gauge.HYBRID -> R.string.obd_g_hybrid
+        Gauge.ETHANOL -> R.string.obd_g_ethanol
+        Gauge.RUN_TIME -> R.string.obd_g_run_time
+        Gauge.ODOMETER -> R.string.obd_g_odometer
+        Gauge.COMPASS -> R.string.obd_g_compass
         else -> null
     }
 

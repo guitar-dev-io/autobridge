@@ -22,6 +22,7 @@ import dev.autobridge.logging.StructuredLog
 import dev.autobridge.obd.Dtc
 import dev.autobridge.obd.DtcAlertPolicy
 import dev.autobridge.obd.DtcDatabase
+import dev.autobridge.obd.DtcSeverity
 import dev.autobridge.obd.DtcSystem
 import dev.autobridge.obd.ObdConnection
 import dev.autobridge.obd.ObdDtcActivity
@@ -92,6 +93,7 @@ object CarDtcAlerts {
     }
 
     private suspend fun check(carContext: CarContext) {
+        if (ObdConnection.state.value.demo) return
         val app = carContext.applicationContext
         val report = try {
             withContext(Dispatchers.IO) { ObdConnection.readDtcs() }
@@ -101,23 +103,27 @@ object CarDtcAlerts {
             StructuredLog.w(TAG, "fault code check failed: $e")
             null
         } ?: return
-        val outcome = DtcAlertPolicy.evaluate(ObdSettings.lastStoredDtcs(app), report)
+        val outcome = DtcAlertPolicy.evaluate(ObdSettings.lastStoredDtcs(app), report) { code ->
+            DtcSeverity.of(app, code, report.car) == DtcSeverity.RED
+        }
         outcome.remember?.let { ObdSettings.setLastStoredDtcs(app, it) }
         StructuredLog.i(
             TAG,
             "check stored=${report.stored} pending=${report.pending} answered=${report.storedAnswered} new=${outcome.announce}"
         )
-        if (outcome.announce.isNotEmpty()) announce(carContext, outcome.announce)
+        if (outcome.announce.isNotEmpty()) announce(carContext, outcome.announce, report.car)
     }
 
-    private fun announce(carContext: CarContext, codes: List<String>) {
-        val title = carContext.getString(R.string.obd_dtc_alert_title)
-        val line = line(carContext, codes.first())
+    private fun announce(carContext: CarContext, codes: List<String>, car: dev.autobridge.obd.Vehicle?) {
+        // The policy puts red codes first, so the first one decides how the warning looks.
+        val red = DtcSeverity.of(carContext, codes.first(), car) == DtcSeverity.RED
+        val title = carContext.getString(if (red) R.string.obd_dtc_alert_red_title else R.string.obd_dtc_alert_title)
+        val line = line(carContext, codes.first(), car)
         val more = codes.size - 1
         val body = if (more == 0) line else carContext.resources.getQuantityString(R.plurals.obd_dtc_alert_more, more, line, more)
         val shown = carContext.carAppApiLevel >= CarAppApiLevels.LEVEL_5 && showAlert(carContext, title, body)
         if (!shown) runCatching { CarToast.makeText(carContext, "$title: $body", CarToast.LENGTH_LONG).show() }
-        notifyPhone(carContext.applicationContext, title, body)
+        notifyPhone(carContext.applicationContext, title, body, red)
     }
 
     private fun showAlert(carContext: CarContext, title: String, body: String): Boolean = runCatching {
@@ -139,7 +145,7 @@ object CarDtcAlerts {
         false
     }
 
-    private fun notifyPhone(context: Context, title: String, body: String) {
+    private fun notifyPhone(context: Context, title: String, body: String, red: Boolean) {
         // The runtime permission exists from Android 13; before that, notifications are allowed
         // unless switched off, which areNotificationsEnabled() below covers.
         val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -161,6 +167,8 @@ object CarDtcAlerts {
                 .setSmallIcon(R.drawable.ic_browser_warning)
                 .setContentTitle(title)
                 .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setColor(if (red) DtcSeverity.RED.color else DtcSeverity.AMBER.color)
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build()
@@ -168,10 +176,10 @@ object CarDtcAlerts {
     }
 
     /** `P0133 · O2 Sensor Circuit Slow Response`, or the system's name when the list has no entry. */
-    fun line(context: Context, code: String): String = "$code · ${describe(context, code)}"
+    fun line(context: Context, code: String, car: dev.autobridge.obd.Vehicle?): String = "$code · ${describe(context, code, car)}"
 
-    fun describe(context: Context, code: String): String =
-        DtcDatabase.describe(context, code) ?: context.getString(
+    fun describe(context: Context, code: String, car: dev.autobridge.obd.Vehicle?): String =
+        DtcDatabase.lookup(context, code, car)?.description ?: context.getString(
             R.string.obd_dtc_alert_no_description,
             context.getString(
                 when (Dtc(code, pending = false).system) {

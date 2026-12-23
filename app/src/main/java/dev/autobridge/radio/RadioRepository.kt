@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import dev.autobridge.iptv.IptvCatalogData
-import dev.autobridge.iptv.IptvChannelQueue
 import dev.autobridge.iptv.IptvEntry
 import dev.autobridge.iptv.IptvEntryType
 import dev.autobridge.iptv.IptvHealthStore
@@ -177,22 +176,8 @@ object RadioRepository {
         anchorItem: IptvHistoryStore.Item,
     ) {
         val coord = coordinatorRef ?: return
-        val isDead = { url: String -> IptvHealthStore.broken(url) != null }
-        val cq = IptvChannelQueue.aroundItems(items, anchorItem, isDead)
-        if (cq == null) {
-            coord.play(anchorStation, queue = listOf(anchorStation), startIndex = 0)
-        } else {
-            // The queue carries each station's logo too, so whatever shows the station playing
-            // (the phone's player, the car, the media card) can draw it.
-            val logos = items.associate { it.url to it.logo }
-            val queue = cq.channels.map { qc ->
-                RadioStation(
-                    RadioSourceType.INTERNET_RADIO, id = qc.url, title = qc.title, streamUrl = qc.url,
-                    logo = logos[qc.url].orEmpty()
-                )
-            }
-            coord.play(anchorStation, queue, startIndex = cq.startIndex)
-        }
+        val queue = RadioQueue.around(anchorStation, items, anchorItem) { IptvHealthStore.broken(it) != null }
+        coord.play(anchorStation, queue.stations, queue.startIndex)
     }
 
     /**

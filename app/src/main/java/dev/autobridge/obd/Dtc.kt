@@ -7,8 +7,18 @@ enum class DtcSystem(val letter: Char) { POWERTRAIN('P'), CHASSIS('C'), BODY('B'
 data class Dtc(val code: String, val pending: Boolean) {
     val system: DtcSystem get() = DtcSystem.entries.first { it.letter == code.first() }
 
-    /** True for the codes every maker shares (P0xxx, P2xxx, U0xxx...), false for Ford's own (P1xxx). */
-    val generic: Boolean get() = code[1] == '0' || code[1] == '2'
+    /**
+     * True for the codes the standard defines for every make, false for the ones each maker defines
+     * for itself. Second digit 0 is shared in every system; P2 and U3 are shared too, and P3 is
+     * from P3400 up. The rest (P1, B1, B2, C1, C2, U1, U2...) belong to the maker.
+     */
+    val generic: Boolean
+        get() = when (code[1]) {
+            '0' -> true
+            '2' -> system == DtcSystem.POWERTRAIN
+            '3' -> system == DtcSystem.NETWORK || (system == DtcSystem.POWERTRAIN && code[2] >= '4')
+            else -> false
+        }
 }
 
 /**
@@ -50,6 +60,14 @@ object DtcParser {
     fun answered(raw: String, service: Int): Boolean =
         raw.uppercase().contains("NO DATA") || messages(raw).any { hexBytes(it).firstOrNull() == service }
 
+    /**
+     * The check-engine light, from the answer to 0101: on when any control unit has it on, null when
+     * none answered.
+     */
+    fun checkEngineLight(raw: String): Boolean? = messages(raw).map(::hexBytes)
+        .filter { it.size >= 3 && it[0] == 0x41 && it[1] == 0x01 }
+        .takeIf { it.isNotEmpty() }?.any { it[2] and 0x80 != 0 }
+
     /** `P0133` from the two bytes 0x01 0x33. */
     fun decode(a: Int, b: Int): String {
         val system = "PCBU"[(a shr 6) and 0x3]
@@ -64,7 +82,7 @@ object DtcParser {
     }
 
     /** Each answer as one run of hex digits: numbered multi-frame lines joined, length lines dropped. */
-    private fun messages(raw: String): List<String> {
+    internal fun messages(raw: String): List<String> {
         val lines = raw.replace('>', '\n').split('\r', '\n')
             .map { it.replace(" ", "").uppercase() }
             .filter { it.isNotEmpty() && !it.startsWith("SEARCHING") }

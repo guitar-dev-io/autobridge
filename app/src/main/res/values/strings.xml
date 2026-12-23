@@ -607,8 +607,6 @@
     <string name="settings_group_car_apps">Car &amp; apps</string>
     <string name="settings_projection_setup">Bridge Web on Android Auto</string>
     <string name="settings_projection_setup_caption">Show on the car, Bridge Mirror on/off</string>
-    <string name="settings_aa_direct">Android Auto direct</string>
-    <string name="settings_aa_direct_caption">Car shows AutoBridge without the Android Auto app</string>
     <string name="projection_setup_status_section">Status</string>
     <string name="projection_setup_status_label">On Android Auto</string>
     <string name="projection_setup_status_visible">Visible</string>
@@ -1049,6 +1047,8 @@
     <string name="car_iptv_favourite">Favourite</string>
     <string name="car_iptv_catchup">Catch-up</string>
     <string name="car_iptv_tap_to_play">Tap to play</string>
+    <string name="car_guide_play">▶ Play this channel</string>
+    <string name="car_guide_browse">Programme guide — what\'s on</string>
     <string name="car_iptv_no_episodes">No episodes available</string>
     <string name="car_iptv_no_stream">This entry has no stream address</string>
     <string name="car_iptv_connecting">Connecting to the player…</string>
@@ -2341,4 +2341,12 @@
     <string name="car_more_multi_app">Multi-app</string>
     <string name="projection_setup_web_title">List Bridge Web on Android Auto</string>
     <string name="projection_setup_web_caption">Off by default: AutoBridge is the one Android Auto app, with its browser, Multi-app and the desktop browser inside it. Turn this on only for Bridge Web\'s split screen beside Maps, then reconnect Android Auto.</string>
+    <!-- Radio: songs the stations named (ICY StreamTitle) -->
+    <string name="radio_songs_title">Recently played songs</string>
+    <string name="radio_songs_caption">Songs radio stations named while you listened. Tap one to copy it.</string>
+    <string name="radio_songs_empty">No songs yet. Stations that send song titles will appear here as you listen.</string>
+    <string name="radio_songs_clear">Clear</string>
+    <string name="radio_songs_copied">Copied: %1$s</string>
+    <string name="car_radio_songs_clear_title">Clear song list?</string>
+    <string name="car_radio_songs_clear_message">All remembered songs will be removed. This cannot be undone.</string>
 </resources>

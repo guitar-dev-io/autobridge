@@ -136,6 +136,9 @@
     <string name="guide_next">Next %1$s · %2$s</string>
     <string name="guide_url_hint">Guide URL (XMLTV, optional)</string>
     <string name="guide_on_now">On now</string>
+    <string name="guide_title">Programme guide</string>
+    <string name="guide_time_range">%1$s – %2$s</string>
+    <string name="guide_empty">No programme guide for this channel</string>
     <string name="health_not_working">Not working · %1$s</string>
     <string name="health_ago_minutes">%1$d min ago</string>
     <string name="health_ago_hours">%1$d h ago</string>

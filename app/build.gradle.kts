@@ -339,11 +339,6 @@ dependencies {
     // the same reason: it downloads a Linux runtime and runs it. Its PRoot binaries are arm64-only.
     "personalImplementation"(project(":desktopbrowser"))
     "labImplementation"(project(":desktopbrowser"))
-    // Android Auto direct: the phone side of the Android Auto protocol, so the car shows AutoBridge
-    // without Google's Android Auto app. Sideload flavors only: it needs a certificate the car
-    // trusts, which the user supplies, and it is not something Play would accept.
-    "personalImplementation"(project(":aap"))
-    "labImplementation"(project(":aap"))
     testImplementation("junit:junit:4.13.2")
     // The subtitle pipeline launches its translation on an injected CoroutineScope; the test
     // drives that scope with a test dispatcher so a line's result lands synchronously and the
@@ -372,8 +367,8 @@ dependencies {
     // are used directly across media, IPTV, and settings, so the version those calls resolve
     // against should not be whatever media3 or car-app happens to drag in this release.
     implementation("androidx.core:core-ktx:1.18.0")
-    implementation("androidx.car.app:app:1.7.0")
-    implementation("androidx.car.app:app-projected:1.7.0")
+    implementation("androidx.car.app:app:1.8.0")
+    implementation("androidx.car.app:app-projected:1.8.0")
     // WebViewCompat.getCurrentWebViewPackage() for the DRM/WebView diagnostics screen.
     implementation("androidx.webkit:webkit:1.16.0")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
@@ -388,6 +383,9 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
     implementation("androidx.media3:media3-exoplayer-dash:1.11.1")
     implementation("androidx.media3:media3-common:1.11.1")
+    // IcyInfo (a radio stream's StreamTitle) for the recently played songs list. ExoPlayer already
+    // brings this module in; it is declared because the service now uses it by name.
+    implementation("androidx.media3:media3-extractor:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
     // PlayerView for the phone player: quality / audio-track / subtitle-track / speed menus, the
     // buffered seek bar, buffering spinner and resize modes, instead of re-implementing each one.

@@ -309,6 +309,14 @@
             </intent-filter>
         </service>
 
+        <!-- A play button (car stereo, steering wheel, headset) pressed when the media session is not
+             running: brings back the last radio station. Exported because the system delivers it. -->
+        <receiver android:name=".media.ResumeMediaButtonReceiver" android:exported="true" tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
         <!-- Holds the sound effects on other apps' audio while the effects reach past AutoBridge
              (AudioEffectsService). Not exported: it is started from AutoBridge's own screens. -->
         <service android:name=".media.AudioEffectsService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
