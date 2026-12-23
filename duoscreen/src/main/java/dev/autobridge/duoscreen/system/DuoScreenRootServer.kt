@@ -40,6 +40,8 @@ object DuoScreenRootServer : DuoScreenSystemOps() {
     fun main(args: Array<String>) {
         // Nothing here posts to a Handler, but framework code that does would need one.
         runCatching { Looper.prepareMainLooper() }
+        // The ADB backend names the app: that helper is reached over binder, not over this pipe.
+        if (args.size == 2) DuoScreenAdbRelay.serve(::systemBinder, args[0], args[1].toInt())
         val input = System.`in`.bufferedReader()
         val output = System.out
         output.println(DuoScreenRootProtocol.REPLY_PREFIX + DuoScreenRootProtocol.READY)

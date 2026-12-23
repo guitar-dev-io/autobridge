@@ -12,14 +12,14 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * One VirtualDisplay per pane. Two ways to get it, in order of preference.
  *
- * **Trusted, own display group, over Shizuku** ([DuoScreenPrivilegedOps.createTrustedVirtualDisplay]).
+ * **Trusted, own display group, over Shizuku or the ADB helper** ([DuoScreenPrivilegedOps.createTrustedVirtualDisplay]).
  * An ordinary app's VirtualDisplay lives in the *default display group*, whose power state follows
  * display 0 (the phone panel). So when the hardware POWER button puts the device into real sleep,
  * the system stops composing the pane and the car/DHU surface goes black — the bug this guards
  * against. A trusted display in its own display group ([FLAG_TRUSTED] + [FLAG_OWN_DISPLAY_GROUP])
  * does not follow display 0, so the car pane keeps rendering while the phone panel is dark. The
  * trusted flag needs `ADD_TRUSTED_DISPLAY`, refused to an app process but held by the shell UID
- * Shizuku lends, so this path is only taken when Shizuku is granted.
+ * Shizuku and the ADB helper lend, so this path is only taken with one of them.
  *
  * **Untrusted, this app's own [DisplayManager]** (the fallback). Needs no permission at all, and a
  * launch arriving with shell privileges still lands on it and shell-injected touch reaches it — so
@@ -138,6 +138,9 @@ object DuoScreenDisplays {
     }
 
     fun displayId(paneId: Int): Int = displays[paneId]?.displayId ?: -1
+
+    /** Whether [paneId]'s display stays on when the phone sleeps. */
+    fun isTrusted(paneId: Int): Boolean = displays[paneId]?.isTrusted == true
 
     /**
      * The size [paneId]'s display is running at, which is the coordinate space a touch injected

@@ -17,11 +17,11 @@ import dev.autobridge.shizuku.ShizukuGrant
  * - **Root** ([DuoScreenRootOps]): no Shizuku needed, on a rooted phone. Launch, touch and keys
  *   work the same; the panes are ordinary app displays.
  * - **ADB** ([DuoScreenAdbOps], experimental): neither Shizuku nor root; the root backend's helper
- *   run through this phone's own Wireless debugging. Same reach as root.
+ *   run through this phone's own Wireless debugging. Trusted pane displays, like Shizuku.
  *
- * The trusted-display calls always go to Shizuku: it is the only backend that can make one, and a
- * display has to be resized and released by the backend that created it. Without Shizuku they
- * report "unavailable" and [dev.autobridge.duoscreen.render.DuoScreenDisplays] falls back to an
+ * The trusted-display calls go to Shizuku or to the ADB helper's relay ([DuoScreenAdbRelayOps]),
+ * whichever is there, and a display is resized and released by the one that created it. With
+ * neither they report "unavailable" and [dev.autobridge.duoscreen.render.DuoScreenDisplays] falls back to an
  * untrusted display, exactly as before.
  */
 object DuoScreenOps : DuoScreenPrivilegedOps {
@@ -120,16 +120,26 @@ object DuoScreenOps : DuoScreenPrivilegedOps {
         dpi: Int,
         surface: Surface,
         flags: Int,
-    ): Int = DuoScreenShizukuOps.createTrustedVirtualDisplay(name, width, height, dpi, surface, flags)
+    ): Int = (if (DuoScreenShizukuOps.isAvailable) DuoScreenShizukuOps else DuoScreenAdbRelayOps)
+        .createTrustedVirtualDisplay(name, width, height, dpi, surface, flags)
+
+    /** Whether a pane opened now would outlast the phone's screen. */
+    val canCreateTrustedDisplays: Boolean
+        get() = DuoScreenShizukuOps.isAvailable || DuoScreenAdbRelayOps.isAvailable
 
     override fun resizeTrustedVirtualDisplay(displayId: Int, width: Int, height: Int, dpi: Int): Boolean =
-        DuoScreenShizukuOps.resizeTrustedVirtualDisplay(displayId, width, height, dpi)
+        DuoScreenShizukuOps.resizeTrustedVirtualDisplay(displayId, width, height, dpi) ||
+            DuoScreenAdbRelayOps.resizeTrustedVirtualDisplay(displayId, width, height, dpi)
 
     override fun setTrustedVirtualDisplaySurface(displayId: Int, surface: Surface?): Boolean =
-        DuoScreenShizukuOps.setTrustedVirtualDisplaySurface(displayId, surface)
+        DuoScreenShizukuOps.setTrustedVirtualDisplaySurface(displayId, surface) ||
+            DuoScreenAdbRelayOps.setTrustedVirtualDisplaySurface(displayId, surface)
 
-    override fun releaseTrustedVirtualDisplay(displayId: Int) =
+    // Each ignores a display it did not create.
+    override fun releaseTrustedVirtualDisplay(displayId: Int) {
         DuoScreenShizukuOps.releaseTrustedVirtualDisplay(displayId)
+        DuoScreenAdbRelayOps.releaseTrustedVirtualDisplay(displayId)
+    }
 
     override fun launchOnDisplay(
         displayId: Int,
