@@ -306,7 +306,7 @@ class HomeDashboardAppearanceTest {
         assertEquals(monoLook.control, mono.fill)
         assertEquals(monoLook.textPrimary, mono.glyph)
 
-        listOf(tinted, accent, mono).forEach { assertNotEquals("the play mark stays visible", it.glyph, it.cutout) }
+        listOf(tinted, accent, mono).forEach { assertNotEquals("the play mark stays visible", it.glyph, it.fill) }
     }
 
     @Test

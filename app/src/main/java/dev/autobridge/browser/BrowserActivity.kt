@@ -302,7 +302,7 @@ class BrowserActivity : Activity() {
             FrameLayout.LayoutParams(-1, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP)
         )
 
-        handle = TextView(this).apply {
+        handle = dev.autobridge.ui.GlyphIcons.IconTextView(this).apply {
             text = "⌄"
             contentDescription = "Show browser toolbar"
             gravity = Gravity.CENTER

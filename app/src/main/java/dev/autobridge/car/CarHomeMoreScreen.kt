@@ -1,5 +1,6 @@
 package dev.autobridge.car
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
@@ -48,16 +49,16 @@ class CarHomeMoreScreen(
     private val page: Int = 0
 ) : Screen(carContext) {
 
-    private data class Entry(val title: String, val action: () -> Unit)
+    private data class Entry(val title: String, @param:DrawableRes val icon: Int, val action: () -> Unit)
 
     /** One titled run of rows; [titleRes] is the section header the host draws above them. */
     private data class Group(@StringRes val titleRes: Int, val entries: List<Entry>)
 
     private fun section(s: HomeSection) =
-        Entry(s.title(carContext)) { CarHomeNavigator.open(carContext, screenManager, s, requestSafety) }
+        Entry(s.title(carContext), s.iconRes) { CarHomeNavigator.open(carContext, screenManager, s, requestSafety) }
 
-    private fun entry(@StringRes titleRes: Int, action: () -> Unit) =
-        Entry(carContext.getString(titleRes), action)
+    private fun entry(@StringRes titleRes: Int, @DrawableRes icon: Int, action: () -> Unit) =
+        Entry(carContext.getString(titleRes), icon, action)
 
     /**
      * The bridge player, listed only while it has something to show.
@@ -73,7 +74,8 @@ class CarHomeMoreScreen(
                     carContext.getString(
                         R.string.car_more_now_playing,
                         state.source?.displayTitle.orEmpty()
-                    )
+                    ),
+                    R.drawable.ic_browser_play
                 ) {
                     CarNavigation.open(screenManager, "CarBridgePlayerScreen") {
                         dev.autobridge.bridge.CarBridgePlayerScreen(carContext)
@@ -87,18 +89,18 @@ class CarHomeMoreScreen(
             nowPlayingEntry(),
             // On the car, HomeSection.APPS opens CarQuickLaunchScreen — the user's own shortcuts —
             // and not the phone's installed-app list, so it is labelled for what it does here.
-            entry(R.string.car_more_quick_launch) {
+            entry(R.string.car_more_quick_launch, R.drawable.ic_tile_apps) {
                 CarHomeNavigator.open(carContext, screenManager, HomeSection.APPS, requestSafety)
             },
             section(HomeSection.MIRROR),
-            entry(R.string.car_gauges_title) {
+            entry(R.string.car_gauges_title, R.drawable.ic_tile_gauge) {
                 CarNavigation.open(screenManager, "CarGaugesScreen") { CarGaugesScreen(carContext) }
             }
         ) + extensions(CarExtensionEntry.Placement.FREQUENT) + listOf(
-            entry(R.string.car_saved_title) {
+            entry(R.string.car_saved_title, R.drawable.ic_browser_bookmarks) {
                 CarNavigation.open(screenManager, "CarSavedScreen") { CarSavedScreen(carContext, requestSafety) }
             },
-            entry(R.string.car_more_agent) {
+            entry(R.string.car_more_agent, R.drawable.ic_browser_agent) {
                 CarNavigation.open(screenManager, "CarAgentScreen") { CarAgentScreen(carContext) }
             }
         )
@@ -119,7 +121,7 @@ class CarHomeMoreScreen(
     private var extensionEntries: List<CarExtensionEntry> = emptyList()
 
     private fun extensions(placement: CarExtensionEntry.Placement): List<Entry> =
-        extensionEntries.filter { it.placement == placement }.map { Entry(it.title, it.action) }
+        extensionEntries.filter { it.placement == placement }.map { Entry(it.title, it.icon, it.action) }
 
     private fun deviceGroup() = Group(
         R.string.car_more_group_device,
@@ -135,7 +137,7 @@ class CarHomeMoreScreen(
     private fun otherGroup() = Group(
         R.string.car_more_group_other,
         listOf(
-            entry(R.string.car_my_car_title) {
+            entry(R.string.car_my_car_title, R.drawable.ic_tile_car) {
                 CarNavigation.open(screenManager, "CarMyCarScreen") {
                     CarMyCarScreen(carContext, requestSafety)
                 }
@@ -174,7 +176,8 @@ class CarHomeMoreScreen(
                 builder = ItemList.Builder()
             }
             builder.addItem(
-                Row.Builder().setTitle(entry.title).setOnClickListener { entry.action() }.build()
+                Row.Builder().setTitle(entry.title).setImage(CarIcons.of(carContext, entry.icon))
+                    .setOnClickListener { entry.action() }.build()
             )
         }
         if (paged.hasMore) {

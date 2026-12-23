@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.autobridge.R
+import dev.autobridge.ui.GlyphIcon
 import dev.autobridge.remote.AutoBridgeCommand
 import dev.autobridge.remote.AutoBridgeCommandBus
 import dev.autobridge.remote.CommandFailureReason
@@ -103,7 +104,7 @@ fun HomeSendField(look: HomeLook, placeholder: String, onSubmitted: (String) -> 
             shape = look.buttonShape,
             modifier = Modifier.size(56.dp).semantics { contentDescription = sendDescription }
         ) {
-            Box(contentAlignment = Alignment.Center) { Text("➤", fontSize = 20.sp, color = look.onAccent) }
+            Box(contentAlignment = Alignment.Center) { GlyphIcon("➤", fontSize = 20.sp, color = look.onAccent) }
         }
     }
 }

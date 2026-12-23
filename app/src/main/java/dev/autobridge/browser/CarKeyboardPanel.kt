@@ -70,7 +70,7 @@ class CarKeyboardPanel(
             addView(preview, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
                 marginEnd = dp(KEY_GAP)
             })
-            addView(TextView(context).apply {
+            addView(dev.autobridge.ui.GlyphIcons.IconTextView(context).apply {
                 text = "✕"
                 contentDescription = context.getString(R.string.browser_close)
                 setTextColor(colors.textSecondary)
@@ -120,7 +120,7 @@ class CarKeyboardPanel(
         }
     }
 
-    private fun keyButton(key: CarKey): TextView = TextView(context).apply {
+    private fun keyButton(key: CarKey): TextView = dev.autobridge.ui.GlyphIcons.IconTextView(context).apply {
         text = label(key)
         contentDescription = description(key)
         setTextColor(if (key is CarKey.Go) colors.onGo else colors.text)

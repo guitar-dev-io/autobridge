@@ -403,19 +403,19 @@ class BrowserDrawerModel private constructor(
             // The split layout itself is on the primary sheet (see [primaryRows]); the rest of the
             // split screen follows New tab.
             DrawerItem(DrawerAction.SPLIT_CHOOSE, R.string.drawer_split_choose, BrowserIcon.SPLIT_LAYOUT),
-            DrawerItem(DrawerAction.SIDE_SHOW_PAGE, R.string.drawer_side_show_page, BrowserIcon.SPLIT_LAYOUT),
+            DrawerItem(DrawerAction.SIDE_SHOW_PAGE, R.string.drawer_side_show_page, BrowserIcon.SIDE_PAGE),
             // Listed whether or not a split is up, so it is always in the same place; it can only
             // act while one is.
             DrawerItem(
-                DrawerAction.SWAP_SPLIT_SIDES, R.string.drawer_swap_sides, BrowserIcon.SPLIT_LAYOUT,
+                DrawerAction.SWAP_SPLIT_SIDES, R.string.drawer_swap_sides, BrowserIcon.SWAP,
                 enabled = state.splitActive,
             ),
-            DrawerItem(DrawerAction.NAVIGATE_MAPS, R.string.drawer_navigate_maps, BrowserIcon.CAR),
+            DrawerItem(DrawerAction.NAVIGATE_MAPS, R.string.drawer_navigate_maps, BrowserIcon.NAVIGATE),
             DrawerItem(
-                DrawerAction.PIN_TOOLBAR, R.string.drawer_pin_toolbar, BrowserIcon.MENU,
+                DrawerAction.PIN_TOOLBAR, R.string.drawer_pin_toolbar, BrowserIcon.PIN,
                 value = if (state.pinnedToolbar) "✓" else "", on = state.pinnedToolbar,
             ),
-            DrawerItem(DrawerAction.MIRROR_PHONE, R.string.drawer_mirror_phone, BrowserIcon.CAR),
+            DrawerItem(DrawerAction.MIRROR_PHONE, R.string.drawer_mirror_phone, BrowserIcon.MIRROR),
             DrawerItem(DrawerAction.HOME, R.string.drawer_start_page, BrowserIcon.HOME_PAGE),
             DrawerItem(DrawerAction.HISTORY, R.string.drawer_history, BrowserIcon.HISTORY),
             DrawerItem(DrawerAction.DOWNLOADS, R.string.drawer_downloads, BrowserIcon.DOWNLOAD),
@@ -664,8 +664,8 @@ class BrowserDrawerModel private constructor(
             DrawerItem(DrawerAction.ZOOM_OUT, R.string.drawer_zoom_out, BrowserIcon.REMOVE),
             // Phone only: the quick menu's own two extra rows (see [BrowserMenuSheet]), with no car
             // equivalent — the car's queue and ad-block controls live in Media Center and Settings.
-            DrawerItem(DrawerAction.ADD_TO_QUEUE, R.string.send_queue_title, BrowserIcon.ADD),
-            DrawerItem(DrawerAction.TOGGLE_AD_BLOCK, R.string.car_browser_block_ads, BrowserIcon.CLOSE),
+            DrawerItem(DrawerAction.ADD_TO_QUEUE, R.string.send_queue_title, BrowserIcon.QUEUE_ADD),
+            DrawerItem(DrawerAction.TOGGLE_AD_BLOCK, R.string.car_browser_block_ads, BrowserIcon.BLOCK),
         )
 
         /** Fixed at three so the primary sheet keeps the phone sheet's proportions on every panel. */

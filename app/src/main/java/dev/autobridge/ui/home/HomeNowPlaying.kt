@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.autobridge.R
+import dev.autobridge.ui.GlyphIcon
 import dev.autobridge.media.MediaPlaybackClient
 import dev.autobridge.ui.PhoneHomeLayout
 import dev.autobridge.ui.ResumeRadioUi
@@ -201,7 +202,7 @@ private fun MediaHero(look: HomeLook, media: SessionMedia, client: MediaPlayback
             subtitle = media.subtitle,
             onOpen = onOpen
         ) {
-            if (art != null) BitmapArt(art) else GlyphArt(look, PhoneHomeLayout.Item.MUSIC, R.drawable.ic_tile_youtube_music)
+            if (art != null) BitmapArt(art) else GlyphArt(look, PhoneHomeLayout.Item.MUSIC, R.drawable.ic_browser_music)
         }
         if (media.durationMs > 0) Progress(look, media.positionMs, media.durationMs)
         Controls(
@@ -223,7 +224,7 @@ private fun EmptyHero(look: HomeLook, onOpenMusic: () -> Unit) {
             title = stringResource(R.string.home_v2_nothing_playing),
             subtitle = stringResource(R.string.home_v2_nothing_playing_caption),
             onOpen = onOpenMusic
-        ) { GlyphArt(look, PhoneHomeLayout.Item.MUSIC, R.drawable.ic_tile_youtube_music) }
+        ) { GlyphArt(look, PhoneHomeLayout.Item.MUSIC, R.drawable.ic_browser_music) }
     }
 }
 
@@ -265,7 +266,7 @@ private fun Controls(
             modifier = Modifier.size(56.dp).semantics { contentDescription = toggleDescription }
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(if (playing) "❚❚" else "▶", color = look.onAccent, fontSize = if (playing) 16.sp else 20.sp, fontWeight = FontWeight.Bold)
+                GlyphIcon(if (playing) "❚❚" else "▶", color = look.onAccent, fontSize = 20.sp)
             }
         }
         if (onNext != null) RoundGlyph(look, "⏭", stringResource(R.string.home_v2_next), onNext)
@@ -280,7 +281,7 @@ private fun RoundGlyph(look: HomeLook, glyph: String, description: String, onCli
         color = Color.Transparent,
         modifier = Modifier.size(48.dp).semantics { contentDescription = description }
     ) {
-        Box(contentAlignment = Alignment.Center) { Text(glyph, color = look.text, fontSize = 20.sp) }
+        Box(contentAlignment = Alignment.Center) { GlyphIcon(glyph, color = look.text, fontSize = 20.sp) }
     }
 }
 
@@ -328,7 +329,7 @@ fun HomeRadioCard(look: HomeLook, radio: ResumeRadioUi, onOpen: () -> Unit, onTo
                 modifier = Modifier.size(48.dp).semantics { contentDescription = toggleDescription }
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(if (radio.playing) "❚❚" else "▶", color = look.onAccent, fontSize = if (radio.playing) 16.sp else 20.sp, fontWeight = FontWeight.Bold)
+                    GlyphIcon(if (radio.playing) "❚❚" else "▶", color = look.onAccent, fontSize = 20.sp)
                 }
             }
         }

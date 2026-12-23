@@ -115,8 +115,8 @@ internal object AppearanceUi {
         view.setOnClickListener { onClick() }
     }
 
-    fun glyph(context: Context, path: String, color: Int, sizeDp: Int, stroke: Float = 1.8f): View =
-        GlyphView(context, path, color, stroke).apply {
+    fun glyph(context: Context, path: String, color: Int, sizeDp: Int): View =
+        GlyphView(context, path, color).apply {
             layoutParams = LinearLayout.LayoutParams(context.dp(sizeDp), context.dp(sizeDp))
         }
 
@@ -175,7 +175,7 @@ internal object AppearanceUi {
         }
     }
 
-    fun chevron(context: Context): View = glyph(context, Glyphs.CHEVRON, p.textTertiary, 18, 2f)
+    fun chevron(context: Context): View = glyph(context, Glyphs.CHEVRON, p.textTertiary, 18)
 
     /** The pill switch from the design: accent track and on-accent knob when on. */
     fun toggle(context: Context, on: Boolean): View = FrameLayout(context).apply {
@@ -234,7 +234,7 @@ internal object AppearanceUi {
         FrameLayout(context).apply {
             background = oval(Color.TRANSPARENT, if (selected) p.text else Color.TRANSPARENT, context.dp(2))
             val disc = FrameLayout(context).apply { background = oval(color) }
-            if (selected && check) disc.addView(GlyphView(context, Glyphs.CHECK, p.onAccent, 2.6f),
+            if (selected && check) disc.addView(GlyphView(context, Glyphs.CHECK, p.onAccent),
                 FrameLayout.LayoutParams(context.dp(18), context.dp(18), Gravity.CENTER))
             addView(disc, FrameLayout.LayoutParams(context.dp(innerDp), context.dp(innerDp), Gravity.CENTER))
             layoutParams = LinearLayout.LayoutParams(context.dp(outerDp), context.dp(outerDp))

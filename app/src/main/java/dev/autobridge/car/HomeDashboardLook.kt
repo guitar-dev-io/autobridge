@@ -133,19 +133,18 @@ internal data class HomeDashboardLook(
             Chip(
                 fill = HomeDashboardTheme.mix(palette.surface, h, if (light) 0.12f else HomeDashboardTheme.ICON_TILE_TINT * 2f),
                 edge = HomeDashboardTheme.mix(palette.surface, h, HomeDashboardTheme.ICON_TILE_BORDER_TINT),
-                glyph = h,
-                cutout = WHITE
+                glyph = h
             )
         }
-        IconStyle.ACCENT -> Chip(fill = palette.accent, edge = palette.accent, glyph = palette.onAccent, cutout = palette.accent)
-        IconStyle.MONO -> Chip(fill = palette.raised, edge = palette.raised, glyph = palette.text, cutout = palette.raised)
+        IconStyle.ACCENT -> Chip(fill = palette.accent, edge = palette.accent, glyph = palette.onAccent)
+        IconStyle.MONO -> Chip(fill = palette.raised, edge = palette.raised, glyph = palette.text)
     }
 
     /**
-     * An icon chip's colours. [glyph] draws the feature's mark; [cutout] is what shows through
-     * it (the play triangle on YouTube), which has to differ from [glyph] in every style.
+     * An icon chip's colours. [glyph] draws the feature's mark; [fill] shows through its gaps
+     * (the play triangle on YouTube), so the two have to differ in every style.
      */
-    data class Chip(val fill: Int, val edge: Int, val glyph: Int, val cutout: Int) {
+    data class Chip(val fill: Int, val edge: Int, val glyph: Int) {
         val hasEdge: Boolean get() = edge != fill
     }
 

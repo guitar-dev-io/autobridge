@@ -6,14 +6,31 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.text.TextPaint
 import android.text.TextUtils
+import androidx.annotation.DrawableRes
+import androidx.core.content.ContextCompat
+import dev.autobridge.R
 import dev.autobridge.design.HomeLayout
 import dev.autobridge.library.HomeSection
 import dev.autobridge.ui.AppFonts
+import kotlin.math.roundToInt
 
-/** The glyph drawn inside a card's icon tile. One entry per home menu feature. */
-internal enum class HomeMenuGlyph { TV, RADIO, GLOBE, YOUTUBE, YOUTUBE_MUSIC, STREAMING, SPLIT, DESKTOP }
+/**
+ * The glyph drawn inside a card's icon tile. One entry per home menu feature, each the same
+ * resource the phone's menus use, so a feature has one icon on both screens.
+ */
+internal enum class HomeMenuGlyph(@DrawableRes val iconRes: Int) {
+    TV(R.drawable.ic_tile_tv),
+    RADIO(R.drawable.ic_tile_radio),
+    GLOBE(R.drawable.ic_tile_web),
+    YOUTUBE(R.drawable.ic_tile_youtube),
+    YOUTUBE_MUSIC(R.drawable.ic_tile_youtube_music),
+    STREAMING(R.drawable.ic_tile_streaming),
+    SPLIT(R.drawable.ic_browser_split),
+    DESKTOP(R.drawable.ic_browser_desktop)
+}
 
 /**
  * One home menu entry: what it says, how it looks, and what it opens - an existing [section], or,
@@ -63,15 +80,12 @@ internal data class HomeMenuItem(
  * aligned to the start), a Classic tile (chip over the label, centred; the label can be hidden)
  * or a Compact row (chip, label, chevron). Colours, card style and corners come from the look.
  */
-internal class HomeMenuCard {
+internal class HomeMenuCard(private val context: Context) {
     enum class State { NORMAL, FOCUSED, PRESSED }
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val glyph = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-    }
+    private val icons = HashMap<HomeMenuGlyph, Drawable?>()
     val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = AppFonts.bold()
         textAlign = Paint.Align.LEFT
@@ -208,8 +222,7 @@ internal class HomeMenuCard {
             canvas.drawRoundRect(rect, radius, radius, stroke)
         }
 
-        // Glyphs are authored on a 100-unit tile with their own padding, so they fill the tile box.
-        drawGlyph(canvas, box, kind, chip.glyph, chip.cutout)
+        drawGlyph(canvas, box, kind, chip.glyph)
     }
 
     /**
@@ -219,123 +232,21 @@ internal class HomeMenuCard {
      * no still - is this glyph over a tinted panel, so a card tile and a missing thumbnail are
      * drawn by one piece of code and cannot drift apart.
      */
-    fun drawGlyph(canvas: Canvas, box: MenuBox, kind: HomeMenuGlyph, accent: Int, cutout: Int) {
+    fun drawGlyph(canvas: Canvas, box: MenuBox, kind: HomeMenuGlyph, color: Int) {
+        val icon = icons.getOrPut(kind) { ContextCompat.getDrawable(context, kind.iconRes)?.mutate() } ?: return
+        val side = minOf(box.width, box.height) * GLYPH_FRACTION
+        icon.setTint(color)
+        icon.setBounds(0, 0, side.roundToInt(), side.roundToInt())
         canvas.save()
-        canvas.translate(box.left, box.top)
-        canvas.scale(box.width / 100f, box.height / 100f)
-        drawGlyph(canvas, kind, accent, cutout)
+        canvas.translate(box.centerX - side / 2f, box.centerY - side / 2f)
+        icon.draw(canvas)
         canvas.restore()
     }
 
-    /** [cutout] is the colour of what shows through a filled glyph (YouTube's play mark). */
-    private fun drawGlyph(canvas: Canvas, kind: HomeMenuGlyph, accent: Int, cutout: Int) {
-        val strokeWeight = 5.5f
-        glyph.color = accent
-        glyph.strokeWidth = strokeWeight
-        when (kind) {
-            HomeMenuGlyph.TV -> {
-                rect.set(24f, 28f, 76f, 63f)
-                glyph.style = Paint.Style.FILL
-                glyph.color = HomeDashboardTheme.withAlpha(accent, 0.22f)
-                canvas.drawRoundRect(rect, 5f, 5f, glyph)
-                glyph.color = accent
-                glyph.style = Paint.Style.STROKE
-                canvas.drawRoundRect(rect, 5f, 5f, glyph)
-                canvas.drawLine(50f, 64f, 50f, 72f, glyph)
-                canvas.drawLine(38f, 73f, 62f, 73f, glyph)
-            }
-            HomeMenuGlyph.RADIO -> {
-                glyph.style = Paint.Style.STROKE
-                // Broadcast mast with two pairs of emission arcs.
-                canvas.drawLine(50f, 50f, 50f, 76f, glyph)
-                canvas.drawLine(42f, 76f, 58f, 76f, glyph)
-                for (r in listOf(12f, 22f)) {
-                    rect.set(50f - r, 44f - r, 50f + r, 44f + r)
-                    canvas.drawArc(rect, 140f, 80f, false, glyph)
-                    canvas.drawArc(rect, -40f, 80f, false, glyph)
-                }
-                glyph.style = Paint.Style.FILL
-                canvas.drawCircle(50f, 44f, 5.5f, glyph)
-            }
-            HomeMenuGlyph.GLOBE -> {
-                glyph.style = Paint.Style.STROKE
-                canvas.drawCircle(50f, 50f, 25f, glyph)
-                rect.set(38f, 25f, 62f, 75f)
-                canvas.drawOval(rect, glyph)
-                canvas.drawLine(25f, 50f, 75f, 50f, glyph)
-                canvas.drawLine(29f, 37f, 71f, 37f, glyph)
-                canvas.drawLine(29f, 63f, 71f, 63f, glyph)
-            }
-            HomeMenuGlyph.YOUTUBE -> {
-                glyph.style = Paint.Style.FILL
-                rect.set(22f, 32f, 78f, 68f)
-                canvas.drawRoundRect(rect, 11f, 11f, glyph)
-                glyph.color = cutout
-                triangle(canvas, 44f, 41f, 60f)
-            }
-            HomeMenuGlyph.YOUTUBE_MUSIC -> {
-                glyph.style = Paint.Style.FILL
-                canvas.drawCircle(50f, 50f, 26f, glyph)
-                glyph.color = cutout
-                glyph.style = Paint.Style.STROKE
-                glyph.strokeWidth = 3.5f
-                canvas.drawCircle(50f, 50f, 15.5f, glyph)
-                glyph.style = Paint.Style.FILL
-                triangle(canvas, 45f, 43f, 57f)
-            }
-            HomeMenuGlyph.STREAMING -> {
-                // A stack of video tiles: two edges behind a filled screen with a play mark.
-                glyph.style = Paint.Style.STROKE
-                canvas.drawLine(34f, 25f, 66f, 25f, glyph)
-                canvas.drawLine(28f, 34f, 72f, 34f, glyph)
-                glyph.style = Paint.Style.FILL
-                rect.set(22f, 42f, 78f, 76f)
-                canvas.drawRoundRect(rect, 9f, 9f, glyph)
-                glyph.color = cutout
-                path.reset()
-                path.moveTo(45f, 51f)
-                path.lineTo(45f, 67f)
-                path.lineTo(58f, 59f)
-                path.close()
-                canvas.drawPath(path, glyph)
-            }
-            HomeMenuGlyph.SPLIT -> {
-                // Two panes side by side: the left one filled, the right one outlined.
-                glyph.style = Paint.Style.FILL
-                glyph.color = HomeDashboardTheme.withAlpha(accent, 0.22f)
-                rect.set(22f, 30f, 47f, 70f)
-                canvas.drawRoundRect(rect, 5f, 5f, glyph)
-                glyph.color = accent
-                glyph.style = Paint.Style.STROKE
-                canvas.drawRoundRect(rect, 5f, 5f, glyph)
-                rect.set(53f, 30f, 78f, 70f)
-                canvas.drawRoundRect(rect, 5f, 5f, glyph)
-            }
-            HomeMenuGlyph.DESKTOP -> {
-                // A monitor on a stand, with a browser window's title bar inside.
-                glyph.style = Paint.Style.STROKE
-                rect.set(22f, 26f, 78f, 64f)
-                canvas.drawRoundRect(rect, 5f, 5f, glyph)
-                canvas.drawLine(22f, 37f, 78f, 37f, glyph)
-                glyph.style = Paint.Style.FILL
-                canvas.drawCircle(29f, 31.5f, 2.2f, glyph)
-                canvas.drawCircle(36f, 31.5f, 2.2f, glyph)
-                glyph.style = Paint.Style.STROKE
-                canvas.drawLine(50f, 65f, 50f, 73f, glyph)
-                canvas.drawLine(38f, 74f, 62f, 74f, glyph)
-            }
-        }
-    }
-
-    /** Right-pointing play triangle from ([left], [top]) to tip x [tip], centred on y = 50. */
-    private fun triangle(canvas: Canvas, left: Float, top: Float, tip: Float) {
-        path.reset()
-        path.moveTo(left, top)
-        path.lineTo(left, 100f - top)
-        path.lineTo(tip, 50f)
-        path.close()
-        canvas.drawPath(path, glyph)
-    }
-
     private fun inset(target: RectF, by: Float) = target.inset(by, by)
+
+    private companion object {
+        /** The glyph's share of its tile; the rest is the tile's padding. */
+        const val GLYPH_FRACTION = 0.64f
+    }
 }

@@ -145,7 +145,7 @@ class CarSettingsScreen(
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_settings_renderer))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_code))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_layers))
                     .addText(pipelineSubtitle())
                     .setOnClickListener { cyclePipeline() }
                     .build()
@@ -153,7 +153,7 @@ class CarSettingsScreen(
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_settings_rotation))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_reload))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_rotate))
                     .addText(rotationSubtitle())
                     .setOnClickListener { cycleRotation() }
                     .build()
@@ -161,7 +161,7 @@ class CarSettingsScreen(
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_settings_scale))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_split))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_scale))
                     .addText(scaleSubtitle())
                     .setOnClickListener { cycleScale() }
                     .build()
@@ -169,7 +169,7 @@ class CarSettingsScreen(
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_settings_landscape_global))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_car))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_landscape))
                     .addText(
                         carContext.getString(
                             if (MirrorOrientationController.isEnabled) R.string.car_settings_landscape_on
@@ -182,7 +182,7 @@ class CarSettingsScreen(
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_settings_touch))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_action_controls))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_tile_touch))
                     .addText(
                         when {
                             !FeaturePolicy.app.isAvailable(Feature.TOUCH) ->
@@ -196,7 +196,7 @@ class CarSettingsScreen(
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_settings_screen_off))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_lock))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_screen_off))
                     .addText(
                         when {
                             MirrorSettings.screenOffOnAutoDim && ScreenOffController.panelOffAvailable() ->
@@ -214,7 +214,7 @@ class CarSettingsScreen(
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_settings_diagnostics))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_action_signal))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_diagnostics))
                     .addText(carContext.getString(R.string.car_settings_diagnostics_caption))
                     .setOnClickListener { CarNavigation.open(screenManager, "CarDiagnosticsScreen") { CarDiagnosticsScreen(carContext) } }
                     .build()
@@ -222,7 +222,7 @@ class CarSettingsScreen(
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_settings_log))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_copy))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_log))
                     .addText(carContext.getString(R.string.car_settings_log_caption))
                     .setOnClickListener { CarNavigation.open(screenManager, "CarLogScreen") { CarLogScreen(carContext) } }
                     .build()
@@ -230,7 +230,7 @@ class CarSettingsScreen(
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_settings_speed_safety))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_warning))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_shield))
                     .addText(vehicleLabel())
                     .setOnClickListener { onSafetyRequested() }
                     .build()

@@ -33,7 +33,7 @@ object DesktopSetupNotification {
         val intent = DesktopChromeSetupActivity.intent(app).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
         val open = PendingIntent.getActivity(app, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(app, CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(dev.autobridge.R.drawable.ic_browser_download)
             .setContentTitle(app.getString(R.string.chrome_setup_title))
             .setContentText(app.getString(R.string.chrome_setup_notification_text, siteTitle))
             .setContentIntent(open)

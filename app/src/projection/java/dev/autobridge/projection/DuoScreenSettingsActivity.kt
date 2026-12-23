@@ -51,8 +51,8 @@ class DuoScreenSettingsActivity : Activity() {
     companion object {
         fun intent(context: Context): Intent = Intent(context, DuoScreenSettingsActivity::class.java)
 
-        /** Platform glyph for the "leave this pane empty" cell, so the grid has no gap in it. */
-        private const val CLEAR_ICON = android.R.drawable.ic_menu_close_clear_cancel
+        /** Icon for the "leave this pane empty" cell, so the grid has no gap in it. */
+        private const val CLEAR_ICON = dev.autobridge.R.drawable.ic_browser_close
 
         private const val MAPS_PACKAGE = "com.google.android.apps.maps"
 
@@ -119,7 +119,7 @@ class DuoScreenSettingsActivity : Activity() {
                 title = getString(R.string.duo_screen_shortcut_title),
                 subtitle = getString(R.string.duo_screen_shortcut_caption),
                 accent = AutoBridgeDesign.ACCENT,
-                badgeText = DuoScreenPreset.STACKED_60_40.glyph,
+                badgeIcon = DuoScreenPreset.STACKED_60_40.iconRes,
             ) { applyMapsAndMusic() },
             gap = 8
         )
@@ -309,7 +309,7 @@ class DuoScreenSettingsActivity : Activity() {
                     AutoBridgeDesign.tint(bannerAccent, 0.22f), 20,
                     bannerAccent
                 )
-                addView(TextView(this@DuoScreenSettingsActivity).apply {
+                addView(dev.autobridge.ui.GlyphIcons.IconTextView(this@DuoScreenSettingsActivity).apply {
                     text = if (ready) "✓" else "!"
                     textSize = 18f
                     gravity = Gravity.CENTER
@@ -719,7 +719,7 @@ class DuoScreenSettingsActivity : Activity() {
                 setPadding(0, dp(2), 0, 0)
             })
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        addView(TextView(this@DuoScreenSettingsActivity).apply {
+        addView(dev.autobridge.ui.GlyphIcons.IconTextView(this@DuoScreenSettingsActivity).apply {
             text = "›"
             textSize = 20f
             gravity = Gravity.CENTER

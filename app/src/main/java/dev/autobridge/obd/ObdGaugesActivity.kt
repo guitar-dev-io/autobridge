@@ -201,7 +201,7 @@ class ObdGaugesActivity : Activity() {
                 title = getString(R.string.obd_dtc_title),
                 subtitle = getString(R.string.obd_dtc_row_caption),
                 accent = accent,
-                badgeText = "!",
+                badgeIcon = dev.autobridge.R.drawable.ic_browser_warning,
                 onClick = { startActivity(ObdDtcActivity.intent(this)) }
             )
         )
@@ -211,7 +211,7 @@ class ObdGaugesActivity : Activity() {
                 title = getString(R.string.obdt_title),
                 subtitle = getString(R.string.obdt_row_caption),
                 accent = accent,
-                badgeText = "#",
+                badgeIcon = dev.autobridge.R.drawable.ic_car_maintenance,
                 onClick = { startActivity(ObdToolsActivity.intent(this)) }
             )
         )
@@ -231,7 +231,7 @@ class ObdGaugesActivity : Activity() {
                 title = getString(R.string.obd_diag),
                 subtitle = getString(R.string.obd_diag_caption),
                 accent = AutoBridgeDesign.TEXT_MUTED,
-                badgeText = "i",
+                badgeIcon = dev.autobridge.R.drawable.ic_menu_diagnostics,
                 onClick = { showDiagnostics() }
             )
         )

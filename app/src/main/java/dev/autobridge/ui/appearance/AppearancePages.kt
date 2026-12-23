@@ -330,7 +330,7 @@ internal object AppearancePages {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                     addView(AppearanceUi.text(context, name, 13f, p.text, bold = true, lines = 1), LinearLayout.LayoutParams(0, -2, 1f))
-                    if (on) addView(AppearanceUi.glyph(context, Glyphs.CHECK, p.accent, 16, 2.6f))
+                    if (on) addView(AppearanceUi.glyph(context, Glyphs.CHECK, p.accent, 16))
                 }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(10) })
                 // A preset brings its own accent, as on the design canvas; the swatches below can
                 // still change it afterwards.
@@ -575,7 +575,7 @@ internal object AppearancePages {
                         val chip = AppearanceModel.chip(style, category, p)
                         addView(FrameLayout(context).apply {
                             background = AppearanceUi.shape(context, chip.fill, 8)
-                            addView(GlyphView(context, glyph, chip.glyph, 2f), FrameLayout.LayoutParams(context.dp(15), context.dp(15), Gravity.CENTER))
+                            addView(GlyphView(context, glyph, chip.glyph), FrameLayout.LayoutParams(context.dp(15), context.dp(15), Gravity.CENTER))
                         }, LinearLayout.LayoutParams(context.dp(28), context.dp(28)).apply { if (index > 0) marginStart = context.dp(4) })
                     }
                 })

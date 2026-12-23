@@ -42,7 +42,7 @@ object DesktopPhoneKeyboard {
             .putExtra(EXTRA_TARGET, keyOf(target))
         val open = PendingIntent.getActivity(app, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(app, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_edit)
+            .setSmallIcon(dev.autobridge.R.drawable.ic_car_keyboard)
             .setContentTitle(app.getString(R.string.desktop_keyboard_companion_title))
             .setContentText(app.getString(R.string.desktop_keyboard_notification_text))
             .setContentIntent(open)

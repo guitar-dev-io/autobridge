@@ -312,7 +312,7 @@ class VideoSettingsActivity : Activity() {
             typeface = AppFonts.medium()
             setPadding(dp(8), 0, dp(6), 0)
         }, LinearLayout.LayoutParams(-2, -2))
-        addView(TextView(this@VideoSettingsActivity).apply {
+        addView(dev.autobridge.ui.GlyphIcons.IconTextView(this@VideoSettingsActivity).apply {
             this.text = "›"
             textSize = 17f
             gravity = Gravity.CENTER

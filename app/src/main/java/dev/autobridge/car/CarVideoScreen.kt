@@ -333,7 +333,7 @@ class CarVideoScreen(
                 // Home and Play/Pause are icons only: with titles the host had room for three of the
                 // four buttons and silently dropped the last one, which was Close.
                 .addAction(control(R.drawable.ic_car_home, carContext.getString(R.string.car_video_home), iconOnly = true) { screenManager.popToRoot() })
-                .addAction(control(if (media.isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
+                .addAction(control(if (media.isPlaying) dev.autobridge.R.drawable.ic_radio_pause else dev.autobridge.R.drawable.ic_radio_play,
                     carContext.getString(
                         if (media.isPlaying) R.string.car_now_pause else R.string.car_now_play
                     ),
@@ -351,8 +351,8 @@ class CarVideoScreen(
                 })
                 .build())
             .setMapActionStrip(ActionStrip.Builder()
-                .addAction(control(android.R.drawable.ic_media_rew, carContext.getString(R.string.car_video_back_10), player?.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) == true, mapAction = true) { seek(-10_000L) })
-                .addAction(control(android.R.drawable.ic_media_ff, carContext.getString(R.string.car_video_forward_10), player?.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) == true, mapAction = true) { seek(10_000L) })
+                .addAction(control(dev.autobridge.R.drawable.ic_menu_replay_10, carContext.getString(R.string.car_video_back_10), player?.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) == true, mapAction = true) { seek(-10_000L) })
+                .addAction(control(dev.autobridge.R.drawable.ic_menu_forward_10, carContext.getString(R.string.car_video_forward_10), player?.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) == true, mapAction = true) { seek(10_000L) })
                 .build())
             .build()
     }

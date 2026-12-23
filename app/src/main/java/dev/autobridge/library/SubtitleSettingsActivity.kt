@@ -379,7 +379,7 @@ class SubtitleSettingsActivity : Activity() {
             typeface = AppFonts.medium()
             setPadding(dp(8), 0, dp(6), 0)
         }, LinearLayout.LayoutParams(-2, -2))
-        addView(TextView(this@SubtitleSettingsActivity).apply {
+        addView(dev.autobridge.ui.GlyphIcons.IconTextView(this@SubtitleSettingsActivity).apply {
             this.text = "›"
             textSize = 17f
             gravity = Gravity.CENTER

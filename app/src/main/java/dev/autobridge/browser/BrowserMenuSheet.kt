@@ -105,7 +105,7 @@ class BrowserMenuSheet(
         )
         addView(
             pillButton(
-                glyph = BrowserIcon.ADD,
+                glyph = BrowserIcon.QUEUE_ADD,
                 label = activity.getString(R.string.send_queue_title),
                 fill = BrowserTheme.tileBackground,
                 foreground = BrowserTheme.textPrimary,

@@ -207,7 +207,7 @@ class VoiceSettingsActivity : Activity() {
             SettingsUi.switchRow(
                 this, getString(R.string.voice_translate_title),
                 getString(if (translate) R.string.voice_translate_on else R.string.voice_translate_off),
-                R.drawable.ic_tile_language, accent, translate
+                R.drawable.ic_menu_translate, accent, translate
             ) { VoiceSettings.setTranslate(this, !translate); render() },
             SettingsUi.switchRow(
                 this, getString(R.string.voice_auto_execute_title),

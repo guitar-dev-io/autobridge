@@ -27,25 +27,25 @@ class CarDrivingModeScreen(carContext: CarContext) : Screen(carContext) {
 
     override fun onGetTemplate(): Template {
         val tiles = listOf(
-            Tile(carContext.getString(R.string.car_driving_browser), dev.autobridge.R.drawable.ic_car_panel) {
+            Tile(carContext.getString(R.string.car_driving_browser), dev.autobridge.R.drawable.ic_tile_web) {
                 CarNavigation.open(screenManager, "CarBrowserScreen") { CarBrowserScreen(carContext) }
             },
-            Tile(carContext.getString(R.string.car_driving_mirror), dev.autobridge.R.drawable.ic_car_home) {
+            Tile(carContext.getString(R.string.car_driving_mirror), dev.autobridge.R.drawable.ic_tile_mirror) {
                 CarNavigation.open(screenManager, "MirrorCarScreen") { MirrorCarScreen(carContext) }
             },
-            Tile(carContext.getString(R.string.car_driving_media), dev.autobridge.R.drawable.ic_car_panel) {
+            Tile(carContext.getString(R.string.car_driving_media), dev.autobridge.R.drawable.ic_browser_library) {
                 CarNavigation.open(screenManager, "CarMediaCenterScreen") { CarMediaCenterScreen(carContext) }
             },
-            Tile(carContext.getString(R.string.car_driving_agent), dev.autobridge.R.drawable.ic_car_panel) {
+            Tile(carContext.getString(R.string.car_driving_agent), dev.autobridge.R.drawable.ic_browser_agent) {
                 CarNavigation.open(screenManager, "CarAgentScreen") { CarAgentScreen(carContext) }
             },
-            Tile(carContext.getString(R.string.car_driving_resume), dev.autobridge.R.drawable.ic_car_panel) {
+            Tile(carContext.getString(R.string.car_driving_resume), dev.autobridge.R.drawable.ic_browser_play) {
                 AgentCommandRouter.execute(
                     this, carContext,
                     AgentCommandRouter.Command(AgentCommandRouter.AgentAction.RESUME_MEDIA)
                 )
             },
-            Tile(carContext.getString(R.string.car_driving_recent), dev.autobridge.R.drawable.ic_car_panel) {
+            Tile(carContext.getString(R.string.car_driving_recent), dev.autobridge.R.drawable.ic_browser_history) {
                 CarNavigation.open(screenManager, "CarRecentScreen") { CarRecentScreen(carContext) }
             }
         )

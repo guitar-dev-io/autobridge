@@ -72,16 +72,16 @@ class CarLauncherScreen(carContext: CarContext) : Screen(carContext) {
     }
 
     private fun builtinShortcuts(): List<Shortcut> = listOf(
-        Shortcut(carContext.getString(R.string.car_now_playing_title), dev.autobridge.R.drawable.ic_car_panel) {
+        Shortcut(carContext.getString(R.string.car_now_playing_title), dev.autobridge.R.drawable.ic_browser_play) {
             CarNavigation.open(screenManager, "CarNowPlayingScreen") { CarNowPlayingScreen(carContext) }
         },
-        Shortcut(carContext.getString(R.string.car_media_title), dev.autobridge.R.drawable.ic_car_panel) {
+        Shortcut(carContext.getString(R.string.car_media_title), dev.autobridge.R.drawable.ic_browser_library) {
             CarNavigation.open(screenManager, "CarMediaLibraryScreen") { CarMediaLibraryScreen(carContext) }
         },
-        Shortcut(carContext.getString(R.string.car_launcher_web_video), dev.autobridge.R.drawable.ic_car_panel) {
+        Shortcut(carContext.getString(R.string.car_launcher_web_video), dev.autobridge.R.drawable.ic_tile_web) {
             CarNavigation.open(screenManager, "CarWebScreen") { CarWebScreen(carContext) }
         },
-        Shortcut(carContext.getString(R.string.car_mirror_intro_title), dev.autobridge.R.drawable.ic_car_home) {
+        Shortcut(carContext.getString(R.string.car_mirror_intro_title), dev.autobridge.R.drawable.ic_tile_mirror) {
             CarNavigation.open(screenManager, "MirrorCarScreen") { MirrorCarScreen(carContext) }
         }
     )
@@ -102,7 +102,7 @@ class CarLauncherScreen(carContext: CarContext) : Screen(carContext) {
         if (icon != null) {
             builder.setImage(icon)
         } else {
-            builder.setImage(iconFromResource(dev.autobridge.R.drawable.ic_car_home), GridItem.IMAGE_TYPE_ICON)
+            builder.setImage(iconFromResource(dev.autobridge.R.drawable.ic_tile_apps), GridItem.IMAGE_TYPE_ICON)
         }
         return builder.build()
     }
