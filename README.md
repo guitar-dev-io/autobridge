@@ -101,7 +101,7 @@ Mode, feature-policy and LAB behaviour are described in the project's internal `
 - JDK 17
 - Android 10+ phone (`minSdk 29`, `targetSdk 36`)
 - Android Auto/DHU for host testing
-- Android Gradle Plugin 8.13.2, Gradle 8.13, Kotlin 2.4.10
+- Android Gradle Plugin 8.13.2, Gradle 9.5.0, Kotlin 2.4.10
 - AndroidX Car App 1.7.0 and Media3 1.11.0
 
 The bounded Compose slice uses the Kotlin Compose compiler plugin and Compose BOM `2025.06.01`, selected because the current project targets compileSdk 36/AGP 8.13. See the [official Compose dependency setup guidance](https://developer.android.com/develop/ui/compose/setup-compose-dependencies-and-compiler).
