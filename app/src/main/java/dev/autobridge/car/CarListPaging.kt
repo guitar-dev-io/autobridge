@@ -18,7 +18,9 @@ internal object CarListPaging {
     /** One page of [items], leaving room for the trailing "Show more" row when one is needed. */
     fun <T> page(carContext: CarContext, items: List<T>, page: Int): Page<T> {
         val pageSize = (limit(carContext) - 1).coerceAtLeast(1)
-        val start = (page * pageSize).coerceIn(0, items.size)
+        // Removing entries can leave a page past the end; it then shows the last one, not nothing.
+        val lastPage = (items.size - 1).coerceAtLeast(0) / pageSize
+        val start = page.coerceIn(0, lastPage) * pageSize
         val visible = items.subList(start, (start + pageSize).coerceAtMost(items.size))
         return Page(visible, start, start + visible.size < items.size)
     }

@@ -19,34 +19,36 @@ import dev.autobridge.library.StreamingLinks
  * Streaming catalog to add it. Car App templates have no text field, so what is offered to add is
  * the catalog; any other address is added on the phone (Streaming > Add favorite).
  */
-class CarStreamingFavoritesScreen(carContext: CarContext) : Screen(carContext) {
+class CarStreamingFavoritesScreen(carContext: CarContext, private val page: Int = 0) : Screen(carContext) {
     private companion object {
-        /** Saved and suggested rows share the host's list limit; this keeps the total within it. */
+        /** Enough suggestions to start from without burying the saved rows under the catalog. */
         const val SUGGESTED_ROWS = 6
     }
 
     override fun onGetTemplate(): Template {
         val saved = StreamingFavoritesStore.list(carContext)
         val savedUrls = saved.map { it.url }.toSet()
-        val list = ItemList.Builder()
-        var budget = CarListPaging.limit(carContext)
+        val rows = mutableListOf<Row>()
 
-        saved.take(budget).forEach { favorite ->
-            list.addItem(
+        saved.forEach { favorite ->
+            rows.add(
                 Row.Builder()
                     .setTitle(favorite.title)
                     .addText(carContext.getString(R.string.car_streaming_tap_to_remove, host(favorite.url)))
                     .setOnClickListener {
-                        StreamingFavoritesStore.remove(carContext, favorite.url)
-                        CarToast.makeText(carContext, carContext.getString(R.string.car_streaming_removed, favorite.title), CarToast.LENGTH_SHORT).show()
-                        invalidate()
+                        screenManager.push(
+                            CarConfirmClearScreen.remove(carContext, favorite.title, host(favorite.url)) {
+                                StreamingFavoritesStore.remove(carContext, favorite.url)
+                                CarToast.makeText(carContext, carContext.getString(R.string.car_streaming_removed, favorite.title), CarToast.LENGTH_SHORT).show()
+                                invalidate()
+                            }
+                        )
                     }
                     .build()
             )
-            budget--
         }
-        StreamingLinks.all.filterNot { it.url in savedUrls }.take(minOf(SUGGESTED_ROWS, budget.coerceAtLeast(0))).forEach { link ->
-            list.addItem(
+        StreamingLinks.all.filterNot { it.url in savedUrls }.take(SUGGESTED_ROWS).forEach { link ->
+            rows.add(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_streaming_add, link.title))
                     .addText(host(link.url))
@@ -55,6 +57,16 @@ class CarStreamingFavoritesScreen(carContext: CarContext) : Screen(carContext) {
                         CarToast.makeText(carContext, carContext.getString(R.string.car_streaming_added, link.title), CarToast.LENGTH_SHORT).show()
                         invalidate()
                     }
+                    .build()
+            )
+        }
+        val list = ItemList.Builder()
+        val paged = CarListPaging.page(carContext, rows, page)
+        paged.items.forEach { list.addItem(it) }
+        if (paged.hasMore) {
+            list.addItem(
+                Row.Builder().setTitle(carContext.getString(R.string.car_iptv_show_more))
+                    .setOnClickListener { screenManager.push(CarStreamingFavoritesScreen(carContext, page + 1)) }
                     .build()
             )
         }

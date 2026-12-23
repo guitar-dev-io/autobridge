@@ -18,9 +18,9 @@ import dev.autobridge.entertainment.WebBookmarkStore
 /**
  * Manage the user-editable web bookmarks opened from [CarSavedScreen]. Car App templates cannot host a
  * text field, so new entries are added from a curated suggestion set; existing entries can be
- * removed. All changes persist through [WebBookmarkStore].
+ * removed, after a confirmation. All changes persist through [WebBookmarkStore].
  */
-class CarBookmarksScreen(carContext: CarContext) : Screen(carContext) {
+class CarBookmarksScreen(carContext: CarContext, private val page: Int = 0) : Screen(carContext) {
     private val suggestions = listOf(
         WebBookmark("YouTube", "https://m.youtube.com"),
         WebBookmark("YouTube Music", "https://music.youtube.com"),
@@ -35,28 +35,32 @@ class CarBookmarksScreen(carContext: CarContext) : Screen(carContext) {
     override fun onGetTemplate(): Template {
         val saved = WebBookmarkStore.list(carContext)
         val savedUrls = saved.map { it.url }.toSet()
-        val list = ItemList.Builder()
+        val rows = mutableListOf<Row>()
 
         saved.forEach { bookmark ->
-            list.addItem(
+            rows.add(
                 Row.Builder()
                     .setTitle(bookmark.title)
                     .addText(carContext.getString(R.string.car_bookmarks_tap_to_remove, host(bookmark.url)))
                     .setOnClickListener {
-                        WebBookmarkStore.remove(carContext, bookmark.url)
-                        CarToast.makeText(
-                            carContext,
-                            carContext.getString(R.string.car_bookmarks_removed, bookmark.title),
-                            CarToast.LENGTH_SHORT
-                        ).show()
-                        invalidate()
+                        screenManager.push(
+                            CarConfirmClearScreen.remove(carContext, bookmark.title, host(bookmark.url)) {
+                                WebBookmarkStore.remove(carContext, bookmark.url)
+                                CarToast.makeText(
+                                    carContext,
+                                    carContext.getString(R.string.car_bookmarks_removed, bookmark.title),
+                                    CarToast.LENGTH_SHORT
+                                ).show()
+                                invalidate()
+                            }
+                        )
                     }
                     .build()
             )
         }
 
-        suggestions.filterNot { it.url in savedUrls }.take(6 - saved.size.coerceAtMost(6)).forEach { suggestion ->
-            list.addItem(
+        suggestions.filterNot { it.url in savedUrls }.forEach { suggestion ->
+            rows.add(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_bookmarks_add, suggestion.title))
                     .addText(host(suggestion.url))
@@ -76,6 +80,17 @@ class CarBookmarksScreen(carContext: CarContext) : Screen(carContext) {
                             ).show()
                         }
                     }
+                    .build()
+            )
+        }
+
+        val list = ItemList.Builder()
+        val paged = CarListPaging.page(carContext, rows, page)
+        paged.items.forEach { list.addItem(it) }
+        if (paged.hasMore) {
+            list.addItem(
+                Row.Builder().setTitle(carContext.getString(R.string.car_iptv_show_more))
+                    .setOnClickListener { screenManager.push(CarBookmarksScreen(carContext, page + 1)) }
                     .build()
             )
         }
