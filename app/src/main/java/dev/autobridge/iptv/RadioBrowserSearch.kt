@@ -2,6 +2,7 @@ package dev.autobridge.iptv
 
 import android.os.Handler
 import android.os.Looper
+import dev.autobridge.logging.StructuredLog
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -61,7 +62,10 @@ object RadioBrowserSearch {
                     synchronized(cache) { cache[key] = Cached(System.currentTimeMillis(), entries) }
                     Result.Ready(query, entries)
                 },
-                onFailure = { error -> Result.Failed(query, error.message ?: error.javaClass.simpleName) }
+                onFailure = { error ->
+                    StructuredLog.w("RadioBrowserSearch", "search failed: $error")
+                    Result.Failed(query, error.message ?: error.javaClass.simpleName)
+                }
             )
             main.post { onResult(result) }
         }

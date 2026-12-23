@@ -181,4 +181,11 @@
     <!-- Car (Android Auto) radio screens: now playing. -->
     <string name="car_radio_now_playing_title">Radio</string>
     <string name="car_radio_nothing_playing">No station playing</string>
+    <string name="car_radio_pick_station">Tap All stations to choose one</string>
+    <string name="radio_load_failed">Could not load stations. Check the internet connection</string>
+    <string name="radio_load_failed_tap">Tap to try again</string>
+    <string name="car_touch_real_ready">Shizuku is ready, but the car does not send raw touches</string>
+    <string name="car_touch_accessibility">Tap and swipe work; pinch is simulated</string>
+    <string name="car_touch_shizuku">Tap and swipe work; pinch needs Accessibility</string>
+    <string name="car_touch_off">Off. Turn on Accessibility or Shizuku on the phone</string>
 </resources>

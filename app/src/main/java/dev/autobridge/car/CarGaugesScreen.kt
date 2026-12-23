@@ -166,13 +166,22 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
         surface = null
     }
 
-    /** The host's stable area, else its visible area, else the whole surface. */
-    private fun safeArea(): RectF {
+    /**
+     * The host's stable area, else its visible area, else the whole surface, and never closer than
+     * [EDGE_DP] to the edge of the screen: some hosts report the full surface.
+     */
+    private fun safeArea(density: Float): RectF {
         val full = Rect(0, 0, surfaceWidth, surfaceHeight)
         val inset = listOfNotNull(stableArea, visibleArea)
             .firstOrNull { !it.isEmpty && full.contains(it) && it.width() > surfaceWidth / 2 && it.height() > surfaceHeight / 2 }
             ?: full
-        return RectF(inset)
+        val edge = EDGE_DP * density
+        return RectF(
+            maxOf(inset.left.toFloat(), edge),
+            maxOf(inset.top.toFloat(), edge),
+            minOf(inset.right.toFloat(), surfaceWidth - edge),
+            minOf(inset.bottom.toFloat(), surfaceHeight - edge),
+        )
     }
 
     // --- Drawing ---
@@ -205,7 +214,7 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
             look = HomeDashboardLook.current(),
         )
         CarSurfaceCanvas.draw(carContext, target) { canvas ->
-            renderer.draw(canvas, safeArea(), shown)
+            renderer.draw(canvas, safeArea(density), shown)
         }
     }
 
@@ -247,5 +256,6 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
         const val TAG = "CarGaugesScreen"
         const val FRAME_MS = 200L
         const val BASELINE_DPI = 160
+        const val EDGE_DP = 20f
     }
 }

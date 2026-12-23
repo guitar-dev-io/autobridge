@@ -113,21 +113,7 @@ object RecentActivityStore {
         }
     }
 
-    /** Human-friendly relative age, e.g. "2 min ago", "1 hour ago". */
-    fun relativeAge(timestampMs: Long, now: Long = System.currentTimeMillis()): String {
-        val age = age(timestampMs, now) ?: return ""
-        return when (age.unit) {
-            Age.Unit.NOW -> "just now"
-            Age.Unit.MINUTES -> "${age.count} min ago"
-            Age.Unit.HOURS -> "${age.count} hour${if (age.count == 1L) "" else "s"} ago"
-            Age.Unit.DAYS -> "${age.count} day${if (age.count == 1L) "" else "s"} ago"
-        }
-    }
-
-    /**
-     * The same age in the user's language. The car dashboard uses this one; the string-less
-     * [relativeAge] stays for callers with no Context and for the tests that pin the arithmetic.
-     */
+    /** How long ago [timestampMs] was, in the user's language, e.g. "2 min ago"; blank when unknown. */
     fun relativeAge(context: Context, timestampMs: Long, now: Long = System.currentTimeMillis()): String {
         val age = age(timestampMs, now) ?: return ""
         return when (age.unit) {

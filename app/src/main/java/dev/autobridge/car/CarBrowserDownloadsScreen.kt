@@ -35,7 +35,7 @@ class CarBrowserDownloadsScreen(carContext: CarContext) : Screen(carContext) {
             )
         }
         downloads.drop(page * 4).take(4).forEach { entry ->
-            val age = RecentActivityStore.relativeAge(entry.timestampMs)
+            val age = RecentActivityStore.relativeAge(carContext, entry.timestampMs)
             val status = BrowserDownloads.status(carContext, entry.id)
             items.addItem(
                 Row.Builder()

@@ -29,12 +29,14 @@ internal class CarTypefaces {
     var bold: Typeface? = null
         private set
 
-    /** Rebuilds the three weights when [look] asks for another family; otherwise nothing. */
-    fun update(look: CarLook) {
-        val next = look.font to look.thai
+    /** Rebuilds the three weights when the look asks for another family; otherwise nothing. */
+    fun update(look: CarLook) = update(look.font, look.thai)
+
+    fun update(font: FontChoice, thai: ThaiStyle) {
+        val next = font to thai
         if (next == key) return
         key = next
-        val base = AppFonts.forChoice(look.font, look.thai)
+        val base = AppFonts.forChoice(font, thai)
         regular = Typeface.create(base, 400, false)
         medium = Typeface.create(base, 500, false)
         bold = Typeface.create(base, 700, false)

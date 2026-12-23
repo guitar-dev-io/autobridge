@@ -3,6 +3,7 @@ package dev.autobridge.iptv
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.VisibleForTesting
+import dev.autobridge.logging.StructuredLog
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -22,6 +23,7 @@ object RadioBrowserBrowse {
         data class Failed(override val key: String, val message: String) : Result
     }
 
+    private const val TAG = "RadioBrowserBrowse"
     private const val FRESHNESS_MS = 5 * 60 * 1000L
     private const val MAX_CACHED = 20
 
@@ -63,7 +65,11 @@ object RadioBrowserBrowse {
                     synchronized(cache) { cache[key] = Cached(System.currentTimeMillis(), entries) }
                     Result.Ready(key, entries)
                 },
-                onFailure = { error -> Result.Failed(key, error.message ?: error.javaClass.simpleName) }
+                onFailure = { error ->
+                    // The car shows a plain sentence, so the reason has to be findable in the log.
+                    StructuredLog.w(TAG, "load failed key=$key: $error")
+                    Result.Failed(key, error.message ?: error.javaClass.simpleName)
+                }
             )
             main.post { onResult(result) }
         }
