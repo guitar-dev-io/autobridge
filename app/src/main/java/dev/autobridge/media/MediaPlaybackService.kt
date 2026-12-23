@@ -378,6 +378,32 @@ class MediaPlaybackService : MediaLibraryService() {
             }
             return Futures.immediateFuture(resolved.filterNotNull().toMutableList())
         }
+
+        /** Play was asked for with an empty queue: see [PlaybackResumption]. */
+        @OptIn(UnstableApi::class)
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val ownScreen = PlaybackResumption.isOwnScreen(
+                uid = controller.uid,
+                ownUid = applicationInfo.uid,
+                isLegacy = controller.controllerVersion == MediaSession.ControllerInfo.LEGACY_CONTROLLER_VERSION,
+                isNotification = mediaSession.isMediaNotificationController(controller)
+            )
+            val items = if (ownScreen) null else {
+                PlaybackResumption.queue(this@MediaPlaybackService)
+                    ?.let { PlaybackResumption.toMediaItems(it, isForPlayback) }
+            }
+            StructuredLog.i(
+                "MEDIA",
+                "resumption asked by ${controller.packageName} forPlayback=$isForPlayback items=${items?.mediaItems?.size ?: 0}"
+            )
+            // A failure leaves the play request as it was: play on an empty queue, which is silent.
+            return if (items != null) Futures.immediateFuture(items)
+            else Futures.immediateFailedFuture(IllegalStateException("nothing to resume"))
+        }
     }
     private val parkingListener: (ParkingStateStore.State) -> Unit = {
         if (Looper.myLooper() == Looper.getMainLooper()) enforceVideoParking()
