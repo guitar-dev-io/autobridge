@@ -725,6 +725,11 @@ class DuoScreenController(
      */
     fun onBackendReady() {
         if (!running) return
+        // Displays made before the backend was there stop when the phone sleeps, and a display
+        // cannot be changed into one that does not; those panes are opened again.
+        if (DuoScreenOps.canCreateTrustedDisplays) {
+            panes.filterNot { DuoScreenDisplays.isTrusted(it.id) }.forEach(::reopenPane)
+        }
         recallVacatedPanes()
         scheduleSettleChecks("backend ready")
         // Takes the setup card down.

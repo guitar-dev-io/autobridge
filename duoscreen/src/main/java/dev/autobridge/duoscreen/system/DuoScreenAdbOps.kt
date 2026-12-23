@@ -41,10 +41,9 @@ import kotlin.concurrent.thread
  * the same user Shizuku lends. Requests and replies use [DuoScreenRootProtocol] over the ADB
  * stream exactly as they do over the `su` pipe.
  *
- * What it can do is what the root backend can: launches, touch, keys, the task query and the
- * keyboard. It cannot create *trusted* pane displays (that call carries the car's Surface, a
- * binder, which a byte stream cannot), so on ADB alone the panes stop when the phone sleeps;
- * [DuoScreenOps] still takes trusted displays from Shizuku whenever Shizuku is granted too.
+ * Creating a *trusted* pane display, one that stays on when the phone sleeps, carries the car's
+ * Surface, a binder, which a byte stream cannot; the helper hands over a binder for that, see
+ * [DuoScreenAdbRelayOps].
  *
  * Android turns Wireless debugging off after a restart, so [start] has to be run again then (one
  * tap: Connect); the pairing itself is kept.
@@ -106,7 +105,8 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps {
         if (connected != Result.READY) return connected
         val adb = manager(app)
         val apk = app.applicationInfo.sourceDir
-        val command = "exec:CLASSPATH='$apk' exec /system/bin/app_process /system/bin ${DuoScreenRootServer::class.java.name}"
+        val command = "exec:CLASSPATH='$apk' exec /system/bin/app_process /system/bin ${DuoScreenRootServer::class.java.name} " +
+            "${app.packageName} ${app.applicationInfo.uid}"
         val stream = runCatching { adb.openStream(command) }.getOrElse { error ->
             lastError = error.message ?: error.javaClass.simpleName
             DuoLog.w(TAG, "Could not start the helper over ADB", error)

@@ -47,6 +47,13 @@
             android:exported="false"
             android:foregroundServiceType="shortService" />
 
+        <!-- ADB backend: takes the binder its helper hands over, see DuoScreenAdbRelay. Only the shell
+             user and the system hold the permission, and the provider checks the caller too. -->
+        <provider android:name="dev.autobridge.duoscreen.system.DuoScreenAdbRelayProvider"
+            android:authorities="${applicationId}.duoadb"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
         <!-- ADB backend pairing: receives the six-digit Wireless debugging code typed into
              DuoScreenAdbPairing's notification. Not exported: only that notification's own
              PendingIntent reaches it. -->
