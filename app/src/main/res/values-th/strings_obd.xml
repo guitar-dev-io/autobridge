@@ -37,7 +37,7 @@
     <string name="obd_g_throttle">คันเร่ง</string>
     <string name="obd_g_fuel">ระดับน้ำมัน</string>
     <string name="obd_g_ambient">อุณหภูมิภายนอก</string>
-    <string name="obd_transmission">รุ่นรถ</string>
+    <string name="obd_transmission">ชุดเกจ</string>
     <string name="obd_imperial">หน่วย</string>
     <string name="obd_imperial_on">°F และ mph</string>
     <string name="obd_imperial_off">°C และ km/h</string>
@@ -161,4 +161,16 @@
     <string name="obd_dtc_urgency_high">ควรตรวจโดยเร็วที่สุด</string>
     <string name="obd_dtc_urgency_medium">ควรตรวจภายในไม่กี่สัปดาห์</string>
     <string name="obd_dtc_urgency_low">ไม่เร่งด่วน ตรวจเมื่อสะดวก</string>
+    <string name="obd_car_make">ยี่ห้อ</string>
+    <string name="obd_car_year">ปี</string>
+    <string name="obd_car_model">รุ่น</string>
+    <string name="obd_car_engine">เครื่องยนต์</string>
+    <string name="obd_car_not_chosen">แตะเพื่อเลือก</string>
+    <string name="obd_car_unknown">ไม่แน่ใจ เว้นไว้</string>
+    <string name="obd_car_type">ไม่มีในรายการ พิมพ์เอง…</string>
+    <string name="obd_g_compass">เข็มทิศ</string>
+    <string name="obd_demo">ข้อมูลรถจำลอง (Demo)</string>
+    <string name="obd_demo_caption">ลองดูเกจและรหัสปัญหาได้โดยไม่ต้องมีอะแดปเตอร์</string>
+    <string name="obd_demo_badge">DEMO</string>
+    <string name="obd_status_demo">ข้อมูลจำลอง ไม่ใช่ค่าจากรถจริง</string>
 </resources>

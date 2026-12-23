@@ -62,7 +62,10 @@ class CarDtcScreen(carContext: CarContext) : Screen(carContext) {
 
     override fun onGetTemplate(): Template {
         val header = Header.Builder()
-            .setTitle(carContext.getString(R.string.obd_dtc_title))
+            .setTitle(
+                carContext.getString(R.string.obd_dtc_title) +
+                    if (ObdConnection.state.value.demo) " • " + carContext.getString(R.string.obd_demo_badge) else ""
+            )
             .setStartHeaderAction(Action.BACK)
             .build()
         val builder = ListTemplate.Builder().setHeader(header)
@@ -79,7 +82,7 @@ class CarDtcScreen(carContext: CarContext) : Screen(carContext) {
                     list.addItem(
                         Row.Builder()
                             .setTitle(code)
-                            .addText(CarDtcAlerts.describe(carContext, code, current.report.make))
+                            .addText(CarDtcAlerts.describe(carContext, code, current.report.car))
                             .addText(carContext.getString(if (pending) R.string.obd_dtc_pending else R.string.obd_dtc_stored))
                             .build()
                     )

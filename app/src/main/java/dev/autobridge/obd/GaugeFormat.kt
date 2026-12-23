@@ -34,6 +34,8 @@ object GaugeFormat {
     }
 
     fun text(gauge: Gauge, value: Float, imperial: Boolean): String {
+        // 359.6 rounds to 360, which is written 0.
+        if (gauge == Gauge.COMPASS) return "${Heading.point(value)} ${value.roundToInt() % 360}"
         val shown = convert(gauge, value, imperial)
         return when (baseUnit(gauge)) {
             in ONE_DECIMAL -> String.format(java.util.Locale.US, "%.1f", shown)

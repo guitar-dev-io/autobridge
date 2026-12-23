@@ -141,10 +141,11 @@ class ObdDtcActivity : Activity() {
         box.removeAllViews()
         hasCodes = report.stored.isNotEmpty() || report.pending.isNotEmpty()
         unknown = false
-        section(box, R.string.obd_dtc_stored, report.stored, report.make, pending = false)
-        section(box, R.string.obd_dtc_pending, report.pending, report.make, pending = true)
+        if (ObdConnection.state.value.demo) note(box, R.string.obd_status_demo)
+        section(box, R.string.obd_dtc_stored, report.stored, report.car, pending = false)
+        section(box, R.string.obd_dtc_pending, report.pending, report.car, pending = true)
         if (report.permanent.isNotEmpty()) {
-            section(box, R.string.obd_dtc_permanent, report.permanent, report.make, pending = false)
+            section(box, R.string.obd_dtc_permanent, report.permanent, report.car, pending = false)
             note(box, R.string.obd_dtc_permanent_note)
         }
         if (unknown) {
@@ -164,7 +165,7 @@ class ObdDtcActivity : Activity() {
     /** Set while drawing when some code has no description, so the hint about looking it up shows. */
     private var unknown = false
 
-    private fun section(box: LinearLayout, title: Int, codes: List<String>, make: String?, pending: Boolean) {
+    private fun section(box: LinearLayout, title: Int, codes: List<String>, car: Vehicle?, pending: Boolean) {
         box.stack(AutoBridgeDesign.sectionLabel(this, getString(title)), gap = 2)
         if (codes.isEmpty()) {
             box.stack(
@@ -191,10 +192,10 @@ class ObdDtcActivity : Activity() {
             )
             val kind = when {
                 dtc.generic -> getString(R.string.obd_dtc_generic)
-                make != null -> getString(R.string.obd_dtc_make, make)
+                car != null -> getString(R.string.obd_dtc_make, car.make)
                 else -> getString(R.string.obd_dtc_maker)
             }
-            val info = DtcDatabase.lookup(this, code, make)
+            val info = DtcDatabase.lookup(this, code, car)
             if (info == null) unknown = true
             val urgency = when (info?.urgency) {
                 DtcUrgency.HIGH -> R.string.obd_dtc_urgency_high

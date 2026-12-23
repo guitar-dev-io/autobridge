@@ -48,6 +48,20 @@ object ObdSettings {
     /** Makes the gauges (names, units, zones) follow the saved profile; call before drawing them. */
     fun applyProfile(context: Context) {
         GaugeCatalog.profile = profile(context)
+        GaugeCatalog.redline = vehicle(context)?.let { car ->
+            runCatching { VehicleCatalog.get(context).redline(car) }.getOrNull()
+        }
+    }
+
+    /** The car the person chose, or null when they have not. */
+    fun vehicle(context: Context): Vehicle? = Vehicle.decode(prefs(context).getString("vehicle", null))
+
+    /** Saves the car and moves to the gauge set that suits it; that can still be changed by hand. */
+    fun setVehicle(context: Context, vehicle: Vehicle?) {
+        prefs(context).edit {
+            if (vehicle == null) remove("vehicle") else putString("vehicle", vehicle.encode())
+        }
+        setProfileId(context, vehicle?.let(BuiltInProfiles::idFor) ?: BuiltInProfiles.GENERIC_ID)
     }
 
     /**

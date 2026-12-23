@@ -43,6 +43,8 @@ data class Gauge(val id: String) {
         val ETHANOL = Gauge("ethanol")
         val RUN_TIME = Gauge("run_time")
         val ODOMETER = Gauge("odometer")
+        /** The phone's own compass, not the car; see [PhoneCompass]. */
+        val COMPASS = Gauge("compass")
 
         /**
          * The ids older versions saved pages with (the enum names), mapped to today's. A saved value

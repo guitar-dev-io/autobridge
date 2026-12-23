@@ -80,11 +80,13 @@ class ObdGaugesActivity : Activity() {
         super.onResume()
         render()
         autoConnectIfAsked()
+        PhoneCompass.start(this, this)
         handler.post(tick)
     }
 
     override fun onPause() {
         handler.removeCallbacks(tick)
+        PhoneCompass.stop(this)
         super.onPause()
     }
 
@@ -103,6 +105,11 @@ class ObdGaugesActivity : Activity() {
 
     // ---- Page ---------------------------------------------------------------------------------
 
+    private fun phoneTiles(): List<Gauge> {
+        val compass = PhoneCompass.isAvailable(this)
+        return GaugePages.phone(ObdSettings.pages(this)).filter { it !in DIALS && (compass || it != Gauge.COMPASS) }
+    }
+
     private fun render() {
         ObdSettings.applyProfile(this)
         imperial = ObdSettings.imperial(this)
@@ -112,8 +119,23 @@ class ObdGaugesActivity : Activity() {
 
         body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.obd_section_adapter)), gap = 2)
         body.stack(connectionCard())
+        val demo = ObdConnection.state.value.demo
+        body.stack(
+            AutoBridgeDesign.contentRow(
+                context = this,
+                title = getString(R.string.obd_demo),
+                subtitle = getString(if (demo) R.string.obd_status_demo else R.string.obd_demo_caption),
+                accent = if (demo) ZoneColors.CAUTION else AutoBridgeDesign.TEXT_MUTED,
+                badgeText = if (demo) "ON" else "OFF",
+                onClick = {
+                    if (demo) ObdConnection.stop() else ObdConnection.startDemo(this)
+                    render()
+                }
+            )
+        )
 
-        body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.obd_title)), gap = 2)
+        val gaugesTitle = getString(R.string.obd_title) + if (demo) " • " + getString(R.string.obd_demo_badge) else ""
+        body.stack(AutoBridgeDesign.sectionLabel(this, gaugesTitle), gap = 2)
         val dialRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for ((index, gauge) in DIALS.withIndex()) {
             val dial = DialView(this, GaugeLabels.text(this, gauge))
@@ -124,7 +146,7 @@ class ObdGaugesActivity : Activity() {
         }
         body.stack(dialRow)
 
-        for (pair in (GaugePages.phone(ObdSettings.pages(this)) - DIALS.toSet()).chunked(2)) {
+        for (pair in phoneTiles().chunked(2)) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for ((index, gauge) in pair.withIndex()) {
                 val tile = Tile(this, GaugeLabels.text(this, gauge))
@@ -138,6 +160,15 @@ class ObdGaugesActivity : Activity() {
         }
 
         body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.obd_section_vehicle)), gap = 2)
+        val car = ObdSettings.vehicle(this)
+        carRow(body, R.string.obd_car_make, car?.make, "1") { chooseMake() }
+        if (car != null) {
+            carRow(body, R.string.obd_car_year, car.year?.toString(), "2") { chooseYear(car) }
+            val year = car.year
+            if (year != null) carRow(body, R.string.obd_car_model, car.model, "3") { chooseModel(car, year) }
+            val model = car.model
+            if (year != null && model != null) carRow(body, R.string.obd_car_engine, car.engine, "4") { chooseEngine(car, year, model) }
+        }
         val vehicle = ObdSettings.profile(this)
         body.stack(
             AutoBridgeDesign.contentRow(
@@ -303,7 +334,7 @@ class ObdGaugesActivity : Activity() {
 
     private fun refresh() {
         val now = SystemClock.elapsedRealtime()
-        val telemetry = ObdConnection.telemetry.value
+        val telemetry = PhoneCompass.addTo(ObdConnection.telemetry.value)
         for ((gauge, dial) in dials) {
             val value = telemetry.value(gauge, now)
             if (value == null) {
@@ -331,7 +362,8 @@ class ObdGaugesActivity : Activity() {
 
         val adapter = ObdSettings.adapter(this)
         val state = ObdConnection.state.value
-        adapterTitle?.text = ObdAdapterMatcher.display(adapter?.name) ?: getString(R.string.obd_no_adapter)
+        adapterTitle?.text = if (state.demo) getString(R.string.obd_demo)
+            else ObdAdapterMatcher.display(adapter?.name) ?: getString(R.string.obd_no_adapter)
         statusLine?.text = statusText(state)
         connectButton?.text = getString(if (ObdConnection.isRunning) R.string.obd_disconnect else R.string.obd_connect)
     }
@@ -340,7 +372,7 @@ class ObdGaugesActivity : Activity() {
         ObdState.Status.IDLE -> getString(if (state.message == ObdConnection.GAVE_UP) R.string.obd_status_gave_up else R.string.obd_status_idle)
         ObdState.Status.CONNECTING -> getString(R.string.obd_status_connecting)
         ObdState.Status.INITIALIZING -> getString(R.string.obd_status_init)
-        ObdState.Status.LIVE -> state.protocol?.let { getString(R.string.obd_status_live_protocol, it) }
+        ObdState.Status.LIVE -> if (state.demo) getString(R.string.obd_status_demo) else state.protocol?.let { getString(R.string.obd_status_live_protocol, it) }
             ?: getString(R.string.obd_status_live)
         ObdState.Status.RETRYING -> getString(R.string.obd_status_retry, state.message.orEmpty())
     }
@@ -352,7 +384,7 @@ class ObdGaugesActivity : Activity() {
     private fun toggleConnection() {
         if (ObdConnection.isRunning) {
             ObdConnection.stop()
-            refresh()
+            render() // The demo's labels go with it.
             return
         }
         connect()
@@ -369,6 +401,7 @@ class ObdGaugesActivity : Activity() {
     private fun reconnect() {
         if (ObdSettings.adapter(this) == null) return chooseAdapter()
         ObdConnection.stop()
+        render()
         connect()
     }
 
@@ -430,13 +463,105 @@ class ObdGaugesActivity : Activity() {
             .setTitle(R.string.obd_transmission)
             .setItems(labels.toTypedArray()) { _, index ->
                 ObdSettings.setProfileId(this, options[index].id)
-                // The running connection chose what to ask the car at start; restart it to apply.
-                if (ObdConnection.isRunning) {
-                    ObdConnection.stop()
-                    connect()
-                }
+                restartConnection()
                 render()
             }
+            .show()
+    }
+
+    /** The running connection chose what to ask the car at start; restart it to apply a new profile. */
+    private fun restartConnection() {
+        if (!ObdConnection.isRunning) return
+        if (ObdConnection.state.value.demo) return ObdConnection.startDemo(this)
+        ObdConnection.stop()
+        connect()
+    }
+
+    // ---- The car: make, then year, model and engine ---------------------------------------------
+
+    private fun carRow(body: LinearLayout, title: Int, value: String?, step: String, onClick: () -> Unit) {
+        body.stack(
+            AutoBridgeDesign.contentRow(
+                context = this,
+                title = getString(title),
+                subtitle = value ?: getString(R.string.obd_car_not_chosen),
+                accent = if (value != null) accent else AutoBridgeDesign.TEXT_MUTED,
+                badgeText = step,
+                onClick = onClick
+            )
+        )
+    }
+
+    private fun saveCar(car: Vehicle?) {
+        val before = ObdSettings.profileId(this)
+        ObdSettings.setVehicle(this, car)
+        if (ObdSettings.profileId(this) != before) restartConnection()
+        render()
+    }
+
+    private fun chooseMake() {
+        val current = ObdSettings.vehicle(this)
+        pick(R.string.obd_car_make, VehicleCatalog.get(this).makes, current?.make, typed = true, clear = { saveCar(null) }) { make ->
+            if (make == current?.make) return@pick chooseYear(current)
+            Vehicle(make).let { saveCar(it); chooseYear(it) }
+        }
+    }
+
+    private fun chooseYear(car: Vehicle) {
+        val years = VehicleCatalog.get(this).years(car.make).map { it.toString() }
+        pick(R.string.obd_car_year, years, car.year?.toString(), typed = false, clear = null) { text ->
+            val year = text.toInt()
+            // Another year may be another generation, so the model and engine are asked again.
+            val next = if (year == car.year) car else car.copy(year = year, model = null, engine = null)
+            saveCar(next)
+            chooseModel(next, year)
+        }
+    }
+
+    private fun chooseModel(car: Vehicle, year: Int) {
+        pick(R.string.obd_car_model, VehicleCatalog.get(this).models(car.make, year), car.model, typed = true, clear = null) { model ->
+            val next = if (model == car.model) car else car.copy(model = model, engine = null)
+            saveCar(next)
+            chooseEngine(next, year, model)
+        }
+    }
+
+    private fun chooseEngine(car: Vehicle, year: Int, model: String) {
+        pick(
+            R.string.obd_car_engine, VehicleCatalog.get(this).engines(car.make, year, model), car.engine, typed = true,
+            clear = { saveCar(car.copy(engine = null)) }
+        ) { saveCar(car.copy(engine = it)) }
+    }
+
+    /** One step: a list to tap, with "not in the list" to type a name and [clear] to leave it open. */
+    private fun pick(title: Int, options: List<String>, current: String?, typed: Boolean, clear: (() -> Unit)?, onPick: (String) -> Unit) {
+        val rows = ArrayList<Pair<String, () -> Unit>>()
+        if (clear != null) rows += "   " + getString(R.string.obd_car_unknown) to clear
+        if (typed) rows += "   " + getString(R.string.obd_car_type) to { typeName(title, options, onPick) }
+        options.forEach { option -> rows += (if (option == current) "● " else "   ") + option to { onPick(option) } }
+        val dialog = AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
+            .setTitle(title)
+            .setItems(rows.map { it.first }.toTypedArray()) { _, index -> rows[index].second() }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+        val at = options.indexOf(current)
+        if (at > 0) dialog.listView?.setSelection(rows.size - options.size + at)
+    }
+
+    private fun typeName(title: Int, options: List<String>, onPick: (String) -> Unit) {
+        val field = android.widget.EditText(this).apply {
+            isSingleLine = true
+            filters = arrayOf(android.text.InputFilter.LengthFilter(Vehicle.MAX_TEXT))
+        }
+        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
+            .setTitle(title)
+            .setView(field)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val text = field.text.toString().trim()
+                // A name the list has after all is taken as the list spells it.
+                if (text.isNotEmpty()) onPick(options.firstOrNull { it.equals(text, ignoreCase = true) } ?: text)
+            }
+            .setNegativeButton(R.string.action_cancel, null)
             .show()
     }
 

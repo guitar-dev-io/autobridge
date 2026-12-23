@@ -29,6 +29,8 @@ class AutoBridgeSession : Session(), CarScreenController.Host {
                 // geometry as they attach, so nothing from the previous car is carried over.
                 CarDisplayInfo.reset()
                 // Start reading the car's adapter as soon as the car connects, if the person chose one.
+                // A demo left running on the phone ends here, so a drive never starts on made-up data.
+                dev.autobridge.obd.ObdConnection.stopDemo()
                 runCatching { dev.autobridge.obd.ObdConnection.startIfWanted(carContext) }
                 CarScreenController.register(this@AutoBridgeSession)
                 // A live Session IS the Android Auto connection; nothing else observes the host

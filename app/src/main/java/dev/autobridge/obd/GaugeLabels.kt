@@ -40,6 +40,7 @@ object GaugeLabels {
         Gauge.ETHANOL -> R.string.obd_g_ethanol
         Gauge.RUN_TIME -> R.string.obd_g_run_time
         Gauge.ODOMETER -> R.string.obd_g_odometer
+        Gauge.COMPASS -> R.string.obd_g_compass
         else -> null
     }
 

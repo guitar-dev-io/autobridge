@@ -27,15 +27,25 @@ object GaugeCatalog {
     var profile: VehicleProfile =
         checkNotNull(BuiltInProfiles.findResolved(BuiltInProfiles.GENERIC_ID)) { "built-in generic profile" }
 
+    /**
+     * The chosen engine's redline in rpm, or null. It sets the rev dial on the generic profile,
+     * whose own range suits an ordinary engine; a profile for one car keeps its own.
+     */
+    @Volatile
+    var redline: Int? = null
+
     fun info(gauge: Gauge): GaugeInfo? {
+        if (gauge == Gauge.COMPASS) return COMPASS
         val p = profile
         p.candidates(gauge.id).firstOrNull()?.let { return fromPid(it) }
         p.derived.firstOrNull { it.gauge == gauge.id }?.let { return fromDerived(it) }
         return null
     }
 
-    /** Every gauge the active profile can show: asked of the car, then derived. */
-    fun gauges(): List<Gauge> = profile.allGauges.map { Gauge(it) }
+    private val COMPASS = GaugeInfo(Gauge.COMPASS, "Compass", "°", null, GaugeSpec(Gauge.COMPASS, 0f, 360f, null))
+
+    /** Every gauge the active profile can show: asked of the car, then derived; then the phone's own. */
+    fun gauges(): List<Gauge> = profile.allGauges.map { Gauge(it) } + Gauge.COMPASS
 
     val derived: List<DerivedDef> get() = profile.derived
 
@@ -46,8 +56,16 @@ object GaugeCatalog {
         return GaugeInfo(
             gauge, pid.label, pid.unit,
             if (lo != null && hi != null) lo..hi else null,
-            GaugeSpec(gauge, pid.min, pid.max, pid.zone),
+            rev(gauge, pid) ?: GaugeSpec(gauge, pid.min, pid.max, pid.zone),
         )
+    }
+
+    private fun rev(gauge: Gauge, pid: PidDef): GaugeSpec? {
+        val limit = redline?.toFloat() ?: return null
+        val zone = pid.zone ?: return null
+        if (gauge != Gauge.RPM || profile.knownMake != null) return null
+        val end = ((limit + 1_499).toInt() / 1_000 * 1_000).toFloat()
+        return GaugeSpec(gauge, pid.min, end, zone.copy(safeMax = limit - 500, cautionMax = limit))
     }
 
     private fun fromDerived(d: DerivedDef): GaugeInfo {

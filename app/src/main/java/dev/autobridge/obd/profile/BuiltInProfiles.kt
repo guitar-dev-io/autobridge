@@ -111,6 +111,18 @@ object BuiltInProfiles {
             .associateBy { it.id }
     }
 
+    /** The profile for [car]: its own where there is one, else the generic one that fits any car. */
+    fun idFor(car: dev.autobridge.obd.Vehicle): String {
+        val year = car.year ?: return GENERIC_ID
+        if (!car.make.equals("Ford", ignoreCase = true) || !car.model.equals("Ranger", ignoreCase = true)) return GENERIC_ID
+        return when (year) {
+            in 2009..2011 -> "ford_ranger_pjpk"
+            in 2012..2021 -> "ford_ranger_px"
+            in 2022..Int.MAX_VALUE -> "ford_ranger_next_gen"
+            else -> GENERIC_ID
+        }
+    }
+
     /** Each built-in as written, with [VehicleProfile.base] still naming its base. */
     val raw: List<VehicleProfile> get() = parsed.values.toList()
 

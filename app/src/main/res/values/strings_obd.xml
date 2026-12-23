@@ -38,7 +38,7 @@
     <string name="obd_g_throttle">Throttle</string>
     <string name="obd_g_fuel">Fuel level</string>
     <string name="obd_g_ambient">Outside</string>
-    <string name="obd_transmission">Vehicle</string>
+    <string name="obd_transmission">Gauge set</string>
     <string name="obd_imperial">Units</string>
     <string name="obd_imperial_on">°F and mph</string>
     <string name="obd_imperial_off">°C and km/h</string>
@@ -163,4 +163,16 @@
     <string name="obd_dtc_urgency_high">Have it checked as soon as you can</string>
     <string name="obd_dtc_urgency_medium">Have it checked in the next few weeks</string>
     <string name="obd_dtc_urgency_low">Not urgent, check when convenient</string>
+    <string name="obd_car_make">Manufacturer</string>
+    <string name="obd_car_year">Year</string>
+    <string name="obd_car_model">Model</string>
+    <string name="obd_car_engine">Engine</string>
+    <string name="obd_car_not_chosen">Tap to choose</string>
+    <string name="obd_car_unknown">Not sure, leave open</string>
+    <string name="obd_car_type">Not in the list, type it…</string>
+    <string name="obd_g_compass">Compass</string>
+    <string name="obd_demo">Demo car data</string>
+    <string name="obd_demo_caption">Try the gauges and fault codes without an adapter</string>
+    <string name="obd_demo_badge">DEMO</string>
+    <string name="obd_status_demo">Made-up data, not from a car</string>
 </resources>

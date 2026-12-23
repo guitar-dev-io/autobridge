@@ -62,6 +62,7 @@ object GaugePages {
         Gauge.RPM, Gauge.SPEED,
         Gauge.COOLANT, Gauge.ATF, Gauge.BOOST, Gauge.BATTERY, Gauge.LOAD, Gauge.INTAKE,
         Gauge.THROTTLE, Gauge.FUEL_LEVEL, Gauge.AMBIENT, Gauge.MAP, Gauge.BARO,
+        Gauge.COMPASS,
     )
 
     /** The gauges the phone shows: a fixed set, then whatever else is on one of the car's [pages]. */

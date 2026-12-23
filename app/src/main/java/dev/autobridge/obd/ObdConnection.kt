@@ -24,6 +24,8 @@ data class ObdState(
     val protocol: String? = null,
     /** Why the last attempt ended, while retrying. */
     val message: String? = null,
+    /** The readings are made up by [DemoTransport]. Every screen that shows them has to say so. */
+    val demo: Boolean = false,
 ) {
     enum class Status { IDLE, CONNECTING, INITIALIZING, LIVE, RETRYING }
 }
@@ -85,11 +87,34 @@ object ObdConnection {
         giveUpAfterMs: Long? = null,
     ) {
         if (isRunning) return
+        ObdService.start(context.applicationContext)
+        run(context, adapter, profile, giveUpAfterMs)
+    }
+
+    /**
+     * Runs the made-up car instead of an adapter. Never started on its own or remembered, and ended
+     * when a car connects, so made-up numbers cannot be left standing in for real ones on a drive.
+     */
+    @Synchronized
+    fun startDemo(context: Context) {
+        stop()
+        ObdSettings.applyProfile(context)
+        run(context, null, ObdSettings.profile(context), null)
+    }
+
+    @Synchronized
+    fun stopDemo() {
+        if (state.value.demo) stop()
+    }
+
+    /** [adapter] is null for the demo. */
+    private fun run(context: Context, adapter: ObdSettings.Adapter?, profile: VehicleProfile, giveUpAfterMs: Long?) {
         val app = context.applicationContext
         appContext = app
-        ObdService.start(app)
         mutableTelemetry.value = Telemetry()
-        mutableState.value = ObdState(ObdState.Status.CONNECTING, adapterName = ObdAdapterMatcher.display(adapter.name))
+        mutableState.value = ObdState(
+            ObdState.Status.CONNECTING, adapterName = ObdAdapterMatcher.display(adapter?.name), demo = adapter == null
+        )
         job = scope.launch {
             var pause = 1_000L
             var waitingSince = SystemClock.elapsedRealtime()
@@ -127,11 +152,12 @@ object ObdConnection {
     /** One connection, from opening the link to losing it. Returns why it ended. */
     private suspend fun attempt(
         context: Context,
-        adapter: ObdSettings.Adapter,
+        adapter: ObdSettings.Adapter?,
         profile: VehicleProfile,
         onLive: () -> Unit,
     ): String {
-        val transport = BleTransport(context, adapter.address)
+        val transport =
+            if (adapter == null) DemoTransport(SystemClock::elapsedRealtime) else BleTransport(context, adapter.address)
         var reason = "Connection ended"
         vinMake = null
         vinAsked = false
@@ -147,8 +173,8 @@ object ObdConnection {
                             val now = SystemClock.elapsedRealtime()
                             mutableTelemetry.update { it.with(gauge, value, now).refreshDerived(profile.derived, gauge, now) }
                         }
-                        poller.initialize(ObdSettings.lastProtocol(context, adapter.address))
-                        poller.protocolDigit?.let { ObdSettings.setLastProtocol(context, adapter.address, it) }
+                        poller.initialize(adapter?.let { ObdSettings.lastProtocol(context, it.address) })
+                        poller.protocolDigit?.let { if (adapter != null) ObdSettings.setLastProtocol(context, adapter.address, it) }
                         unlisted = poller.unlistedGauges
                         onLive()
                         activePoller = poller
@@ -218,8 +244,8 @@ object ObdConnection {
         val storedAnswered: Boolean = true,
         /** Codes the car keeps until its own tests pass; clearing does not remove them. */
         val permanent: List<String> = emptyList(),
-        /** The car's make, from the vehicle profile or else its VIN; null when neither says. */
-        val make: String? = null,
+        /** The car, as chosen on the phone; else its make from the gauge set or the VIN; else null. */
+        val car: Vehicle? = null,
     )
 
     /**
@@ -239,7 +265,8 @@ object ObdConnection {
                 stored, pending,
                 storedAnswered = DtcParser.answered(storedRaw, 0x43),
                 permanent = kept,
-                make = GaugeCatalog.profile.knownMake ?: makeFromVin(session),
+                car = appContext?.let(ObdSettings::vehicle)
+                    ?: (GaugeCatalog.profile.knownMake ?: makeFromVin(session))?.let { Vehicle(it) },
             )
         }
     }

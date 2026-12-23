@@ -1,7 +1,7 @@
 OBD2 Reader - https://github.com/zakwakian/obd2-reader
 
-The codes, urgency levels and descriptions in generic_dtc_codes.csv come from this project
-(generated from its DtcLibrary, DtcGeneric and DtcGenericData at commit cd2284a), and the VIN
+The codes, urgency levels and descriptions in generic_dtc_codes.csv and maker_dtc_codes.txt come from this project
+(generated from its DtcLibrary, DtcGeneric, DtcGenericData, MakerCodes and MakerCodeData at commit cd2284a), and the VIN
 prefix table in dev.autobridge.obd.VinMake is based on its VinDecoder.
 
 MIT License
