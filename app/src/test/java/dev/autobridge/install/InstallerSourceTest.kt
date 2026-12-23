@@ -62,4 +62,20 @@ class InstallerSourceTest {
         """.trimIndent()
         assertEquals("com.android.vending", InstallerSource.parseInstaller(output))
     }
+
+    @Test
+    fun reinstallScriptQuotesPathsAndReopensOnlyOnSuccess() {
+        assertEquals(
+            "trap '' HUP PIPE; out=\$(pm install -i com.android.vending -r '/data/app/~~a==/b/base.apk' 2>&1); " +
+                "case \"\$out\" in *Success*) am start -n 'dev.autobridge/dev.autobridge.MainActivity' >/dev/null 2>&1;; esac; " +
+                "echo \"\$out\"",
+            InstallerSource.reinstallAndReopenScript("/data/app/~~a==/b/base.apk", "dev.autobridge/dev.autobridge.MainActivity")
+        )
+    }
+
+    @Test
+    fun recognisesTheUsbInstallRefusal() {
+        assertTrue(InstallerSource.isBlockedByUsbInstallSetting("Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]"))
+        assertFalse(InstallerSource.isBlockedByUsbInstallSetting("Failure [INSTALL_FAILED_INVALID_APK]"))
+    }
 }

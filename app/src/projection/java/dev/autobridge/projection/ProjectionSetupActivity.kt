@@ -38,6 +38,8 @@ import dev.autobridge.ui.AppFonts
  */
 class ProjectionSetupActivity : Activity() {
     companion object {
+        private const val REQUEST_NOTIFICATIONS = 4101
+
         fun intent(context: Context): Intent = Intent(context, ProjectionSetupActivity::class.java)
     }
 
@@ -45,6 +47,8 @@ class ProjectionSetupActivity : Activity() {
 
     /** True while the installer rewrite runs, so the button reads "Working…" and ignores taps. */
     private var working = false
+
+    private val onAdbChange: () -> Unit = { if (!isFinishing && !isDestroyed) render() }
 
     private val permissionListener = Shizuku.OnRequestPermissionResultListener { _, _ -> render() }
 
@@ -58,15 +62,19 @@ class ProjectionSetupActivity : Activity() {
         dev.autobridge.settings.AppearanceStore.refreshPalette(this)
         dev.autobridge.settings.ScreenAppearance.applyWindow(this)
         runCatching { Shizuku.addRequestPermissionResultListener(permissionListener) }
+        AdbSelfInstall.onChange = onAdbChange
         render()
     }
 
     override fun onResume() {
         super.onResume()
+        AdbSelfInstall.resume(this)
         render()
     }
 
     override fun onDestroy() {
+        // A recreated page (rotation) has already put its own listener here by now.
+        if (AdbSelfInstall.onChange === onAdbChange) AdbSelfInstall.onChange = null
         runCatching { Shizuku.removeRequestPermissionResultListener(permissionListener) }
         super.onDestroy()
     }
@@ -99,19 +107,26 @@ class ProjectionSetupActivity : Activity() {
         )), gap = 14)
 
         if (!visible) {
-            val label = when {
-                working -> getString(R.string.projection_setup_working)
-                InstallerSpoofController.canAttempt() -> getString(R.string.projection_setup_enable)
-                shizukuRunning -> getString(R.string.projection_setup_grant_shizuku)
-                else -> getString(R.string.projection_setup_enable)
-            }
+            val busy = working || AdbSelfInstall.state == AdbSelfInstall.State.WORKING
             body.stack(
                 ScreenAppearance.primaryButton(
-                    this, label,
-                    if (working) ScreenAppearance.ButtonState.LOADING else ScreenAppearance.ButtonState.ENABLED
+                    this, getString(if (busy) R.string.projection_setup_working else R.string.projection_setup_enable),
+                    if (busy) ScreenAppearance.ButtonState.LOADING else ScreenAppearance.ButtonState.ENABLED
                 ) { onAction() },
                 gap = 14
             )
+            body.stack(TextView(this).apply {
+                text = adbStatus()
+                textSize = 14f
+                setTextColor(AutoBridgeDesign.TEXT)
+                setPadding(dp(4), 0, dp(4), 0)
+            })
+            // Shizuku is optional now, but someone who already runs it can use it with one tap.
+            if (shizukuRunning && !ShizukuInputBackend.isPermissionGranted) {
+                body.stack(AutoBridgeDesign.pill(this, getString(R.string.projection_setup_grant_shizuku)) {
+                    ShizukuInputBackend.requestPermission()
+                })
+            }
         }
 
         // Bridge Web is unlisted by default (AutoBridge is the one Android Auto entry); this lists it
@@ -221,13 +236,15 @@ class ProjectionSetupActivity : Activity() {
 
     private fun onAction() {
         if (working) return
-        // No privilege yet: ask Shizuku for permission if it is running, else point at the manual
-        // steps below. Root, when present, needs no prompt and is used directly by the controller.
+        // Root or a granted Shizuku does it in one go. Otherwise the phone's own Wireless debugging,
+        // which needs no other app; only Android 10, which has none, still needs Shizuku.
         if (!InstallerSpoofController.canAttempt()) {
-            if (runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
-                ShizukuInputBackend.requestPermission()
-            } else {
-                toast(getString(R.string.projection_setup_start_shizuku))
+            when {
+                !AdbSelfInstall.isSupported -> toast(getString(R.string.projection_setup_start_shizuku))
+                // The pairing code is typed into a notification.
+                android.os.Build.VERSION.SDK_INT >= 33 && !notificationsAllowed() ->
+                    requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+                else -> AdbSelfInstall.start(this)
             }
             return
         }
@@ -245,6 +262,27 @@ class ProjectionSetupActivity : Activity() {
             }
             if (!isFinishing && !isDestroyed) render()
         }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_NOTIFICATIONS) return
+        if (notificationsAllowed()) AdbSelfInstall.start(this)
+        else toast(getString(R.string.projection_setup_adb_notifications))
+    }
+
+    private fun notificationsAllowed(): Boolean =
+        getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
+
+    /** What the button does, or what it is waiting for. */
+    private fun adbStatus(): String = when (AdbSelfInstall.state) {
+        AdbSelfInstall.State.IDLE -> getString(R.string.projection_setup_adb_intro)
+        AdbSelfInstall.State.DEVELOPER_OPTIONS_OFF -> getString(R.string.projection_setup_adb_developer_off)
+        AdbSelfInstall.State.WIRELESS_DEBUGGING_OFF -> getString(R.string.projection_setup_adb_wireless_off)
+        AdbSelfInstall.State.PAIRING -> getString(R.string.projection_setup_adb_pairing)
+        AdbSelfInstall.State.WORKING -> getString(R.string.projection_setup_adb_working)
+        AdbSelfInstall.State.BLOCKED_BY_USB_INSTALL -> getString(R.string.projection_setup_adb_usb_blocked)
+        AdbSelfInstall.State.FAILED -> getString(R.string.projection_setup_failed, AdbSelfInstall.error)
     }
 
     private val mirrorService get() = ComponentName(this, ProjectionMirrorCarService::class.java)

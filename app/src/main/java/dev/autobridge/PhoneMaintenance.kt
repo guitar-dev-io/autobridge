@@ -56,6 +56,15 @@ class PhoneMaintenance(
         if (postUpdateChecked) return
         postUpdateChecked = true
         val prefs = activity.getSharedPreferences(POST_UPDATE_PREFS, Context.MODE_PRIVATE)
+        // Back from the setup page's own reinstall, which ended the app: return to that page, which
+        // says how it went. Any "what's new" waits for the next start.
+        if (dev.autobridge.install.ReturnToSetup.take(activity)) {
+            val setup = Intent().setClassName(activity, PROJECTION_SETUP)
+            if (activity.packageManager.resolveActivity(setup, 0) != null) {
+                activity.startActivity(setup)
+                return
+            }
+        }
         val current = BuildConfig.VERSION_NAME
         val notes = WhatsNew.since(prefs.getString(KEY_LAST_SEEN_VERSION, null), current)
         prefs.edit().putString(KEY_LAST_SEEN_VERSION, current).apply()
