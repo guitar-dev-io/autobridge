@@ -93,32 +93,9 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps {
     fun start(context: Context): Result = synchronized(startLock) {
         if (isAvailable) return Result.READY
         val app = context.applicationContext
-        val adb = runCatching { manager(app) }.getOrElse { error ->
-            lastError = error.message
-            DuoLog.w(TAG, "Could not set up the ADB key", error)
-            return Result.FAILED
-        }
-        if (!adb.isConnected) {
-            val connected = try {
-                adb.connectTls(app, CONNECT_TIMEOUT_MS)
-            } catch (e: AdbPairingRequiredException) {
-                lastError = "pairing required"
-                DuoLog.i(TAG, "Wireless debugging found, but AutoBridge is not paired yet")
-                return Result.NEEDS_PAIRING
-            } catch (e: InterruptedException) {
-                lastError = "Wireless debugging not found"
-                DuoLog.i(TAG, "Wireless debugging not found on the network within ${CONNECT_TIMEOUT_MS} ms")
-                return Result.WIRELESS_DEBUGGING_OFF
-            } catch (e: Exception) {
-                lastError = e.message ?: e.javaClass.simpleName
-                DuoLog.w(TAG, "Could not connect to Wireless debugging", e)
-                return Result.FAILED
-            }
-            if (!connected && !adb.isConnected) {
-                lastError = "Wireless debugging not found"
-                return Result.WIRELESS_DEBUGGING_OFF
-            }
-        }
+        val connected = connect(app)
+        if (connected != Result.READY) return connected
+        val adb = manager(app)
         val apk = app.applicationInfo.sourceDir
         val command = "exec:CLASSPATH='$apk' exec /system/bin/app_process /system/bin ${DuoScreenRootServer::class.java.name}"
         val stream = runCatching { adb.openStream(command) }.getOrElse { error ->
@@ -147,6 +124,75 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps {
         lastError = null
         DuoLog.i(TAG, "ADB helper running as the shell user")
         Result.READY
+    }
+
+    /** Connects to Wireless debugging unless already connected. Hold [startLock]. */
+    private fun connect(app: Context): Result {
+        val adb = runCatching { manager(app) }.getOrElse { error ->
+            lastError = error.message
+            DuoLog.w(TAG, "Could not set up the ADB key", error)
+            return Result.FAILED
+        }
+        if (adb.isConnected) return Result.READY
+        val connected = try {
+            adb.connectTls(app, CONNECT_TIMEOUT_MS)
+        } catch (e: AdbPairingRequiredException) {
+            lastError = "pairing required"
+            DuoLog.i(TAG, "Wireless debugging found, but AutoBridge is not paired yet")
+            return Result.NEEDS_PAIRING
+        } catch (e: InterruptedException) {
+            lastError = "Wireless debugging not found"
+            DuoLog.i(TAG, "Wireless debugging not found on the network within ${CONNECT_TIMEOUT_MS} ms")
+            return Result.WIRELESS_DEBUGGING_OFF
+        } catch (e: Exception) {
+            lastError = e.message ?: e.javaClass.simpleName
+            DuoLog.w(TAG, "Could not connect to Wireless debugging", e)
+            return Result.FAILED
+        }
+        if (!connected && !adb.isConnected) {
+            lastError = "Wireless debugging not found"
+            return Result.WIRELESS_DEBUGGING_OFF
+        }
+        return Result.READY
+    }
+
+    /** How [runShell] went; [output] is everything the command printed, when it ran. */
+    data class ShellResult(val result: Result, val output: String = "")
+
+    /**
+     * Runs one shell command as the shell user, for callers outside Duo Screen (the "show on
+     * Android Auto" step). Independent of the helper: it needs only the connection, which is
+     * closed again when no helper is using it. Blocks; never call it on the main thread.
+     */
+    fun runShell(context: Context, command: String, timeoutMs: Long): ShellResult = synchronized(startLock) {
+        val app = context.applicationContext
+        val connected = connect(app)
+        if (connected != Result.READY) return ShellResult(connected)
+        try {
+            val stream = manager(app).openStream("exec:$command")
+            val output = LinkedBlockingQueue<String>()
+            thread(name = "DuoAdbShell", isDaemon = true) {
+                val text = StringBuilder()
+                // Reading ends with an exception when the other side closes first; what was
+                // printed before that still counts.
+                runCatching { stream.openInputStream().bufferedReader().forEachLine { text.appendLine(it) } }
+                output.put(text.toString())
+            }
+            val text = output.poll(timeoutMs, TimeUnit.MILLISECONDS)
+            runCatching { stream.close() }
+            if (text == null) {
+                lastError = "the command did not finish"
+                return ShellResult(Result.FAILED)
+            }
+            lastError = null
+            return ShellResult(Result.READY, text)
+        } catch (e: Exception) {
+            lastError = e.message ?: e.javaClass.simpleName
+            DuoLog.w(TAG, "Could not run a command over ADB", e)
+            return ShellResult(Result.FAILED)
+        } finally {
+            if (!isAvailable) runCatching { manager?.disconnect() }
+        }
     }
 
     /** [start] on a worker thread; [onDone] gets the outcome on the main thread. */

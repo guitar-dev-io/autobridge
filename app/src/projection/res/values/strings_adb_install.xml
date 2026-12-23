@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Show on Android Auto" through the phone's own Wireless debugging. Sideload flavors only. -->
+<resources>
+    <string name="projection_setup_adb_intro">No computer or other app needed. AutoBridge uses this phone\'s own Wireless debugging and reinstalls itself, keeping your data. The phone must be on Wi-Fi.</string>
+    <string name="projection_setup_adb_developer_off">Turn on Developer options first: in About phone, tap Build number 7 times (OS version on Xiaomi). Then come back and tap the button again.</string>
+    <string name="projection_setup_adb_wireless_off">Turn on Wireless debugging in Developer options while on Wi-Fi, then come back here. AutoBridge carries on by itself.</string>
+    <string name="projection_setup_adb_pairing">Pair once: in Wireless debugging, tap “Pair device with pairing code”, keep that dialog open, and type its six digits into AutoBridge\'s notification.</string>
+    <string name="projection_setup_adb_working">Connecting and reinstalling. AutoBridge closes for a moment and opens again by itself.</string>
+    <string name="projection_setup_adb_usb_blocked">This phone refused the install. Turn on “Install via USB” in Developer options, then tap the button again.</string>
+    <string name="projection_setup_adb_notifications">Allow AutoBridge\'s notifications first: the pairing code is typed into one</string>
+</resources>

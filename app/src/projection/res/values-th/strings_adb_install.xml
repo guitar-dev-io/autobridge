@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Show on Android Auto" through the phone's own Wireless debugging. Sideload flavors only. -->
+<resources>
+    <string name="projection_setup_adb_intro">ไม่ต้องใช้คอมหรือแอปอื่น AutoBridge จะใช้ Wireless debugging ของมือถือเครื่องนี้ติดตั้งตัวเองซ้ำ ข้อมูลในแอปยังอยู่ ต้องต่อ Wi-Fi</string>
+    <string name="projection_setup_adb_developer_off">เปิดตัวเลือกสำหรับนักพัฒนาก่อน: ในหน้าเกี่ยวกับโทรศัพท์ แตะหมายเลขบิลด์ 7 ครั้ง (Xiaomi แตะเวอร์ชัน OS) แล้วกลับมากดปุ่มอีกครั้ง</string>
+    <string name="projection_setup_adb_wireless_off">ต่อ Wi-Fi แล้วเปิด Wireless debugging ในตัวเลือกสำหรับนักพัฒนา จากนั้นกลับมาหน้านี้ AutoBridge จะทำต่อเอง</string>
+    <string name="projection_setup_adb_pairing">จับคู่ครั้งแรก: ใน Wireless debugging กด “จับคู่อุปกรณ์ด้วยรหัสการจับคู่” เปิดหน้าต่างนั้นค้างไว้ แล้วพิมพ์รหัส 6 หลักในการแจ้งเตือนของ AutoBridge</string>
+    <string name="projection_setup_adb_working">กำลังเชื่อมต่อและติดตั้งซ้ำ AutoBridge จะปิดครู่หนึ่งแล้วเปิดกลับมาเอง</string>
+    <string name="projection_setup_adb_usb_blocked">มือถือเครื่องนี้ไม่ยอมให้ติดตั้ง เปิด “ติดตั้งผ่าน USB” ในตัวเลือกสำหรับนักพัฒนา แล้วกดปุ่มอีกครั้ง</string>
+    <string name="projection_setup_adb_notifications">อนุญาตการแจ้งเตือนของ AutoBridge ก่อน เพราะต้องพิมพ์รหัสจับคู่ในการแจ้งเตือน</string>
+</resources>

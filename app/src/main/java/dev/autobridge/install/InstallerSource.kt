@@ -30,6 +30,24 @@ object InstallerSource {
     fun installWithPlayStoreSourceCommand(apkPath: String): List<String> =
         listOf("pm", "install", "-i", PLAY_STORE, "-r", apkPath)
 
+    /**
+     * The same reinstall as one shell line, for a shell that outlives this app: replacing a package
+     * kills its process, so nothing in AutoBridge is left to see the result. The shell therefore
+     * keeps `pm`'s output to itself (a pipe to a dead app would break it) and on success opens
+     * [relaunch], a `package/activity` component, which shows how it went.
+     */
+    fun reinstallAndReopenScript(apkPath: String, relaunch: String): String {
+        val install = installWithPlayStoreSourceCommand(apkPath)
+            .joinToString(" ") { if (it == apkPath) shellQuote(it) else it }
+        return "trap '' HUP PIPE; out=\$($install 2>&1); " +
+            "case \"\$out\" in *Success*) am start -n ${shellQuote(relaunch)} >/dev/null 2>&1;; esac; echo \"\$out\""
+    }
+
+    private fun shellQuote(text: String): String = "'" + text.replace("'", "'\\''") + "'"
+
+    /** True when `pm install` was refused by MIUI/HyperOS's "Install via USB" switch. */
+    fun isBlockedByUsbInstallSetting(output: String): Boolean = "INSTALL_FAILED_USER_RESTRICTED" in output
+
     /** The command that reads back the recorded installer, so success can be verified. */
     fun readInstallerCommand(targetPackage: String): List<String> =
         listOf("pm", "list", "packages", "-i", targetPackage)

@@ -71,7 +71,7 @@
         </service>
 
         <!-- Walks the user through making this sideloaded build visible on Android Auto (installer
-             rewrite via root or Shizuku). Not exported: launched only from within the app. -->
+             rewrite via root, Shizuku or the phone's own Wireless debugging). Not exported: launched only from within the app. -->
         <activity
             android:name="dev.autobridge.projection.ProjectionSetupActivity"
             android:exported="false"

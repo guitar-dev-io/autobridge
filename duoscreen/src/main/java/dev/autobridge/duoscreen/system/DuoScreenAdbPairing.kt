@@ -34,13 +34,20 @@ object DuoScreenAdbPairing {
     @Volatile private var pairingPort: Int = -1
     private var discovery: AdbMdns? = null
 
+    /** What to do once paired, instead of starting Duo Screen's helper; see [begin]. */
+    @Volatile private var onPaired: ((Context) -> Unit)? = null
+
     /**
      * Starts looking for the pairing dialog, posts the notification to type the code in, and
      * opens Developer options so the driver can go to Wireless debugging › Pair device with
      * pairing code.
+     *
+     * [onPaired] runs on a worker thread after a successful pairing; without one, Duo Screen's
+     * helper is started.
      */
-    fun begin(context: Context) {
+    fun begin(context: Context, onPaired: ((Context) -> Unit)? = null) {
         val app = context.applicationContext
+        this.onPaired = onPaired
         startDiscovery(app)
         notify(app, app.getString(R.string.duo_screen_adb_pair_text), withReply = true)
         runCatching {
@@ -52,6 +59,7 @@ object DuoScreenAdbPairing {
 
     fun cancel(context: Context) {
         stopDiscovery()
+        onPaired = null
         context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
     }
 
@@ -78,6 +86,8 @@ object DuoScreenAdbPairing {
         val app = context.applicationContext
         val port = pairingPort
         if (port <= 0) {
+            // Also covers AutoBridge having been restarted since begin(), which ended the search.
+            startDiscovery(app)
             notify(app, app.getString(R.string.duo_screen_adb_pair_no_dialog), withReply = true)
             done()
             return
@@ -99,6 +109,11 @@ object DuoScreenAdbPairing {
             // The broadcast is done once paired; connecting can take longer than it may run.
             done()
             DuoLog.i(TAG, "Paired; connecting")
+            onPaired?.let { next ->
+                cancel(app)
+                next(app)
+                return@thread
+            }
             val result = DuoScreenAdbOps.start(app)
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 if (result == DuoScreenAdbOps.Result.READY) {
@@ -125,6 +140,9 @@ object DuoScreenAdbPairing {
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setOnlyAlertOnce(true)
             .setAutoCancel(false)
+            // Its own group: Android otherwise bundles it with AutoBridge's other notifications, and
+            // a bundled one hides the "Enter code" button.
+            .setGroup(CHANNEL_ID)
         if (withReply) {
             val reply = PendingIntent.getBroadcast(
                 context, 0,
