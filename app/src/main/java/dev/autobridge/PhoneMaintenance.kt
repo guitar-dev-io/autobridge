@@ -189,7 +189,7 @@ class PhoneMaintenance(
     }
 
     /**
-     * Settings > Advanced > Diagnostics > Send log: builds [LogReport] (it reads logcat, so off the main thread) and opens
+     * Settings > Send log: builds [LogReport] (it reads logcat, so off the main thread) and opens
      * the share sheet with it attached. Falls back to the plain-text share if the file cannot be
      * built.
      */

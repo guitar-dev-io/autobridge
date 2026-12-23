@@ -1186,6 +1186,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
                         showPhoneScreen(PhoneScreen.ADVANCED)
                     },
                     settingsEntry(
+                        getString(R.string.settings_send_log),
+                        getString(R.string.settings_send_log_caption),
+                        R.drawable.ic_menu_send
+                    ) { maintenance.sendLogReport() },
+                    settingsEntry(
                         getString(R.string.settings_about),
                         getString(R.string.settings_about_caption),
                         R.drawable.ic_browser_info
@@ -2108,7 +2113,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     /**
-     * Settings > Advanced > Diagnostics: the one place for sending a log, reading it, and the
+     * Settings > Advanced > Diagnostics: logs and crash reports, the same Send log as Settings, and the
      * internal values (mode, environment such as REAL_CAR/DHU, raw vehicle state, renderer) that
      * user-facing screens deliberately do not show.
      */

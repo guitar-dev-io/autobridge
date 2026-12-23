@@ -635,7 +635,7 @@
     <string name="settings_youtube_caption">SponsorBlock and playback quality</string>
     <string name="settings_group_advanced">Advanced</string>
     <string name="settings_advanced">Advanced</string>
-    <string name="settings_advanced_caption">Send log, diagnostics and storage</string>
+    <string name="settings_advanced_caption">Diagnostics and storage</string>
     <string name="settings_group_about">About</string>
     <string name="settings_about">About</string>
     <string name="settings_about_caption">Version, licenses and support</string>
@@ -669,6 +669,7 @@
     <string name="projection_setup_failed">Could not enable: %1$s</string>
     <string name="projection_setup_reconnect">Reconnect Android Auto for the change to show on the car</string>
     <string name="settings_send_log">Send log</string>
+    <string name="settings_send_log_caption">Share a log file to report a problem</string>
     <string name="send_log_preparing">Preparing the log…</string>
     <string name="send_log_via">Send log via</string>
     <string name="whats_new_title">What\'s new in %1$s</string>

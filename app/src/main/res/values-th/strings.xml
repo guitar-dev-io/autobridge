@@ -619,7 +619,7 @@
     <string name="settings_youtube_caption">SponsorBlock และคุณภาพการเล่น</string>
     <string name="settings_group_advanced">ขั้นสูง</string>
     <string name="settings_advanced">ขั้นสูง</string>
-    <string name="settings_advanced_caption">ส่ง log การวินิจฉัย และที่เก็บข้อมูล</string>
+    <string name="settings_advanced_caption">การวินิจฉัยและที่เก็บข้อมูล</string>
     <string name="settings_group_about">เกี่ยวกับ</string>
     <string name="settings_about">เกี่ยวกับ</string>
     <string name="settings_about_caption">เวอร์ชัน สัญญาอนุญาต และการสนับสนุน</string>
@@ -653,6 +653,7 @@
     <string name="projection_setup_failed">เปิดไม่สำเร็จ: %1$s</string>
     <string name="projection_setup_reconnect">เชื่อมต่อ Android Auto ใหม่เพื่อให้การเปลี่ยนแปลงแสดงบนรถ</string>
     <string name="settings_send_log">ส่ง log</string>
+    <string name="settings_send_log_caption">ส่งไฟล์ log เพื่อแจ้งปัญหา</string>
     <string name="send_log_preparing">กำลังเตรียม log…</string>
     <string name="send_log_via">ส่ง log ทาง</string>
     <string name="whats_new_title">มีอะไรใหม่ใน %1$s</string>
