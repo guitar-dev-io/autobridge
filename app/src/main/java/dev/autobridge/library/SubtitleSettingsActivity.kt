@@ -1,5 +1,6 @@
 package dev.autobridge.library
 
+import dev.autobridge.R
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -19,12 +20,14 @@ import dev.autobridge.subtitles.SubtitleSettings
 import dev.autobridge.subtitles.TranslationEngine
 import dev.autobridge.subtitles.opusmt.OpusMtAvailability
 import dev.autobridge.subtitles.opusmt.OpusMtCatalog
+import dev.autobridge.subtitles.opusmt.OpusMtModel
 import dev.autobridge.subtitles.opusmt.OpusMtModelLayout
 import dev.autobridge.subtitles.opusmt.OpusMtModelStore
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.dp
 import dev.autobridge.ui.AutoBridgeDesign.stack
 import java.io.FileNotFoundException
+import java.util.Locale
 import kotlin.concurrent.thread
 import dev.autobridge.ui.AppFonts
 
@@ -75,15 +78,14 @@ class SubtitleSettingsActivity : Activity() {
     private fun render() {
         val body = AutoBridgeDesign.body(this)
 
-        body.stack(AutoBridgeDesign.sectionLabel(this, "Translation"), gap = 2)
+        body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.subtitle_section)), gap = 2)
 
         // PlayerActivity hides the button that opens this screen when the engines are not in the
         // build; this is what any other way in gets, rather than a toggle that cannot do anything.
         if (!SubtitleSettings.isSupported) {
             body.stack(
                 hintRow(
-                    "This build was made without the translation engines, so subtitle tracks " +
-                        "play as they are."
+                    getString(R.string.subtitle_unsupported)
                 )
             )
             AutoBridgeDesign.showPage(this, page(body))
@@ -93,11 +95,11 @@ class SubtitleSettingsActivity : Activity() {
         val enabled = SubtitleSettings.enabled(this)
         body.stack(
             toggleRow(
-                title = "Translate subtitles",
-                icon = dev.autobridge.R.drawable.ic_menu_translate,
+                title = getString(R.string.subtitle_translate),
+                icon = R.drawable.ic_menu_translate,
                 on = enabled,
-                onCaption = "On-device translation of the subtitle track",
-                offCaption = "Show the subtitle track as it is"
+                onCaption = getString(R.string.subtitle_translate_on),
+                offCaption = getString(R.string.subtitle_translate_off)
             ) {
                 SubtitleSettings.setEnabled(this, !enabled)
             }
@@ -110,26 +112,26 @@ class SubtitleSettingsActivity : Activity() {
 
         val engine = SubtitleSettings.engine(this)
         body.stack(
-            choiceRow("Engine", engine.label, engine.caption) {
-                choose("Engine", TranslationEngine.entries, engine, { it.label }) {
+            choiceRow(getString(R.string.subtitle_engine), engine.label, getString(engine.captionRes)) {
+                choose(getString(R.string.subtitle_engine), TranslationEngine.entries, engine, { it.label }) {
                     SubtitleSettings.setEngine(this, it)
                 }
             }
         )
 
-        val source = SubtitleLanguages.find(SubtitleSettings.sourceLanguage(this))
+        val source = languageName(SubtitleSettings.sourceLanguage(this))
         body.stack(
-            choiceRow("Translate from", source?.label ?: "English", "The language the track is in") {
-                chooseLanguage("Translate from", SubtitleSettings.sourceLanguage(this)) {
+            choiceRow(getString(R.string.subtitle_from), source, getString(R.string.subtitle_from_caption)) {
+                chooseLanguage(getString(R.string.subtitle_from), SubtitleSettings.sourceLanguage(this)) {
                     SubtitleSettings.setSourceLanguage(this, it)
                 }
             }
         )
 
-        val target = SubtitleLanguages.find(SubtitleSettings.targetLanguage(this))
+        val target = languageName(SubtitleSettings.targetLanguage(this))
         body.stack(
-            choiceRow("Translate to", target?.label ?: "English", "The language to read in") {
-                chooseLanguage("Translate to", SubtitleSettings.targetLanguage(this)) {
+            choiceRow(getString(R.string.subtitle_to), target, getString(R.string.subtitle_to_caption)) {
+                chooseLanguage(getString(R.string.subtitle_to), SubtitleSettings.targetLanguage(this)) {
                     SubtitleSettings.setTargetLanguage(this, it)
                 }
             }
@@ -138,11 +140,11 @@ class SubtitleSettingsActivity : Activity() {
         val showOriginal = SubtitleSettings.showOriginal(this)
         body.stack(
             toggleRow(
-                title = "Show original too",
-                icon = dev.autobridge.R.drawable.ic_menu_subtitles,
+                title = getString(R.string.subtitle_original),
+                icon = R.drawable.ic_menu_subtitles,
                 on = showOriginal,
-                onCaption = "Keep the original line under the translation",
-                offCaption = "Only the translation"
+                onCaption = getString(R.string.subtitle_original_on),
+                offCaption = getString(R.string.subtitle_original_off)
             ) {
                 SubtitleSettings.setShowOriginal(this, !showOriginal)
             }
@@ -152,7 +154,7 @@ class SubtitleSettingsActivity : Activity() {
                 .equals(SubtitleSettings.targetLanguage(this), ignoreCase = true)
         ) {
             body.stack(
-                hintRow("Source and target are the same language, so nothing is translated.")
+                hintRow(getString(R.string.subtitle_same_language))
             )
         }
 
@@ -164,16 +166,16 @@ class SubtitleSettingsActivity : Activity() {
     }
 
     private fun renderOpusMtModels(body: LinearLayout) {
-        body.stack(AutoBridgeDesign.sectionLabel(this, "Opus-MT models"), gap = 2)
+        body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.subtitle_models)), gap = 2)
 
         val wifiOnly = SubtitleSettings.downloadOnWifiOnly(this)
         body.stack(
             toggleRow(
-                title = "Download on Wi-Fi only",
-                icon = dev.autobridge.R.drawable.ic_browser_download,
+                title = getString(R.string.subtitle_wifi_only),
+                icon = R.drawable.ic_browser_download,
                 on = wifiOnly,
-                onCaption = "Models download only on an unmetered network",
-                offCaption = "Models download on any connection"
+                onCaption = getString(R.string.subtitle_wifi_only_on),
+                offCaption = getString(R.string.subtitle_wifi_only_off)
             ) {
                 SubtitleSettings.setDownloadOnWifiOnly(this, !wifiOnly)
             }
@@ -186,19 +188,19 @@ class SubtitleSettingsActivity : Activity() {
         if (model != null) {
             val installed = OpusMtModelStore.isInstalled(this, model)
             val availabilityNote = if (model.availability == OpusMtAvailability.UNVERIFIED) {
-                "Opus-MT probably has no model for this pair - ML Kit may cover it."
+                getString(R.string.subtitle_unverified)
             } else {
-                "About ${OpusMtModelLayout.formatSize(OpusMtCatalog.APPROXIMATE_BYTES)} to download"
+                getString(R.string.subtitle_model_size, OpusMtModelLayout.formatSize(OpusMtCatalog.APPROXIMATE_BYTES))
             }
             body.stack(
                 choiceRow(
-                    title = model.label,
+                    title = pairName(model),
                     value = when {
-                        downloading -> "Downloading…"
-                        installed -> "Installed"
-                        else -> "Download"
+                        downloading -> getString(R.string.subtitle_downloading)
+                        installed -> getString(R.string.subtitle_installed)
+                        else -> getString(R.string.subtitle_download)
                     },
-                    caption = if (installed) "On this device" else availabilityNote
+                    caption = if (installed) getString(R.string.subtitle_on_device) else availabilityNote
                 ) {
                     if (!downloading && !installed) startDownload(model.source, model.target)
                 }
@@ -211,28 +213,27 @@ class SubtitleSettingsActivity : Activity() {
             onDisk.forEach { entry ->
                 body.stack(
                     choiceRow(
-                        title = entry.label,
+                        title = entry.model?.let(::pairName) ?: entry.id,
                         value = OpusMtModelLayout.formatSize(entry.bytes),
-                        caption = "Tap to remove"
+                        caption = getString(R.string.subtitle_tap_remove)
                     ) {
-                        confirmDelete(entry.id, entry.label)
+                        confirmDelete(entry.id, entry.model?.let(::pairName) ?: entry.id)
                     }
                 )
             }
             if (onDisk.size > 1) {
                 body.stack(
                     hintRow(
-                        "Free up space keeps the pair in use and removes the rest " +
-                            "(${OpusMtModelLayout.formatSize(total)} total)."
+                        getString(R.string.subtitle_free_up_hint, OpusMtModelLayout.formatSize(total))
                     )
                 )
                 body.stack(
                     toggleRow(
-                        title = "Free up space",
-                        icon = dev.autobridge.R.drawable.ic_menu_storage,
+                        title = getString(R.string.subtitle_free_up),
+                        icon = R.drawable.ic_menu_storage,
                         on = false,
                         onCaption = "",
-                        offCaption = "Delete every model except the current pair"
+                        offCaption = getString(R.string.subtitle_free_up_caption)
                     ) {
                         freeUpSpace()
                     }
@@ -244,7 +245,7 @@ class SubtitleSettingsActivity : Activity() {
     private fun startDownload(sourceCode: String, targetCode: String) {
         val model = OpusMtCatalog.model(sourceCode, targetCode) ?: return
         if (!OpusMtModelStore.isDownloadAllowed(this, SubtitleSettings.downloadOnWifiOnly(this))) {
-            toast("Not downloading: the network policy forbids it right now")
+            toast(getString(R.string.subtitle_not_allowed))
             return
         }
         downloading = true
@@ -255,9 +256,9 @@ class SubtitleSettingsActivity : Activity() {
             runOnUiThread {
                 result.onFailure { error ->
                     val message = if (error is FileNotFoundException) {
-                        "Opus-MT has no model for ${model.label}. Switch the engine to ML Kit."
+                        getString(R.string.subtitle_no_model, pairName(model))
                     } else {
-                        "Download failed: ${error.message ?: error.javaClass.simpleName}"
+                        getString(R.string.subtitle_download_failed, error.message ?: error.javaClass.simpleName)
                     }
                     StructuredLog.w("SUBTITLE", "opus-mt download from settings failed: ${error.message}")
                     toast(message)
@@ -269,10 +270,10 @@ class SubtitleSettingsActivity : Activity() {
 
     private fun confirmDelete(id: String, label: String) {
         AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle("Remove $label?")
-            .setMessage("The model is deleted from this device and has to be downloaded again to use.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Remove") { _, _ ->
+            .setTitle(getString(R.string.subtitle_remove_title, label))
+            .setMessage(getString(R.string.subtitle_remove_message))
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.subtitle_remove) { _, _ ->
                 thread(name = "opus-mt-delete") {
                     OpusMtModelStore.delete(applicationContext, id)
                     runOnUiThread { render() }
@@ -289,17 +290,26 @@ class SubtitleSettingsActivity : Activity() {
         thread(name = "opus-mt-cleanup") {
             val freed = OpusMtModelStore.deleteOthers(applicationContext, setOfNotNull(keep))
             runOnUiThread {
-                if (freed > 0) toast("Freed ${OpusMtModelLayout.formatSize(freed)}")
+                if (freed > 0) toast(getString(R.string.subtitle_freed, OpusMtModelLayout.formatSize(freed)))
                 render()
             }
         }
     }
 
     private fun chooseLanguage(title: String, current: String, onPick: (String) -> Unit) {
-        choose(title, SubtitleLanguages.all, SubtitleLanguages.find(current), { it?.label ?: "" }) { picked ->
+        choose(title, SubtitleLanguages.all, SubtitleLanguages.find(current), { it?.let { language -> languageName(language.code) } ?: "" }) { picked ->
             picked?.let { onPick(it.code) }
         }
     }
+
+    /** The language's name in the app's language, from the system's own list. */
+    private fun languageName(code: String): String {
+        val locale = resources.configuration.locales[0]
+        return Locale.forLanguageTag(code).getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+    }
+
+    private fun pairName(model: OpusMtModel): String =
+        getString(R.string.subtitle_pair, languageName(model.source), languageName(model.target))
 
     private fun toast(message: String) =
         android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
@@ -308,8 +318,8 @@ class SubtitleSettingsActivity : Activity() {
         context = this,
         header = AutoBridgeDesign.header(
             context = this,
-            title = "Subtitles",
-            subtitle = "On-device translation",
+            title = getString(R.string.subtitle_title),
+            subtitle = getString(R.string.subtitle_title_caption),
             onBack = { finish() }
         ),
         body = body

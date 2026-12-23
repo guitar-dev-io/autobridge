@@ -1,5 +1,6 @@
 package dev.autobridge.weather
 
+import dev.autobridge.R
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -52,8 +53,8 @@ class WeatherActivity : Activity() {
             body.stack(
                 AutoBridgeDesign.emptyState(
                     context = this,
-                    title = "No location set",
-                    message = "Search for a city to see its current weather.",
+                    title = getString(R.string.weather_no_location),
+                    message = getString(R.string.weather_no_location_caption),
                     accent = accent
                 ),
                 gap = 16
@@ -61,16 +62,16 @@ class WeatherActivity : Activity() {
         } else {
             body.stack(weatherCard(place), gap = 16)
             body.stack(
-                AutoBridgeDesign.pill(this, "Refresh", accent = accent) { refresh(forceRefresh = true) },
+                AutoBridgeDesign.pill(this, getString(R.string.weather_refresh), accent = accent) { refresh(forceRefresh = true) },
                 gap = 20
             )
         }
 
-        body.stack(AutoBridgeDesign.sectionLabel(this, "Change location"), gap = 8)
+        body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.weather_change_location)), gap = 8)
         body.stack(
             AutoBridgeDesign.searchField(
                 context = this,
-                hint = "Search city…",
+                hint = getString(R.string.weather_search_hint),
                 initial = searchQuery
             ) { text ->
                 searchQuery = text
@@ -91,7 +92,7 @@ class WeatherActivity : Activity() {
             gap = 8
         )
         when {
-            searching -> body.stack(AutoBridgeDesign.sectionLabel(this, "Searching…"))
+            searching -> body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.weather_searching)))
             searchResults.isNotEmpty() -> searchResults.forEach { candidate ->
                 body.stack(
                     AutoBridgeDesign.contentRow(
@@ -111,8 +112,8 @@ class WeatherActivity : Activity() {
                 context = this,
                 header = AutoBridgeDesign.header(
                     context = this,
-                    title = "Weather",
-                    subtitle = place?.displayName ?: "Not set",
+                    title = getString(R.string.weather_title),
+                    subtitle = place?.displayName ?: getString(R.string.weather_not_set),
                     onBack = { finish() }
                 ),
                 body = body
@@ -135,18 +136,18 @@ class WeatherActivity : Activity() {
             cached != null && cached.place == place -> {
                 val temp = "${cached.temperatureC.roundToDisplay()}°C"
                 val range = if (cached.todayHighC != null && cached.todayLowC != null) {
-                    " · H:${cached.todayHighC.roundToDisplay()}° L:${cached.todayLowC.roundToDisplay()}°"
+                    " · " + getString(R.string.weather_high_low, cached.todayHighC.roundToDisplay(), cached.todayLowC.roundToDisplay())
                 } else ""
-                "$temp · ${cached.condition}$range"
+                "$temp · ${getString(cached.conditionRes)}$range"
             }
-            else -> "Loading…"
+            else -> getString(R.string.weather_loading)
         }
         return AutoBridgeDesign.contentRow(
             context = this,
             title = place.displayName,
             subtitle = subtitle,
             accent = accent,
-            badgeIcon = dev.autobridge.R.drawable.ic_tile_weather,
+            badgeIcon = R.drawable.ic_tile_weather,
             trailing = null
         ) { refresh(forceRefresh = true) }
     }

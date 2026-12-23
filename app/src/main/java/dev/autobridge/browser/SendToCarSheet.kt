@@ -16,9 +16,9 @@ import androidx.core.content.ContextCompat
 import dev.autobridge.R
 
 /**
- * The focused "Send to car" sheet.
+ * The focused activity.getString(R.string.send_to_car_title) sheet.
  *
- * This is the core AutoBridge gesture given its own surface: phone → tap "Send to car" → the car
+ * This is the core AutoBridge gesture given its own surface: phone → tap activity.getString(R.string.send_to_car_title) → the car
  * browser opens the destination. The main browser sheet keeps a large primary button that opens
  * this; everything about *what* to send is decided here so the main sheet stays uncluttered.
  *
@@ -115,7 +115,7 @@ class SendToCarSheet(
 
     private fun header(): View {
         val title = TextView(activity).apply {
-            text = "Send to car"
+            text = activity.getString(R.string.send_to_car_title)
             textSize = shell.sp(AutoUiSizes.ICON_LARGE_DP * 0.9f)
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(BrowserTheme.textPrimary)
@@ -334,7 +334,7 @@ class SendToCarSheet(
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
         background = shell.rounded(BrowserTheme.accent, shell.cornerRadius())
-        contentDescription = "Send to car"
+        contentDescription = activity.getString(R.string.send_to_car_title)
         addView(ImageView(activity).apply {
             setImageDrawable(iconDrawable(BrowserIcon.CAR, BrowserTheme.onPrimary))
             scaleType = ImageView.ScaleType.CENTER_INSIDE
@@ -371,7 +371,7 @@ class SendToCarSheet(
             cornerRadius = shell.cornerRadius()
             setStroke(sizes.dpInt(1.5f), BrowserTheme.accent)
         }
-        contentDescription = "Add to queue"
+        contentDescription = activity.getString(R.string.send_add_queue)
         addView(ImageView(activity).apply {
             setImageDrawable(iconDrawable(BrowserIcon.ADD, BrowserTheme.accent))
             scaleType = ImageView.ScaleType.CENTER_INSIDE

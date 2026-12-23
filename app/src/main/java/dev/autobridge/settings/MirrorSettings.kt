@@ -1,12 +1,12 @@
 package dev.autobridge.settings
 
 /** User-facing automation knobs inspired by ScreenOnAuto's documented feature set. */
-enum class AutoDimDelay(val seconds: Int, val label: String) {
-    OFF(0, "Off"),
-    SECONDS_15(15, "15 seconds"),
-    SECONDS_30(30, "30 seconds"),
-    SECONDS_60(60, "60 seconds"),
-    SECONDS_120(120, "120 seconds");
+enum class AutoDimDelay(val seconds: Int) {
+    OFF(0),
+    SECONDS_15(15),
+    SECONDS_30(30),
+    SECONDS_60(60),
+    SECONDS_120(120);
 
     companion object {
         fun fromSeconds(seconds: Int): AutoDimDelay =

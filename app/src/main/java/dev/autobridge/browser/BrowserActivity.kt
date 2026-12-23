@@ -1694,7 +1694,7 @@ class BrowserActivity : Activity() {
             addView(field)
         }
         AlertDialog.Builder(this)
-            .setTitle("Home page")
+            .setTitle(R.string.browser_set_home)
             .setView(container)
             .setPositiveButton(R.string.action_save) { _, _ ->
                 val input = field.text.toString().trim()
@@ -1723,7 +1723,7 @@ class BrowserActivity : Activity() {
      */
     private fun confirmResetSitePermissions() {
         AlertDialog.Builder(this)
-            .setTitle("Reset saved site permissions")
+            .setTitle(R.string.browser_set_permissions)
             .setMessage(R.string.browser_reset_permissions_message)
             .setPositiveButton(R.string.action_reset) { _, _ ->
                 @Suppress("DEPRECATION")
@@ -1738,7 +1738,7 @@ class BrowserActivity : Activity() {
     /** Deletes cookies and local site data, leaving the cache, history and bookmarks in place. */
     private fun confirmDeleteSiteData() {
         AlertDialog.Builder(this)
-            .setTitle("Delete cookies and site data")
+            .setTitle(R.string.browser_set_delete_data)
             .setMessage(R.string.browser_delete_site_data_message)
             .setPositiveButton(R.string.action_delete) { _, _ ->
                 CookieManager.getInstance().removeAllCookies(null)
@@ -1770,8 +1770,8 @@ class BrowserActivity : Activity() {
             BrowserUserAgentMode.CUSTOM -> if (matchedPresetIndex >= 0) matchedPresetIndex + 3 else 2
         }
         val labels = buildList {
-            add("Mobile")
-            add("Desktop")
+            add(getString(R.string.browser_ua_mobile))
+            add(getString(R.string.browser_ua_desktop))
             add(
                 if (checkedIndex == 2) {
                     getString(R.string.browser_ua_custom_selected, custom.take(40))

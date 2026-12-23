@@ -299,11 +299,13 @@ class CoreRegressionTest {
     }
 
     @Test fun screenOffStatusLabelReflectsMode() {
-        assertTrue(
-            ScreenOffController.statusLabel(ScreenOffController.PipelineMode.AUTO_MIRROR).contains("pauses")
+        assertEquals(
+            R.string.mirror_off_status_auto,
+            ScreenOffController.statusRes(ScreenOffController.PipelineMode.AUTO_MIRROR)
         )
-        assertTrue(
-            ScreenOffController.statusLabel(ScreenOffController.PipelineMode.OWN_CONTENT).contains("continues")
+        assertEquals(
+            R.string.mirror_off_status_own,
+            ScreenOffController.statusRes(ScreenOffController.PipelineMode.OWN_CONTENT)
         )
     }
 

@@ -1,5 +1,9 @@
 package dev.autobridge.ui.home
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -87,10 +91,13 @@ fun QuickLaunchRow(look: HomeLook, entries: List<HomeEntry>) {
             ) {
                 Column(Modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     IconChip(look, entry.item, entry.icon, size = 52.dp, iconSize = 22.dp, shape = look.tileShape)
+                    // A long name steps its size down to fit its sixth of the row before it is cut.
+                    var size by remember(entry.title) { mutableFloatStateOf(13f) }
                     Text(
                         entry.title,
                         color = look.textSecondary,
-                        fontSize = 13.sp,
+                        fontSize = size.sp,
+                        onTextLayout = { if (it.isLineEllipsized(0) && size > 10f) size -= 0.5f },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,

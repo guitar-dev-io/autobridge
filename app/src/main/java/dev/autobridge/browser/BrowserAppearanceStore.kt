@@ -1,5 +1,6 @@
 package dev.autobridge.browser
 
+import androidx.annotation.StringRes
 import android.content.Context
 import android.content.res.Configuration
 import android.webkit.WebSettings
@@ -17,18 +18,18 @@ import dev.autobridge.settings.AppearanceStore
 /**
  * The Appearance choice: Auto, Light or Dark, applied by [BrowserAppearanceStore].
  */
-enum class BrowserAppearance(val label: String) {
+enum class BrowserAppearance(@param:StringRes val labelRes: Int) {
     /**
      * Follow the rest of the app: on the phone, Settings > Appearance's light/dark choice; for the
      * car's pages, the system's night mode, as before.
      */
-    AUTO("Auto"),
+    AUTO(R.string.browser_set_appearance_auto),
 
     /** Light chrome and a light page, whatever the system says. */
-    LIGHT("Light"),
+    LIGHT(R.string.browser_set_appearance_light),
 
     /** Dark chrome and a dark page, whatever the system says. */
-    DARK("Dark"),
+    DARK(R.string.browser_set_appearance_dark),
 }
 
 /**

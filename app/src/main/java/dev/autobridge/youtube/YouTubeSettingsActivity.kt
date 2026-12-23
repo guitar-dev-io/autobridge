@@ -51,11 +51,11 @@ class YouTubeSettingsActivity : Activity() {
         val addOns = ArrayList<View>()
         addOns.add(
             toggleRow(
-                title = "Auto highest quality",
+                title = getString(R.string.youtube_auto_quality),
                 icon = R.drawable.ic_menu_movie,
                 on = YouTubeSettings.autoHighestQuality(this),
-                onCaption = "Picks the best stream the player offers",
-                offCaption = "YouTube chooses, as usual"
+                onCaption = getString(R.string.youtube_auto_quality_on),
+                offCaption = getString(R.string.youtube_auto_quality_off)
             ) {
                 YouTubeSettings.setAutoHighestQuality(this, !YouTubeSettings.autoHighestQuality(this))
                 render()
@@ -64,11 +64,11 @@ class YouTubeSettingsActivity : Activity() {
 
         addOns.add(
             toggleRow(
-                title = "Skip video ads",
+                title = getString(R.string.youtube_skip_ads),
                 icon = R.drawable.ic_menu_block,
                 on = YouTubeSettings.adSkipEnabled(this),
-                onCaption = "Presses Skip, or seeks past an unskippable ad",
-                offCaption = "Ads play as YouTube sends them"
+                onCaption = getString(R.string.youtube_skip_ads_on),
+                offCaption = getString(R.string.youtube_skip_ads_off)
             ) {
                 YouTubeSettings.setAdSkipEnabled(this, !YouTubeSettings.adSkipEnabled(this))
                 render()
@@ -77,17 +77,17 @@ class YouTubeSettingsActivity : Activity() {
 
         addOns.add(
             toggleRow(
-                title = "Skip crowd-sourced segments",
+                title = getString(R.string.youtube_skip_segments),
                 icon = R.drawable.ic_menu_community,
                 on = sponsorOn,
-                onCaption = "Looks up segments at sponsor.ajay.app",
-                offCaption = "No lookups, nothing skipped"
+                onCaption = getString(R.string.youtube_skip_segments_on),
+                offCaption = getString(R.string.youtube_skip_segments_off)
             ) {
                 YouTubeSettings.setSponsorBlockEnabled(this, !sponsorOn)
                 render()
             }
         )
-        body.stack(SettingsUi.group(this, "Playback and ads", addOns))
+        body.stack(SettingsUi.group(this, getString(R.string.youtube_group_playback), addOns))
         // It is community data skipped by script on someone else's website: say plainly it is best effort.
         body.stack(
             TextView(this).apply {
@@ -100,9 +100,9 @@ class YouTubeSettingsActivity : Activity() {
         )
 
         // Nothing below applies while SponsorBlock is off, so its choices come with it.
-        if (sponsorOn) body.stack(SettingsUi.group(this, "SponsorBlock categories", SponsorCategory.entries.map { category ->
+        if (sponsorOn) body.stack(SettingsUi.group(this, getString(R.string.youtube_group_categories), SponsorCategory.entries.map { category ->
             val enabled = YouTubeSettings.isCategoryEnabled(this, category)
-            SettingsUi.switchRow(this, category.label, category.caption, checked = enabled) {
+            SettingsUi.switchRow(this, getString(category.labelRes), getString(category.captionRes), checked = enabled) {
                 YouTubeSettings.setCategoryEnabled(this, category, !enabled)
                 render()
             }
@@ -111,12 +111,8 @@ class YouTubeSettingsActivity : Activity() {
         body.stack(
             SettingsUi.card(this, listOf(SettingsUi.captionRow(
                 this,
-                "What skipping ads can and cannot do",
-                "A pre-roll is served from the same address as the video itself, so it " +
-                    "cannot be blocked without blocking playback. It is ended from inside the " +
-                    "page instead, which means it may flash up for a moment first. YouTube " +
-                    "detects ad skipping and may ask you to turn it off. Banner ads elsewhere on " +
-                    "the web are handled by Block ads and trackers in Browser settings."
+                getString(R.string.youtube_ads_title),
+                getString(R.string.youtube_ads_explained)
             ))),
             gap = 16
         )
@@ -124,10 +120,8 @@ class YouTubeSettingsActivity : Activity() {
         body.stack(
             SettingsUi.card(this, listOf(SettingsUi.captionRow(
                 this,
-                "Where the data comes from",
-                "Segments are submitted by SponsorBlock users. A lookup sends only a " +
-                    "four-character hash of the video id, so the service is told a bucket of " +
-                    "videos rather than which one is playing."
+                getString(R.string.youtube_data_title),
+                getString(R.string.youtube_data_explained)
             ))),
             gap = 16
         )
@@ -150,11 +144,12 @@ class YouTubeSettingsActivity : Activity() {
     /** Names what is actually on, so the header is not "Add-ons off" while ad skipping is on. */
     private fun addOnSummary(): String {
         val on = buildList {
-            if (YouTubeSettings.adSkipEnabled(this@YouTubeSettingsActivity)) add("Ad skip")
+            if (YouTubeSettings.adSkipEnabled(this@YouTubeSettingsActivity)) add(getString(R.string.youtube_short_ads))
             if (YouTubeSettings.sponsorBlockEnabled(this@YouTubeSettingsActivity)) add("SponsorBlock")
-            if (YouTubeSettings.autoHighestQuality(this@YouTubeSettingsActivity)) add("Auto quality")
+            if (YouTubeSettings.autoHighestQuality(this@YouTubeSettingsActivity)) add(getString(R.string.youtube_short_quality))
         }
-        return if (on.isEmpty()) "Add-ons off" else on.joinToString(" · ") + " on"
+        return if (on.isEmpty()) getString(R.string.youtube_addons_off)
+        else getString(R.string.youtube_addons_on, on.joinToString(" · "))
     }
 
     /**

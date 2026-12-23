@@ -1,5 +1,6 @@
 package dev.autobridge.library
 
+import dev.autobridge.R
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -77,8 +78,8 @@ class VideoSettingsActivity : Activity() {
         if (VideoSettings.isVlcSupported) {
             val engine = VideoSettings.videoEngine(this)
             playback.add(
-                choiceRow("Playback engine", dev.autobridge.R.drawable.ic_browser_settings, engine.label, engine.caption) {
-                    choose("Playback engine", VideoEngine.entries, engine, { it.label }) {
+                choiceRow(getString(R.string.video_engine), R.drawable.ic_browser_settings, getString(engine.labelRes), getString(engine.captionRes)) {
+                    choose(getString(R.string.video_engine), VideoEngine.entries, engine, { getString(it.labelRes) }) {
                         VideoSettings.setVideoEngine(this, it)
                     }
                 }
@@ -93,11 +94,11 @@ class VideoSettingsActivity : Activity() {
             VideoSettings.videoEngine(this) == VideoEngine.VLC
         playback.add(
             choiceRow(
-                "Preferred player", dev.autobridge.R.drawable.ic_menu_movie,
-                player.label,
-                if (engineIsVlc) "Applies to the Media3 engine only" else player.caption
+                getString(R.string.video_preferred_player), R.drawable.ic_menu_movie,
+                getString(player.labelRes),
+                if (engineIsVlc) getString(R.string.video_media3_only) else getString(player.captionRes)
             ) {
-                choose("Preferred player", PreferredPlayer.entries, player, { it.label }) {
+                choose(getString(R.string.video_preferred_player), PreferredPlayer.entries, player, { getString(it.labelRes) }) {
                     VideoSettings.setPreferredPlayer(this, it)
                 }
             }
@@ -105,11 +106,11 @@ class VideoSettingsActivity : Activity() {
 
         playback.add(
             toggleRow(
-                title = "Play in background",
-                icon = dev.autobridge.R.drawable.ic_browser_play,
+                title = getString(R.string.video_background),
+                icon = R.drawable.ic_browser_play,
                 on = VideoSettings.playInBackground(this),
-                onCaption = "Keep playing after leaving the player screen",
-                offCaption = "Pause the picture when the screen is left"
+                onCaption = getString(R.string.video_background_on),
+                offCaption = getString(R.string.video_background_off)
             ) {
                 VideoSettings.setPlayInBackground(this, !VideoSettings.playInBackground(this))
             }
@@ -117,14 +118,14 @@ class VideoSettingsActivity : Activity() {
 
         playback.add(
             toggleRow(
-                title = "Automatic picture in picture",
-                icon = dev.autobridge.R.drawable.ic_browser_open_external,
+                title = getString(R.string.video_pip),
+                icon = R.drawable.ic_browser_open_external,
                 on = supportsPip && VideoSettings.autoPictureInPicture(this),
-                onCaption = "Shrink into a floating window on leaving",
+                onCaption = getString(R.string.video_pip_on),
                 offCaption = if (supportsPip) {
-                    "Leaving the player does not open a window"
+                    getString(R.string.video_pip_off)
                 } else {
-                    "This device has no picture-in-picture mode"
+                    getString(R.string.video_pip_unsupported)
                 },
                 dimmed = !supportsPip
             ) {
@@ -135,11 +136,11 @@ class VideoSettingsActivity : Activity() {
 
         playback.add(
             toggleRow(
-                title = "Auto next channel",
-                icon = dev.autobridge.R.drawable.ic_radio_next,
+                title = getString(R.string.video_auto_next),
+                icon = R.drawable.ic_radio_next,
                 on = VideoSettings.autoNextChannel(this),
-                onCaption = "Move on by itself when a channel fails or ends",
-                offCaption = "A dead channel waits for you"
+                onCaption = getString(R.string.video_auto_next_on),
+                offCaption = getString(R.string.video_auto_next_off)
             ) {
                 VideoSettings.setAutoNextChannel(this, !VideoSettings.autoNextChannel(this))
             }
@@ -147,11 +148,11 @@ class VideoSettingsActivity : Activity() {
 
         playback.add(
             toggleRow(
-                title = "Remember playback position",
-                icon = dev.autobridge.R.drawable.ic_browser_history,
+                title = getString(R.string.video_remember),
+                icon = R.drawable.ic_browser_history,
                 on = VideoSettings.rememberPosition(this),
-                onCaption = "Videos and files resume where you left off",
-                offCaption = "Always start from the beginning"
+                onCaption = getString(R.string.video_remember_on),
+                offCaption = getString(R.string.video_remember_off)
             ) {
                 val on = !VideoSettings.rememberPosition(this)
                 VideoSettings.setRememberPosition(this, on)
@@ -162,8 +163,8 @@ class VideoSettingsActivity : Activity() {
 
         val gesture = VideoSettings.channelGesture(this)
         playback.add(
-            choiceRow("Change channel", dev.autobridge.R.drawable.ic_tile_touch, gesture.label, gesture.caption) {
-                choose("Change channel", ChannelGesture.entries, gesture, { it.label }) {
+            choiceRow(getString(R.string.video_change_channel), R.drawable.ic_tile_touch, getString(gesture.labelRes), getString(gesture.captionRes)) {
+                choose(getString(R.string.video_change_channel), ChannelGesture.entries, gesture, { getString(it.labelRes) }) {
                     VideoSettings.setChannelGesture(this, it)
                 }
             }
@@ -171,8 +172,8 @@ class VideoSettingsActivity : Activity() {
 
         val split = VideoSettings.splitLayout(this)
         picture.add(
-            choiceRow("Split screen layout", dev.autobridge.R.drawable.ic_browser_split, split.label, split.caption) {
-                choose("Split screen layout", SplitLayout.entries, split, { it.label }) {
+            choiceRow(getString(R.string.video_split), R.drawable.ic_browser_split, getString(split.labelRes), getString(split.captionRes)) {
+                choose(getString(R.string.video_split), SplitLayout.entries, split, { getString(it.labelRes) }) {
                     VideoSettings.setSplitLayout(this, it)
                 }
             }
@@ -180,8 +181,8 @@ class VideoSettingsActivity : Activity() {
 
         val ratio = VideoSettings.aspectRatio(this)
         picture.add(
-            choiceRow("Default aspect ratio", dev.autobridge.R.drawable.ic_menu_scale, ratio.label, ratio.caption) {
-                choose("Default aspect ratio", AspectRatio.entries, ratio, { it.label }) {
+            choiceRow(getString(R.string.video_ratio), R.drawable.ic_menu_scale, getString(ratio.labelRes), getString(ratio.captionRes)) {
+                choose(getString(R.string.video_ratio), AspectRatio.entries, ratio, { getString(it.labelRes) }) {
                     VideoSettings.setAspectRatio(this, it)
                 }
             }
@@ -189,8 +190,8 @@ class VideoSettingsActivity : Activity() {
 
         val dpi = VideoSettings.playerDpi(this)
         picture.add(
-            choiceRow("Preferred DPI", dev.autobridge.R.drawable.ic_menu_phone, dpi.label, dpi.caption) {
-                choose("Preferred DPI", PlayerDpi.entries, dpi, { it.label }) {
+            choiceRow(getString(R.string.video_dpi), R.drawable.ic_menu_phone, getString(dpi.labelRes), getString(dpi.captionRes)) {
+                choose(getString(R.string.video_dpi), PlayerDpi.entries, dpi, { getString(it.labelRes) }) {
                     VideoSettings.setPlayerDpi(this, it)
                 }
             }
@@ -199,14 +200,15 @@ class VideoSettingsActivity : Activity() {
         val enhancement = VideoSettings.enhancement(this)
         picture.add(
             choiceRow(
-                title = "Video enhancement", icon = dev.autobridge.R.drawable.ic_menu_palette,
-                value = if (enhancement.isNeutral) "Open" else "On",
+                title = getString(R.string.video_enhancement), icon = R.drawable.ic_menu_palette,
+                value = getString(if (enhancement.isNeutral) R.string.video_enhancement_open else R.string.media_on),
                 caption = if (enhancement.isNeutral) {
-                    "Brightness, contrast and saturation"
+                    getString(R.string.video_enhancement_caption)
                 } else {
-                    "Brightness ${signed(enhancement.brightness)} • " +
-                        "Contrast ${signed(enhancement.contrast)} • " +
-                        "Saturation ${signed(enhancement.saturation)}"
+                    getString(
+                        R.string.video_enhancement_values,
+                        signed(enhancement.brightness), signed(enhancement.contrast), signed(enhancement.saturation)
+                    )
                 }
             ) {
                 startActivity(VideoEnhancementActivity.intent(this))
@@ -216,19 +218,19 @@ class VideoSettingsActivity : Activity() {
         val channel = ArrayList<View>()
         channel.add(
             toggleRow(
-                title = "Show delay",
-                icon = dev.autobridge.R.drawable.ic_radio_timer,
+                title = getString(R.string.video_delay),
+                icon = R.drawable.ic_radio_timer,
                 on = VideoSettings.showDelay(this),
-                onCaption = "Show how far behind the live edge a channel is",
-                offCaption = "Only the LIVE badge"
+                onCaption = getString(R.string.video_delay_on),
+                offCaption = getString(R.string.video_delay_off)
             ) {
                 VideoSettings.setShowDelay(this, !VideoSettings.showDelay(this))
             }
         )
 
-        body.stack(SettingsUi.group(this, "Playback", playback))
-        body.stack(SettingsUi.group(this, "Picture", picture))
-        body.stack(SettingsUi.group(this, "Channel", channel))
+        body.stack(SettingsUi.group(this, getString(R.string.video_group_playback), playback))
+        body.stack(SettingsUi.group(this, getString(R.string.video_group_picture), picture))
+        body.stack(SettingsUi.group(this, getString(R.string.video_group_channel), channel))
 
         AutoBridgeDesign.showPage(
             this,
@@ -236,8 +238,8 @@ class VideoSettingsActivity : Activity() {
                 context = this,
                 header = AutoBridgeDesign.header(
                     context = this,
-                    title = "Video",
-                    subtitle = "Player, layout and picture",
+                    title = getString(R.string.video_title),
+                    subtitle = getString(R.string.video_subtitle),
                     onBack = { finish() }
                 ),
                 body = body
