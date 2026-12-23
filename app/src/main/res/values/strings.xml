@@ -2398,4 +2398,8 @@
     <string name="radio_songs_copied">Copied: %1$s</string>
     <string name="car_radio_songs_clear_title">Clear song list?</string>
     <string name="car_radio_songs_clear_message">All remembered songs will be removed. This cannot be undone.</string>
+    <string name="mirror_scale_fit">Fit</string>
+    <string name="mirror_scale_fill">Fill</string>
+    <string name="mirror_scale_stretch">Stretch</string>
+    <string name="mirror_scale_one_to_one">1:1</string>
 </resources>

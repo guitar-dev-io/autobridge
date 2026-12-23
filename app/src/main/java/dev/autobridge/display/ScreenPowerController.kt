@@ -1,5 +1,6 @@
 package dev.autobridge.display
 
+import dev.autobridge.R
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -108,7 +109,7 @@ object ScreenPowerController {
         val configured = MirrorSettings.autoDimDelay
         val delay = CarSessionDimPolicy.delay(configured, MirrorSettings.screenOffOnAutoDim)
         if (delay != configured) {
-            StructuredLog.i(TAG, "Panel-off is on with no auto-dim delay; using ${delay.label}")
+            StructuredLog.i(TAG, "Panel-off is on with no auto-dim delay; using ${delay.seconds}s")
         }
         start(context, preventScreenSleep = true, autoDimDelay = delay)
         if (powerManager != null) owner = Owner.CAR_SESSION
@@ -152,13 +153,13 @@ object ScreenPowerController {
     }
 
     @Synchronized
-    fun statusLabel(): String = when {
-        panel.restoreFailed -> "Screen restore failed; reconnect Shizuku and retry"
-        panel.isOff -> "Phone panel off (requested)"
-        powerManager == null -> "Inactive"
-        dimApplied -> "Phone dimmed (requested)"
-        wakeLock?.isHeld == true -> "Phone kept awake"
-        else -> "Phone follows system timeout"
+    fun statusRes(): Int = when {
+        panel.restoreFailed -> R.string.screen_power_restore_failed
+        panel.isOff -> R.string.screen_power_panel_off
+        powerManager == null -> R.string.screen_power_inactive
+        dimApplied -> R.string.screen_power_dimmed
+        wakeLock?.isHeld == true -> R.string.screen_power_awake
+        else -> R.string.screen_power_system
     }
 
     /** Manual idle action is available only for an active, permitted mirror. */

@@ -202,7 +202,7 @@ class ObdDtcActivity : Activity() {
     private fun note(box: LinearLayout, textId: Int) = box.stack(
         TextView(this).apply {
             text = getString(textId)
-            textSize = 12f
+            textSize = 13f
             setTextColor(AutoBridgeDesign.TEXT_MUTED)
             setPadding(dp(6), dp(4), dp(6), 0)
         }

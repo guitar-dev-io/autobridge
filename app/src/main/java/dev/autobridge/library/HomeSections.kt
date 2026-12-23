@@ -24,7 +24,7 @@ enum class HomeSection(
      */
     @StringRes val titleRes: Int,
     @StringRes val captionRes: Int,
-    val accent: Int,
+    private val hue: Int,
     val webUrl: String? = null
 ) {
     TV(R.string.section_tv, R.string.section_tv_caption, Accents.TV),
@@ -49,6 +49,9 @@ enum class HomeSection(
     APPS(R.string.section_apps, R.string.section_apps_caption, Accents.SYSTEM),
     REMOTE(R.string.section_remote, R.string.section_remote_caption, Accents.SYSTEM),
     SETTINGS(R.string.section_settings, R.string.section_settings_caption, Accents.SYSTEM);
+
+    /** Its own hue with the Colorful icon style, the theme's accent otherwise. */
+    val accent: Int get() = dev.autobridge.design.ThemeHolder.sectionColor(hue)
 
     /** The section's icon, the same on the phone and on the car. */
     @get:DrawableRes

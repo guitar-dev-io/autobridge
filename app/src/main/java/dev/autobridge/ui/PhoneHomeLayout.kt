@@ -161,12 +161,12 @@ object PhoneHomeLayout {
     data class ChipColors(val fill: Int, val glyph: Int)
 
     /**
-     * Settings > Appearance > Icon style: Tinted keeps each section's hue (a soft fill of it under
-     * the hue itself), Accent fills every chip with the accent, Mono uses the raised surface.
+     * Settings > Appearance > Icon style: Tinted draws every section in the accent on a soft fill
+     * of it, Colorful does the same in each section's own hue, Accent fills every chip with the accent, Mono uses the raised surface.
      */
     fun chipColors(item: Item, style: IconStyle, palette: ThemePalette): ChipColors = when (style) {
-        IconStyle.TINTED -> {
-            val hue = item.hue(palette.isLight)
+        IconStyle.TINTED, IconStyle.COLORFUL -> {
+            val hue = if (style == IconStyle.COLORFUL) item.hue(palette.isLight) else palette.accent
             ChipColors(ThemeResolver.withAlpha(hue, if (palette.isLight) 0x1F else 0x29), hue)
         }
         IconStyle.ACCENT -> ChipColors(palette.accent, palette.onAccent)

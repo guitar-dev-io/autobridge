@@ -200,6 +200,8 @@ class CarProfilesActivity : Activity() {
         }
         val vehicle = EditText(this).apply {
             hint = getString(R.string.car_profiles_vehicle_hint)
+            // The car already chosen for the gauges, so it is not typed twice.
+            setText(dev.autobridge.obd.ObdSettings.vehicle(this@CarProfilesActivity)?.label.orEmpty())
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
         }
         val form = LinearLayout(this).apply {

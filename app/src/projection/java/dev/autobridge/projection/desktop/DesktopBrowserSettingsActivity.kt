@@ -488,13 +488,10 @@ class DesktopBrowserSettingsActivity : Activity() {
                 addView(caption(captionText))
             }
             addView(text, LinearLayout.LayoutParams(0, -2, 1f))
-            val accent = AutoBridgeDesign.ACCENT
             addView(Switch(context).apply {
                 isChecked = checked
                 contentDescription = titleText
-                val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-                thumbTintList = ColorStateList(states, intArrayOf(Color.WHITE, AutoBridgeDesign.TEXT_MUTED))
-                trackTintList = ColorStateList(states, intArrayOf(accent, AutoBridgeDesign.tint(AutoBridgeDesign.TEXT_MUTED, 0.3f)))
+                dev.autobridge.ui.SettingsUi.tintSwitch(this)
                 setOnCheckedChangeListener { _, on -> onChange(on) }
             }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
             setOnClickListener { (getChildAt(1) as Switch).toggle() }
@@ -648,7 +645,7 @@ class DesktopBrowserSettingsActivity : Activity() {
 
     private fun caption(text: String) = TextView(this).apply {
         this.text = text
-        textSize = 12.5f
+        textSize = 13f
         setTextColor(AutoBridgeDesign.TEXT_MUTED)
         setPadding(0, dp(2), 0, 0)
     }
@@ -662,7 +659,7 @@ class DesktopBrowserSettingsActivity : Activity() {
 
     private fun error(text: String) = TextView(this).apply {
         this.text = text.take(400)
-        textSize = 12f
+        textSize = 13f
         setTextColor(AutoBridgeDesign.DANGER)
         setPadding(0, dp(4), 0, 0)
     }

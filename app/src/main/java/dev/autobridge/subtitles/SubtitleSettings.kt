@@ -1,5 +1,7 @@
 package dev.autobridge.subtitles
 
+import androidx.annotation.StringRes
+import dev.autobridge.R
 import android.content.Context
 import androidx.core.content.edit
 import dev.autobridge.BuildConfig
@@ -18,9 +20,9 @@ import java.util.concurrent.CopyOnWriteArrayList
  * Runtime, which reads better on full sentences and covers pairs ML Kit has no model for, at the
  * price of a per-pair download and real inference time.
  */
-enum class TranslationEngine(val label: String, val caption: String) {
-    ML_KIT("ML Kit", "Compact per-language models, fastest to set up"),
-    OPUS_MT("Opus-MT", "Marian models through ONNX Runtime, better on full sentences")
+enum class TranslationEngine(val label: String, @param:StringRes val captionRes: Int) {
+    ML_KIT("ML Kit", R.string.subtitle_engine_ml_kit_caption),
+    OPUS_MT("Opus-MT", R.string.subtitle_engine_opus_caption)
 }
 
 /** A language a subtitle track can be read from or written to, by ISO 639-1 code. */

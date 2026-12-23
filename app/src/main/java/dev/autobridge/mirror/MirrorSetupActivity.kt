@@ -141,7 +141,8 @@ class MirrorSetupActivity : Activity() {
                 title = getString(R.string.setup_autostart_title),
                 subtitle = getString(if (autoStart) R.string.setup_autostart_on else R.string.setup_autostart_off),
                 accent = if (autoStart) accent else AutoBridgeDesign.TEXT_MUTED,
-                badgeText = if (autoStart) "ON" else "OFF",
+                badgeIcon = R.drawable.ic_menu_autostart,
+                checked = autoStart,
                 onClick = { toggleAutoStart(!autoStart) }
             )
         )

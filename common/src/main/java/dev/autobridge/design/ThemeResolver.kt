@@ -143,6 +143,9 @@ object ThemeHolder {
     var carPalette: ThemePalette = ThemeResolver.resolveCar(AppearanceSpec.DEFAULT)
         private set
 
+    /** A section's own [hue] when the user picked [IconStyle.COLORFUL], the phone's accent otherwise. */
+    fun sectionColor(hue: Int): Int = if (spec.iconStyle == IconStyle.COLORFUL) hue else palette.accent
+
     fun update(spec: AppearanceSpec, systemDark: Boolean, minuteOfDay: Int) {
         this.spec = spec
         palette = ThemeResolver.resolve(spec, systemDark, minuteOfDay)

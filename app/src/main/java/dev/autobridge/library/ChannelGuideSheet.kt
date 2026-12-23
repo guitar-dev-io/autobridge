@@ -134,13 +134,13 @@ class ChannelGuideSheet(
         if (onNow) {
             right.addView(TextView(context).apply {
                 text = context.getString(R.string.guide_on_now)
-                textSize = 12f
+                textSize = 13f
                 setTextColor(ACCENT)
             })
         } else if (programme.category.isNotBlank()) {
             right.addView(TextView(context).apply {
                 text = programme.category
-                textSize = 12f
+                textSize = 13f
                 setTextColor(MUTED)
             })
         }

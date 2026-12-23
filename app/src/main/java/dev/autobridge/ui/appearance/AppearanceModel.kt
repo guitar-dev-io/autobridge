@@ -73,8 +73,12 @@ object AppearanceModel {
     fun chip(style: IconStyle, category: Category, palette: ThemePalette): ChipColors = when (style) {
         IconStyle.ACCENT -> ChipColors(palette.accent, palette.onAccent)
         IconStyle.MONO -> ChipColors(palette.raised, palette.text)
-        IconStyle.TINTED -> {
-            val hue = if (palette.isLight) category.onLight else category.onDark
+        IconStyle.TINTED, IconStyle.COLORFUL -> {
+            val hue = when {
+                style == IconStyle.TINTED -> palette.accent
+                palette.isLight -> category.onLight
+                else -> category.onDark
+            }
             ChipColors(ThemeResolver.withAlpha(hue, if (palette.isLight) 0x1F else 0x29), hue)
         }
     }

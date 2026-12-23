@@ -271,11 +271,13 @@ class AppListFilterTest {
     }
 
     @org.junit.Test fun emptyMessageExplainsWhyTheListIsEmpty() {
-        org.junit.Assert.assertTrue(
-            dev.autobridge.apps.AppListFilter.emptyMessage(false, "zz", true).contains("zz")
+        org.junit.Assert.assertEquals(
+            R.string.app_list_no_match,
+            dev.autobridge.apps.AppListFilter.emptyMessage(false, "zz", true)
         )
-        org.junit.Assert.assertTrue(
-            dev.autobridge.apps.AppListFilter.emptyMessage(true, "", false).contains("☆")
+        org.junit.Assert.assertEquals(
+            R.string.app_list_no_favorites,
+            dev.autobridge.apps.AppListFilter.emptyMessage(true, "", false)
         )
     }
 }

@@ -125,11 +125,11 @@ class EmergencyActivity : Activity() {
      * the call button keeps its contrast.
      */
     private fun lineColor(number: String): Int = when (number) {
-        "191" -> AutoBridgeDesign.ACCENT_TV  // police
-        "1669" -> AutoBridgeDesign.ACCENT_VIDEO // medical
+        "191" -> dev.autobridge.design.DesignTokens.Phone.ACCENT_TV  // police
+        "1669" -> dev.autobridge.design.DesignTokens.Phone.ACCENT_VIDEO // medical
         "1193" -> AutoBridgeDesign.SIGNAL_GOOD // highway police
-        "199" -> AutoBridgeDesign.ACCENT_RADIO  // fire
-        "1155" -> AutoBridgeDesign.ACCENT_SYSTEM // tourist police
+        "199" -> dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO  // fire
+        "1155" -> dev.autobridge.design.DesignTokens.Phone.ACCENT_SYSTEM // tourist police
         else -> return accent
     }.let(dev.autobridge.settings.ScreenAppearance::readable)
 

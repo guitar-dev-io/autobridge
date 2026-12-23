@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontLoadingStrategy
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import dev.autobridge.design.ThemeHolder
 
 /*
@@ -74,6 +75,18 @@ private object FaceLoader : AndroidFont.TypefaceLoader {
     override suspend fun awaitLoad(context: Context, font: AndroidFont): Typeface? = (font as FaceFont).face
 }
 
+/** Material tracks its small styles out, which pulls Thai vowels off their consonants and cuts short labels. */
+private fun untracked(t: Typography): Typography = t.copy(
+    titleMedium = t.titleMedium.copy(letterSpacing = 0.sp),
+    titleSmall = t.titleSmall.copy(letterSpacing = 0.sp),
+    bodyLarge = t.bodyLarge.copy(letterSpacing = 0.sp),
+    bodyMedium = t.bodyMedium.copy(letterSpacing = 0.sp),
+    bodySmall = t.bodySmall.copy(letterSpacing = 0.sp),
+    labelLarge = t.labelLarge.copy(letterSpacing = 0.sp),
+    labelMedium = t.labelMedium.copy(letterSpacing = 0.sp),
+    labelSmall = t.labelSmall.copy(letterSpacing = 0.sp)
+)
+
 /**
  * Material's type scale in the app's chosen family ([AppFonts]), so Text without an explicit family
  * draws in the Appearance font, Latin and Thai. Only the family changes: sizes stay as written at
@@ -81,9 +94,9 @@ private object FaceLoader : AndroidFont.TypefaceLoader {
  */
 @Composable
 private fun appTypography(): Typography {
-    val base = AppFonts.base() ?: return Typography()
+    val t = untracked(Typography())
+    val base = AppFonts.base() ?: return t
     val family = FontFamily(AppFonts.WEIGHTS.map { FaceFont(FontWeight(it), Typeface.create(base, it, false)) })
-    val t = Typography()
     return t.copy(
         displayLarge = t.displayLarge.copy(fontFamily = family),
         displayMedium = t.displayMedium.copy(fontFamily = family),
@@ -121,5 +134,15 @@ object ComposeTokens {
     val AccentSoft: Color get() = Color(AutoBridgeDesign.ACCENT_SOFT)
     val Danger: Color get() = Color(AutoBridgeDesign.DANGER)
     val Ok: Color get() = Color(AutoBridgeDesign.ACCENT_ONLINE)
-    val Warn: Color get() = Color(AutoBridgeDesign.ACCENT_RADIO)
+    val Warn: Color get() = Color(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO)
+
+    /** The Compose twin of [SettingsUi.tintSwitch]: the off state has to show on a dark card too. */
+    @Composable
+    fun switchColors() = androidx.compose.material3.SwitchDefaults.colors(
+        checkedThumbColor = Color(AutoBridgeDesign.ON_ACCENT),
+        checkedTrackColor = Accent,
+        uncheckedThumbColor = TextMuted,
+        uncheckedTrackColor = SurfaceRaised,
+        uncheckedBorderColor = TextMuted.copy(alpha = 0.6f)
+    )
 }

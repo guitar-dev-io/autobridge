@@ -152,14 +152,15 @@ object GlyphIcons {
         override fun getSize(paint: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
             val side = side(paint)
             if (fm != null) {
-                // Grow the line around its own middle when the icon is the taller of the two.
-                val extra = side - (fm.descent - fm.ascent)
-                if (extra > 0) {
-                    fm.ascent -= extra / 2
-                    fm.descent += extra - extra / 2
-                    fm.top = min(fm.top, fm.ascent)
-                    fm.bottom = maxOf(fm.bottom, fm.descent)
-                }
+                // [fm] arrives empty or holding another run's metrics, so the line is measured from
+                // the font: around the middle of its text, as tall as the text or the icon.
+                val text = paint.fontMetricsInt
+                val extra = maxOf(0, side - (text.descent - text.ascent))
+                fm.ascent = text.ascent - extra / 2
+                fm.descent = text.descent + extra - extra / 2
+                // Equal room above and below, or centring the line would leave the icon off centre.
+                fm.top = fm.ascent
+                fm.bottom = fm.descent
             }
             return side
         }
@@ -170,7 +171,9 @@ object GlyphIcons {
         ) {
             val side = side(paint)
             val metrics = paint.fontMetrics
-            val centre = y + (metrics.ascent + metrics.descent) / 2f
+            // Alone on its line the icon sits in the middle of it; beside words, in the middle of them.
+            val alone = text != null && start == 0 && end == text.length
+            val centre = if (alone) (top + bottom) / 2f else y + (metrics.ascent + metrics.descent) / 2f
             icon.setTint(paint.color)
             icon.setBounds(0, 0, side, side)
             canvas.save()

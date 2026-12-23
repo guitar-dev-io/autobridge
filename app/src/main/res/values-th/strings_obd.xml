@@ -39,8 +39,6 @@
     <string name="obd_g_ambient">อุณหภูมิภายนอก</string>
     <string name="obd_transmission">ชุดเกจ</string>
     <string name="obd_imperial">หน่วย</string>
-    <string name="obd_imperial_on">°F และ mph</string>
-    <string name="obd_imperial_off">°C และ km/h</string>
     <string name="obd_auto">เชื่อมต่ออัตโนมัติ</string>
     <string name="obd_auto_caption">เชื่อมต่อเมื่อรถต่อหรือเปิดหน้านี้</string>
     <string name="obd_notification_channel">ข้อมูลรถ (OBD2)</string>
@@ -191,4 +189,13 @@
     <plurals name="obd_dtc_count">
         <item quantity="other">%1$d รหัส</item>
     </plurals>
+    <string name="obd_section_check">ตรวจสภาพรถ</string>
+    <string name="obd_section_display">การแสดงผล</string>
+    <string name="obd_section_connection">การเชื่อมต่อ</string>
+    <string name="obd_unit_metric">°C · km/h</string>
+    <string name="obd_unit_imperial">°F · mph</string>
+    <string name="obd_car_profile_own">%1$s · รถและชุดเกจด้านล่างเก็บไว้กับโปรไฟล์นี้</string>
+    <string name="obd_car_profile_shared">ใช้ร่วมกันทุกคัน เลือกโปรไฟล์ที่บันทึกไว้เพื่อแยกตามคัน</string>
+    <string name="obd_car">รถที่ใช้</string>
+    <string name="obd_more_when_connected">เชื่อมต่ออะแดปเตอร์แล้วจะเห็นค่าอีก %1$d รายการ</string>
 </resources>

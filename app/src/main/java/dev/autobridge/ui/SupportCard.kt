@@ -103,7 +103,7 @@ object SupportCard {
                     setTextColor(Color.WHITE)
                     typeface = AppFonts.bold()
                     background = AutoBridgeDesign.tappable(
-                        context, AutoBridgeDesign.ACCENT_FAVORITE, 24, Color.WHITE, Color.TRANSPARENT
+                        context, dev.autobridge.design.DesignTokens.Phone.ACCENT_FAVORITE, 24, Color.WHITE, Color.TRANSPARENT
                     )
                     minHeight = context.dp(48)
                     setPadding(context.dp(22), context.dp(12), context.dp(22), context.dp(12))

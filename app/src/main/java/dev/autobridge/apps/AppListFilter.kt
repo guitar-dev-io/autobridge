@@ -1,5 +1,8 @@
 package dev.autobridge.apps
 
+import androidx.annotation.StringRes
+import dev.autobridge.R
+
 /**
  * What the Applications picker actually shows, given the search box and the Favorites / All apps
  * choice.
@@ -28,11 +31,12 @@ object AppListFilter {
         }
     }
 
-    /** Message for an empty result, phrased for the reason the list is empty. */
-    fun emptyMessage(quickOnly: Boolean, query: String, hasQuickApps: Boolean): String = when {
-        query.isNotBlank() -> "No apps match \"${query.trim()}\""
-        quickOnly && !hasQuickApps -> "No favorites yet. Open All apps and tap ☆ to add one."
-        quickOnly -> "No favorites match this filter."
-        else -> "No launchable apps found."
+    /** Message for an empty result, phrased for the reason the list is empty; it takes the query. */
+    @StringRes
+    fun emptyMessage(quickOnly: Boolean, query: String, hasQuickApps: Boolean): Int = when {
+        query.isNotBlank() -> R.string.app_list_no_match
+        quickOnly && !hasQuickApps -> R.string.app_list_no_favorites
+        quickOnly -> R.string.app_list_no_favorite_match
+        else -> R.string.app_list_none
     }
 }

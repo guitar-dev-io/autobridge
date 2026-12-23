@@ -1,5 +1,6 @@
 package dev.autobridge
 
+import dev.autobridge.R
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -1151,7 +1152,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     customRows = listOf(bypassRow)
                 ),
                 SettingsGroup(getString(R.string.settings_group_general), listOf(
-                    settingsValueEntry(
+                    settingsEntry(
                         getString(R.string.agent_screen_title),
                         getString(R.string.agent_screen_subtitle),
                         R.drawable.ic_browser_agent
@@ -1731,7 +1732,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         content.addView(
             screenHeader(
                 title = app.label,
-                subtitle = "APP PROFILE • $profileId",
+                subtitle = getString(R.string.profiles_app_subtitle, profileId),
                 back = { goBack() },
                 action = (if (isQuickApp) "★" else "☆") to {
                     QuickAppsStore.setEnabled(this, app, !isQuickApp, profileId)
@@ -2024,7 +2025,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             content,
             settingRow(
                 getString(R.string.mirror_screen_off),
-                ScreenOffController.statusLabel(),
+                getString(ScreenOffController.statusRes()),
                 screenOffBehaviorValue()
             ),
             top = 8
@@ -2041,13 +2042,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
         )
         addCard(content, settingRow(
             getString(R.string.mirror_dim_now),
-            ScreenPowerController.statusLabel(),
+            getString(ScreenPowerController.statusRes()),
             getString(R.string.mirror_apply),
             onClick = {
                 val applied = ScreenPowerController.dimNow()
                 Toast.makeText(
                     this,
-                    if (applied) ScreenPowerController.statusLabel()
+                    if (applied) getString(ScreenPowerController.statusRes())
                     else getString(R.string.mirror_start_first),
                     Toast.LENGTH_SHORT
                 ).show()
@@ -2063,7 +2064,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 Toast.makeText(
                     this,
                     if (restored) getString(R.string.mirror_display_restored)
-                    else ScreenPowerController.statusLabel(),
+                    else getString(ScreenPowerController.statusRes()),
                     Toast.LENGTH_SHORT
                 ).show()
                 showPhoneScreen(PhoneScreen.MIRROR_SETTINGS)
@@ -2091,7 +2092,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             settingRow(
                 getString(R.string.mirror_auto_dim),
                 getString(R.string.mirror_auto_dim_caption),
-                MirrorSettings.autoDimDelay.label,
+                autoDimLabel(),
                 onClick = { cycleAutoDimDelay() }
             ),
             top = 8
@@ -2136,7 +2137,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         content.addView(sectionLabel(getString(R.string.diag_section_log)))
         val logView = TextView(this).apply {
             developerLogView = this
-            textSize = 12f
+            textSize = 13f
             setTextColor(COLOR_TEXT)
             setPadding(dp(12), dp(12), dp(12), dp(12))
             background = roundedBackground(COLOR_SURFACE, COLOR_BORDER)
@@ -2146,18 +2147,18 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
         val logActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         logActions.addView(
-            actionCard("COPY LOG") { copyDiagnosticsToClipboard() },
+            actionCard(getString(R.string.diag_copy_log)) { copyDiagnosticsToClipboard() },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
         )
         logActions.addView(
-            actionCard("REFRESH") { refreshStatus() },
+            actionCard(getString(R.string.diag_refresh)) { refreshStatus() },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = dp(6)
                 marginEnd = dp(6)
             }
         )
         logActions.addView(
-            actionCard("CLEAR", destructive = true) {
+            actionCard(getString(R.string.diag_clear), destructive = true) {
                 StructuredLog.clear()
                 MirrorDiagnostics.clearEvents()
                 refreshStatus()
@@ -2169,10 +2170,10 @@ class MainActivity : androidx.activity.ComponentActivity() {
         // Survives the process dying, which the in-memory log above does not. This is the only way
         // to see why the app died on a head unit when the phone running it is in someone's car and
         // `adb logcat` is not an option.
-        content.addView(sectionLabel("CRASH REPORTS"))
+        content.addView(sectionLabel(getString(R.string.diag_section_crash)))
         val crashView = TextView(this).apply {
             crashReportView = this
-            textSize = 12f
+            textSize = 13f
             setTextColor(COLOR_TEXT)
             setPadding(dp(12), dp(12), dp(12), dp(12))
             background = roundedBackground(COLOR_SURFACE, COLOR_BORDER)
@@ -2182,7 +2183,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
         addCard(
             content,
-            actionCard("CLEAR", destructive = true) {
+            actionCard(getString(R.string.diag_clear), destructive = true) {
                 CrashReportStore.clear(this)
                 crashReportView?.text = crashReportSummary()
             },
@@ -2192,7 +2193,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         content.addView(sectionLabel(getString(R.string.diag_section_mirror_events)))
         val mirrorEventsView = TextView(this).apply {
             developerMirrorEventsView = this
-            textSize = 12f
+            textSize = 13f
             setTextColor(COLOR_TEXT)
             setPadding(dp(12), dp(12), dp(12), dp(12))
             background = roundedBackground(COLOR_SURFACE, COLOR_BORDER)
@@ -2213,10 +2214,10 @@ class MainActivity : androidx.activity.ComponentActivity() {
         }
         addCard(content, state, top = 4)
 
-        content.addView(sectionLabel("WEBVIEW / DRM"))
+        content.addView(sectionLabel(getString(R.string.diag_section_webview)))
         val drmView = TextView(this).apply {
             text = dev.autobridge.browser.WebDrmDiagnostics.collect(this@MainActivity).formatted()
-            textSize = 12f
+            textSize = 13f
             setTextColor(COLOR_TEXT)
             setPadding(dp(12), dp(12), dp(12), dp(12))
             background = roundedBackground(COLOR_SURFACE, COLOR_BORDER)
@@ -2455,12 +2456,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
         actions = action?.let {
             listOf(dev.autobridge.ui.AutoBridgeDesign.HeaderAction(it.first, it.second))
         } ?: emptyList()
-    )
+        // [screenContent] already has the page's side gutter.
+    ).apply { setPadding(0, 0, 0, dp(10)) }
 
     private fun sectionLabel(text: String) = TextView(this).apply {
         this.text = text
-        textSize = 11f
-        setTextColor(COLOR_MUTED)
+        textSize = 14f
+        setTextColor(COLOR_TEXT)
         typeface = AppFonts.bold()
         setPadding(0, dp(16), 0, dp(6))
     }
@@ -2474,7 +2476,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     private fun mutedText(text: String) = TextView(this).apply {
         this.text = text
-        textSize = 12f
+        textSize = 13f
         setTextColor(COLOR_MUTED)
     }
 
@@ -2543,6 +2545,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
             addView(textLayout, LinearLayout.LayoutParams(0, -2, 1f))
 
             val switchView = Switch(context).apply {
+                dev.autobridge.ui.SettingsUi.tintSwitch(this)
+                if (!enabled) alpha = 0.5f
                 isChecked = checked
                 isEnabled = enabled
                 setOnCheckedChangeListener { _, isChecked -> onCheckedChange(isChecked) }
@@ -2581,7 +2585,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             if (isQuickApp) {
                 textColumn.addView(TextView(context).apply {
                     text = getString(R.string.favorite)
-                    textSize = 11f
+                    textSize = 13f
                     setTextColor(COLOR_ACCENT)
                 })
             }
@@ -2593,7 +2597,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 textSize = 18f
                 gravity = Gravity.CENTER
                 setTextColor(if (isQuickApp) COLOR_ACCENT else COLOR_MUTED)
-                contentDescription = if (isQuickApp) "Remove from Favorites" else "Add to Favorites"
+                contentDescription = if (isQuickApp) getString(R.string.favorite_remove) else getString(R.string.favorite_add)
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { onToggleQuick() }
@@ -2617,7 +2621,10 @@ class MainActivity : androidx.activity.ComponentActivity() {
         if (filtered.isEmpty()) {
             container.addView(
                 mutedText(
-                    AppListFilter.emptyMessage(appsFavoritesOnly, appSearchQuery, quickPackages.isNotEmpty())
+                    getString(
+                        AppListFilter.emptyMessage(appsFavoritesOnly, appSearchQuery, quickPackages.isNotEmpty()),
+                        appSearchQuery.trim()
+                    )
                 ),
                 LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) }
             )
@@ -2752,8 +2759,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private fun crashReportSummary(): String {
         val count = CrashReportStore.reportCount(this)
         val latest = CrashReportStore.latestReport(this)
-            ?: return "No crash recorded on this device."
-        return "$count report(s) stored. Newest:\n\n$latest"
+            ?: return getString(R.string.diag_no_crash)
+        return getString(R.string.diag_crash_stored, count) + "\n\n" + latest
     }
 
     /**
@@ -2767,7 +2774,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             putExtra(Intent.EXTRA_SUBJECT, "AutoBridge diagnostics")
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        runCatching { startActivity(Intent.createChooser(intent, "Share diagnostics")) }
+        runCatching { startActivity(Intent.createChooser(intent, getString(R.string.diag_share))) }
             .onFailure {
                 Toast.makeText(this, getString(R.string.diag_no_share_target), Toast.LENGTH_SHORT)
                     .show()
@@ -2872,9 +2879,9 @@ class MainActivity : androidx.activity.ComponentActivity() {
             return
         }
         val hint = if (next == ScreenOffController.PipelineMode.SELF_DRAWN) {
-            "SELF_DRAWN: rotation/scale apply to the car only"
+            getString(R.string.mirror_hint_self_drawn)
         } else {
-            "AUTO_MIRROR: FIT only; rotation needs global lock"
+            getString(R.string.mirror_hint_auto_mirror)
         }
         Toast.makeText(this, hint, Toast.LENGTH_SHORT).show()
         showPhoneScreen(PhoneScreen.MIRROR_SETTINGS)
@@ -2907,17 +2914,17 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     private fun mirrorRotationValue(): String = when (MirrorCoordinator.activeRotationMode) {
-        RotationMode.AUTO -> "Auto"
-        RotationMode.PHONE -> "Follow phone"
-        RotationMode.PORTRAIT -> "Portrait"
-        RotationMode.LANDSCAPE -> "Landscape"
+        RotationMode.AUTO -> getString(R.string.mirror_rotation_auto)
+        RotationMode.PHONE -> getString(R.string.mirror_rotation_phone)
+        RotationMode.PORTRAIT -> getString(R.string.mirror_rotation_portrait)
+        RotationMode.LANDSCAPE -> getString(R.string.mirror_rotation_landscape)
     }
 
     private fun mirrorRotationSubtitle(): String =
         if (ScreenOffController.pipelineMode == ScreenOffController.PipelineMode.SELF_DRAWN) {
-            "Rotates the car image only; phone stays as-is"
+            getString(R.string.mirror_rotation_car_only)
         } else {
-            "SELF_DRAWN required to rotate the car without the phone"
+            getString(R.string.mirror_rotation_needs_self_drawn)
         }
 
     /**
@@ -2935,9 +2942,9 @@ class MainActivity : androidx.activity.ComponentActivity() {
         row.addView(
             mutedText(
                 if (selfDrawn) {
-                    "Applied to car pixels and touch mapping"
+                    getString(R.string.mirror_scale_applied)
                 } else {
-                    "FIT only until SELF_DRAWN renderer is selected"
+                    getString(R.string.mirror_scale_fit_only)
                 }
             )
         )
@@ -2948,16 +2955,17 @@ class MainActivity : androidx.activity.ComponentActivity() {
         val active = MirrorCoordinator.requestedScale
         ScaleMode.entries.forEach { mode ->
             val chip = TextView(this).apply {
-                text = mode.name
+                text = getString(scaleModeLabel(mode))
+                maxLines = 1
                 gravity = Gravity.CENTER
-                textSize = 12f
-                setTextColor(if (mode == active) COLOR_TEXT else COLOR_MUTED)
+                textSize = 13f
+                setTextColor(if (mode == active) ThemeHolder.palette.onAccent else COLOR_TEXT)
                 typeface = AppFonts.bold()
                 background = roundedBackground(
-                    if (mode == active) COLOR_SURFACE_ALT else COLOR_SURFACE,
-                    COLOR_BORDER
+                    if (mode == active) COLOR_ACCENT else COLOR_SURFACE,
+                    if (mode == active) COLOR_ACCENT else COLOR_BORDER
                 )
-                setPadding(dp(10), dp(8), dp(10), dp(8))
+                setPadding(dp(6), dp(10), dp(6), dp(10))
                 setOnClickListener { onScaleModeChipClicked(mode, selfDrawn) }
             }
             chips.addView(
@@ -2969,10 +2977,17 @@ class MainActivity : androidx.activity.ComponentActivity() {
         return row
     }
 
+    private fun scaleModeLabel(mode: ScaleMode): Int = when (mode) {
+        ScaleMode.FIT -> R.string.mirror_scale_fit
+        ScaleMode.FILL -> R.string.mirror_scale_fill
+        ScaleMode.STRETCH -> R.string.mirror_scale_stretch
+        ScaleMode.ONE_TO_ONE -> R.string.mirror_scale_one_to_one
+    }
+
     private fun onScaleModeChipClicked(mode: ScaleMode, selfDrawn: Boolean) {
         MirrorCoordinator.setScaleMode(mode)
         if (!selfDrawn && mode != ScaleMode.FIT) {
-            Toast.makeText(this, "${mode.name} requires the SELF_DRAWN renderer", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.mirror_scale_needs_self_drawn, getString(scaleModeLabel(mode))), Toast.LENGTH_SHORT).show()
         }
         showPhoneScreen(PhoneScreen.MIRROR_SETTINGS)
     }
@@ -3077,6 +3092,10 @@ class MainActivity : androidx.activity.ComponentActivity() {
         }
     }
     private fun shizukuTouchCard(): View? = null
+    private fun autoDimLabel(): String = MirrorSettings.autoDimDelay.seconds.let {
+        if (it == 0) getString(R.string.media_off) else getString(R.string.mirror_auto_dim_seconds, it)
+    }
+
     private fun cycleAutoDimDelay() {
         SettingsStore.persistAutoDimDelay(this, MirrorSettings.autoDimDelay.next())
         ProjectionService.refreshScreenPowerPolicy(this)

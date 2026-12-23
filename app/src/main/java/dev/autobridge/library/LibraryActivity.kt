@@ -24,6 +24,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.StringRes
 import dev.autobridge.R
+import dev.autobridge.design.DesignTokens
+import dev.autobridge.design.ThemeHolder
 import dev.autobridge.entertainment.ContentKind
 import dev.autobridge.entertainment.EntertainmentActivity
 import dev.autobridge.entertainment.WebBookmarkStore
@@ -86,16 +88,19 @@ class LibraryActivity : Activity() {
      * [FILES], but stay as their own [Section] so an external launch (the voice agent opens
      * [PLAYLISTS] directly) still lands on the right page with [FILES] highlighted.
      */
-    enum class Section(@StringRes val titleRes: Int, val accent: Int) {
-        TV(R.string.section_tv, AutoBridgeDesign.ACCENT_TV),
-        RADIO(R.string.section_radio, AutoBridgeDesign.ACCENT_RADIO),
-        MUSIC(R.string.home_tile_music, AutoBridgeDesign.ACCENT_VIDEO),
-        STREAMING(R.string.section_streaming, AutoBridgeDesign.ACCENT_VIDEO),
-        FILES(R.string.library_section_files, AutoBridgeDesign.ACCENT_FILES),
-        FAVORITES(R.string.section_favorites, AutoBridgeDesign.ACCENT_FAVORITE),
-        FOLDERS(R.string.section_folders, AutoBridgeDesign.ACCENT_FILES),
-        PLAYLISTS(R.string.section_playlists, AutoBridgeDesign.ACCENT_FILES),
-        GALLERY(R.string.section_gallery, AutoBridgeDesign.ACCENT_WEB);
+    enum class Section(@StringRes val titleRes: Int, private val hue: Int) {
+        TV(R.string.section_tv, DesignTokens.Phone.ACCENT_TV),
+        RADIO(R.string.section_radio, DesignTokens.Phone.ACCENT_RADIO),
+        MUSIC(R.string.home_tile_music, DesignTokens.Phone.ACCENT_VIDEO),
+        STREAMING(R.string.section_streaming, DesignTokens.Phone.ACCENT_VIDEO),
+        FILES(R.string.library_section_files, DesignTokens.Phone.ACCENT_FILES),
+        FAVORITES(R.string.section_favorites, DesignTokens.Phone.ACCENT_FAVORITE),
+        FOLDERS(R.string.section_folders, DesignTokens.Phone.ACCENT_FILES),
+        PLAYLISTS(R.string.section_playlists, DesignTokens.Phone.ACCENT_FILES),
+        GALLERY(R.string.section_gallery, DesignTokens.Phone.ACCENT_WEB);
+
+        /** Its own hue with the Colorful icon style, the theme's accent otherwise. */
+        val accent: Int get() = ThemeHolder.sectionColor(hue)
 
         /** The chip / page name in the current UI language. */
         fun title(context: Context): String = context.getString(titleRes)
@@ -748,7 +753,7 @@ class LibraryActivity : Activity() {
             }, LinearLayout.LayoutParams(dp(52), dp(30)))
             tab.addView(TextView(this).apply {
                 text = getString(radioTabLabel(category))
-                textSize = 12f
+                textSize = 13f
                 gravity = Gravity.CENTER
                 setTextColor(color)
                 if (on) typeface = MediaTheme.SEMIBOLD
@@ -826,11 +831,11 @@ class LibraryActivity : Activity() {
             text = title.trim().take(1).uppercase()
             textSize = 26f
             gravity = Gravity.CENTER
-            setTextColor(AutoBridgeDesign.ACCENT_RADIO)
+            setTextColor(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO)
             typeface = AppFonts.medium()
             background = AutoBridgeDesign.surface(
                 this@LibraryActivity,
-                AutoBridgeDesign.tint(AutoBridgeDesign.ACCENT_RADIO, 0.14f),
+                AutoBridgeDesign.tint(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO, 0.14f),
                 14,
                 android.graphics.Color.TRANSPARENT
             )
@@ -872,7 +877,7 @@ class LibraryActivity : Activity() {
             val square = radioLogoSquare(entry.title, entry.logo)
             if (playing) {
                 // The on-air station's logo carries bouncing bars, like a radio app's.
-                val eq = dev.autobridge.ui.EqBarsView(this@LibraryActivity, AutoBridgeDesign.ACCENT_RADIO) { playback.isPlaying }
+                val eq = dev.autobridge.ui.EqBarsView(this@LibraryActivity, dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO) { playback.isPlaying }
                 val chip = FrameLayout(this@LibraryActivity).apply {
                     background = AutoBridgeDesign.surface(this@LibraryActivity, android.graphics.Color.argb(170, 0, 0, 0), 10)
                     setPadding(dp(6), dp(5), dp(6), dp(5))
@@ -946,7 +951,7 @@ class LibraryActivity : Activity() {
             square.post { square.layoutParams = square.layoutParams.apply { height = square.width } }
             addView(TextView(this@LibraryActivity).apply {
                 text = item.title
-                textSize = 12f
+                textSize = 13f
                 setTextColor(RADIO_STATION_TEXT)
                 typeface = MediaTheme.SEMIBOLD
                 maxLines = 1
@@ -1304,7 +1309,7 @@ class LibraryActivity : Activity() {
             )
             addView(TextView(this@LibraryActivity).apply {
                 text = getString(if (ascending) R.string.library_sort_az else R.string.library_sort_za)
-                textSize = 12f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.ACCENT)
                 typeface = AppFonts.medium()
                 setPadding(dp(10), dp(6), dp(6), dp(6))
@@ -1329,7 +1334,7 @@ class LibraryActivity : Activity() {
             )
             addView(TextView(this@LibraryActivity).apply {
                 text = getString(R.string.library_edit_pinned)
-                textSize = 12f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.ACCENT)
                 typeface = AppFonts.medium()
                 setPadding(dp(10), dp(6), dp(6), dp(6))
@@ -1440,7 +1445,7 @@ class LibraryActivity : Activity() {
             letters.forEach { letter ->
                 addView(TextView(this@LibraryActivity).apply {
                     text = letter
-                    textSize = 11f
+                    textSize = 13f
                     gravity = Gravity.CENTER
                     setTextColor(AutoBridgeDesign.ACCENT)
                     typeface = AppFonts.medium()
@@ -1661,7 +1666,7 @@ class LibraryActivity : Activity() {
             summary.append(" ").append(getString(R.string.library_offline_count, offline))
             addView(TextView(this@LibraryActivity).apply {
                 text = summary
-                textSize = 12f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.TEXT_MUTED)
             }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(
@@ -1744,7 +1749,7 @@ class LibraryActivity : Activity() {
         addView(
             TextView(this@LibraryActivity).apply {
                 text = getString(R.string.library_on_car)
-                textSize = 10f
+                textSize = 13f
                 setTextColor(MediaTheme.palette.onAccent)
                 typeface = MediaTheme.SEMIBOLD
                 setPadding(dp(8), dp(3), dp(8), dp(3))
@@ -2650,7 +2655,7 @@ class LibraryActivity : Activity() {
     /** A short muted line under a Streaming heading. */
     private fun streamingNote(text: String) = TextView(this).apply {
         this.text = text
-        textSize = 12f
+        textSize = 13f
         setTextColor(AutoBridgeDesign.TEXT_MUTED)
         setPadding(0, (2 * resources.displayMetrics.density).toInt(), 0, (4 * resources.displayMetrics.density).toInt())
     }
@@ -2704,7 +2709,7 @@ class LibraryActivity : Activity() {
                 tile.caption?.let { caption ->
                     addView(TextView(this@LibraryActivity).apply {
                         text = caption
-                        textSize = 10.5f
+                        textSize = 13f
                         maxLines = 1
                         setTextColor(AutoBridgeDesign.ACCENT)
                         setPadding((4 * density).toInt(), 0, 0, 0)

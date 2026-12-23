@@ -72,12 +72,12 @@ class BrowserSettingsSheet(
         container.addView(shell.grip())
         container.addView(header())
 
-        container.addView(sectionLabel("Start up"))
+        container.addView(sectionLabel(activity.getString(R.string.browser_set_startup)))
         container.addView(homePageRow())
         container.addView(
             toggleRow(
-                "Default gradient background",
-                "Draw the start page over the app's gradient",
+                activity.getString(R.string.browser_set_gradient),
+                activity.getString(R.string.browser_set_gradient_caption),
                 BrowserStartupStore.gradientBackground(activity),
             ) {
                 BrowserStartupStore.setGradientBackground(activity, it)
@@ -85,15 +85,15 @@ class BrowserSettingsSheet(
             }
         )
 
-        container.addView(sectionLabel("Appearance"))
+        container.addView(sectionLabel(activity.getString(R.string.browser_set_appearance)))
         container.addView(displayScaleRow())
         container.addView(appearanceRow())
 
-        container.addView(sectionLabel("In-app control"))
+        container.addView(sectionLabel(activity.getString(R.string.browser_set_control)))
         container.addView(
             toggleRow(
-                "Always show floating button",
-                "Keep the in-app button on-screen instead of auto-hiding after touching the page",
+                activity.getString(R.string.browser_set_floating),
+                activity.getString(R.string.browser_set_floating_caption),
                 BrowserControlsStore.alwaysShowFloatingButton(activity),
             ) {
                 BrowserControlsStore.setAlwaysShowFloatingButton(activity, it)
@@ -103,13 +103,11 @@ class BrowserSettingsSheet(
         container.addView(floatingActionRow())
         container.addView(floatingPositionRow())
 
-        container.addView(sectionLabel("Content blocking & site"))
+        container.addView(sectionLabel(activity.getString(R.string.browser_set_blocking)))
         container.addView(
             toggleRow(
-                "Block ads and trackers",
-                "Drops requests to known ad and tracking hosts. YouTube's pre-roll and mid-roll " +
-                    "video ads are not among them — they share a host with the video; use the " +
-                    "YouTube add-ons for those",
+                activity.getString(R.string.browser_set_adblock),
+                activity.getString(R.string.browser_set_adblock_caption),
                 BrowserAdBlock.enabled(activity),
             ) {
                 BrowserAdBlock.setEnabled(activity, it)
@@ -118,7 +116,7 @@ class BrowserSettingsSheet(
         )
         container.addView(userAgentRow())
 
-        container.addView(sectionLabel("Playback"))
+        container.addView(sectionLabel(activity.getString(R.string.browser_set_playback)))
         container.addView(
             navRow(
                 activity.getString(R.string.browser_settings_youtube_addons),
@@ -129,8 +127,8 @@ class BrowserSettingsSheet(
         )
         container.addView(
             toggleRow(
-                "DRM Widevine L3 enforcer",
-                "Enforces Widevine L3 compatibility to resolve black screen or playback issues",
+                activity.getString(R.string.browser_set_drm),
+                activity.getString(R.string.browser_set_drm_caption),
                 BrowserDrmStore.enforceL3(activity),
             ) {
                 BrowserDrmStore.setEnforceL3(activity, it)
@@ -138,19 +136,19 @@ class BrowserSettingsSheet(
             }
         )
 
-        container.addView(sectionLabel("Privacy and site data"))
+        container.addView(sectionLabel(activity.getString(R.string.browser_set_privacy)))
         container.addView(
-            navRow("Clear browsing data", "Cache, cookies, site data and history (bookmarks are kept)") {
+            navRow(activity.getString(R.string.browser_set_clear), activity.getString(R.string.browser_set_clear_caption)) {
                 onClearBrowsingData()
             }
         )
         container.addView(
-            navRow("Delete cookies and site data", "Remove cookies and local site data") {
+            navRow(activity.getString(R.string.browser_set_delete_data), activity.getString(R.string.browser_set_delete_data_caption)) {
                 onDeleteSiteData()
             }
         )
         container.addView(
-            navRow("Reset saved site permissions", "Clear camera, mic and other per-site grants") {
+            navRow(activity.getString(R.string.browser_set_permissions), activity.getString(R.string.browser_set_permissions_caption)) {
                 onResetPermissions()
             }
         )
@@ -171,7 +169,7 @@ class BrowserSettingsSheet(
             setOnClickListener { shell.dismiss(); onBack?.invoke() }
         }
         val title = TextView(activity).apply {
-            text = "Settings"
+            text = activity.getString(R.string.browser_set_title)
             textSize = shell.sp(AutoUiSizes.ICON_LARGE_DP * 0.9f)
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(BrowserTheme.textPrimary)
@@ -190,7 +188,7 @@ class BrowserSettingsSheet(
 
     private fun appearanceRow(): View {
         val current = BrowserAppearanceStore.mode(activity)
-        return segmented(BrowserAppearance.entries.map { it to it.label }, current) { picked ->
+        return segmented(BrowserAppearance.entries.map { it to activity.getString(it.labelRes) }, current) { picked ->
             if (picked != current) {
                 BrowserAppearanceStore.select(activity, picked)
                 onAppearanceChanged()
@@ -232,7 +230,7 @@ class BrowserSettingsSheet(
             progress = (current - BrowserDisplayScaleStore.MIN_PERCENT) / BrowserDisplayScaleStore.STEP_PERCENT
             progressTintList = android.content.res.ColorStateList.valueOf(BrowserTheme.accent)
             thumbTintList = android.content.res.ColorStateList.valueOf(BrowserTheme.accent)
-            contentDescription = "Display scale"
+            contentDescription = activity.getString(R.string.browser_set_scale)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
                     valueLabel.text = "${percentAt(progress)}%"
@@ -268,12 +266,12 @@ class BrowserSettingsSheet(
         } else {
             BrowserDisplayUrl.compact(home, max = 42)
         }
-        return navRow("Home page", subtitle) { onEditHomePage() }
+        return navRow(activity.getString(R.string.browser_set_home), subtitle) { onEditHomePage() }
     }
 
     private fun launchBehaviorRow(): View {
         val current = BrowserStartupStore.launchBehavior(activity)
-        return segmented(BrowserLaunchBehavior.entries.map { it to it.label }, current) { picked ->
+        return segmented(BrowserLaunchBehavior.entries.map { it to activity.getString(it.labelRes) }, current) { picked ->
             if (picked != current) {
                 BrowserStartupStore.setLaunchBehavior(activity, picked)
                 render()
@@ -285,7 +283,7 @@ class BrowserSettingsSheet(
 
     private fun floatingActionRow(): View {
         val action = BrowserControlsStore.floatingButtonAction(activity)
-        return navRow("Floating button action", action.label(activity)) {
+        return navRow(activity.getString(R.string.browser_set_floating_action), action.label(activity)) {
             cycleFloatingAction(action)
         }
     }
@@ -302,7 +300,7 @@ class BrowserSettingsSheet(
     private fun floatingPositionRow(): View {
         val onLeft = BrowserControlsStore.floatingButtonOnLeft(activity)
         val control = segmented(
-            listOf(false to "Right", true to "Left"),
+            listOf(false to activity.getString(R.string.browser_set_right), true to activity.getString(R.string.browser_set_left)),
             onLeft,
         ) { picked ->
             if (picked != onLeft) {
@@ -315,7 +313,7 @@ class BrowserSettingsSheet(
         return LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             addView(TextView(activity).apply {
-                text = "Floating button position"
+                text = activity.getString(R.string.browser_set_floating_position)
                 textSize = shell.sp(AutoUiSizes.ICON_SMALL_DP * 0.95f)
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(BrowserTheme.textPrimary)
@@ -329,7 +327,7 @@ class BrowserSettingsSheet(
     // -------------------------------------------------------------------------------- User agent
 
     private fun userAgentRow(): View =
-        navRow("User agent", BrowserUserAgentStore.label(activity)) { onEditUserAgent() }
+        navRow(activity.getString(R.string.browser_set_user_agent), BrowserUserAgentStore.label(activity)) { onEditUserAgent() }
 
     // --------------------------------------------------------------------------------- primitives
 
@@ -350,7 +348,7 @@ class BrowserSettingsSheet(
                 // Same tick the display-scale row uses, so "which one is on" is answered the same
                 // way everywhere in this sheet rather than by fill and weight alone.
                 text = if (active) "✓ $label" else label
-                contentDescription = if (active) "$label, selected" else label
+                contentDescription = if (active) activity.getString(R.string.browser_set_selected, label) else label
                 gravity = Gravity.CENTER
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END

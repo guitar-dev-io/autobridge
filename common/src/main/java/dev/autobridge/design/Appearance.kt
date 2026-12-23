@@ -148,7 +148,12 @@ enum class Wallpaper(val kind: WallpaperKind) {
 
 enum class WallpaperTarget { PHONE, CAR, BOTH }
 
-enum class IconStyle { TINTED, ACCENT, MONO }
+/**
+ * How menu icons are coloured. [TINTED], the default, draws every icon in the theme's accent on a
+ * soft fill of it; [COLORFUL] gives each section its own hue; [ACCENT] fills the chip with the
+ * accent; [MONO] uses the raised surface and text colours.
+ */
+enum class IconStyle { TINTED, COLORFUL, ACCENT, MONO }
 
 enum class CardStyle { ELEVATED, OUTLINED, GLASS }
 

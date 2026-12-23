@@ -265,7 +265,7 @@ private fun UpdateCard(look: HomeLook, version: String, onOpen: () -> Unit, onDi
             ) { GlyphIcon("⬇", color = look.accent, fontSize = 18.sp) }
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
                 Text(stringResource(R.string.home_update_title, version), color = look.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.home_update_caption), color = look.textSecondary, fontSize = 12.5.sp)
+                Text(stringResource(R.string.home_update_caption), color = look.textSecondary, fontSize = 13.sp)
             }
             TextButton(onClick = onDismiss, modifier = Modifier.semantics { contentDescription = dismissDescription }) {
                 GlyphIcon("✕", color = look.textSecondary, fontSize = 16.sp)

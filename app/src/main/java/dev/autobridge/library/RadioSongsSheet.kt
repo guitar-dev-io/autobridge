@@ -133,14 +133,14 @@ class RadioSongsSheet(private val context: Context) {
         if (detail.isNotBlank()) {
             left.addView(TextView(context).apply {
                 text = detail
-                textSize = 12f
+                textSize = 13f
                 setTextColor(MUTED)
             })
         }
         row.addView(left, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(TextView(context).apply {
             text = heardAt(song.heardAtMs)
-            textSize = 12f
+            textSize = 13f
             setTextColor(MUTED)
             gravity = Gravity.END
         }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = context.dp(12) })

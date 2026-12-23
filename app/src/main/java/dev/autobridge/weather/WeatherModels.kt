@@ -1,5 +1,8 @@
 package dev.autobridge.weather
 
+import androidx.annotation.StringRes
+import dev.autobridge.R
+
 /** One geocoding match: a place name plus the coordinates a forecast call needs. */
 data class WeatherPlace(
     val name: String,
@@ -25,7 +28,7 @@ data class WeatherSnapshot(
     val todayLowC: Double?,
     val fetchedAtMs: Long
 ) {
-    val condition: String get() = WeatherCodes.describe(weatherCode)
+    @get:StringRes val conditionRes: Int get() = WeatherCodes.describe(weatherCode)
 }
 
 /**
@@ -33,20 +36,21 @@ data class WeatherSnapshot(
  * needed for a short one-line condition are mapped; unknown codes fall back to "Weather".
  */
 object WeatherCodes {
-    fun describe(code: Int): String = when (code) {
-        0 -> "Clear sky"
-        1, 2, 3 -> "Partly cloudy"
-        45, 48 -> "Fog"
-        51, 53, 55 -> "Drizzle"
-        56, 57 -> "Freezing drizzle"
-        61, 63, 65 -> "Rain"
-        66, 67 -> "Freezing rain"
-        71, 73, 75 -> "Snow"
-        77 -> "Snow grains"
-        80, 81, 82 -> "Rain showers"
-        85, 86 -> "Snow showers"
-        95 -> "Thunderstorm"
-        96, 99 -> "Thunderstorm with hail"
-        else -> "Weather"
+    @StringRes
+    fun describe(code: Int): Int = when (code) {
+        0 -> R.string.weather_code_clear
+        1, 2, 3 -> R.string.weather_code_partly_cloudy
+        45, 48 -> R.string.weather_code_fog
+        51, 53, 55 -> R.string.weather_code_drizzle
+        56, 57 -> R.string.weather_code_freezing_drizzle
+        61, 63, 65 -> R.string.weather_code_rain
+        66, 67 -> R.string.weather_code_freezing_rain
+        71, 73, 75 -> R.string.weather_code_snow
+        77 -> R.string.weather_code_snow_grains
+        80, 81, 82 -> R.string.weather_code_showers
+        85, 86 -> R.string.weather_code_snow_showers
+        95 -> R.string.weather_code_thunderstorm
+        96, 99 -> R.string.weather_code_thunderstorm_hail
+        else -> R.string.weather_code_other
     }
 }
