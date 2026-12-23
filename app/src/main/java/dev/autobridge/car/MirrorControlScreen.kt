@@ -61,7 +61,7 @@
 //                CarNavigation.open(screenManager, "CarAppsScreen") { CarAppsScreen(carContext) }
 //            })
 //            .addItem(navigationRow("Media", "Playlists and MediaSession controls") {
-//                CarNavigation.open(screenManager, "CarMediaScreen") { CarMediaScreen(carContext) }
+//                CarNavigation.open(screenManager, "CarNowPlayingScreen") { CarNowPlayingScreen(carContext) }
 //            })
 //            .addItem(navigationRow("Settings", "Mirror, touch and safety settings") {
 //                CarNavigation.open(screenManager, "CarSettingsScreen") { CarSettingsScreen(carContext, onSafetyRequested) }
@@ -239,7 +239,7 @@ class MirrorControlScreen(
             )
             .addItem(
                 navigationRow(carContext.getString(R.string.car_mirror_media), carContext.getString(R.string.car_mirror_media_caption)) {
-                CarNavigation.open(screenManager, "CarMediaScreen") { CarMediaScreen(carContext) }
+                CarNavigation.open(screenManager, "CarNowPlayingScreen") { CarNowPlayingScreen(carContext) }
                 }
             )
             .addItem(

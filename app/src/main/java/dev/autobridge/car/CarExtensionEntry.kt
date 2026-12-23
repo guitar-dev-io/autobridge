@@ -19,5 +19,5 @@ internal data class CarExtensionEntry(
     val action: () -> Unit
 ) {
     /** Which group of the More list the row joins; see [CarHomeMoreScreen]. */
-    enum class Placement { FREQUENT, CONTENT }
+    enum class Placement { TOOLS, CONTENT }
 }

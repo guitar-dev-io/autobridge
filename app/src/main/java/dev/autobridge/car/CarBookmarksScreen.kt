@@ -16,7 +16,7 @@ import dev.autobridge.entertainment.WebBookmark
 import dev.autobridge.entertainment.WebBookmarkStore
 
 /**
- * Manage the user-editable web bookmarks shown by [CarWebScreen]. Car App templates cannot host a
+ * Manage the user-editable web bookmarks opened from [CarSavedScreen]. Car App templates cannot host a
  * text field, so new entries are added from a curated suggestion set; existing entries can be
  * removed. All changes persist through [WebBookmarkStore].
  */

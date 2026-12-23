@@ -22,7 +22,7 @@ import dev.autobridge.media.MediaPlaybackClient
 /**
  * Native "Now Playing" screen drawn entirely by Android Auto (no MediaProjection / screen-share).
  *
- * Unlike [CarMediaScreen] which is a plain scrollable list, this uses a [PaneTemplate] so the
+ * The one screen of car media controls. It uses a [PaneTemplate] so the
  * artwork, track metadata and transport controls read as a single content surface. It refreshes
  * itself on a light timer so elapsed state and metadata stay current while the driver is parked.
  */
@@ -92,7 +92,7 @@ class CarNowPlayingScreen(carContext: CarContext) : Screen(carContext) {
             )
             // PaneTemplate allows at most 2 actions. Play/Pause is always the first; the second is
             // Next while something plays and Close once it is paused, which is when a driver turns
-            // a channel off. Prev and the rest of the transport live on Full controls (CarMediaScreen).
+            // a channel off. Previous is in the header, which has room for two icons.
             .addAction(
                 if (playing || mediaPlayback.currentTitle == null) {
                     Action.Builder()
@@ -123,14 +123,17 @@ class CarNowPlayingScreen(carContext: CarContext) : Screen(carContext) {
                     .setStartHeaderAction(Action.BACK)
                     .addEndHeaderAction(
                         Action.Builder()
-                            .setIcon(CarIcons.of(carContext, CarIcons.LIBRARY))
-                            .setOnClickListener { CarNavigation.open(screenManager, "CarMediaLibraryScreen") { CarMediaLibraryScreen(carContext) } }
+                            .setIcon(CarIcons.of(carContext, R.drawable.ic_radio_prev))
+                            .setOnClickListener {
+                                mediaPlayback.previous()
+                                invalidate()
+                            }
                             .build()
                     )
                     .addEndHeaderAction(
                         Action.Builder()
-                            .setIcon(CarIcons.of(carContext, CarIcons.CONTROLS))
-                            .setOnClickListener { CarNavigation.open(screenManager, "CarMediaScreen") { CarMediaScreen(carContext) } }
+                            .setIcon(CarIcons.of(carContext, CarIcons.LIBRARY))
+                            .setOnClickListener { CarNavigation.open(screenManager, "CarMediaLibraryScreen") { CarMediaLibraryScreen(carContext) } }
                             .build()
                     )
                     .build()

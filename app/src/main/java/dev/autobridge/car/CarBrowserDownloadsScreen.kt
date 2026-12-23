@@ -46,7 +46,7 @@ class CarBrowserDownloadsScreen(carContext: CarContext) : Screen(carContext) {
         }
         if ((page + 1) * 4 < downloads.size) {
             items.addItem(
-                Row.Builder().setTitle(carContext.getString(R.string.car_browser_downloads_more))
+                Row.Builder().setTitle(carContext.getString(R.string.car_iptv_show_more))
                     .setOnClickListener { page++; invalidate() }.build()
             )
         }
