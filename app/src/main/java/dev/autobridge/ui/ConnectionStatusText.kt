@@ -10,7 +10,7 @@ import dev.autobridge.core.model.VehicleState
  * mistaken for the separate Shizuku connection, which has its own wording entirely.
  *
  * Internal values (environment such as REAL_CAR/DHU, build mode) are deliberately absent; they are
- * only shown on Settings > Advanced > Debug.
+ * only shown on Settings > Advanced > Diagnostics.
  *
  * [Labels] carries the localized wording so this object stays plain Kotlin (testable without a
  * Context); callers in Compose resolve it once via `stringResource` and pass it in. [DEFAULT_LABELS]

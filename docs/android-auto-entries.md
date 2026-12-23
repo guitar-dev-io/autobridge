@@ -88,7 +88,7 @@ The disabled services are kept, not deleted, so a standalone route can still be 
 5. LAB mock MOVING: browser and desktop show the park notice, no video drawn.
 6. Send to Car a link and a video: they open in the built-in browser / bridge player as before.
 7. Settings › Bridge Web on Android Auto: switch on, reconnect, Bridge Web is listed; off, gone.
-8. Settings › Send log: the "… listed" rows read "no (default)" for all four services.
+8. Settings › Advanced › Diagnostics › Send log: the "… listed" rows read "no (default)" for all four services.
 9. Settings › AutoBridge Chrome: switch on, reconnect, "AutoBridge Chrome" is listed; off, gone.
 10. Parked, open AutoBridge Chrome on the car: the page fills the window; Address shows a keyboard
     and typing (Thai too) reaches Chrome; moving shows the park notice and ignores input; going

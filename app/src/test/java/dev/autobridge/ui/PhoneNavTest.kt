@@ -38,6 +38,7 @@ class PhoneNavTest {
         assertEquals(Route.CAR_CONNECTION, PhoneNav.parse("DEVICES"))
         assertEquals(Route.CONTROL, PhoneNav.parse("CONTROL_CENTER"))
         assertEquals(Route.APPS, PhoneNav.parse("PROFILES"))
+        assertEquals(Route.DEVELOPER, PhoneNav.parse("DEBUG"))
         assertEquals(Route.HOME, PhoneNav.parse(null))
         assertEquals(Route.HOME, PhoneNav.parse("NOT_A_SCREEN"))
         Route.entries.forEach { assertEquals(it, PhoneNav.parse(it.name)) }
@@ -48,8 +49,8 @@ class PhoneNavTest {
         stack.onNavigate(null, Route.HOME)
         stack.onNavigate(Route.HOME, Route.SETTINGS)
         stack.onNavigate(Route.SETTINGS, Route.ADVANCED)
-        stack.onNavigate(Route.ADVANCED, Route.DEBUG)
-        assertEquals(Route.ADVANCED, stack.back(Route.DEBUG))
+        stack.onNavigate(Route.ADVANCED, Route.DEVELOPER)
+        assertEquals(Route.ADVANCED, stack.back(Route.DEVELOPER))
         assertEquals(Route.SETTINGS, stack.back(Route.ADVANCED))
         assertEquals(Route.HOME, stack.back(Route.SETTINGS))
         assertNull(stack.back(Route.HOME))
@@ -88,7 +89,7 @@ class PhoneNavTest {
 
     @Test fun anOrphanedChildFallsBackToItsParent() {
         val stack = PhoneNav.BackStack()
-        assertEquals(Route.ADVANCED, stack.back(Route.DEBUG))
+        assertEquals(Route.ADVANCED, stack.back(Route.DEVELOPER))
         assertEquals(Route.SETTINGS, stack.back(Route.CAR_CONNECTION))
         assertEquals(Route.CONTROL, stack.back(Route.CONTROL_HISTORY))
         assertEquals(Route.SETTINGS, stack.back(Route.APPS))

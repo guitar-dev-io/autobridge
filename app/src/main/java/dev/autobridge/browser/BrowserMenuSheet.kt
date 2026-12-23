@@ -19,7 +19,7 @@ import dev.autobridge.R
  * **Hierarchy, top to bottom** (`docs/design/09_PhoneBrowser.png`). A pair of primary buttons —
  * accent-filled **Send to car** beside the quieter tonal **Add to queue**; a row of four page
  * actions (Bookmark / History / Downloads / Find); and one grouped card of switches ending in
- * **All actions ›**. Everything else lives in [MoreActionsSheet] behind that row.
+ * **More actions ›**. Everything else lives in [MoreActionsSheet] behind that row.
  *
  * The sheet draws no header and no address field: the toolbar owns the address, and in fullscreen
  * the ⌄ handle brings the toolbar back, so a second omnibox here would be a duplicate rather than
@@ -174,7 +174,7 @@ class BrowserMenuSheet(
     }
 
     /**
-     * The mockup's single grouped card: the page-level switches, then **All actions ›**, divided by
+     * The mockup's single grouped card: the page-level switches, then **More actions ›**, divided by
      * hairlines rather than separated into four floating cards. One background, so the three
      * switches and the way out read as one block of settings instead of four unrelated controls.
      */
@@ -194,7 +194,7 @@ class BrowserMenuSheet(
         layoutParams = rowParams()
     }
 
-    /** Opens [MoreActionsSheet] — every action, grouped, including the ones not quick enough for here. */
+    /** Opens [MoreActionsSheet] — the actions not quick enough for here, grouped. */
     private fun allActionsRow(): View {
         val label = TextView(activity).apply {
             text = activity.getString(R.string.more_title)

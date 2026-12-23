@@ -183,7 +183,9 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private val statusHandler = Handler(Looper.getMainLooper())
     private val refreshStatusRunnable = object : Runnable {
         override fun run() {
-            if (::statusView.isInitialized || debugStateView != null) refreshStatus()
+            if (::statusView.isInitialized) refreshStatus()
+            // Only the internal state ticks; the logs beside it wait for REFRESH, so they can be read.
+            debugStateView?.text = debugStateText()
             statusHandler.postDelayed(this, 1_000L)
         }
     }
@@ -439,7 +441,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
             PhoneScreen.INPUT_TOUCH -> buildInputTouchScreen()
             PhoneScreen.ADVANCED -> buildAdvancedScreen()
             PhoneScreen.DEVELOPER -> buildDeveloperScreen()
-            PhoneScreen.DEBUG -> buildDebugScreen()
             PhoneScreen.CAR_CONNECTION -> buildCarConnectionScreen()
             PhoneScreen.AGENT_COMMANDS -> buildAgentCommandsScreen()
             PhoneScreen.ABOUT -> buildAboutScreen()
@@ -1185,11 +1186,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
                         showPhoneScreen(PhoneScreen.ADVANCED)
                     },
                     settingsEntry(
-                        getString(R.string.settings_send_log),
-                        getString(R.string.settings_send_log_caption),
-                        R.drawable.ic_menu_send
-                    ) { maintenance.sendLogReport() },
-                    settingsEntry(
                         getString(R.string.settings_about),
                         getString(R.string.settings_about_caption),
                         R.drawable.ic_browser_info
@@ -1279,13 +1275,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     R.drawable.ic_menu_diagnostics
                 ) {
                     showPhoneScreen(PhoneScreen.DEVELOPER)
-                },
-                settingsEntry(
-                    getString(R.string.advanced_debug),
-                    getString(R.string.advanced_debug_caption),
-                    R.drawable.ic_tile_debug
-                ) {
-                    showPhoneScreen(PhoneScreen.DEBUG)
                 },
                 settingsEntry(
                     getString(R.string.advanced_storage),
@@ -1564,34 +1553,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
             true
         }.getOrDefault(false)
         if (!opened) openInAppUrl("$GITHUB_URL/blob/main/LICENSE")
-    }
-
-    /**
-     * Settings > Advanced > Debug: the internal values (mode, environment such as REAL_CAR/DHU,
-     * raw vehicle state, renderer) that user-facing screens deliberately do not show. Refreshed
-     * by the 1s status tick.
-     */
-    private fun buildDebugScreen(): View {
-        val content = screenContent()
-        content.addView(
-            screenHeader(
-                getString(R.string.advanced_debug),
-                getString(R.string.advanced_debug_subtitle),
-                back = { goBack() }
-            )
-        )
-        val state = TextView(this).apply {
-            debugStateView = this
-            textSize = 13f
-            setTextColor(COLOR_TEXT)
-            typeface = Typeface.MONOSPACE
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = roundedBackground(COLOR_SURFACE, COLOR_BORDER)
-            text = debugStateText()
-        }
-        addCard(content, state, top = 4)
-        addCard(content, actionCard(getString(R.string.diag_copy)) { copyDiagnosticsToClipboard() }, top = 12)
-        return screenScroll(content)
     }
 
     private fun debugStateText(): String {
@@ -2146,6 +2107,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
         return screenScroll(content)
     }
 
+    /**
+     * Settings > Advanced > Diagnostics: the one place for sending a log, reading it, and the
+     * internal values (mode, environment such as REAL_CAR/DHU, raw vehicle state, renderer) that
+     * user-facing screens deliberately do not show.
+     */
     private fun buildDeveloperScreen(): View {
         val content = screenContent()
         content.addView(
@@ -2154,6 +2120,12 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 getString(R.string.diag_subtitle),
                 back = { goBack() }
             )
+        )
+
+        addCard(
+            content,
+            actionCard(getString(R.string.settings_send_log), primary = true) { maintenance.sendLogReport() },
+            top = 4
         )
 
         content.addView(sectionLabel(getString(R.string.diag_section_log)))
@@ -2203,19 +2175,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
         }
         addCard(content, crashView, top = 4)
 
-        val crashActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        crashActions.addView(
-            actionCard("SHARE") { maintenance.sendLogReport() },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
-        )
-        crashActions.addView(
+        addCard(
+            content,
             actionCard("CLEAR", destructive = true) {
                 CrashReportStore.clear(this)
                 crashReportView?.text = crashReportSummary()
             },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) }
+            top = 8
         )
-        addCard(content, crashActions, top = 8)
 
         content.addView(sectionLabel(getString(R.string.diag_section_mirror_events)))
         val mirrorEventsView = TextView(this).apply {
@@ -2227,6 +2194,19 @@ class MainActivity : androidx.activity.ComponentActivity() {
             text = MirrorDiagnostics.format(limit = 30).ifEmpty { getString(R.string.diag_no_mirror_events) }
         }
         addCard(content, mirrorEventsView, top = 4)
+
+        // Refreshed by the 1s status tick.
+        content.addView(sectionLabel(getString(R.string.advanced_debug_subtitle)))
+        val state = TextView(this).apply {
+            debugStateView = this
+            textSize = 13f
+            setTextColor(COLOR_TEXT)
+            typeface = Typeface.MONOSPACE
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = roundedBackground(COLOR_SURFACE, COLOR_BORDER)
+            text = debugStateText()
+        }
+        addCard(content, state, top = 4)
 
         content.addView(sectionLabel("WEBVIEW / DRM"))
         val drmView = TextView(this).apply {
@@ -2243,7 +2223,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     /**
      * Settings > Car & Connection (the old Devices tab). The vehicle card is live from
-     * RuntimeContextStore; the rows reuse the existing Car setup activity and diagnostics page.
+     * RuntimeContextStore; the rows reuse the existing Car setup activity.
      */
     private fun buildCarConnectionScreen(): View = composeScreen {
         dev.autobridge.ui.CarConnectionScreen(
@@ -2261,11 +2241,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 }
             },
             links = listOf(
-                dev.autobridge.ui.SettingsLink(
-                    R.drawable.ic_menu_diagnostics,
-                    getString(R.string.my_car_diagnostics),
-                    getString(R.string.my_car_diagnostics_caption)
-                ) { showPhoneScreen(PhoneScreen.DEVELOPER) },
                 dev.autobridge.ui.SettingsLink(
                     R.drawable.ic_menu_tablet,
                     getString(R.string.rear_settings_title),

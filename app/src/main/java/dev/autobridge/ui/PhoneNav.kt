@@ -33,7 +33,6 @@ object PhoneNav {
         AGENT_COMMANDS,
         ADVANCED,
         DEVELOPER,
-        DEBUG,
         ABOUT,
 
         // Children of HOME
@@ -60,14 +59,14 @@ object PhoneNav {
         Route.AGENT_COMMANDS,
         Route.ADVANCED,
         Route.ABOUT -> Route.SETTINGS
-        Route.DEVELOPER, Route.DEBUG -> Route.ADVANCED
+        Route.DEVELOPER -> Route.ADVANCED
         Route.HOME_MORE -> Route.HOME
     }
 
     /**
      * Decodes a saved route name. Names from older layouts map onto their current home ("REMOTE"
      * became Control, "DEVICES" moved under Settings, "CONTROL_CENTER" was folded into
-     * Control/Settings, "PROFILES" merged into Apps & profiles), and anything unknown falls back
+     * Control/Settings, "PROFILES" merged into Apps & profiles, "DEBUG" into Diagnostics), and anything unknown falls back
      * to Home instead of crashing.
      */
     fun parse(name: String?): Route = when (name) {
@@ -76,6 +75,7 @@ object PhoneNav {
         "DEVICES" -> Route.CAR_CONNECTION
         "CONTROL_CENTER" -> Route.CONTROL
         "PROFILES" -> Route.APPS
+        "DEBUG" -> Route.DEVELOPER
         else -> Route.entries.firstOrNull { it.name == name } ?: Route.HOME
     }
 

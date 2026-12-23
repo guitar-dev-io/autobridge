@@ -258,10 +258,9 @@
     <string name="car_tap_to_retry">แตะเพื่อลองใหม่</string>
 
     <!-- Phone browser: the "More actions" sheet -->
-    <string name="more_title">การทำงานทั้งหมด</string>
+    <string name="more_title">การทำงานเพิ่มเติม</string>
     <string name="more_get_from_car">ดึงจากจอรถ</string>
     <string name="more_get_from_car_caption">ดึง URL จากจอรถมาที่โทรศัพท์</string>
-    <string name="more_find_in_page">ค้นหาในหน้า</string>
     <string name="more_find_in_page_caption">ค้นหาข้อความในหน้าเว็บ</string>
     <string name="more_copy_url">คัดลอก URL</string>
     <string name="more_copy_url_caption">คัดลอกลิงก์หน้าปัจจุบัน</string>
@@ -271,9 +270,7 @@
     <string name="more_open_external_caption">เปิดลิงก์ในเบราว์เธอร์ภายนอก</string>
     <string name="more_start_page">หน้าเริ่มต้น</string>
     <string name="more_start_page_caption">ไปที่หน้าเริ่มต้น</string>
-    <string name="more_history">ประวัติ</string>
     <string name="more_history_caption">ประวัติการเข้าชม</string>
-    <string name="more_downloads">ดาวน์โหลด</string>
     <string name="more_downloads_caption">ไฟล์ที่ดาวน์โหลด</string>
     <string name="more_support">สนับสนุน AutoBridge</string>
     <string name="more_support_caption">สนับสนุนผู้พัฒนา (Ko-fi)</string>
@@ -305,8 +302,6 @@
     <string name="more_clear_browsing_data_caption">ประวัติ คุกกี้ และไฟล์แคช</string>
     <string name="more_exit_browser">ออกจากเบราว์เซอร์</string>
     <string name="more_exit_browser_caption">ปิดและกลับไปที่ AutoBridge</string>
-    <string name="more_history_hint">หน้าที่เข้าชม</string>
-    <string name="more_downloads_hint">ไฟล์ที่ดาวน์โหลด</string>
     <string name="more_support_hint">Ko-fi</string>
     <string name="more_github_hint">ซอร์สโค้ด</string>
 
@@ -624,7 +619,7 @@
     <string name="settings_youtube_caption">SponsorBlock และคุณภาพการเล่น</string>
     <string name="settings_group_advanced">ขั้นสูง</string>
     <string name="settings_advanced">ขั้นสูง</string>
-    <string name="settings_advanced_caption">เครื่องมือวินิจฉัยและดีบัก</string>
+    <string name="settings_advanced_caption">ส่ง log การวินิจฉัย และที่เก็บข้อมูล</string>
     <string name="settings_group_about">เกี่ยวกับ</string>
     <string name="settings_about">เกี่ยวกับ</string>
     <string name="settings_about_caption">เวอร์ชัน สัญญาอนุญาต และการสนับสนุน</string>
@@ -658,7 +653,6 @@
     <string name="projection_setup_failed">เปิดไม่สำเร็จ: %1$s</string>
     <string name="projection_setup_reconnect">เชื่อมต่อ Android Auto ใหม่เพื่อให้การเปลี่ยนแปลงแสดงบนรถ</string>
     <string name="settings_send_log">ส่ง log</string>
-    <string name="settings_send_log_caption">ส่งไฟล์ log เพื่อแจ้งปัญหา</string>
     <string name="send_log_preparing">กำลังเตรียม log…</string>
     <string name="send_log_via">ส่ง log ทาง</string>
     <string name="whats_new_title">มีอะไรใหม่ใน %1$s</string>
@@ -738,9 +732,7 @@
     <string name="settings_group_general">ทั่วไป</string>
     <string name="advanced_subtitle">เครื่องมือสำหรับนักพัฒนา</string>
     <string name="advanced_diagnostics">การวินิจฉัย</string>
-    <string name="advanced_diagnostics_caption">บันทึก รายงานข้อขัดข้อง และเหตุการณ์มิเรอร์</string>
-    <string name="advanced_debug">ดีบัก</string>
-    <string name="advanced_debug_caption">สถานะภายในของระบบ</string>
+    <string name="advanced_diagnostics_caption">ส่ง log รายงานข้อขัดข้อง เหตุการณ์มิเรอร์ และสถานะภายใน</string>
     <string name="advanced_storage">ที่เก็บข้อมูล</string>
     <string name="advanced_storage_caption">ล้างแคชหรือรีเซ็ตข้อมูลแอป</string>
 
@@ -952,7 +944,6 @@
     <string name="diag_subtitle">บันทึก ข้อขัดข้อง และเหตุการณ์มิเรอร์</string>
     <string name="diag_section_log">บันทึกของแอป</string>
     <string name="diag_no_log">ยังไม่มีรายการบันทึก</string>
-    <string name="diag_copy">คัดลอกข้อมูลวินิจฉัย</string>
     <string name="diag_clipboard_unavailable">ใช้คลิปบอร์ดไม่ได้</string>
     <string name="diag_copied">คัดลอกข้อมูลวินิจฉัยแล้ว</string>
     <string name="diag_no_share_target">ไม่มีแอปที่แชร์ไปได้</string>
@@ -1255,8 +1246,6 @@
     <string name="car_could_not_launch">เปิด %1$s ไม่สำเร็จ</string>
 
     <!-- Car Launcher -->
-    <string name="car_launcher_title">AutoBridge</string>
-    <string name="car_launcher_web_video">เว็บ / วิดีโอ</string>
 
     <!-- Car Apps grid -->
     <string name="car_apps_title">แอปด่วน</string>
@@ -2236,8 +2225,6 @@
     <string name="my_car_phone_battery">แบตมือถือ</string>
     <string name="my_car_temperature">อุณหภูมิ</string>
     <string name="my_car_no_reading">—</string>
-    <string name="my_car_diagnostics">วินิจฉัยการเชื่อมต่อ</string>
-    <string name="my_car_diagnostics_caption">ล็อกการเชื่อมต่อและเหตุการณ์ mirror</string>
 
     <!-- หน้าเครื่องมือใน รถของฉัน -->
     <string name="parking_parked_ago">จอดเมื่อ %1$s</string>

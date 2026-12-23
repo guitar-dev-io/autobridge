@@ -14,8 +14,8 @@ import androidx.core.content.ContextCompat
 import dev.autobridge.R
 
 /**
- * "All actions": every action the phone browser offers, grouped so the catalog is scannable
- * instead of one list of thirty rows. Reached from the quick menu's "All actions ›" and from the
+ * "More actions": what the quick menu does not already show, grouped so the catalog is scannable
+ * instead of one list of thirty rows. Reached from the quick menu's "More actions ›" and from the
  * floating button when it is bound to it.
  *
  * Section order, membership and *shape* follow the mockup (`docs/design/10_PhoneBrowserMenu.png`).
@@ -34,6 +34,9 @@ import dev.autobridge.R
  * the mockup shows Tabs / New tab / Split: the phone keeps one page per Activity (see
  * [BrowserActivity]), so those tiles would have nothing to switch between.
  * [BrowserActivity.runMenuAction] already treats them as no-ops on [MenuSurface.PHONE].
+ *
+ * Bookmark, Find, History and Downloads are one tap away on [BrowserMenuSheet], which is the only
+ * way into this sheet, so they are not repeated here.
  *
  * Every control dispatches a [DrawerAction] straight back to [BrowserActivity.runMenuAction]
  * through [onAction]; this sheet implements no browser behaviour of its own, exactly as
@@ -90,8 +93,6 @@ class MoreActionsSheet(
     )
 
     private val thisPageTiles = listOf(
-        Tile(DrawerAction.BOOKMARK_PAGE, BrowserIcon.BOOKMARK_ADD, R.string.drawer_bookmark),
-        Tile(DrawerAction.FIND_IN_PAGE, BrowserIcon.SEARCH, R.string.more_find_in_page),
         Tile(DrawerAction.TOGGLE_FULLSCREEN, BrowserIcon.FULLSCREEN_ENTER, R.string.drawer_fullscreen),
         Tile(DrawerAction.COPY_URL, BrowserIcon.COPY, R.string.more_copy_url),
         Tile(DrawerAction.PASTE_AND_GO, BrowserIcon.PASTE, R.string.more_paste_and_go),
@@ -107,8 +108,6 @@ class MoreActionsSheet(
 
     private val savedRows = listOf(
         CardRow(DrawerAction.BOOKMARKS, BrowserIcon.BOOKMARK_LIST, R.string.drawer_bookmarks),
-        CardRow(DrawerAction.HISTORY, BrowserIcon.HISTORY, R.string.more_history, R.string.more_history_hint),
-        CardRow(DrawerAction.DOWNLOADS, BrowserIcon.DOWNLOAD, R.string.more_downloads, R.string.more_downloads_hint),
         CardRow(DrawerAction.OPEN_EXTERNAL, BrowserIcon.OPEN_EXTERNAL, R.string.more_open_external, leavesApp = true),
     )
 
@@ -152,7 +151,7 @@ class MoreActionsSheet(
     }
 
     /**
-     * Header: "All actions" title and a round ✕. The [onBack] constructor param is kept for callers
+     * Header: "More actions" title and a round ✕. The [onBack] constructor param is kept for callers
      * but the back arrow is no longer rendered — the header is just the title and the close button.
      */
     private fun header(): View {
