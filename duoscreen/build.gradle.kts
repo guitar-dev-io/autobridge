@@ -52,7 +52,7 @@ dependencies {
     // Shizuku permission check, which the touch backend in :app reads too).
     implementation(project(":common"))
     // The car side is an ordinary CarAppService; nothing here needs the unofficial AA SDK.
-    implementation("androidx.car.app:app:1.7.0")
+    implementation("androidx.car.app:app:1.8.0")
     // SharedPreferences.edit {} in DuoScreenStore.
     implementation("androidx.core:core-ktx:1.18.0")
     // IActivityTaskManager/IInputManager are reached through Shizuku's binder path, and both
