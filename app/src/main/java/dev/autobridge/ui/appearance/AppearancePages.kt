@@ -586,7 +586,7 @@ internal object AppearancePages {
                     if (!on) actions.change { it.copy(iconStyle = style) }
                 }
             }
-        }, columns = 3, gapDp = 8))
+        }, columns = 2, gapDp = 8))
 
         body.add(AppearanceUi.label(context, context.getString(R.string.appearance_card_style)))
         val density = context.resources.displayMetrics.density

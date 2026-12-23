@@ -146,6 +146,7 @@
     <!-- Icons and cards page -->
     <string name="appearance_icon_style">Icon style</string>
     <string name="appearance_icon_tinted">Tinted</string>
+    <string name="appearance_icon_colorful">Colorful</string>
     <string name="appearance_icon_accent">Accent</string>
     <string name="appearance_icon_mono">Mono</string>
     <string name="appearance_card_style">Card style</string>

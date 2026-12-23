@@ -94,6 +94,7 @@ class SubtitleSettingsActivity : Activity() {
         body.stack(
             toggleRow(
                 title = "Translate subtitles",
+                icon = dev.autobridge.R.drawable.ic_menu_translate,
                 on = enabled,
                 onCaption = "On-device translation of the subtitle track",
                 offCaption = "Show the subtitle track as it is"
@@ -138,6 +139,7 @@ class SubtitleSettingsActivity : Activity() {
         body.stack(
             toggleRow(
                 title = "Show original too",
+                icon = dev.autobridge.R.drawable.ic_menu_subtitles,
                 on = showOriginal,
                 onCaption = "Keep the original line under the translation",
                 offCaption = "Only the translation"
@@ -168,6 +170,7 @@ class SubtitleSettingsActivity : Activity() {
         body.stack(
             toggleRow(
                 title = "Download on Wi-Fi only",
+                icon = dev.autobridge.R.drawable.ic_browser_download,
                 on = wifiOnly,
                 onCaption = "Models download only on an unmetered network",
                 offCaption = "Models download on any connection"
@@ -226,6 +229,7 @@ class SubtitleSettingsActivity : Activity() {
                 body.stack(
                     toggleRow(
                         title = "Free up space",
+                        icon = dev.autobridge.R.drawable.ic_menu_storage,
                         on = false,
                         onCaption = "",
                         offCaption = "Delete every model except the current pair"
@@ -313,6 +317,7 @@ class SubtitleSettingsActivity : Activity() {
 
     private fun toggleRow(
         title: String,
+        icon: Int,
         on: Boolean,
         onCaption: String,
         offCaption: String,
@@ -322,7 +327,8 @@ class SubtitleSettingsActivity : Activity() {
         title = title,
         subtitle = if (on) onCaption else offCaption,
         accent = if (on) accent else AutoBridgeDesign.TEXT_MUTED,
-        badgeText = if (on) "ON" else "OFF",
+        badgeIcon = icon,
+        checked = on,
         onClick = {
             onToggle()
             render()
@@ -331,7 +337,7 @@ class SubtitleSettingsActivity : Activity() {
 
     private fun hintRow(text: String): View = TextView(this).apply {
         this.text = text
-        textSize = 12f
+        textSize = 13f
         setTextColor(AutoBridgeDesign.TEXT_MUTED)
         setPadding(dp(14), dp(6), dp(14), dp(6))
     }
@@ -362,7 +368,7 @@ class SubtitleSettingsActivity : Activity() {
         })
         labels.addView(TextView(this@SubtitleSettingsActivity).apply {
             this.text = caption
-            textSize = 12f
+            textSize = 13f
             setTextColor(AutoBridgeDesign.TEXT_MUTED)
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END

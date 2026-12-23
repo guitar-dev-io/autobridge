@@ -71,9 +71,12 @@ object ScreenAppearance {
      * pastel accents would wash out on white.
      */
     fun readable(color: Int): Int {
-        if (!ThemeHolder.palette.isLight) return color
+        // The theme's own accent already comes in a light-page shade.
+        if (!ThemeHolder.palette.isLight || color == ThemeHolder.palette.accent) return color
         val hsv = FloatArray(3)
         Color.colorToHSV(color, hsv)
+        // Already a dark shade, for one a caller has passed through here before.
+        if (hsv[2] <= 0.6f) return color
         hsv[1] = (hsv[1] * 1.1f).coerceAtMost(1f)
         hsv[2] = hsv[2] * 0.55f
         return Color.HSVToColor(Color.alpha(color), hsv)

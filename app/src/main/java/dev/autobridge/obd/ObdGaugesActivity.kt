@@ -22,9 +22,11 @@ import android.widget.TextView
 import android.widget.Toast
 import dev.autobridge.R
 import dev.autobridge.i18n.AppLocale
+import dev.autobridge.profile.ActiveCarProfile
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.dp
 import dev.autobridge.ui.AutoBridgeDesign.stack
+import dev.autobridge.ui.SettingsUi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -56,6 +58,7 @@ class ObdGaugesActivity : Activity() {
     private var pendingAfterPermission: (() -> Unit)? = null
 
     private var imperial = false
+    private var showsTiles = false
     private val dials = HashMap<Gauge, DialView>()
     private val tiles = HashMap<Gauge, Tile>()
     private var adapterTitle: TextView? = null
@@ -120,19 +123,6 @@ class ObdGaugesActivity : Activity() {
         body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.obd_section_adapter)), gap = 2)
         body.stack(connectionCard())
         val demo = ObdConnection.state.value.demo
-        body.stack(
-            AutoBridgeDesign.contentRow(
-                context = this,
-                title = getString(R.string.obd_demo),
-                subtitle = getString(if (demo) R.string.obd_status_demo else R.string.obd_demo_caption),
-                accent = if (demo) ZoneColors.CAUTION else AutoBridgeDesign.TEXT_MUTED,
-                badgeText = if (demo) "ON" else "OFF",
-                onClick = {
-                    if (demo) ObdConnection.stop() else ObdConnection.startDemo(this)
-                    render()
-                }
-            )
-        )
 
         val gaugesTitle = getString(R.string.obd_title) + if (demo) " • " + getString(R.string.obd_demo_badge) else ""
         body.stack(AutoBridgeDesign.sectionLabel(this, gaugesTitle), gap = 2)
@@ -146,7 +136,16 @@ class ObdGaugesActivity : Activity() {
         }
         body.stack(dialRow)
 
-        for (pair in phoneTiles().chunked(2)) {
+        // A dozen empty tiles say nothing: they come with the connection, a line stands in until then.
+        showsTiles = ObdConnection.isRunning
+        if (!showsTiles) body.stack(TextView(this).apply {
+            text = getString(R.string.obd_more_when_connected, phoneTiles().size)
+            textSize = 13.5f
+            gravity = Gravity.CENTER
+            setTextColor(AutoBridgeDesign.TEXT_MUTED)
+            setPadding(dp(8), dp(4), dp(8), 0)
+        })
+        for (pair in (if (showsTiles) phoneTiles() else emptyList()).chunked(2)) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for ((index, gauge) in pair.withIndex()) {
                 val tile = Tile(this, GaugeLabels.text(this, gauge))
@@ -159,109 +158,10 @@ class ObdGaugesActivity : Activity() {
             body.stack(row)
         }
 
-        body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.obd_section_vehicle)), gap = 2)
-        val car = ObdSettings.vehicle(this)
-        carRow(body, R.string.obd_car_make, car?.make, "1") { chooseMake() }
-        if (car != null) {
-            carRow(body, R.string.obd_car_year, car.year?.toString(), "2") { chooseYear(car) }
-            val year = car.year
-            if (year != null) carRow(body, R.string.obd_car_model, car.model, "3") { chooseModel(car, year) }
-            val model = car.model
-            if (year != null && model != null) carRow(body, R.string.obd_car_engine, car.engine, "4") { chooseEngine(car, year, model) }
-        }
-        val vehicle = ObdSettings.profile(this)
-        body.stack(
-            AutoBridgeDesign.contentRow(
-                context = this,
-                title = getString(R.string.obd_transmission),
-                subtitle = profileName(vehicle),
-                accent = accent,
-                badgeText = vehicle.make.take(1).ifEmpty { "?" },
-                onClick = { chooseProfile(vehicle) }
-            )
-        )
-        body.stack(
-            AutoBridgeDesign.contentRow(
-                context = this,
-                title = getString(R.string.obd_imperial),
-                subtitle = getString(if (imperial) R.string.obd_imperial_on else R.string.obd_imperial_off),
-                accent = if (imperial) accent else AutoBridgeDesign.TEXT_MUTED,
-                badgeText = if (imperial) "ON" else "OFF",
-                onClick = {
-                    ObdSettings.setImperial(this, !imperial)
-                    render()
-                }
-            )
-        )
-        val auto = ObdSettings.autoConnect(this)
-        body.stack(
-            AutoBridgeDesign.contentRow(
-                context = this,
-                title = getString(R.string.obd_auto),
-                subtitle = getString(R.string.obd_auto_caption),
-                accent = if (auto) accent else AutoBridgeDesign.TEXT_MUTED,
-                badgeText = if (auto) "ON" else "OFF",
-                onClick = {
-                    ObdSettings.setAutoConnect(this, !auto)
-                    render()
-                }
-            )
-        )
-        val dtcAlerts = ObdSettings.dtcAlerts(this)
-        body.stack(
-            AutoBridgeDesign.contentRow(
-                context = this,
-                title = getString(R.string.obd_dtc_alerts),
-                subtitle = getString(R.string.obd_dtc_alerts_caption),
-                accent = if (dtcAlerts) accent else AutoBridgeDesign.TEXT_MUTED,
-                badgeText = if (dtcAlerts) "ON" else "OFF",
-                onClick = {
-                    ObdSettings.setDtcAlerts(this, !dtcAlerts)
-                    render()
-                }
-            )
-        )
-
-        body.stack(
-            AutoBridgeDesign.contentRow(
-                context = this,
-                title = getString(R.string.obd_dtc_title),
-                subtitle = getString(R.string.obd_dtc_row_caption),
-                accent = accent,
-                badgeIcon = dev.autobridge.R.drawable.ic_browser_warning,
-                onClick = { startActivity(ObdDtcActivity.intent(this)) }
-            )
-        )
-        body.stack(
-            AutoBridgeDesign.contentRow(
-                context = this,
-                title = getString(R.string.obdt_title),
-                subtitle = getString(R.string.obdt_row_caption),
-                accent = accent,
-                badgeIcon = dev.autobridge.R.drawable.ic_car_maintenance,
-                onClick = { startActivity(ObdToolsActivity.intent(this)) }
-            )
-        )
-        body.stack(
-            AutoBridgeDesign.contentRow(
-                context = this,
-                title = getString(R.string.obd_layout_row),
-                subtitle = getString(R.string.obd_layout_row_caption),
-                accent = accent,
-                badgeText = "▦",
-                onClick = { startActivity(ObdLayoutActivity.intent(this)) }
-            )
-        )
-        body.stack(
-            AutoBridgeDesign.contentRow(
-                context = this,
-                title = getString(R.string.obd_diag),
-                subtitle = getString(R.string.obd_diag_caption),
-                accent = AutoBridgeDesign.TEXT_MUTED,
-                badgeIcon = dev.autobridge.R.drawable.ic_menu_diagnostics,
-                onClick = { showDiagnostics() }
-            )
-        )
+        body.stack(SettingsUi.group(this, getString(R.string.obd_section_vehicle), vehicleRows()))
+        body.stack(SettingsUi.group(this, getString(R.string.obd_section_check), checkRows()))
+        body.stack(SettingsUi.group(this, getString(R.string.obd_section_display), displayRows()))
+        body.stack(SettingsUi.group(this, getString(R.string.obd_section_connection), connectionRows(demo)))
 
         AutoBridgeDesign.showPage(
             this,
@@ -278,6 +178,65 @@ class ObdGaugesActivity : Activity() {
         )
         refresh()
     }
+
+    /** The car the readings belong to: its profile, what it is, and the gauge set that suits it. */
+    private fun vehicleRows(): List<View> = buildList {
+        val profile = ActiveCarProfile.custom
+        add(settingsRow(
+            R.string.car_profiles_title,
+            profile?.let { getString(R.string.obd_car_profile_own, it.name) } ?: getString(R.string.obd_car_profile_shared),
+            R.drawable.ic_menu_person
+        ) { startActivity(Intent(this@ObdGaugesActivity, dev.autobridge.profile.CarProfilesActivity::class.java)) })
+        val car = ObdSettings.vehicle(this@ObdGaugesActivity)
+        val caption = car?.let { listOfNotNull(it.label, it.engine).joinToString(" · ") } ?: getString(R.string.obd_car_not_chosen)
+        add(settingsRow(R.string.obd_car, caption, R.drawable.ic_tile_car) { if (car == null) chooseMake() else editCar(car) })
+        val gaugeSet = ObdSettings.profile(this@ObdGaugesActivity)
+        add(settingsRow(R.string.obd_transmission, profileName(gaugeSet), R.drawable.ic_tile_gauge) { chooseProfile(gaugeSet) })
+    }
+
+    private fun checkRows(): List<View> = listOf(
+        settingsRow(R.string.obd_dtc_title, getString(R.string.obd_dtc_row_caption), R.drawable.ic_menu_diagnostics) {
+            startActivity(ObdDtcActivity.intent(this))
+        },
+        switch(R.string.obd_dtc_alerts, R.string.obd_dtc_alerts_caption, R.drawable.ic_browser_warning, ObdSettings.dtcAlerts(this)) {
+            ObdSettings.setDtcAlerts(this, it)
+        },
+        settingsRow(R.string.obdt_title, getString(R.string.obdt_row_caption), R.drawable.ic_car_maintenance) {
+            startActivity(ObdToolsActivity.intent(this))
+        }
+    )
+
+    private fun displayRows(): List<View> = listOf(
+        settingsRow(R.string.obd_layout_row, getString(R.string.obd_layout_row_caption), R.drawable.ic_menu_grid) {
+            startActivity(ObdLayoutActivity.intent(this))
+        },
+        SettingsUi.segmentRow(
+            this, getString(R.string.obd_imperial),
+            listOf(false to getString(R.string.obd_unit_metric), true to getString(R.string.obd_unit_imperial)), imperial
+        ) {
+            ObdSettings.setImperial(this, it)
+            render()
+        }
+    )
+
+    private fun connectionRows(demo: Boolean): List<View> = listOf(
+        switch(R.string.obd_auto, R.string.obd_auto_caption, R.drawable.ic_menu_autostart, ObdSettings.autoConnect(this)) {
+            ObdSettings.setAutoConnect(this, it)
+        },
+        switch(R.string.obd_demo, if (demo) R.string.obd_status_demo else R.string.obd_demo_caption, R.drawable.ic_browser_play, demo) {
+            if (it) ObdConnection.startDemo(this) else ObdConnection.stop()
+        },
+        settingsRow(R.string.obd_diag, getString(R.string.obd_diag_caption), R.drawable.ic_menu_log) { showDiagnostics() }
+    )
+
+    private fun settingsRow(title: Int, caption: String, icon: Int, onClick: () -> Unit): View =
+        SettingsUi.row(this, getString(title), caption, icon, accent, onClick)
+
+    private fun switch(title: Int, caption: Int, icon: Int, on: Boolean, set: (Boolean) -> Unit): View =
+        SettingsUi.switchRow(this, getString(title), getString(caption), icon, accent, on) {
+            set(!on)
+            render()
+        }
 
     private fun connectionCard(): View {
         val card = LinearLayout(this).apply {
@@ -296,6 +255,15 @@ class ObdGaugesActivity : Activity() {
         }
         card.addView(adapterTitle)
         card.addView(statusLine, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+        if (ObdSettings.adapter(this) == null && !ObdConnection.isRunning) {
+            // Nothing to connect, change or reconnect yet: the one step there is.
+            connectButton = null
+            card.addView(
+                button(primary = true, label = getString(R.string.obd_choose_adapter)) { chooseAdapter() },
+                LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(12) }
+            )
+            return card
+        }
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         connectButton = button(primary = true) { toggleConnection() }
         buttons.addView(connectButton, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(8) })
@@ -333,6 +301,8 @@ class ObdGaugesActivity : Activity() {
     // ---- Live values --------------------------------------------------------------------------
 
     private fun refresh() {
+        // The link can start or stop on its own; the page then gains or loses its tiles.
+        if (showsTiles != ObdConnection.isRunning) return render()
         val now = SystemClock.elapsedRealtime()
         val telemetry = PhoneCompass.addTo(ObdConnection.telemetry.value)
         for ((gauge, dial) in dials) {
@@ -479,17 +449,24 @@ class ObdGaugesActivity : Activity() {
 
     // ---- The car: make, then year, model and engine ---------------------------------------------
 
-    private fun carRow(body: LinearLayout, title: Int, value: String?, step: String, onClick: () -> Unit) {
-        body.stack(
-            AutoBridgeDesign.contentRow(
-                context = this,
-                title = getString(title),
-                subtitle = value ?: getString(R.string.obd_car_not_chosen),
-                accent = if (value != null) accent else AutoBridgeDesign.TEXT_MUTED,
-                badgeText = step,
-                onClick = onClick
-            )
-        )
+    /** The chosen car's parts, so one of them can be changed without going through the others. */
+    private fun editCar(car: Vehicle) {
+        val year = car.year
+        val model = car.model
+        val open = getString(R.string.obd_car_not_chosen)
+        val parts = buildList<Pair<String, () -> Unit>> {
+            add("${getString(R.string.obd_car_make)}: ${car.make}" to { chooseMake() })
+            add("${getString(R.string.obd_car_year)}: ${year ?: open}" to { chooseYear(car) })
+            if (year != null) add("${getString(R.string.obd_car_model)}: ${model ?: open}" to { chooseModel(car, year) })
+            if (year != null && model != null) {
+                add("${getString(R.string.obd_car_engine)}: ${car.engine ?: open}" to { chooseEngine(car, year, model) })
+            }
+        }
+        AlertDialog.Builder(this, dev.autobridge.settings.ScreenAppearance.dialogTheme())
+            .setTitle(R.string.obd_car)
+            .setItems(parts.map { it.first }.toTypedArray()) { _, index -> parts[index].second() }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
     }
 
     private fun saveCar(car: Vehicle?) {
@@ -638,7 +615,7 @@ class ObdGaugesActivity : Activity() {
             setPadding(context.dp(12), context.dp(10), context.dp(12), context.dp(10))
             addView(TextView(context).apply {
                 text = name
-                textSize = 12f
+                textSize = 13f
                 maxLines = 1
                 setTextColor(AutoBridgeDesign.TEXT_MUTED)
             })

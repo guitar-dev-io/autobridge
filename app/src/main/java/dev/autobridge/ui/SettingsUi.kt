@@ -7,6 +7,7 @@ import android.graphics.Typeface
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -113,13 +114,12 @@ object SettingsUi {
         addView(
             TextView(context).apply {
                 text = title
-                textSize = 15f
+                textSize = 16f
                 setTextColor(AutoBridgeDesign.TEXT)
                 typeface = AppFonts.medium()
             },
             LinearLayout.LayoutParams(-2, -2).apply { if (icon != 0) marginStart = context.dp(12) }
         )
-        addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
         addView(
             TextView(context).apply {
                 text = value
@@ -129,7 +129,8 @@ object SettingsUi {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             },
-            LinearLayout.LayoutParams(-2, -2).apply { marginStart = context.dp(8) }
+            // The room the title leaves, so a long value ends in an ellipsis and not under the edge.
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = context.dp(8) }
         )
         addView(chevron(context))
     }
@@ -143,8 +144,8 @@ object SettingsUi {
         context: Context,
         title: String,
         caption: String,
-        icon: Int,
-        accent: Int,
+        icon: Int = 0,
+        accent: Int = AutoBridgeDesign.ACCENT_SYSTEM,
         checked: Boolean,
         onToggle: () -> Unit,
     ): View = base(context).apply {
@@ -152,26 +153,68 @@ object SettingsUi {
         isClickable = true
         isFocusable = true
         setOnClickListener { onToggle() }
-        addView(badge(context, icon, accent))
-        addView(labels(context, title, caption), LinearLayout.LayoutParams(0, -2, 1f))
-        addView(
+        if (icon != 0) addView(badge(context, icon, accent))
+        addView(labels(context, title, caption, inset = icon != 0), LinearLayout.LayoutParams(0, -2, 1f))
+        addSwitch(this, checked)
+    }
+
+    /** Ends [row] with a switch showing [checked], and tells a screen reader the row is one. */
+    fun addSwitch(row: LinearLayout, checked: Boolean) {
+        val context = row.context
+        row.accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = Switch::class.java.name
+                info.isCheckable = true
+                info.isChecked = checked
+            }
+        }
+        row.addView(
             Switch(context).apply {
                 isChecked = checked
                 // The row owns the gesture; the switch is the indicator on it.
                 isClickable = false
                 isFocusable = false
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                thumbTintList = ColorStateList.valueOf(
-                    if (checked) AutoBridgeDesign.ACCENT else AutoBridgeDesign.TEXT_MUTED
-                )
-                trackTintList = ColorStateList.valueOf(
-                    if (checked) AutoBridgeDesign.tint(AutoBridgeDesign.ACCENT, 0.5f)
-                    else AutoBridgeDesign.HAIRLINE
-                )
+                tintSwitch(this)
             },
             LinearLayout.LayoutParams(-2, -2).apply { marginStart = context.dp(8) }
         )
     }
+
+    /** The app's one switch look: accent when on, and an off state that still shows on a card. */
+    fun tintSwitch(switch: Switch) {
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        val muted = AutoBridgeDesign.TEXT_MUTED
+        switch.thumbTintList = ColorStateList(states, intArrayOf(AutoBridgeDesign.ACCENT, muted))
+        switch.trackTintList = ColorStateList(
+            states, intArrayOf(AutoBridgeDesign.tint(AutoBridgeDesign.ACCENT, 0.7f), AutoBridgeDesign.tint(muted, 0.7f))
+        )
+    }
+
+    /**
+     * A row that names a choice and shows the current [value] at the end in the accent, with
+     * [caption] saying what that value does.
+     */
+    fun choiceRow(context: Context, title: String, value: String, caption: String, icon: Int = 0, onClick: () -> Unit): View =
+        base(context).apply {
+            contentDescription = "$title, $value"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+            if (icon != 0) addView(badge(context, icon, AutoBridgeDesign.ACCENT))
+            addView(labels(context, title, caption, inset = icon != 0), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(TextView(context).apply {
+                text = value
+                textSize = 14f
+                setTextColor(AutoBridgeDesign.ACCENT)
+                typeface = AppFonts.medium()
+                gravity = Gravity.END
+                maxLines = 2
+                maxWidth = context.dp(130)
+            }, LinearLayout.LayoutParams(-2, -2))
+            addView(chevron(context))
+        }
 
     /**
      * A labelled segmented control: the label on the left, the options as one pill on the right when
@@ -188,7 +231,7 @@ object SettingsUi {
         addView(
             TextView(context).apply {
                 text = title
-                textSize = 15f
+                textSize = 16f
                 setTextColor(AutoBridgeDesign.TEXT)
                 typeface = AppFonts.medium()
             },
@@ -254,7 +297,7 @@ object SettingsUi {
         setPadding(context.dp(14), context.dp(12), context.dp(14), context.dp(12))
         val value = TextView(context).apply {
             text = valueText(progress)
-            textSize = 15f
+            textSize = 16f
             setTextColor(AutoBridgeDesign.ACCENT)
             typeface = AppFonts.bold()
         }
@@ -263,7 +306,7 @@ object SettingsUi {
             gravity = Gravity.CENTER_VERTICAL
             addView(TextView(context).apply {
                 text = title
-                textSize = 15f
+                textSize = 16f
                 setTextColor(AutoBridgeDesign.TEXT)
                 typeface = AppFonts.medium()
             }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -294,7 +337,7 @@ object SettingsUi {
      * No badge and no chevron, because it opens nothing.
      */
     fun captionRow(context: Context, title: String, caption: String): View = base(context).apply {
-        addView(labels(context, title, caption), LinearLayout.LayoutParams(0, -2, 1f))
+        addView(labels(context, title, caption, inset = false), LinearLayout.LayoutParams(0, -2, 1f))
     }
 
     /**
@@ -346,33 +389,30 @@ object SettingsUi {
     }
 
     private fun badge(context: Context, icon: Int, accent: Int): View = FrameLayout(context).apply {
-        background = AutoBridgeDesign.surface(
-            context, AutoBridgeDesign.tint(accent, 0.16f), 12, AutoBridgeDesign.tint(accent, 0.3f)
-        )
+        val badge = AutoBridgeDesign.badge(accent)
+        background = AutoBridgeDesign.surface(context, badge.fill, 12, badge.edge)
         addView(ImageView(context).apply {
             setImageResource(icon)
-            setColorFilter(accent)
+            setColorFilter(badge.glyph)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, FrameLayout.LayoutParams(context.dp(21), context.dp(21), Gravity.CENTER))
         layoutParams = LinearLayout.LayoutParams(context.dp(BADGE), context.dp(BADGE))
     }
 
-    private fun labels(context: Context, title: String, caption: String): View =
+    private fun labels(context: Context, title: String, caption: String, inset: Boolean = true): View =
         LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(context.dp(12), 0, context.dp(8), 0)
+            setPadding(if (inset) context.dp(12) else 0, 0, context.dp(8), 0)
             addView(TextView(context).apply {
                 text = title
-                textSize = 15f
+                textSize = 16f
                 setTextColor(AutoBridgeDesign.TEXT)
                 typeface = AppFonts.medium()
             })
             if (caption.isNotBlank()) addView(TextView(context).apply {
                 text = caption
-                textSize = 12.5f
+                textSize = 13.5f
                 setTextColor(AutoBridgeDesign.TEXT_MUTED)
-                maxLines = 2
-                ellipsize = TextUtils.TruncateAt.END
                 setPadding(0, context.dp(2), 0, 0)
             })
         }

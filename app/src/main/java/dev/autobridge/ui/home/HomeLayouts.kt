@@ -1,6 +1,8 @@
 package dev.autobridge.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,8 +44,9 @@ data class HomeEntry(
 fun DashboardCards(look: HomeLook, cards: List<HomeEntry>) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         cards.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { entry -> DashboardCard(look, entry, Modifier.weight(1f)) }
+            // One height per row, whatever the captions wrap to.
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { entry -> DashboardCard(look, entry, Modifier.weight(1f).fillMaxHeight()) }
                 if (pair.size == 1) Box(Modifier.weight(1f))
             }
         }
@@ -59,7 +62,7 @@ private fun DashboardCard(look: HomeLook, entry: HomeEntry, modifier: Modifier) 
         modifier = modifier.heightIn(min = 118.dp)
     ) {
         Column(
-            Modifier.homeCard(look).padding(14.dp),
+            Modifier.fillMaxSize().homeCard(look).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             IconChip(look, entry.item, entry.icon, size = 40.dp, iconSize = 20.dp, shape = look.chipShape)
@@ -87,7 +90,7 @@ fun QuickLaunchRow(look: HomeLook, entries: List<HomeEntry>) {
                     Text(
                         entry.title,
                         color = look.textSecondary,
-                        fontSize = 11.sp,
+                        fontSize = 13.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,

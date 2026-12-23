@@ -355,7 +355,7 @@ class DesktopChromeSetupActivity : Activity() {
 
     private fun error(text: String) = TextView(this).apply {
         this.text = text.take(400)
-        textSize = 12f
+        textSize = 13f
         setTextColor(AutoBridgeDesign.DANGER)
         setPadding(0, dp(6), 0, 0)
     }

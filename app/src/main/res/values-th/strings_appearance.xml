@@ -134,6 +134,7 @@
 
     <string name="appearance_icon_style">รูปแบบไอคอน</string>
     <string name="appearance_icon_tinted">สีอ่อน</string>
+    <string name="appearance_icon_colorful">หลากสี</string>
     <string name="appearance_icon_accent">สีเน้น</string>
     <string name="appearance_icon_mono">ขาวดำ</string>
     <string name="appearance_card_style">รูปแบบการ์ด</string>

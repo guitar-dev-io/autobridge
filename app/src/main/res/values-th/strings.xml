@@ -2364,4 +2364,8 @@
     <string name="radio_songs_copied">คัดลอกแล้ว: %1$s</string>
     <string name="car_radio_songs_clear_title">ล้างรายการเพลงหรือไม่</string>
     <string name="car_radio_songs_clear_message">เพลงที่จำไว้ทั้งหมดจะถูกลบ และย้อนกลับไม่ได้</string>
+    <string name="mirror_scale_fit">พอดี</string>
+    <string name="mirror_scale_fill">เต็มจอ</string>
+    <string name="mirror_scale_stretch">ยืด</string>
+    <string name="mirror_scale_one_to_one">1:1</string>
 </resources>

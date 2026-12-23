@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import dev.autobridge.obd.profile.BuiltInProfiles
 import dev.autobridge.obd.profile.VehicleProfile
+import dev.autobridge.profile.ActiveCarProfile
 
 /** The adapter the user picked, and the vehicle choices the gauges depend on. */
 object ObdSettings {
@@ -25,25 +26,54 @@ object ObdSettings {
         else putString("address", adapter.address).putString("name", adapter.name)
     }
 
+    /** The car and gauge set in use; see [GaugeCar] for how the car profile decides. */
+    private fun choice(context: Context): GaugeCar.Choice {
+        val p = prefs(context)
+        fun saved(suffix: String) = GaugeCar.Choice(
+            Vehicle.decode(p.getString("vehicle$suffix", null)),
+            p.getString("profile$suffix", null)
+        )
+        val car = ActiveCarProfile.custom ?: return saved("")
+        val own = if (p.contains("vehicle@${car.id}")) saved("@${car.id}") else null
+        val named = if (own != null) null else runCatching { VehicleCatalog.get(context).find("${car.vehicle} ${car.name}") }.getOrNull()
+        return GaugeCar.resolve(own, named, saved(""))
+    }
+
+    /** Saves for the car profile in use, or for every car when there is none. */
+    private fun save(context: Context, vehicle: Vehicle?, profileId: String) {
+        val id = ActiveCarProfile.custom?.id
+        prefs(context).edit {
+            // An empty car is still a choice for a profile: "not sure" must not bring another back.
+            if (id != null) putString("vehicle@$id", vehicle?.encode().orEmpty()).putString("profile@$id", profileId)
+            else {
+                if (vehicle == null) remove("vehicle") else putString("vehicle", vehicle.encode())
+                putString("profile", profileId)
+            }
+        }
+        applyProfile(context)
+    }
+
+    /** Drops what was chosen for a car profile that is being deleted. */
+    fun forgetCarProfile(context: Context, id: String) =
+        prefs(context).edit { remove("vehicle@$id").remove("profile@$id") }
+
     /**
      * The vehicle profile in use. A value saved by an older version (the Ranger gearbox choice) is
      * carried over; with nothing saved the generic OBD-II profile applies, which reads only what
      * every car answers the same way.
      */
     fun profileId(context: Context): String {
-        val p = prefs(context)
-        p.getString("profile", null)?.takeIf { BuiltInProfiles.findResolved(it) != null }?.let { return it }
-        return ProfileMigration.fromLegacy(p.getString("transmission", null))
+        val choice = choice(context)
+        choice.profileId?.takeIf { BuiltInProfiles.findResolved(it) != null }?.let { return it }
+        return choice.vehicle?.let(BuiltInProfiles::idFor)
+            ?: ProfileMigration.fromLegacy(prefs(context).getString("transmission", null))
     }
 
     fun profile(context: Context): VehicleProfile =
         BuiltInProfiles.findResolved(profileId(context))
             ?: checkNotNull(BuiltInProfiles.findResolved(BuiltInProfiles.GENERIC_ID))
 
-    fun setProfileId(context: Context, id: String) {
-        prefs(context).edit { putString("profile", id) }
-        applyProfile(context)
-    }
+    fun setProfileId(context: Context, id: String) = save(context, vehicle(context), id)
 
     /** Makes the gauges (names, units, zones) follow the saved profile; call before drawing them. */
     fun applyProfile(context: Context) {
@@ -54,15 +84,11 @@ object ObdSettings {
     }
 
     /** The car the person chose, or null when they have not. */
-    fun vehicle(context: Context): Vehicle? = Vehicle.decode(prefs(context).getString("vehicle", null))
+    fun vehicle(context: Context): Vehicle? = choice(context).vehicle
 
     /** Saves the car and moves to the gauge set that suits it; that can still be changed by hand. */
-    fun setVehicle(context: Context, vehicle: Vehicle?) {
-        prefs(context).edit {
-            if (vehicle == null) remove("vehicle") else putString("vehicle", vehicle.encode())
-        }
-        setProfileId(context, vehicle?.let(BuiltInProfiles::idFor) ?: BuiltInProfiles.GENERIC_ID)
-    }
+    fun setVehicle(context: Context, vehicle: Vehicle?) =
+        save(context, vehicle, vehicle?.let(BuiltInProfiles::idFor) ?: BuiltInProfiles.GENERIC_ID)
 
     /**
      * Connect on its own when the car connects or the gauges screen opens. On unless switched off:

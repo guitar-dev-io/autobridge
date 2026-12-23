@@ -292,8 +292,10 @@ class HomeDashboardAppearanceTest {
     @Test
     fun `icon styles paint the chip as on the phone`() {
         val radio = HomeDashboardTheme.ACCENT_RADIO
-        val tinted = look(AppearanceSpec(iconStyle = IconStyle.TINTED)).chip(radio)
-        assertEquals("tinted keeps the feature's hue", radio, tinted.glyph)
+        val tintedLook = look(AppearanceSpec(iconStyle = IconStyle.TINTED))
+        val tinted = tintedLook.chip(radio)
+        assertEquals("tinted is one colour for every feature", tintedLook.accent, tinted.glyph)
+        assertEquals(radio, look(AppearanceSpec(iconStyle = IconStyle.COLORFUL)).chip(radio).glyph)
         assertNotEquals(tinted.glyph, tinted.fill)
 
         val accentLook = look(AppearanceSpec(iconStyle = IconStyle.ACCENT))

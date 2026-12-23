@@ -386,7 +386,7 @@ class DuoScreenSettingsActivity : Activity() {
             })
             text.addView(TextView(this@DuoScreenSettingsActivity).apply {
                 this.text = getString(hint)
-                textSize = 12f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.TEXT_MUTED)
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
@@ -426,7 +426,7 @@ class DuoScreenSettingsActivity : Activity() {
      */
     private fun paneAccent(index: Int): Int = when (index) {
         0 -> ScreenAppearance.readable(AutoBridgeDesign.ACCENT_ONLINE)
-        1 -> ScreenAppearance.readable(AutoBridgeDesign.ACCENT_FAVORITE)
+        1 -> ScreenAppearance.readable(dev.autobridge.design.DesignTokens.Phone.ACCENT_FAVORITE)
         else -> AutoBridgeDesign.ACCENT
     }
 
@@ -502,7 +502,7 @@ class DuoScreenSettingsActivity : Activity() {
             addView(TextView(this@DuoScreenSettingsActivity).apply {
                 text = if (blocked) "⚠ " + getString(R.string.duo_protected_badge)
                 else getString(R.string.duo_screen_preview_tap_hint, paneTitle)
-                textSize = 11.5f
+                textSize = 13f
                 gravity = Gravity.CENTER
                 setTextColor(if (blocked) ThemeHolder.palette.warn else accent)
                 maxLines = 1
@@ -599,7 +599,7 @@ class DuoScreenSettingsActivity : Activity() {
 
             addView(TextView(this@DuoScreenSettingsActivity).apply {
                 text = getString(R.string.duo_screen_content_scale_hint)
-                textSize = 12f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.TEXT_MUTED)
                 maxLines = 2
                 setPadding(0, dp(2), 0, 0)
@@ -612,18 +612,12 @@ class DuoScreenSettingsActivity : Activity() {
         }
     }
 
-    /** A row of 5 preset mini-diagram chips, each drawn for the current [paneCount]. */
+    /** The preset mini-diagram chips, three to a row so their names fit, drawn for [paneCount]. */
     private fun presetChipRow(paneCount: Int, selected: DuoScreenPreset): View = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        DuoScreenPreset.entries.forEachIndexed { index, preset ->
-            val active = preset == selected
-            addView(
-                presetChip(paneCount, preset, active),
-                LinearLayout.LayoutParams(0, -2, 1f).apply {
-                    if (index > 0) marginStart = dp(6)
-                }
-            )
+        orientation = LinearLayout.VERTICAL
+        val chips = DuoScreenPreset.entries.map { presetChip(paneCount, it, it == selected) }
+        AutoBridgeDesign.grid(this@DuoScreenSettingsActivity, chips, columns = 3).forEachIndexed { index, row ->
+            addView(row, LinearLayout.LayoutParams(-1, -2).apply { if (index > 0) topMargin = dp(8) })
         }
     }
 
@@ -652,7 +646,7 @@ class DuoScreenSettingsActivity : Activity() {
             // Label
             addView(TextView(this@DuoScreenSettingsActivity).apply {
                 text = preset.label(this@DuoScreenSettingsActivity)
-                textSize = 10f
+                textSize = 13f
                 gravity = Gravity.CENTER
                 maxLines = 2
                 setTextColor(if (active) AutoBridgeDesign.ACCENT else AutoBridgeDesign.TEXT_MUTED)
@@ -765,7 +759,7 @@ class DuoScreenSettingsActivity : Activity() {
             })
             addView(TextView(this@DuoScreenSettingsActivity).apply {
                 text = getString(R.string.duo_screen_reset_layout_hint)
-                textSize = 12.5f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.TEXT_MUTED)
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
@@ -1003,7 +997,7 @@ class DuoScreenSettingsActivity : Activity() {
             addView(ImageView(themed), LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(
                 TextView(themed).apply {
-                    textSize = 12f
+                    textSize = 13f
                     gravity = Gravity.CENTER
                     // Two lines, because a lot of app names do not fit in one at this width and a
                     // name cut to "Google Pl..." is no better than no name.

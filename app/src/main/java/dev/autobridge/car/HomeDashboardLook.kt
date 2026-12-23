@@ -128,8 +128,8 @@ internal data class HomeDashboardLook(
 
     /** How an icon chip for a feature of [featureAccent] is painted under [iconStyle]. */
     fun chip(featureAccent: Int): Chip = when (iconStyle) {
-        IconStyle.TINTED -> {
-            val h = hue(featureAccent)
+        IconStyle.TINTED, IconStyle.COLORFUL -> {
+            val h = if (iconStyle == IconStyle.COLORFUL) hue(featureAccent) else palette.accent
             Chip(
                 fill = HomeDashboardTheme.mix(palette.surface, h, if (light) 0.12f else HomeDashboardTheme.ICON_TILE_TINT * 2f),
                 edge = HomeDashboardTheme.mix(palette.surface, h, HomeDashboardTheme.ICON_TILE_BORDER_TINT),

@@ -127,10 +127,10 @@ class CostsActivity : Activity() {
     private fun summaryCard(thisMonth: MonthCost, average: MonthCost?) = CarToolViews.card(this) {
         addView(CarToolViews.text(context, getString(R.string.money_baht, money(thisMonth.totalBaht)), 32f, bold = true))
         if (thisMonth.totalBaht > 0) {
-            addView(CarToolViews.splitBar(context, thisMonth.fuelBaht, thisMonth.otherBaht, ScreenAppearance.readable(AutoBridgeDesign.ACCENT_FILES), ScreenAppearance.readable(AutoBridgeDesign.ACCENT_SYSTEM)))
+            addView(CarToolViews.splitBar(context, thisMonth.fuelBaht, thisMonth.otherBaht, ScreenAppearance.readable(dev.autobridge.design.DesignTokens.Phone.ACCENT_FILES), ScreenAppearance.readable(dev.autobridge.design.DesignTokens.Phone.ACCENT_SYSTEM)))
             addView(CarToolViews.legend(context, listOf(
-                ScreenAppearance.readable(AutoBridgeDesign.ACCENT_FILES) to getString(R.string.costs_legend_fuel, money(thisMonth.fuelBaht)),
-                ScreenAppearance.readable(AutoBridgeDesign.ACCENT_SYSTEM) to getString(R.string.costs_legend_other, money(thisMonth.otherBaht))
+                ScreenAppearance.readable(dev.autobridge.design.DesignTokens.Phone.ACCENT_FILES) to getString(R.string.costs_legend_fuel, money(thisMonth.fuelBaht)),
+                ScreenAppearance.readable(dev.autobridge.design.DesignTokens.Phone.ACCENT_SYSTEM) to getString(R.string.costs_legend_other, money(thisMonth.otherBaht))
             )))
         }
         average?.let { addView(CarToolViews.text(context, getString(R.string.costs_average_short, money(it.totalBaht)), 13f, AutoBridgeDesign.TEXT_MUTED, top = 8)) }

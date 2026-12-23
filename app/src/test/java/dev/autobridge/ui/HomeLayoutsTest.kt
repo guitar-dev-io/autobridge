@@ -81,9 +81,14 @@ class HomeLayoutsTest {
         val light = ThemeResolver.resolve(AppearanceSpec(mode = ThemeMode.LIGHT))
 
         val tinted = PhoneHomeLayout.chipColors(Item.RADIO, IconStyle.TINTED, dark)
-        assertEquals(Item.RADIO.hueDark, tinted.glyph)
-        assertEquals(ThemeResolver.withAlpha(Item.RADIO.hueDark, 0x29), tinted.fill)
-        assertEquals(Item.RADIO.hueLight, PhoneHomeLayout.chipColors(Item.RADIO, IconStyle.TINTED, light).glyph)
+        assertEquals(dark.accent, tinted.glyph)
+        assertEquals("one colour for every section", tinted, PhoneHomeLayout.chipColors(Item.TV, IconStyle.TINTED, dark))
+        assertEquals(light.accent, PhoneHomeLayout.chipColors(Item.RADIO, IconStyle.TINTED, light).glyph)
+
+        val colorful = PhoneHomeLayout.chipColors(Item.RADIO, IconStyle.COLORFUL, dark)
+        assertEquals(Item.RADIO.hueDark, colorful.glyph)
+        assertEquals(ThemeResolver.withAlpha(Item.RADIO.hueDark, 0x29), colorful.fill)
+        assertEquals(Item.RADIO.hueLight, PhoneHomeLayout.chipColors(Item.RADIO, IconStyle.COLORFUL, light).glyph)
 
         val accent = PhoneHomeLayout.chipColors(Item.TV, IconStyle.ACCENT, light)
         assertEquals(light.accent, accent.fill)

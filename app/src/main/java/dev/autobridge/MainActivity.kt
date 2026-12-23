@@ -1151,7 +1151,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     customRows = listOf(bypassRow)
                 ),
                 SettingsGroup(getString(R.string.settings_group_general), listOf(
-                    settingsValueEntry(
+                    settingsEntry(
                         getString(R.string.agent_screen_title),
                         getString(R.string.agent_screen_subtitle),
                         R.drawable.ic_browser_agent
@@ -2136,7 +2136,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         content.addView(sectionLabel(getString(R.string.diag_section_log)))
         val logView = TextView(this).apply {
             developerLogView = this
-            textSize = 12f
+            textSize = 13f
             setTextColor(COLOR_TEXT)
             setPadding(dp(12), dp(12), dp(12), dp(12))
             background = roundedBackground(COLOR_SURFACE, COLOR_BORDER)
@@ -2172,7 +2172,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         content.addView(sectionLabel("CRASH REPORTS"))
         val crashView = TextView(this).apply {
             crashReportView = this
-            textSize = 12f
+            textSize = 13f
             setTextColor(COLOR_TEXT)
             setPadding(dp(12), dp(12), dp(12), dp(12))
             background = roundedBackground(COLOR_SURFACE, COLOR_BORDER)
@@ -2192,7 +2192,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         content.addView(sectionLabel(getString(R.string.diag_section_mirror_events)))
         val mirrorEventsView = TextView(this).apply {
             developerMirrorEventsView = this
-            textSize = 12f
+            textSize = 13f
             setTextColor(COLOR_TEXT)
             setPadding(dp(12), dp(12), dp(12), dp(12))
             background = roundedBackground(COLOR_SURFACE, COLOR_BORDER)
@@ -2216,7 +2216,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         content.addView(sectionLabel("WEBVIEW / DRM"))
         val drmView = TextView(this).apply {
             text = dev.autobridge.browser.WebDrmDiagnostics.collect(this@MainActivity).formatted()
-            textSize = 12f
+            textSize = 13f
             setTextColor(COLOR_TEXT)
             setPadding(dp(12), dp(12), dp(12), dp(12))
             background = roundedBackground(COLOR_SURFACE, COLOR_BORDER)
@@ -2455,12 +2455,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
         actions = action?.let {
             listOf(dev.autobridge.ui.AutoBridgeDesign.HeaderAction(it.first, it.second))
         } ?: emptyList()
-    )
+        // [screenContent] already has the page's side gutter.
+    ).apply { setPadding(0, 0, 0, dp(10)) }
 
     private fun sectionLabel(text: String) = TextView(this).apply {
         this.text = text
-        textSize = 11f
-        setTextColor(COLOR_MUTED)
+        textSize = 14f
+        setTextColor(COLOR_TEXT)
         typeface = AppFonts.bold()
         setPadding(0, dp(16), 0, dp(6))
     }
@@ -2474,7 +2475,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     private fun mutedText(text: String) = TextView(this).apply {
         this.text = text
-        textSize = 12f
+        textSize = 13f
         setTextColor(COLOR_MUTED)
     }
 
@@ -2543,6 +2544,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
             addView(textLayout, LinearLayout.LayoutParams(0, -2, 1f))
 
             val switchView = Switch(context).apply {
+                dev.autobridge.ui.SettingsUi.tintSwitch(this)
+                if (!enabled) alpha = 0.5f
                 isChecked = checked
                 isEnabled = enabled
                 setOnCheckedChangeListener { _, isChecked -> onCheckedChange(isChecked) }
@@ -2581,7 +2584,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             if (isQuickApp) {
                 textColumn.addView(TextView(context).apply {
                     text = getString(R.string.favorite)
-                    textSize = 11f
+                    textSize = 13f
                     setTextColor(COLOR_ACCENT)
                 })
             }
@@ -2948,16 +2951,17 @@ class MainActivity : androidx.activity.ComponentActivity() {
         val active = MirrorCoordinator.requestedScale
         ScaleMode.entries.forEach { mode ->
             val chip = TextView(this).apply {
-                text = mode.name
+                text = getString(scaleModeLabel(mode))
+                maxLines = 1
                 gravity = Gravity.CENTER
-                textSize = 12f
-                setTextColor(if (mode == active) COLOR_TEXT else COLOR_MUTED)
+                textSize = 13f
+                setTextColor(if (mode == active) ThemeHolder.palette.onAccent else COLOR_TEXT)
                 typeface = AppFonts.bold()
                 background = roundedBackground(
-                    if (mode == active) COLOR_SURFACE_ALT else COLOR_SURFACE,
-                    COLOR_BORDER
+                    if (mode == active) COLOR_ACCENT else COLOR_SURFACE,
+                    if (mode == active) COLOR_ACCENT else COLOR_BORDER
                 )
-                setPadding(dp(10), dp(8), dp(10), dp(8))
+                setPadding(dp(6), dp(10), dp(6), dp(10))
                 setOnClickListener { onScaleModeChipClicked(mode, selfDrawn) }
             }
             chips.addView(
@@ -2967,6 +2971,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
         }
         row.addView(chips)
         return row
+    }
+
+    private fun scaleModeLabel(mode: ScaleMode): Int = when (mode) {
+        ScaleMode.FIT -> R.string.mirror_scale_fit
+        ScaleMode.FILL -> R.string.mirror_scale_fill
+        ScaleMode.STRETCH -> R.string.mirror_scale_stretch
+        ScaleMode.ONE_TO_ONE -> R.string.mirror_scale_one_to_one
     }
 
     private fun onScaleModeChipClicked(mode: ScaleMode, selfDrawn: Boolean) {

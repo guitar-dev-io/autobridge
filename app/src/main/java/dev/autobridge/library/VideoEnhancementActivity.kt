@@ -68,7 +68,8 @@ class VideoEnhancementActivity : Activity() {
                     "The frame is shown exactly as decoded"
                 },
                 accent = if (enabled) accent else AutoBridgeDesign.TEXT_MUTED,
-                badgeText = if (enabled) "ON" else "OFF",
+                badgeIcon = dev.autobridge.R.drawable.ic_menu_palette,
+                checked = enabled,
                 onClick = {
                     VideoSettings.setEnhancementEnabled(this, !enabled)
                     render()

@@ -133,12 +133,12 @@ class RadioPlayerActivity : Activity() {
         // logo arrives the square shows the station's frequency or initials on its colour.
         val art = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
         cover = FrameLayout(this).apply {
-            background = AutoBridgeDesign.surface(this@RadioPlayerActivity, AutoBridgeDesign.tint(AutoBridgeDesign.ACCENT_RADIO, 0.14f), 40, Color.TRANSPARENT)
+            background = AutoBridgeDesign.surface(this@RadioPlayerActivity, AutoBridgeDesign.tint(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO, 0.14f), 40, Color.TRANSPARENT)
             clipToOutline = true
             elevation = dp(18).toFloat()
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                outlineSpotShadowColor = AutoBridgeDesign.ACCENT_RADIO
-                outlineAmbientShadowColor = AutoBridgeDesign.ACCENT_RADIO
+                outlineSpotShadowColor = dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO
+                outlineAmbientShadowColor = dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO
             }
         }
         initial = TextView(this).apply {
@@ -179,11 +179,11 @@ class RadioPlayerActivity : Activity() {
             // The section badge: radio amber (the palette's warn role, so it reads in Light too).
             setTextColor(MediaTheme.palette.warn)
             typeface = AppFonts.bold()
-            background = AutoBridgeDesign.surface(this@RadioPlayerActivity, AutoBridgeDesign.tint(AutoBridgeDesign.ACCENT_RADIO, 0.16f), 12, Color.TRANSPARENT)
+            background = AutoBridgeDesign.surface(this@RadioPlayerActivity, AutoBridgeDesign.tint(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO, 0.16f), 12, Color.TRANSPARENT)
             setPadding(dp(12), dp(4), dp(12), dp(4))
         }, LinearLayout.LayoutParams(-2, -2))
         liveRow.addView(
-            dev.autobridge.ui.EqBarsView(this, AutoBridgeDesign.ACCENT_RADIO, barCount = 4) { playback.isPlaying },
+            dev.autobridge.ui.EqBarsView(this, dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO, barCount = 4) { playback.isPlaying },
             LinearLayout.LayoutParams(dp(26), dp(18)).apply { marginStart = dp(12) }
         )
         body.addView(liveRow, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(18) })
@@ -469,7 +469,7 @@ class RadioPlayerActivity : Activity() {
         // "101 kiss fm" reads as 101, not as a lone "1"; on the station's own colour.
         initial.text = if (now.station.isBlank()) "" else dev.autobridge.car.CarStationTile.label(now.station)
         (cover.background as? GradientDrawable)?.setColor(
-            if (now.station.isBlank()) AutoBridgeDesign.tint(AutoBridgeDesign.ACCENT_RADIO, 0.14f)
+            if (now.station.isBlank()) AutoBridgeDesign.tint(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO, 0.14f)
             else dev.autobridge.car.CarStationTile.colorFor(now.station)
         )
 

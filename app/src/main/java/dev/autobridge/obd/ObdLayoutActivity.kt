@@ -95,28 +95,28 @@ class ObdLayoutActivity : Activity() {
 
         body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.obd_look_section)), gap = 2)
         body.stack(
-            choiceRow(R.string.obd_look_dial, dialName(style.dial)) {
+            choiceRow(R.string.obd_look_dial, dialName(style.dial), R.drawable.ic_tile_gauge) {
                 choose(R.string.obd_look_dial, DialStyle.entries, style.dial, ::dialName) {
                     ObdSettings.setStyle(this, style.copy(dial = it))
                 }
             }
         )
         body.stack(
-            choiceRow(R.string.obd_look_tile, tileName(style.tile)) {
+            choiceRow(R.string.obd_look_tile, tileName(style.tile), R.drawable.ic_menu_grid) {
                 choose(R.string.obd_look_tile, TileStyle.entries, style.tile, ::tileName) {
                     ObdSettings.setStyle(this, style.copy(tile = it))
                 }
             }
         )
         body.stack(
-            choiceRow(R.string.obd_look_color, colorName(style.color)) {
+            choiceRow(R.string.obd_look_color, colorName(style.color), R.drawable.ic_menu_palette) {
                 choose(R.string.obd_look_color, ColorMode.entries, style.color, ::colorName) {
                     ObdSettings.setStyle(this, style.copy(color = it))
                 }
             }
         )
         body.stack(
-            choiceRow(R.string.obd_look_size, sizeName(style.size)) {
+            choiceRow(R.string.obd_look_size, sizeName(style.size), R.drawable.ic_menu_scale) {
                 choose(R.string.obd_look_size, TextSize.entries, style.size, ::sizeName) {
                     ObdSettings.setStyle(this, style.copy(size = it))
                 }
@@ -125,7 +125,7 @@ class ObdLayoutActivity : Activity() {
         body.stack(
             TextView(this).apply {
                 setText(R.string.obd_look_caption)
-                textSize = 12f
+                textSize = 13f
                 setTextColor(AutoBridgeDesign.TEXT_MUTED)
                 setPadding(dp(6), dp(2), dp(6), 0)
             }
@@ -250,7 +250,7 @@ class ObdLayoutActivity : Activity() {
             addView(
                 TextView(this@ObdLayoutActivity).apply {
                     setText(R.string.obd_preview_hint)
-                    textSize = 12f
+                    textSize = 13f
                     setTextColor(AutoBridgeDesign.TEXT_MUTED)
                     setPadding(dp(6), dp(4), dp(6), 0)
                 }
@@ -259,13 +259,13 @@ class ObdLayoutActivity : Activity() {
     }
 
     /** A setting that names its current value on the right and opens a themed list on tap. */
-    private fun choiceRow(title: Int, value: String, onClick: () -> Unit): View =
+    private fun choiceRow(title: Int, value: String, icon: Int, onClick: () -> Unit): View =
         AutoBridgeDesign.contentRow(
             context = this,
             title = getString(title),
             subtitle = value,
             accent = accent,
-            badgeText = value.take(1),
+            badgeIcon = icon,
             onClick = onClick
         )
 

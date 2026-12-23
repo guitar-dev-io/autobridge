@@ -213,6 +213,7 @@ object AppearanceLabels {
     fun iconStyle(context: Context, style: IconStyle): String = context.getString(
         when (style) {
             IconStyle.TINTED -> R.string.appearance_icon_tinted
+            IconStyle.COLORFUL -> R.string.appearance_icon_colorful
             IconStyle.ACCENT -> R.string.appearance_icon_accent
             IconStyle.MONO -> R.string.appearance_icon_mono
         }

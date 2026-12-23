@@ -54,7 +54,7 @@ internal object AppearanceUi {
 
     /** The quiet uppercase label over a section. [first] is the first one on a page (less top room). */
     fun label(context: Context, value: String, first: Boolean = false): TextView =
-        text(context, value.uppercase(), 11f, p.textTertiary, bold = true).apply {
+        text(context, value.uppercase(), 14f, p.text, bold = true).apply {
             letterSpacing = 0.06f
             setPadding(context.dp(4), context.dp(if (first) 16 else 18), context.dp(4), context.dp(8))
         }

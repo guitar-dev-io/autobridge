@@ -13,6 +13,9 @@ data class Vehicle(
     fun encode(): String = listOf(make, year?.toString().orEmpty(), model.orEmpty(), engine.orEmpty())
         .joinToString("\n") { it.replace('\n', ' ') }
 
+    /** "Ford Ranger 2023", as a person would write it. */
+    val label: String get() = listOfNotNull(make, model, year?.toString()).joinToString(" ")
+
     companion object {
         const val MAX_TEXT = 40
 
@@ -50,6 +53,20 @@ class VehicleCatalog(private val models: List<Model>) {
 
     fun engines(make: String, year: Int, model: String): List<String> =
         models.firstOrNull { it.make == make && it.name == model }?.engines.orEmpty().filter { year in it.years }.map { it.name }
+
+    /**
+     * The car a free text names ("Ford Ranger 2023 SYNC 4A"), or null when it has no listed make.
+     * Whole words only; the longest model name wins, so "Ranger Raptor" is not read as "Ranger".
+     */
+    fun find(text: String): Vehicle? {
+        fun named(name: String) = name.split(" / ").filter { it.isNotBlank() && Regex("(?<![\\p{L}\\p{N}])${Regex.escape(it.trim())}(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE).containsMatchIn(text) }
+            .maxOfOrNull { it.length }
+        val make = makes.filter { named(it) != null }.maxByOrNull { it.length } ?: return null
+        val year = Regex("(?<![\\p{L}\\p{N}])(?:19|20)\\d\\d(?![\\p{L}\\p{N}])").findAll(text).map { it.value.toInt() }.firstOrNull { it in years(make) }
+        val model = models.filter { it.make == make && (year == null || year in it.years) }
+            .mapNotNull { m -> named(m.name)?.let { m.name to it } }.maxByOrNull { it.second }?.first
+        return Vehicle(make, year, model)
+    }
 
     fun redline(vehicle: Vehicle): Int? = models.firstOrNull { it.make == vehicle.make && it.name == vehicle.model }
         ?.engines?.firstOrNull { it.name == vehicle.engine && (vehicle.year == null || vehicle.year in it.years) }?.redline

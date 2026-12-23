@@ -154,10 +154,11 @@ object CarToolViews {
 
     /** The coloured square behind a tool's icon, as on the My Car tiles. */
     fun iconChip(context: Context, icon: Int, color: Int, size: Int = 44): View = FrameLayout(context).apply {
-        background = AutoBridgeDesign.surface(context, AutoBridgeDesign.tint(color, 0.16f), 12, android.graphics.Color.TRANSPARENT)
+        val badge = AutoBridgeDesign.badge(color)
+        background = AutoBridgeDesign.surface(context, badge.fill, 12, android.graphics.Color.TRANSPARENT)
         addView(android.widget.ImageView(context).apply {
             setImageResource(icon)
-            imageTintList = android.content.res.ColorStateList.valueOf(color)
+            imageTintList = android.content.res.ColorStateList.valueOf(badge.glyph)
         }, FrameLayout.LayoutParams(context.dp(size / 2), context.dp(size / 2), Gravity.CENTER))
         layoutParams = LinearLayout.LayoutParams(context.dp(size), context.dp(size))
     }
