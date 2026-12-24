@@ -2,6 +2,7 @@ package dev.autobridge.car
 
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import dev.autobridge.obd.CellKind
 import dev.autobridge.obd.ColorMode
@@ -65,6 +66,7 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
     private val value = Paint(Paint.ANTI_ALIAS_FLAG)
     private val faces = CarTypefaces()
     private val box = RectF()
+    private val path = Path()
 
     fun draw(canvas: Canvas, area: RectF, frame: Frame) {
         canvas.drawColor(frame.look.background)
@@ -246,6 +248,37 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
                 label.textSize = size * 0.075f * mul
                 canvas.drawText("$name  $unit", cx, cell.bottom - thickness * 0.8f, label)
             }
+            DialStyle.SPORT -> {
+                // Laid out in rows from the card's own height, so a wide card gets a long bar.
+                val pad = size * 0.09f
+                val left = cell.left + pad
+                val right = cell.right - pad
+                val top = cy - size / 2f + pad
+                val bottom = cy + size / 2f - pad
+                val rows = bottom - top
+                drawRamp(canvas, left, right, top, top + rows * 0.36f, RAMP_SEGMENTS, 0.38f, spec, reading, frame)
+                label.textAlign = Paint.Align.LEFT
+                val nameSize = size * 0.085f * mul
+                val marker = nameSize * 0.75f
+                fit(label, name, (right - left) * 0.95f - marker * 1.6f, nameSize)
+                slanted(left, bottom - marker, marker * 0.55f, marker)
+                fill.color = color
+                canvas.drawPath(path, fill)
+                canvas.drawText(name, left + marker * 1.5f, bottom, label)
+                // The number stands on the right like a race dash, its unit after it.
+                label.textSize = size * 0.09f * mul
+                val unitWidth = label.measureText(unit)
+                val digitsTop = top + rows * 0.36f + rows * 0.07f
+                val digitsBottom = bottom - nameSize * 1.45f
+                val lean = (digitsBottom - digitsTop) * SPORT_LEAN
+                value.textSkewX = -SPORT_LEAN
+                value.textAlign = Paint.Align.RIGHT
+                fit(value, shown, right - left - unitWidth - pad * 0.4f - lean, (digitsBottom - digitsTop) / DIGIT_HEIGHT)
+                canvas.drawText(shown, right - unitWidth - pad * 0.4f - value.textSize * DIGIT_HEIGHT * SPORT_LEAN, digitsBottom, value)
+                value.textSkewX = 0f
+                label.textAlign = Paint.Align.RIGHT
+                canvas.drawText(unit, right, digitsBottom, label)
+            }
             DialStyle.SEGMENTS -> {
                 stroke.strokeCap = Paint.Cap.BUTT
                 stroke.strokeWidth = arc * 1.35f
@@ -362,6 +395,47 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
             val color = if (i < lit) on else off
             stroke.color = color
             draw(i, color)
+        }
+    }
+
+    /** Puts a block leaning to the right, [width] by [height], into [path]. */
+    private fun slanted(left: Float, top: Float, width: Float, height: Float) {
+        val lean = height * SPORT_LEAN
+        path.rewind()
+        path.moveTo(left, top + height)
+        path.lineTo(left + lean, top)
+        path.lineTo(left + lean + width, top)
+        path.lineTo(left + width, top + height)
+        path.close()
+    }
+
+    /**
+     * A race dash's bar: leaning blocks that grow from [startHeight] (a share of the full height) to
+     * the right. The blocks past the safe range keep their own warning colour, dimmed until they are
+     * reached, so the driver sees the red line coming; in the danger zone every lit block is red.
+     */
+    private fun drawRamp(
+        canvas: Canvas, left: Float, right: Float, top: Float, bottom: Float,
+        count: Int, startHeight: Float, spec: GaugeSpec, reading: Float?, frame: Frame,
+    ) {
+        val zone = zoneOf(spec.gauge, reading)
+        val safeMax = spec.zones?.takeIf { it.highIsBad }?.safeMax ?: Float.MAX_VALUE
+        val overSafe = reading != null && reading > safeMax
+        val base = stateColor(frame, if (overSafe) Zone.NORMAL else zone ?: Zone.NORMAL)
+        val lit = GaugeScale.lit(reading?.let { spec.fraction(it) }, count)
+        val full = bottom - top
+        val step = (right - left - full * SPORT_LEAN) / count
+        for (i in 0 until count) {
+            val height = full * (startHeight + (1f - startHeight) * i / (count - 1))
+            val at = spec.min + (spec.max - spec.min) * (i + 0.5f) / count
+            val warning = if (at > safeMax) stateColor(frame, spec.zone(at)) else null
+            fill.color = when {
+                i < lit -> if (zone == Zone.DANGER) danger(frame.look) else warning ?: base
+                warning != null -> (warning and 0x00FFFFFF) or (RAMP_WARNING_ALPHA shl 24)
+                else -> frame.look.progressTrack
+            }
+            slanted(left + step * i, bottom - height, step * (1f - SEGMENT_GAP), height)
+            canvas.drawPath(path, fill)
         }
     }
 
@@ -537,7 +611,8 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         val unit = GaugeFormat.unit(cell.gauge, frame.imperial)
         label.textSize = base * 0.14f
         val unitWidth = label.measureText(unit)
-        fit(value, shown, (inner - unitWidth - pad * 0.4f).coerceAtLeast(base * 0.3f), base * 0.46f)
+        val lean = if (tileStyle == TileStyle.SPORT) base * 0.46f * DIGIT_HEIGHT * SPORT_LEAN else 0f
+        fit(value, shown, (inner - unitWidth - pad * 0.4f - lean).coerceAtLeast(base * 0.3f), base * 0.46f)
         // On a filled card the fill carries the state, and the number must stand out from it.
         value.color = when {
             reading == null -> look.textTertiary
@@ -548,13 +623,21 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         val baseline = cell.bottom - pad - base * when (tileStyle) {
             TileStyle.BAR -> 0.12f
             TileStyle.SEGMENTS -> 0.16f
+            TileStyle.SPORT -> 0.2f
             else -> 0.05f
         }
         // Large text: the number gives way before it runs up into the name.
         value.textSize = min(value.textSize, ((baseline - nameBottom) / DIGIT_HEIGHT).coerceAtLeast(1f))
+        if (lean > 0f) value.textSkewX = -SPORT_LEAN
         canvas.drawText(shown, left, baseline, value)
-        canvas.drawText(unit, left + value.measureText(shown) + pad * 0.4f, baseline, label)
+        canvas.drawText(unit, left + value.measureText(shown) + pad * 0.4f + lean * 0.5f, baseline, label)
+        value.textSkewX = 0f
 
+        if (tileStyle == TileStyle.SPORT) {
+            val height = GaugeCarLayout.textBase(cell.width, cell.height) * 0.13f
+            val barBottom = cell.bottom - pad * 0.6f
+            drawRamp(canvas, left, left + inner, barBottom - height, barBottom, TILE_SEGMENTS, 1f, GaugeSpec.of(cell.gauge), reading, frame)
+        }
         if (tileStyle == TileStyle.SEGMENTS) drawTileSegments(canvas, cell, left, inner, pad, fraction, color, look)
 
         // A thin bar along the bottom: how far along the gauge's own range the value is.
@@ -612,6 +695,11 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         const val SEGMENTS = 27
         const val COLUMN_STEPS = 14
         const val TILE_SEGMENTS = 14
+
+        /** The race dash: blocks in its bar, how far everything leans, and its unlit warning blocks. */
+        const val RAMP_SEGMENTS = 24
+        const val SPORT_LEAN = 0.2f
+        const val RAMP_WARNING_ALPHA = 0x59
 
         /** The gap between two blocks, as a share of one block's place. */
         const val SEGMENT_GAP = 0.22f

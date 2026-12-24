@@ -1,10 +1,10 @@
 package dev.autobridge.obd
 
 /** How a dial draws its value. */
-enum class DialStyle { ARC, RING, NEEDLE, DIGITAL, SEGMENTS, CLASSIC, HALF, COLUMN }
+enum class DialStyle { ARC, RING, NEEDLE, DIGITAL, SPORT, SEGMENTS, CLASSIC, HALF, COLUMN }
 
 /** How a tile draws its value. */
-enum class TileStyle { BAR, STRIPE, PLAIN, SEGMENTS, RING, FILL }
+enum class TileStyle { BAR, STRIPE, PLAIN, SEGMENTS, RING, FILL, SPORT }
 
 /**
  * Which colours carry a reading's state: the zone colours (green, amber, red), the theme's own
@@ -46,6 +46,7 @@ data class GaugeStyle(
             DialStyle.RING -> TileStyle.RING
             DialStyle.NEEDLE -> TileStyle.STRIPE
             DialStyle.DIGITAL -> TileStyle.PLAIN
+            DialStyle.SPORT -> TileStyle.SPORT
             DialStyle.SEGMENTS -> TileStyle.SEGMENTS
             DialStyle.HALF, DialStyle.COLUMN -> TileStyle.FILL
         }

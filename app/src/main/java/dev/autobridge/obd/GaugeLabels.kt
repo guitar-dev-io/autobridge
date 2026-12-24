@@ -54,6 +54,7 @@ object GaugeLabels {
             DialStyle.RING -> R.string.obd_dial_ring
             DialStyle.NEEDLE -> R.string.obd_dial_needle
             DialStyle.DIGITAL -> R.string.obd_dial_digital
+            DialStyle.SPORT -> R.string.obd_dial_sport
             DialStyle.SEGMENTS -> R.string.obd_dial_segments
             DialStyle.CLASSIC -> R.string.obd_dial_classic
             DialStyle.HALF -> R.string.obd_dial_half

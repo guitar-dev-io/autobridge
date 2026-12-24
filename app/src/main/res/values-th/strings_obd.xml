@@ -124,6 +124,7 @@
     <string name="obd_dial_ring">วงแหวน</string>
     <string name="obd_dial_needle">เข็ม</string>
     <string name="obd_dial_digital">ตัวเลข</string>
+    <string name="obd_dial_sport">ดิจิทัลสปอร์ต</string>
     <string name="obd_dial_segments">แถบไฟเป็นช่อง</string>
     <string name="obd_dial_classic">เข็มคลาสสิก มีตัวเลข</string>
     <string name="obd_dial_half">ครึ่งวงกลม</string>

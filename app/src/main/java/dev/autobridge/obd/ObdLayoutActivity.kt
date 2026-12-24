@@ -277,6 +277,7 @@ class ObdLayoutActivity : Activity() {
             TileStyle.SEGMENTS -> R.string.obd_dial_segments
             TileStyle.RING -> R.string.obd_dial_ring
             TileStyle.FILL -> R.string.obd_tile_fill
+            TileStyle.SPORT -> R.string.obd_dial_sport
         }
     )
 
