@@ -839,7 +839,6 @@
     <string name="home_send_to_car">Send to Car</string>
     <string name="home_open_controller">Open controller</string>
     <string name="home_send_placeholder">Search or paste URL, or type text…</string>
-    <string name="home_recent">Recent</string>
     <string name="home_recent_send_again">Send %1$s again</string>
     <string name="home_tile_browser">Browser</string>
     <string name="home_tile_youtube">YouTube</string>

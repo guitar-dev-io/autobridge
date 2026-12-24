@@ -45,9 +45,10 @@ import dev.autobridge.ui.PhoneMotion
 /**
  * Home's Android Auto card, drawn from the palette so it follows light mode and the card style:
  * the connection in words ([ConnectionStatusText], the same wording as Control and My Car), a
- * status pill, and Home's Mirror / Multi-app buttons. Tapping the card opens Car setup.
+ * status pill while connected or "How to connect" while not, and Home's Mirror / Multi-app buttons.
+ * Tapping the card opens Car setup, as "How to connect" does.
  *
- * At large text the pill moves under the status line, so "Android Auto" keeps one line.
+ * At large text and on a narrow screen the pill moves under the status line, so "Android Auto" keeps one line.
  */
 @Composable
 fun HomeConnectionCard(
@@ -67,10 +68,11 @@ fun HomeConnectionCard(
     )
     val status = ConnectionStatusText.of(runtime, labels)
     val title = stringResource(R.string.control_android_auto)
+    val stacked = look.largeText || AutoBridgeDesign.isNarrow(LocalContext.current)
     Surface(onClick = onOpen, color = Color.Transparent, shape = look.cardShape, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.heroCard(look).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val art = look.heroArt
-            if (art != null) ExpressiveStatus(look, title, status, art) else Row(verticalAlignment = Alignment.CenterVertically) {
+            if (art != null) ExpressiveStatus(look, title, status, art, onOpen) else Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).background(look.accentSoft, look.chipShape), contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_tile_car), contentDescription = null, tint = look.accent, modifier = Modifier.size(24.dp))
                 }
@@ -92,12 +94,12 @@ fun HomeConnectionCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { contentDescription = "$title: ${status.summary}" }
                     )
-                    if (look.largeText) {
+                    if (stacked) {
                         Spacer(Modifier.size(6.dp))
-                        StatusPill(look, status.pill, status.connected)
+                        StatusEnd(look, status, onOpen)
                     }
                 }
-                if (!look.largeText) StatusPill(look, status.pill, status.connected)
+                if (!stacked) StatusEnd(look, status, onOpen)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CardButton(look, stringResource(R.string.home_mirror_action), R.drawable.ic_tile_mirror, primary = true, onClick = onMirror, modifier = Modifier.weight(1f))
@@ -114,7 +116,7 @@ fun HomeConnectionCard(
  * large type, and the preset's car beside it while the text leaves room.
  */
 @Composable
-private fun ExpressiveStatus(look: HomeLook, title: String, status: ConnectionStatusText.Status, art: Int) {
+private fun ExpressiveStatus(look: HomeLook, title: String, status: ConnectionStatusText.Status, art: Int, onConnect: () -> Unit) {
     val dot by animateColorAsState(
         if (status.connected) look.good else look.textSecondary,
         tween(if (PhoneMotion.enabled) look.palette.style.motionMs else 0),
@@ -138,6 +140,10 @@ private fun ExpressiveStatus(look: HomeLook, title: String, status: ConnectionSt
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 6.dp).semantics { contentDescription = "$title: ${status.summary}" }
             )
+            if (!status.connected) {
+                Spacer(Modifier.size(8.dp))
+                ConnectButton(look, onConnect)
+            }
         }
         if (!look.largeText) Image(
             painterResource(art),
@@ -148,9 +154,26 @@ private fun ExpressiveStatus(look: HomeLook, title: String, status: ConnectionSt
     }
 }
 
+/** The state's own word while connected. While not, the line beside it has said so: what helps is the way in. */
 @Composable
-private fun StatusPill(look: HomeLook, label: String, connected: Boolean) {
-    val color = if (connected) look.good else look.textSecondary
+private fun StatusEnd(look: HomeLook, status: ConnectionStatusText.Status, onConnect: () -> Unit) {
+    if (status.connected) StatusPill(look, status.pill) else ConnectButton(look, onConnect)
+}
+
+@Composable
+private fun ConnectButton(look: HomeLook, onClick: () -> Unit) {
+    Surface(onClick = onClick, color = look.accentSoft, shape = RoundedCornerShape(999.dp)) {
+        Text(
+            stringResource(R.string.control_how_to_connect),
+            color = look.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+        )
+    }
+}
+
+@Composable
+private fun StatusPill(look: HomeLook, label: String) {
+    val color = look.good
     Surface(color = color.copy(alpha = 0.16f), shape = RoundedCornerShape(999.dp)) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(7.dp).background(color, CircleShape))

@@ -823,7 +823,6 @@
     <string name="home_send_to_car">ส่งไปที่รถ</string>
     <string name="home_open_controller">เปิดตัวควบคุม</string>
     <string name="home_send_placeholder">ค้นหาหรือวาง URL หรือพิมพ์ข้อความ…</string>
-    <string name="home_recent">ล่าสุด</string>
     <string name="home_recent_send_again">ส่ง %1$s อีกครั้ง</string>
     <string name="home_tile_browser">เบราว์เซอร์</string>
     <string name="home_tile_youtube">YouTube</string>

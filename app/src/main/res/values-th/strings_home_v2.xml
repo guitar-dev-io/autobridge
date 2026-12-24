@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Phone Home in the redesign's three layouts (Settings > Appearance > Home layout). -->
 <resources>
-    <string name="home_v2_tile_displays">หน้าจอ</string>
     <string name="home_v2_caption_browser">เปิดเว็บบนจอรถ</string>
     <string name="home_v2_caption_music">เพลงและเพลย์ลิสต์</string>
     <string name="home_v2_caption_radio">สถานีสด</string>
@@ -9,6 +8,7 @@
     <string name="home_v2_caption_youtube">วิดีโอบนจอรถ</string>
     <string name="home_v2_caption_mirror">แสดงจอโทรศัพท์บนจอรถ</string>
     <string name="home_v2_caption_my_car">ที่จอด น้ำมัน และการดูแลรถ</string>
+    <string name="home_my_car_parked">จอดไว้ %1$s</string>
     <string name="home_v2_caption_displays">จอหน้าและจอหลัง</string>
     <string name="home_v2_caption_more">โฟลเดอร์ สภาพอากาศ และอื่นๆ</string>
     <string name="home_v2_now_playing">กำลังเล่น</string>
