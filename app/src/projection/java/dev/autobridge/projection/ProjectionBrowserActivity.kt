@@ -54,6 +54,7 @@ import dev.autobridge.entertainment.WebBookmarkStore
 import dev.autobridge.entertainment.WebHistoryStore
 import dev.autobridge.browser.BrowserControlsStore
 import dev.autobridge.browser.BrowserDefaults
+import dev.autobridge.browser.CarStartPage
 import dev.autobridge.browser.CrashSafeWebViewClient
 import dev.autobridge.browser.RenderCrashGuard
 import dev.autobridge.browser.discardAfterRendererGone
@@ -515,15 +516,12 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
         webViewClient = object : CrashSafeWebViewClient() {
             override fun onRendererGone(dead: WebView) = onMainRendererGone(dead)
 
-            /**
-             * Drops advertising and tracking subresources when the user has turned blocking on.
-             * Returns null — "fetch it as usual" — for everything else.
-             */
+            /** See [interceptRequest]. */
             override fun shouldInterceptRequest(
                 view: WebView,
                 request: WebResourceRequest,
             ): WebResourceResponse? =
-                BrowserAdBlock.intercept(this@ProjectionBrowserActivity, request)
+                interceptRequest(request)
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 // Only web pages load here; app links and other schemes are dropped rather than
@@ -564,7 +562,9 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
 
             override fun onPageFinished(view: WebView, url: String) {
                 BrowserDefaults.remember(this@ProjectionBrowserActivity, url)
-                WebHistoryStore.record(this@ProjectionBrowserActivity, view.title, url)
+                if (!CarStartPage.isInternal(url)) {
+                    WebHistoryStore.record(this@ProjectionBrowserActivity, view.title, url)
+                }
                 audio.installPlayTracking()
                 syncAddress()
                 syncTabs(url, view.title)
@@ -626,6 +626,16 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
             }
         }
     }
+
+    /**
+     * Serves the car browser's start page, which exists only inside the app: the two browsers share
+     * their tabs, so this one is asked to open it too. It has no link to the desktop browser here,
+     * which only the car browser's screen can open. Then drops advertising and tracking
+     * subresources when the user has turned blocking on. Null means "fetch it as usual".
+     */
+    private fun interceptRequest(request: WebResourceRequest): WebResourceResponse? =
+        CarStartPage.intercept(this, request, desktopAvailable = false)
+            ?: BrowserAdBlock.intercept(this, request)
 
     private fun buildLayout(): View {
         val web = createMainPage()
@@ -2117,7 +2127,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
                     view: WebView,
                     request: WebResourceRequest,
                 ): WebResourceResponse? =
-                    BrowserAdBlock.intercept(this@ProjectionBrowserActivity, request)
+                    interceptRequest(request)
 
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val scheme = request.url.scheme?.lowercase()

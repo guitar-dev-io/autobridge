@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class CarStartPageTest {
     private val texts = CarStartPage.Texts(
@@ -143,5 +144,18 @@ class CarStartPageTest {
         assertFalse(CarStartPage.mayMutate(isMainFrame = false, hasGesture = true))
         assertFalse(CarStartPage.mayMutate(isMainFrame = true, hasGesture = false))
         assertFalse(CarStartPage.mayMutate(isMainFrame = false, hasGesture = false))
+    }
+
+    /**
+     * The car browser and Bridge Web share their tabs, so either can be asked for the start page.
+     * One that does not serve it shows ERR_NAME_NOT_RESOLVED: the address is reserved, not a site.
+     */
+    @Test fun bothCarBrowsersServeTheStartPage() {
+        val car = File("src/main/java/dev/autobridge/browser/CarWebRenderer.kt").readText()
+        val projection = File("src/projection/java/dev/autobridge/projection/ProjectionBrowserActivity.kt").readText()
+        assertTrue(car.contains("CarStartPage.intercept("))
+        assertTrue(projection.contains("CarStartPage.intercept("))
+        // Both of its pages go through the one helper that serves it.
+        assertEquals(2, Regex("""^\s+interceptRequest\(request\)$""", RegexOption.MULTILINE).findAll(projection).count())
     }
 }
