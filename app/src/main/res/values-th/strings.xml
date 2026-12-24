@@ -1224,6 +1224,9 @@
     <string name="car_intro_disconnected_caption">แสดงหน้าจอโทรศัพท์บน Android Auto</string>
 
     <!-- Car bookmarks -->
+    <string name="car_remove_confirm_title">ลบรายการนี้ไหม</string>
+    <string name="car_remove_confirm_message">%1$s (%2$s) จะถูกลบออกจากรายการ</string>
+    <string name="car_remove_confirm_action">ลบ</string>
     <string name="car_bookmarks_title">จัดการบุ๊กมาร์ก</string>
     <string name="car_bookmarks_tap_to_remove">แตะเพื่อลบ • %1$s</string>
     <string name="car_bookmarks_removed">ลบ %1$s แล้ว</string>
