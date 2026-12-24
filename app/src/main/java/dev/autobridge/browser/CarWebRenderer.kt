@@ -38,7 +38,6 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import dev.autobridge.R
 import dev.autobridge.display.PerformanceMode
 import dev.autobridge.entertainment.ContentAddress
@@ -334,6 +333,10 @@ class CarWebRenderer(context: Context) {
     private var loadingProgress = 100
     private var loadError: String? = null
 
+    /** Stop a page that keeps killing its renderer from being reloaded for ever. */
+    private val mainCrashes = RenderCrashGuard()
+    private val sideCrashes = RenderCrashGuard()
+
     /** Applied host stable area. Never cleared by a transient surface teardown. */
     private var stableArea: Rect? = null
     private var pendingStableArea: Rect? = null
@@ -369,6 +372,9 @@ class CarWebRenderer(context: Context) {
     private var sideUrl: String = BrowserSplitStore.sideUrl(appContext)
     private var sideTitle: String? = null
     private var sideProgress = 100
+
+    /** [loadError] for the side page; set only when its renderer keeps dying. */
+    private var sideLoadError: String? = null
 
     /** Applied split preferences, so [applyControlSettings] only re-lays out when they move. */
     private var splitLayout: BrowserSplitLayout = BrowserSplitStore.layout(appContext)
@@ -1269,7 +1275,12 @@ class CarWebRenderer(context: Context) {
     /** Re-requests the page that failed to load (tapped from the error overlay). */
     fun retry() = runOnMain {
         loadError = null
-        webView?.reload()
+        webView?.reloadOrLoad(currentUrl)
+    }
+
+    private fun retrySide() = runOnMain {
+        sideLoadError = null
+        sideView?.reloadOrLoad(sideUrl)
     }
 
     /** Back leaves video fullscreen first, exactly like the phone browser, then walks history. */
@@ -1281,7 +1292,7 @@ class CarWebRenderer(context: Context) {
         focusedView?.let { if (it.canGoBack()) it.goBack() }
     }
     fun goForward() = runOnMain { focusedView?.let { if (it.canGoForward()) it.goForward() } }
-    fun reload() = runOnMain { focusedView?.reload() }
+    fun reload() = runOnMain { focusedView?.reloadOrLoad(if (sideActive) sideUrl else currentUrl) }
     fun stopLoading() = runOnMain {
         focusedView?.stopLoading()
         if (sideActive) sideProgress = 100 else loadingProgress = 100
@@ -1684,6 +1695,10 @@ class CarWebRenderer(context: Context) {
             }
             if (!tappedSide && loadError != null) {
                 retry()
+                return
+            }
+            if (isSplit && tappedSide && sideLoadError != null) {
+                retrySide()
                 return
             }
         }
@@ -2978,7 +2993,7 @@ class CarWebRenderer(context: Context) {
                 // first request the popup makes already looks like a real browser.
                 val probe = WebView(appContext).apply {
                     BrowserDefaults.configure(appContext, this)
-                    webViewClient = object : WebViewClient() {
+                    webViewClient = object : CrashSafeWebViewClient() {
                         override fun shouldOverrideUrlLoading(
                             probeView: WebView,
                             request: WebResourceRequest,
@@ -3010,7 +3025,9 @@ class CarWebRenderer(context: Context) {
                 return true
             }
         }
-        webViewClient = object : WebViewClient() {
+        webViewClient = object : CrashSafeWebViewClient() {
+            override fun onRendererGone(dead: WebView) = onMainRendererGone(dead)
+
             /**
              * Drops advertising and tracking subresources when the user has turned blocking on.
              * Returns null — "fetch it as usual" — for everything else, which is the whole of the
@@ -3300,7 +3317,8 @@ class CarWebRenderer(context: Context) {
         hardware.placePage(side, pane.left, pane.top, pane.webWidth, pane.webHeight)
         if (created) {
             BrowserDefaults.applyIdentity(appContext, side, sideUrl)
-            side.loadUrl(sideUrl)
+            // Left empty after repeated crashes; the overlay over it offers the retry.
+            if (sideLoadError == null) side.loadUrl(sideUrl)
             if (running) side.onResume()
             AutoBridgeVideoLog.i("split side pane created ${pane.webWidth}x${pane.webHeight} url=$sideUrl")
         }
@@ -3313,6 +3331,7 @@ class CarWebRenderer(context: Context) {
     private fun releaseSidePane() {
         sideViewport = null
         sideFocused = false
+        sideLoadError = null
         val side = sideView ?: return
         side.url?.let {
             sideUrl = it
@@ -3386,7 +3405,7 @@ class CarWebRenderer(context: Context) {
                 val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
                 val probe = WebView(appContext).apply {
                     BrowserDefaults.configure(appContext, this)
-                    webViewClient = object : WebViewClient() {
+                    webViewClient = object : CrashSafeWebViewClient() {
                         override fun shouldOverrideUrlLoading(probeView: WebView, request: WebResourceRequest): Boolean {
                             val target = request.url.toString()
                             if (handOffToMaps(target, sideView?.url)) {
@@ -3406,7 +3425,9 @@ class CarWebRenderer(context: Context) {
                 return true
             }
         }
-        webViewClient = object : WebViewClient() {
+        webViewClient = object : CrashSafeWebViewClient() {
+            override fun onRendererGone(dead: WebView) = onSideRendererGone(dead)
+
             /**
              * Drops advertising and tracking subresources when the user has turned blocking on.
              * Returns null — "fetch it as usual" — for everything else, which is the whole of the
@@ -3439,6 +3460,7 @@ class CarWebRenderer(context: Context) {
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 PageZoom.reset(view)
+                sideLoadError = null
                 BrowserDefaults.applyIdentity(appContext, view, url)
             }
 
@@ -3455,6 +3477,80 @@ class CarWebRenderer(context: Context) {
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
                 sideUrl = url
             }
+        }
+    }
+
+    /**
+     * The main page's render process died: a new WebView takes its place and the last page is
+     * loaded into it, or the error overlay is shown once [mainCrashes] has had enough. With the car
+     * surface away nothing is loaded; the page waits for the next [start].
+     */
+    private fun onMainRendererGone(dead: WebView) {
+        if (dead !== webView) {
+            dead.discardAfterRendererGone()
+            return
+        }
+        val reload = mainCrashes.allowReload()
+        closeKeyboard()
+        hardwareWindow?.fullscreen?.hide()
+        rasterHost?.let {
+            it.release()
+            rasterHost = null
+            // Hosted again by [layoutWebView] now, or by [reattachRasterHost] on the next start().
+            if (running) rasterHostAttempted = false else rasterHostReleasedOnStop = true
+        }
+        dead.discardAfterRendererGone()
+        loadingProgress = 100
+        // Page scale is per WebView; the new one has none yet.
+        lastPageScalePercent = 0
+        val fresh = createWebView()
+        webView = fresh
+        if (!reload) loadError = appContext.getString(R.string.car_page_load_failed)
+        if (!running) {
+            // Whatever was playing behind another car screen died with the page.
+            audioFocus.isPlaying = false
+            audioFocus.abandon()
+            sideFocused = false
+            fresh.onPause()
+            suspendWhileHidden(fresh)
+        }
+        onPageChanged?.invoke(currentUrl, currentTitle)
+        host?.onBrowserStateChanged()
+        mainHandler.post {
+            if (fresh !== webView) return@post
+            if (!running) {
+                if (reload && pendingStartUrl == null) pendingStartUrl = currentUrl
+                return@post
+            }
+            layoutWebView(surfaceWidth, surfaceHeight, ViewportDebug.Event.SURFACE_RESIZED)
+            if (reload) {
+                syncUserAgentFor(currentUrl)
+                fresh.loadUrl(currentUrl)
+            }
+            requestFullRate()
+        }
+    }
+
+    /** [onMainRendererGone] for the side page, which [layoutWebView] creates again by itself. */
+    private fun onSideRendererGone(dead: WebView) {
+        if (dead !== sideView) {
+            dead.discardAfterRendererGone()
+            return
+        }
+        val reload = sideCrashes.allowReload()
+        closeKeyboard()
+        hardwareWindow?.fullscreen?.hide()
+        dead.discardAfterRendererGone()
+        sideView = null
+        sidePageDensity?.release()
+        sidePageDensity = null
+        sideProgress = 100
+        sideLastPageScalePercent = 0
+        sideLoadError = if (reload) null else appContext.getString(R.string.car_page_load_failed)
+        mainHandler.post {
+            // With the surface away, the next start() lays the panes out.
+            if (running) layoutWebView(surfaceWidth, surfaceHeight, ViewportDebug.Event.SPLIT_LAYOUT)
+            requestFullRate()
         }
     }
 
@@ -3610,12 +3706,9 @@ class CarWebRenderer(context: Context) {
             (viewport.left + viewport.width).toFloat(), (viewport.top + viewport.height).toFloat()
         )
         canvas.clipRect(clipRect)
-        if (loadError != null && !isVideoFullscreen) {
-            canvas.save()
-            canvas.translate(mainViewport.left.toFloat(), mainViewport.top.toFloat())
-            canvas.clipRect(0f, 0f, mainViewport.width.toFloat(), mainViewport.height.toFloat())
-            drawErrorOverlay(canvas)
-            canvas.restore()
+        if (!isVideoFullscreen) {
+            loadError?.let { drawPaneError(canvas, mainViewport, it) }
+            sideViewport?.let { pane -> sideLoadError?.let { drawPaneError(canvas, pane, it) } }
         }
         if (isSplit && !isVideoFullscreen) {
             drawSplitFocus(canvas)
@@ -3681,8 +3774,9 @@ class CarWebRenderer(context: Context) {
         canvas.save()
         canvas.translate(viewport.left.toFloat(), viewport.top.toFloat())
         canvas.drawColor(Color.WHITE)
-        if (loadError != null) {
-            drawErrorOverlay(canvas)
+        val error = loadError
+        if (error != null) {
+            drawErrorOverlay(canvas, mainViewport, error)
         } else {
             // The page occupies the whole viewport; chrome is composited over it afterwards.
             val scale = viewport.scale
@@ -4531,18 +4625,27 @@ class CarWebRenderer(context: Context) {
     }
 
     /** Shown in place of the page when the main frame fails to load; tapping content area retries. */
-    private fun drawErrorOverlay(canvas: Canvas) {
-        val w = mainViewport.width.toFloat()
-        val h = mainViewport.height.toFloat()
+    private fun drawErrorOverlay(canvas: Canvas, pane: BrowserViewport, error: String) {
+        val w = pane.width.toFloat()
+        val h = pane.height.toFloat()
         canvas.drawColor(carChrome.errorBackground)
         titlePaint.color = carChrome.errorAccent
         titlePaint.textSize = sizes.iconMedium
-        val message = loadError.orEmpty()
+        val message = fit(error, titlePaint, w)
         canvas.drawText(message, (w - titlePaint.measureText(message)) / 2f, h / 2f - sizes.contentGap, titlePaint)
         detailPaint.color = carChrome.textSecondary
         detailPaint.textSize = sizes.iconSmall * 0.9f
         val hint = appContext.getString(R.string.car_tap_to_retry)
         canvas.drawText(hint, (w - detailPaint.measureText(hint)) / 2f, h / 2f + sizes.iconMedium, detailPaint)
+    }
+
+    /** [drawErrorOverlay] placed over [pane] on the car surface. */
+    private fun drawPaneError(canvas: Canvas, pane: BrowserViewport, error: String) {
+        canvas.save()
+        canvas.translate(pane.left.toFloat(), pane.top.toFloat())
+        canvas.clipRect(0f, 0f, pane.width.toFloat(), pane.height.toFloat())
+        drawErrorOverlay(canvas, pane, error)
+        canvas.restore()
     }
 
     private fun runOnMain(block: () -> Unit) {

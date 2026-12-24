@@ -18,7 +18,6 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.*
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -26,7 +25,10 @@ import dev.autobridge.R
 import dev.autobridge.browser.BrowserAdBlock
 import dev.autobridge.browser.BrowserDefaults
 import dev.autobridge.browser.BrowserGeolocation
+import dev.autobridge.browser.CrashSafeWebViewClient
 import dev.autobridge.browser.FullscreenVideoController
+import dev.autobridge.browser.RenderCrashGuard
+import dev.autobridge.browser.discardAfterRendererGone
 import dev.autobridge.core.policy.FeaturePolicy
 import dev.autobridge.design.ThemeHolder
 import dev.autobridge.ui.AutoBridgeDesign
@@ -60,6 +62,12 @@ class EntertainmentActivity : Activity() {
     private var audioFocusRequest: AudioFocusRequest? = null
     private lateinit var client: MediaPlaybackClient
     private lateinit var browser: WebView
+
+    /** Stops a page that keeps killing its renderer from being reloaded for ever. */
+    private val crashes = RenderCrashGuard()
+
+    /** "This page did not load, tap to try again", over the page once [crashes] has had enough. */
+    private lateinit var crashNotice: TextView
     private val geolocation by lazy { BrowserGeolocation.Prompter(this) }
     private lateinit var video: SurfaceView
     private lateinit var fullscreenController: FullscreenVideoController
@@ -123,64 +131,16 @@ class EntertainmentActivity : Activity() {
             insets
         }
         buildControls(root)
-        browser = WebView(this).apply {
-            // Shares the same UA-stripping and X-Requested-With allow-list as the other two
-            // WebView surfaces (BrowserActivity, CarWebRenderer) so a Google sign-in started from
-            // this player (e.g. from a YouTube page) is not flagged as an embedded WebView here
-            // either. This call also sets javaScriptEnabled/domStorageEnabled/allowFileAccess and
-            // the third-party-cookie policy, so the settings block below only adds what
-            // BrowserDefaults intentionally leaves out for this player surface.
-            BrowserDefaults.configure(this@EntertainmentActivity, this)
-            // Held for the activity's whole life, not just while resumed: this player keeps
-            // playing in the background, and the car browser may pause the process-wide timers.
-            dev.autobridge.browser.WebViewTimerGate.hold(TIMER_GATE_OWNER, this)
-            // Allow tapping play directly from the car screen without a second gesture on the phone.
-            settings.mediaPlaybackRequiresUserGesture = false
-            BrowserDefaults.configureDebugTools()
-            webChromeClient = object : WebChromeClient() {
-                // Lets a page's own navigator.requestMediaKeySystemAccess() (Widevine EME) reach
-                // Android's normal MediaDrm stack; only the protected-media resource is granted.
-                override fun onPermissionRequest(request: PermissionRequest) =
-                    BrowserDefaults.grantProtectedMediaPermission(request)
-
-                // navigator.geolocation; unanswered by default, so map pages never got a fix.
-                override fun onGeolocationPermissionsShowPrompt(
-                    origin: String,
-                    callback: GeolocationPermissions.Callback,
-                ) = geolocation.show(origin, callback)
-
-                override fun onGeolocationPermissionsHidePrompt() = geolocation.hide()
-
-                override fun onShowCustomView(view: View, callback: CustomViewCallback) =
-                    fullscreenController.show(view, callback) {}
-
-                override fun onHideCustomView() = fullscreenController.hide()
-            }
-            webViewClient = object : WebViewClient() {
-                /**
-                 * Drops advertising and tracking subresources when the user has turned blocking on.
-                 * Returns null — "fetch it as usual" — for everything else.
-                 */
-                override fun shouldInterceptRequest(
-                    view: WebView,
-                    request: WebResourceRequest,
-                ): WebResourceResponse? =
-                    BrowserAdBlock.intercept(this@EntertainmentActivity, request)
-
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                    !FeaturePolicy.app.isAvailable(ContentKind.WEB.requiredFeature) ||
-                        ContentAddress.https(request.url.toString()) == null
-
-                override fun onPageFinished(view: WebView, url: String) {
-                    if (contentKind == ContentKind.WEB && ContentAddress.https(url) != null &&
-                        FeaturePolicy.app.isAvailable(ContentKind.WEB.requiredFeature)
-                    ) {
-                        source = url
-                        persist()
-                    }
-                }
-            }
+        crashNotice = TextView(this).apply {
+            text = "${getString(R.string.car_page_load_failed)}\n${getString(R.string.car_tap_to_retry)}"
+            textSize = 18f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(AutoBridgeDesign.TEXT)
+            setBackgroundColor(AutoBridgeDesign.INK)
+            visibility = View.GONE
+            setOnClickListener { open(source, ContentKind.WEB) }
         }
+        browser = createBrowser()
         video = SurfaceView(this)
         emptyState = TextView(this).apply {
             text = if (browserMode) {
@@ -204,6 +164,7 @@ YouTube · TV · Web
         val content = FrameLayout(this).apply {
             addView(emptyState, FrameLayout.LayoutParams(-1, -1))
             addView(browser, FrameLayout.LayoutParams(-1, -1))
+            addView(crashNotice, FrameLayout.LayoutParams(-1, -1))
             addView(video, FrameLayout.LayoutParams(-1, -1))
         }
         contentContainer = content
@@ -250,6 +211,99 @@ YouTube · TV · Web
         ParkingStateStore.addListener(parkingListener)
         enforceParking()
     }
+
+    private fun createBrowser(): WebView = WebView(this).apply {
+        // Shares the same UA-stripping and X-Requested-With allow-list as the other two
+        // WebView surfaces (BrowserActivity, CarWebRenderer) so a Google sign-in started from
+        // this player (e.g. from a YouTube page) is not flagged as an embedded WebView here
+        // either. This call also sets javaScriptEnabled/domStorageEnabled/allowFileAccess and
+        // the third-party-cookie policy, so the settings block below only adds what
+        // BrowserDefaults intentionally leaves out for this player surface.
+        BrowserDefaults.configure(this@EntertainmentActivity, this)
+        // Held for the activity's whole life, not just while resumed: this player keeps
+        // playing in the background, and the car browser may pause the process-wide timers.
+        dev.autobridge.browser.WebViewTimerGate.hold(TIMER_GATE_OWNER, this)
+        // Allow tapping play directly from the car screen without a second gesture on the phone.
+        settings.mediaPlaybackRequiresUserGesture = false
+        BrowserDefaults.configureDebugTools()
+        webChromeClient = object : WebChromeClient() {
+            // Lets a page's own navigator.requestMediaKeySystemAccess() (Widevine EME) reach
+            // Android's normal MediaDrm stack; only the protected-media resource is granted.
+            override fun onPermissionRequest(request: PermissionRequest) =
+                BrowserDefaults.grantProtectedMediaPermission(request)
+
+            // navigator.geolocation; unanswered by default, so map pages never got a fix.
+            override fun onGeolocationPermissionsShowPrompt(
+                origin: String,
+                callback: GeolocationPermissions.Callback,
+            ) = geolocation.show(origin, callback)
+
+            override fun onGeolocationPermissionsHidePrompt() = geolocation.hide()
+
+            override fun onShowCustomView(view: View, callback: CustomViewCallback) =
+                fullscreenController.show(view, callback) {}
+
+            override fun onHideCustomView() = fullscreenController.hide()
+        }
+        webViewClient = object : CrashSafeWebViewClient() {
+            override fun onRendererGone(dead: WebView) = this@EntertainmentActivity.onRendererGone(dead)
+
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                crashNotice.visibility = View.GONE
+            }
+
+            /**
+             * Drops advertising and tracking subresources when the user has turned blocking on.
+             * Returns null — "fetch it as usual" — for everything else.
+             */
+            override fun shouldInterceptRequest(
+                view: WebView,
+                request: WebResourceRequest,
+            ): WebResourceResponse? =
+                BrowserAdBlock.intercept(this@EntertainmentActivity, request)
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                !FeaturePolicy.app.isAvailable(ContentKind.WEB.requiredFeature) ||
+                    ContentAddress.https(request.url.toString()) == null
+
+            override fun onPageFinished(view: WebView, url: String) {
+                if (contentKind == ContentKind.WEB && ContentAddress.https(url) != null &&
+                    FeaturePolicy.app.isAvailable(ContentKind.WEB.requiredFeature)
+                ) {
+                    source = url
+                    persist()
+                }
+            }
+        }
+    }
+
+    /**
+     * The render process died. A new WebView takes the old one's place; the open page is loaded
+     * into it, or [crashNotice] is shown once [crashes] has had enough. A page that is not on
+     * screen (paused, or audio/video playing instead) had already been replaced by about:blank.
+     */
+    private fun onRendererGone(dead: WebView) {
+        val slot = dead.parent as? FrameLayout
+        if (dead !== browser || slot == null) {
+            dead.discardAfterRendererGone()
+            return
+        }
+        val reload = crashes.allowReload()
+        fullscreenController.hide()
+        val index = slot.indexOfChild(dead)
+        dead.discardAfterRendererGone()
+        val fresh = createBrowser()
+        browser = fresh
+        slot.addView(fresh, index, FrameLayout.LayoutParams(-1, -1))
+        enforceParking()
+        if (!pageMayShow()) return
+        if (reload) slot.post { if (fresh === browser && pageMayShow()) fresh.loadUrl(source) }
+        else crashNotice.visibility = View.VISIBLE
+    }
+
+    /** Whether [source] is a page that belongs on screen now; the same test [enforceParking] makes. */
+    private fun pageMayShow(): Boolean = resumed && contentKind == ContentKind.WEB && source.isNotEmpty() &&
+        FeaturePolicy.app.isAvailable(ContentKind.WEB.requiredFeature)
 
     /**
      * What sits over the picture: where you are, the address with voice beside it, what to open it
@@ -386,6 +440,7 @@ YouTube · TV · Web
             message(getString(R.string.ent_connecting_retry))
             return
         }
+        crashNotice.visibility = View.GONE
         persistPosition()
         browser.stopLoading()
         browser.loadUrl("about:blank")
