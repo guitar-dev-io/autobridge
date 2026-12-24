@@ -32,3 +32,10 @@ include(":duoscreen")
 include(":whisper")
 include(":desktopbrowser")
 include(":obd")
+
+// Isolated Wayondroid feasibility probe (poc/wayondroid/README.md). Not part of any normal build:
+// the module only exists when asked for with -PwayondroidPoc=true, and nothing depends on it.
+if (providers.gradleProperty("wayondroidPoc").orNull == "true") {
+    include(":wayondroidpoc")
+    project(":wayondroidpoc").projectDir = file("poc/wayondroid")
+}

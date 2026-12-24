@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Guest host probe</string>
+    <string name="start">Start probe</string>
+    <string name="stop">Stop and clean up</string>
+    <string name="intro">Starts as many idle child processes as a rootless Android guest needs and counts how many Android lets live. Turn Developer options off and restart the phone first. Keep this screen open: it takes up to 11 minutes and stops by itself.</string>
+</resources>

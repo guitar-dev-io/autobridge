@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ตรวจเครื่องสำหรับ Guest</string>
+    <string name="start">เริ่มทดสอบ</string>
+    <string name="stop">หยุดและล้าง process</string>
+    <string name="intro">เปิด child process เปล่าเท่าจำนวนที่ Android guest แบบไม่ root ต้องใช้ แล้วนับว่า Android ปล่อยให้อยู่กี่ตัว ให้ปิดตัวเลือกสำหรับนักพัฒนาและรีสตาร์ตเครื่องก่อน แล้วเปิดหน้านี้ค้างไว้ ใช้เวลาไม่เกิน 11 นาทีและหยุดเอง</string>
+</resources>
