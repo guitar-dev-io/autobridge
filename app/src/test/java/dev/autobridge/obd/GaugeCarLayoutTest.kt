@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GaugeCarLayoutTest {
-    private val screens = listOf(1200f to 600f, 700f to 1100f, 800f to 480f, 1050f to 770f, 480f to 800f)
+    private val screens = listOf(1200f to 600f, 700f to 1100f, 800f to 480f, 1050f to 770f, 480f to 800f, 870f to 1770f)
 
     private fun overlap(a: GaugeCell, b: GaugeCell) =
         a.left < b.right - 0.01f && b.left < a.right - 0.01f && a.top < b.bottom - 0.01f && b.top < a.bottom - 0.01f
@@ -50,5 +50,24 @@ class GaugeCarLayoutTest {
         assertTrue(wide[0].right <= wide[1].left)
         val tall = GaugeCarLayout.compute(0f, 0f, 500f, 900f, 1f, pageOf(PageLayout.DIAL1_TILES4)).cells
         assertTrue(tall[0].bottom <= tall[1].top)
+    }
+
+    @Test fun aTallScreenStacksTheTilesInsteadOfStretchingThem() {
+        for (layout in PageLayout.entries) for ((width, height) in listOf(870f to 1770f, 480f to 800f, 700f to 1100f)) {
+            val cells = GaugeCarLayout.compute(0f, 0f, width, height, 1.5f, pageOf(layout)).cells
+            for (cell in cells) {
+                val limit = if (cell.kind == CellKind.TILE) 1.1f else 1.15f
+                assertTrue("$layout on ${width}x$height: $cell", cell.height <= cell.width * limit)
+            }
+        }
+        val page = GaugeCarLayout.compute(0f, 0f, 870f, 1770f, 1.5f, pageOf(PageLayout.DIALS2_TILES3))
+        val tiles = page.cells.filter { it.kind == CellKind.TILE }
+        assertEquals(1, tiles.map { it.left }.distinct().size)
+        assertEquals(1770f, tiles.last().bottom, 0.5f)
+    }
+
+    @Test fun aWideScreenKeepsTheThreeTilesInARow() {
+        val cells = GaugeCarLayout.compute(0f, 0f, 1200f, 600f, 1f, pageOf(PageLayout.DIALS2_TILES3)).cells
+        assertEquals(3, cells.filter { it.kind == CellKind.TILE }.map { it.left }.distinct().size)
     }
 }

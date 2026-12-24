@@ -111,28 +111,32 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
 
     private fun drawHeader(canvas: Canvas, area: RectF, height: Float, frame: Frame) {
         val look = frame.look
-        label.textSize = height * 0.62f
+        // The title and the status each keep to their side of the page dots, on a narrow screen too.
+        val dot = height * 0.12f
+        val total = frame.pageCount
+        val side = area.width() / 2f - (total * 2.2f + 2f) * dot
         val baseline = area.top + height * 0.72f
         label.color = look.textPrimary
         label.typeface = faces.bold
         label.textAlign = Paint.Align.LEFT
+        fit(label, frame.pageTitle, side, height * 0.62f)
         canvas.drawText(frame.pageTitle, area.left, baseline, label)
         label.typeface = faces.regular
         label.textAlign = Paint.Align.RIGHT
         if (frame.alert != null) {
             label.color = danger(look)
             label.typeface = faces.bold
+            fit(label, "! ${frame.alert}", side, height * 0.62f)
             canvas.drawText("! ${frame.alert}", area.right, baseline, label)
         } else {
             label.color = look.textSecondary
+            fit(label, frame.status, side, height * 0.62f)
             canvas.drawText(frame.status, area.right, baseline, label)
         }
         label.typeface = faces.regular
         label.textAlign = Paint.Align.LEFT
 
         // Page dots, centred.
-        val dot = height * 0.12f
-        val total = frame.pageCount
         var x = (area.left + area.right) / 2f - (total - 1) * dot * 2.2f
         for (i in 0 until total) {
             fill.color = if (i == frame.pageIndex) look.textPrimary else look.textTertiary
@@ -341,7 +345,7 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         val pad = min(cell.width, cell.height) * 0.1f
         // Text is sized from this, not from the height alone: a tile taller than it is wide would
         // otherwise get a name too big for its width and a number with no width left at all.
-        val base = min(cell.height, cell.width * 0.6f) * textMul(frame)
+        val base = GaugeCarLayout.textBase(cell.width, cell.height) * textMul(frame)
         val tileStyle = frame.style.tile
         val stripe = if (tileStyle == TileStyle.STRIPE) pad * 0.45f else 0f
         val left = cell.left + pad + if (stripe > 0f) stripe + pad * 0.6f else 0f
@@ -376,7 +380,7 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         // A thin bar along the bottom: how far along the gauge's own range the value is.
         if (tileStyle == TileStyle.BAR && reading != null) {
             // From the same measure as the text: a tall tile's bar would otherwise grow into the number.
-            val barHeight = min(cell.height, cell.width * 0.6f) * 0.05f
+            val barHeight = GaugeCarLayout.textBase(cell.width, cell.height) * 0.05f
             val barTop = cell.bottom - pad * 0.55f - barHeight
             box.set(left, barTop, left + inner, barTop + barHeight)
             fill.color = look.progressTrack
