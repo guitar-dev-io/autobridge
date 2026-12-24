@@ -465,10 +465,12 @@ internal class HomeDashboardRenderer(private val context: Context) {
         val captionText = captionText(item, state)
         val captionLine = lineHeight(caption)
         val wrapped = heroTitleLayout(item.title, hero.text.width.toInt())
-        val block = captionLine + wrapped.height
+        // Thai vowels and tone marks rise above the title's own line, into the caption without this.
+        val gap = layout.dp(4f)
+        val block = captionLine + gap + wrapped.height
         var y = hero.text.centerY - block / 2f
         drawEllipsized(canvas, captionText, caption, hero.text.left, hero.text.right, y, captionLine)
-        y += captionLine
+        y += captionLine + gap
         canvas.save()
         canvas.translate(hero.text.left, y)
         wrapped.draw(canvas)

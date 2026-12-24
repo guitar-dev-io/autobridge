@@ -188,6 +188,7 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         // The preset may draw the scale thinner or square-ended; where everything sits stays the same.
         val arc = thickness * look.style.arcScale
         val name = labelOf(cell.gauge)
+        val dialName = readable(size * 0.085f * mul, MIN_NAME_DP * frame.density, size * 0.12f)
 
         value.color = if (reading == null) look.textTertiary else look.textPrimary
         value.textAlign = Paint.Align.CENTER
@@ -198,7 +199,7 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
             DialStyle.ARC, DialStyle.RING -> {
                 val ring = frame.style.dial == DialStyle.RING
                 // An open arc leaves room for the name in its gap; a full ring gives up a band for it.
-                val nameBand = if (ring) size * 0.085f * mul * 1.5f else 0f
+                val nameBand = if (ring) dialName * 1.5f else 0f
                 val radius = radius - nameBand / 2f
                 val cy = cy - nameBand / 2f
                 box.set(cx - radius, cy - radius, cx + radius, cy + radius)
@@ -217,9 +218,10 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
                 // A closed ring also has its line below the unit, so large text stops at what fits inside.
                 fit(value, shown, radius * 1.5f, min(size * 0.30f * mul, if (ring) radius * 0.95f else Float.MAX_VALUE))
                 canvas.drawText(shown, cx, cy + value.textSize * 0.2f, value)
-                label.textSize = min(size * 0.085f * mul, if (ring) radius * 0.29f else Float.MAX_VALUE)
+                val unitSize = readable(size * 0.085f * mul, MIN_UNIT_DP * frame.density, size * 0.12f)
+                label.textSize = min(unitSize, if (ring) radius * 0.29f else Float.MAX_VALUE)
                 canvas.drawText(unit, cx, cy + value.textSize * 0.2f + label.textSize * 1.4f, label)
-                label.textSize = size * 0.085f * mul
+                label.textSize = dialName
                 canvas.drawText(name, cx, cell.bottom - thickness * 0.8f, label)
             }
             DialStyle.NEEDLE -> {
@@ -247,8 +249,9 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
                 // Larger digits start below the hub instead of running up into it.
                 val belowHub = cy + thickness * 0.9f + value.textSize * DIGIT_HEIGHT + size * 0.01f
                 canvas.drawText(shown, cx, max(cy + radius * 0.6f, belowHub), value)
-                label.textSize = size * 0.075f * mul
-                canvas.drawText("$name  $unit", cx, cell.bottom - thickness * 0.8f, label)
+                val line = "$name  $unit"
+                fit(label, line, cell.width * 0.94f, readable(size * 0.075f * mul, MIN_NAME_DP * frame.density, size * 0.10f))
+                canvas.drawText(line, cx, cell.bottom - thickness * 0.8f, label)
             }
             DialStyle.SPORT -> {
                 // Laid out in rows from the card's own height, so a wide card gets a long bar.
@@ -361,13 +364,12 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
             }
             DialStyle.DIGITAL -> {
                 val pad = size * 0.1f
-                label.textSize = size * 0.09f * mul
-                fit(label, name, cell.width - pad * 2f, label.textSize)
+                fit(label, name, cell.width - pad * 2f, readable(size * 0.09f * mul, MIN_NAME_DP * frame.density, size * 0.12f))
                 canvas.drawText(name, cx, cell.top + pad + label.textSize * 0.85f, label)
                 // Past this the digits, the unit and the bar no longer fit under the name.
                 val stackMul = min(mul, 1.2f)
                 fit(value, shown, cell.width - pad * 2f, size * 0.46f * stackMul)
-                label.textSize = size * 0.10f * stackMul
+                label.textSize = readable(size * 0.10f * stackMul, MIN_UNIT_DP * frame.density, size * 0.12f)
                 val unitBaseline = min(
                     cy + value.textSize * 0.3f + label.textSize * 1.5f,
                     cell.bottom - pad - size * 0.045f - label.textSize * 0.3f
@@ -797,13 +799,14 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         val name = labelOf(cell.gauge)
         label.color = look.textSecondary
         label.textAlign = Paint.Align.LEFT
-        fit(label, name, inner, base * 0.2f)
+        val room = min(cell.height, cell.width * 0.6f)
+        fit(label, name, inner, readable(base * 0.2f, MIN_NAME_DP * frame.density, room * 0.26f))
         canvas.drawText(name, left, cell.top + pad + label.textSize * 0.85f, label)
         val nameBottom = cell.top + pad + label.textSize * 1.15f
 
         val shown = if (reading == null) "—" else GaugeFormat.text(cell.gauge, reading, frame.imperial)
         val unit = GaugeFormat.unit(cell.gauge, frame.imperial)
-        label.textSize = base * 0.14f
+        label.textSize = readable(base * 0.14f, MIN_UNIT_DP * frame.density, room * 0.22f)
         val unitWidth = label.measureText(unit)
         val lean = if (tileStyle == TileStyle.SPORT) base * 0.46f * DIGIT_HEIGHT * SPORT_LEAN else 0f
         fit(value, shown, (inner - unitWidth - pad * 0.4f - lean).coerceAtLeast(base * 0.3f), base * 0.46f)
@@ -874,6 +877,9 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         label.textAlign = Paint.Align.LEFT
     }
 
+    /** [preferred], but on a short card no smaller than [least], as long as that stays within [room]. */
+    private fun readable(preferred: Float, least: Float, room: Float): Float = max(preferred, min(least, room))
+
     /** Sets [paint]'s size to [preferred], shrunk until [text] fits in [maxWidth]. */
     private fun fit(paint: Paint, text: String, maxWidth: Float, preferred: Float) {
         paint.textSize = preferred
@@ -910,6 +916,9 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
 
         /** How tall the digits stand, as a share of their text size. */
         const val DIGIT_HEIGHT = 0.74f
+        /** The smallest a gauge's name and unit may be drawn: sized from the card alone they came out near 10dp at 800x480. */
+        const val MIN_NAME_DP = 16f
+        const val MIN_UNIT_DP = 14f
         const val NOTICE_DP = 48f
         const val NOTICE_GAP_DP = 10f
     }
