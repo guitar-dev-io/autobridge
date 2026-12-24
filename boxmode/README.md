@@ -89,7 +89,9 @@ MIT, like the rest of AutoBridge. AARE and Open Android Auto are GPL-3.0. No fil
 `.proto` files included, and neither is a dependency.
 
 It is **not a clean-room implementation**. The author read both projects' source to learn message
-numbers, field numbers and head unit behaviour, then wrote this code. Decide whether that is
-acceptable before merging any of it into the MIT app. The alternatives are to keep Box Mode a separate
-app under GPL-3.0, or to have it rewritten from a written specification by someone who has not read
-the GPL code.
+numbers, field numbers and head unit behaviour, then wrote this code.
+
+**Decision (24 December 2026):** Box Mode stays a separate experimental app. None of it is merged into
+`:app`, and `:app` must not depend on it. Merging later needs a new decision about provenance: accept
+this code as MIT, or have it rewritten from a written specification by someone who has not read the
+GPL code.
