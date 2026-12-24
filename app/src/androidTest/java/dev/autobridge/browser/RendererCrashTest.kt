@@ -20,7 +20,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Kills the shared render process with `chrome://crash` while the split car browser and the phone
+ * Kills the shared render process with [android.webkit.WebViewRenderProcess.terminate] (WebView 113
+ * ignored `chrome://crash`) while the split car browser and the phone
  * browser are both open. Every one of their WebViews has to handle it or Android kills the process,
  * which ends the instrumentation run, so getting to the end is itself the main assertion.
  *
@@ -108,7 +109,7 @@ class RendererCrashTest {
         waitFor("all pages present") { pages().none { it == null } }
         onMain {
             before = pages()
-            phone.view("web")!!.loadUrl("chrome://crash")
+            assertTrue("renderer killed", phone.view("web")!!.webViewRenderProcess!!.terminate())
         }
         waitFor("dead WebViews replaced") { pages().zip(before).none { (now, old) -> now === old } }
     }
