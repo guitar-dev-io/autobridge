@@ -126,6 +126,11 @@
     <string name="obd_dial_ring">Ring</string>
     <string name="obd_dial_needle">Needle</string>
     <string name="obd_dial_digital">Digital</string>
+    <string name="obd_dial_segments">Segments</string>
+    <string name="obd_dial_classic">Classic, with numbers</string>
+    <string name="obd_dial_half">Half circle</string>
+    <string name="obd_dial_column">Column</string>
+    <string name="obd_tile_fill">Filled card</string>
     <string name="obd_tile_bar">Bar</string>
     <string name="obd_tile_stripe">Side stripe</string>
     <string name="obd_tile_plain">Plain</string>

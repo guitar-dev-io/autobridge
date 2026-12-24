@@ -1,10 +1,10 @@
 package dev.autobridge.obd
 
 /** How a dial draws its value. */
-enum class DialStyle { ARC, RING, NEEDLE, DIGITAL }
+enum class DialStyle { ARC, RING, NEEDLE, DIGITAL, SEGMENTS, CLASSIC, HALF, COLUMN }
 
 /** How a tile draws its value. */
-enum class TileStyle { BAR, STRIPE, PLAIN }
+enum class TileStyle { BAR, STRIPE, PLAIN, SEGMENTS, RING, FILL }
 
 /**
  * Which colours carry a reading's state: the zone colours (green, amber, red), the theme's own
@@ -29,8 +29,26 @@ data class GaugeStyle(
     /** `ARC,BAR,ZONES,NORMAL`: four names, so a half-written value can only fall back, never crash. */
     fun encode(): String = "${dial.name},${tile.name},${color.name},${size.name}"
 
+    /**
+     * The next look for the car's one-tap style button: each dial with the tile that suits it, in
+     * [DialStyle]'s order. Colours and text size stay as they were chosen.
+     */
+    fun next(): GaugeStyle {
+        val dial = DialStyle.entries[(dial.ordinal + 1) % DialStyle.entries.size]
+        return copy(dial = dial, tile = matching(dial))
+    }
+
     companion object {
         val DEFAULT = GaugeStyle()
+
+        private fun matching(dial: DialStyle): TileStyle = when (dial) {
+            DialStyle.ARC, DialStyle.CLASSIC -> TileStyle.BAR
+            DialStyle.RING -> TileStyle.RING
+            DialStyle.NEEDLE -> TileStyle.STRIPE
+            DialStyle.DIGITAL -> TileStyle.PLAIN
+            DialStyle.SEGMENTS -> TileStyle.SEGMENTS
+            DialStyle.HALF, DialStyle.COLUMN -> TileStyle.FILL
+        }
 
         fun decode(text: String?): GaugeStyle {
             val parts = text?.split(',')?.map { it.trim() } ?: return DEFAULT

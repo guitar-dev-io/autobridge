@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.view.Surface
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
+import androidx.car.app.CarToast
 import androidx.car.app.Screen
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
@@ -34,7 +35,8 @@ import dev.autobridge.obd.Zone
 
 /**
  * The car's live gauges: engine and drive readings from the OBD2 adapter, drawn on the template
- * surface. Tapping the surface (or the page button) turns the page.
+ * surface. Tapping the surface (or the page button) turns the page; the palette
+ * button goes through the gauge styles.
  *
  * These are read-only numbers a driver glances at, like the speedometer, so they are not parked-only
  * and the screen does not take a vehicle-state lease: moving does not close it. The adapter is
@@ -98,8 +100,14 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
                     )
                     .addAction(
                         Action.Builder()
-                            .setIcon(CarIcons.of(carContext, CarIcons.CONTROLS))
+                            .setIcon(CarIcons.of(carContext, R.drawable.ic_browser_chevron_right))
                             .setOnClickListener { nextPage() }
+                            .build()
+                    )
+                    .addAction(
+                        Action.Builder()
+                            .setIcon(CarIcons.of(carContext, R.drawable.ic_menu_palette))
+                            .setOnClickListener { nextStyle() }
                             .build()
                     )
                     .addAction(
@@ -114,6 +122,14 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
 
     private fun nextPage() {
         page = (page + 1) % ObdSettings.pages(carContext).size
+        draw()
+    }
+
+    /** Saved, so the phone's preview and the next drive show the style picked here. */
+    private fun nextStyle() {
+        val style = ObdSettings.style(carContext).next()
+        ObdSettings.setStyle(carContext, style)
+        CarToast.makeText(carContext, GaugeLabels.text(carContext, style.dial), CarToast.LENGTH_SHORT).show()
         draw()
     }
 

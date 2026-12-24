@@ -120,10 +120,15 @@
     <string name="obd_look_tile">รูปแบบช่อง</string>
     <string name="obd_look_color">สี</string>
     <string name="obd_look_size">ขนาดตัวอักษร</string>
-    <string name="obd_dial_arc">ครึ่งวงกลม</string>
+    <string name="obd_dial_arc">โค้ง</string>
     <string name="obd_dial_ring">วงแหวน</string>
     <string name="obd_dial_needle">เข็ม</string>
     <string name="obd_dial_digital">ตัวเลข</string>
+    <string name="obd_dial_segments">แถบไฟเป็นช่อง</string>
+    <string name="obd_dial_classic">เข็มคลาสสิก มีตัวเลข</string>
+    <string name="obd_dial_half">ครึ่งวงกลม</string>
+    <string name="obd_dial_column">แท่งแนวตั้ง</string>
+    <string name="obd_tile_fill">เติมสีในการ์ด</string>
     <string name="obd_tile_bar">แถบ</string>
     <string name="obd_tile_stripe">แถบข้าง</string>
     <string name="obd_tile_plain">เรียบ</string>

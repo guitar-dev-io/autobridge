@@ -267,20 +267,16 @@ class ObdLayoutActivity : Activity() {
         }
     }
 
-    private fun dialName(style: DialStyle): String = getString(
-        when (style) {
-            DialStyle.ARC -> R.string.obd_dial_arc
-            DialStyle.RING -> R.string.obd_dial_ring
-            DialStyle.NEEDLE -> R.string.obd_dial_needle
-            DialStyle.DIGITAL -> R.string.obd_dial_digital
-        }
-    )
+    private fun dialName(style: DialStyle): String = GaugeLabels.text(this, style)
 
     private fun tileName(style: TileStyle): String = getString(
         when (style) {
             TileStyle.BAR -> R.string.obd_tile_bar
             TileStyle.STRIPE -> R.string.obd_tile_stripe
             TileStyle.PLAIN -> R.string.obd_tile_plain
+            TileStyle.SEGMENTS -> R.string.obd_dial_segments
+            TileStyle.RING -> R.string.obd_dial_ring
+            TileStyle.FILL -> R.string.obd_tile_fill
         }
     )
 

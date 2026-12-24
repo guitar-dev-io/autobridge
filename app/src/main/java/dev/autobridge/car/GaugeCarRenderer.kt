@@ -11,6 +11,7 @@ import dev.autobridge.obd.GaugeCarLayout
 import dev.autobridge.obd.GaugeCell
 import dev.autobridge.obd.GaugeFormat
 import dev.autobridge.obd.GaugePage
+import dev.autobridge.obd.GaugeScale
 import dev.autobridge.obd.GaugeSpec
 import dev.autobridge.obd.GaugeStyle
 import dev.autobridge.obd.Heading
@@ -245,6 +246,84 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
                 label.textSize = size * 0.075f * mul
                 canvas.drawText("$name  $unit", cx, cell.bottom - thickness * 0.8f, label)
             }
+            DialStyle.SEGMENTS -> {
+                stroke.strokeCap = Paint.Cap.BUTT
+                stroke.strokeWidth = arc * 1.35f
+                box.set(cx - radius, cy - radius, cx + radius, cy + radius)
+                drawSegments(SEGMENTS, fraction, look.progressTrack, color) { i, _ ->
+                    val step = 270f / SEGMENTS
+                    canvas.drawArc(box, 135f + step * (i + SEGMENT_GAP / 2f), step * (1f - SEGMENT_GAP), false, stroke)
+                }
+                stroke.strokeCap = Paint.Cap.ROUND
+                drawCentre(canvas, shown, unit, name, cx, cy, radius, size * mul, cell.bottom - thickness * 0.8f)
+            }
+            DialStyle.CLASSIC -> {
+                drawScale(canvas, cell.gauge, spec, cx, cy, radius + thickness * 0.4f, size, frame)
+                if (fraction != null) {
+                    // Stops short of the numbers, so it never covers the one it points at.
+                    val angle = Math.toRadians((135f + 270f * fraction).toDouble())
+                    val dx = cos(angle).toFloat()
+                    val dy = sin(angle).toFloat()
+                    stroke.color = color
+                    stroke.strokeWidth = thickness * 0.4f
+                    canvas.drawLine(cx - dx * radius * 0.16f, cy - dy * radius * 0.16f, cx + dx * radius * 0.68f, cy + dy * radius * 0.68f, stroke)
+                }
+                fill.color = color
+                canvas.drawCircle(cx, cy, thickness * 0.75f, fill)
+                fit(value, shown, radius * 0.8f, size * 0.15f * mul)
+                canvas.drawText(shown, cx, cy + thickness * 1.1f + value.textSize * DIGIT_HEIGHT + size * 0.03f, value)
+                fit(label, "$name  $unit", cell.width * 0.9f, size * 0.075f * mul)
+                canvas.drawText("$name  $unit", cx, cell.bottom - thickness * 0.8f, label)
+            }
+            DialStyle.HALF -> {
+                // Half a circle is twice as wide as tall, so it can use the width of a wide card.
+                val nameSize = size * 0.085f * mul
+                val below = nameSize * 2.2f
+                val r = min(cell.width / 2f - thickness * 1.6f, cell.height - below - thickness * 2.4f)
+                val base = (cell.top + cell.bottom - below + r) / 2f
+                box.set(cx - r, base - r, cx + r, base + r)
+                stroke.strokeWidth = arc * 1.2f
+                stroke.color = look.progressTrack
+                if (look.style.buttArc) stroke.strokeCap = Paint.Cap.BUTT
+                canvas.drawArc(box, 180f, 180f, false, stroke)
+                if (fraction != null) {
+                    stroke.color = color
+                    canvas.drawArc(box, 180f, 180f * fraction, false, stroke)
+                }
+                stroke.strokeCap = Paint.Cap.ROUND
+                fit(value, shown, r * 1.35f, min(r * 0.62f * mul, r * 0.8f))
+                canvas.drawText(shown, cx, base, value)
+                fit(label, "$name  $unit", cell.width * 0.9f, nameSize)
+                canvas.drawText("$name  $unit", cx, base + thickness * 0.6f + label.textSize * 1.4f, label)
+            }
+            DialStyle.COLUMN -> {
+                val pad = size * 0.1f
+                val barWidth = size * 0.17f
+                val top = cell.top + pad
+                val bottom = cell.bottom - pad
+                // The bar and the text are centred as one block, so a wide card is not lopsided.
+                val block = min(cell.width - pad * 2f, size * 1.15f)
+                val barLeft = cx - block / 2f
+                val step = (bottom - top) / COLUMN_STEPS
+                val corner = min(barWidth, step) * 0.2f
+                drawSegments(COLUMN_STEPS, fraction, look.progressTrack, color) { i, paint ->
+                    val y = bottom - step * i
+                    box.set(barLeft, y - step * (1f - SEGMENT_GAP), barLeft + barWidth, y)
+                    fill.color = paint
+                    canvas.drawRoundRect(box, corner, corner, fill)
+                }
+                val textLeft = barLeft + barWidth + pad * 0.8f
+                val room = cx + block / 2f - textLeft
+                value.textAlign = Paint.Align.LEFT
+                label.textAlign = Paint.Align.LEFT
+                fit(label, name, room, size * 0.1f * mul)
+                canvas.drawText(name, textLeft, top + label.textSize * 0.95f, label)
+                fit(value, shown, room, size * 0.36f * mul)
+                val baseline = cy + value.textSize * DIGIT_HEIGHT / 2f
+                canvas.drawText(shown, textLeft, baseline, value)
+                label.textSize = size * 0.09f * mul
+                canvas.drawText(unit, textLeft, baseline + label.textSize * 1.4f, label)
+            }
             DialStyle.DIGITAL -> {
                 val pad = size * 0.1f
                 label.textSize = size * 0.09f * mul
@@ -274,6 +353,69 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
             }
         }
         label.textAlign = Paint.Align.LEFT
+    }
+
+    /** Runs [draw] for each of [count] blocks with its colour, also set on [stroke]: lit up to [fraction]. */
+    private inline fun drawSegments(count: Int, fraction: Float?, off: Int, on: Int, draw: (index: Int, color: Int) -> Unit) {
+        val lit = GaugeScale.lit(fraction, count)
+        for (i in 0 until count) {
+            val color = if (i < lit) on else off
+            stroke.color = color
+            draw(i, color)
+        }
+    }
+
+    /** The value and its unit in the middle of an open arc, the name in its gap. */
+    private fun drawCentre(canvas: Canvas, shown: String, unit: String, name: String, cx: Float, cy: Float, radius: Float, textSize: Float, nameBaseline: Float) {
+        fit(value, shown, radius * 1.45f, textSize * 0.30f)
+        canvas.drawText(shown, cx, cy + value.textSize * 0.2f, value)
+        label.textSize = textSize * 0.085f
+        canvas.drawText(unit, cx, cy + value.textSize * 0.2f + label.textSize * 1.4f, label)
+        canvas.drawText(name, cx, nameBaseline, label)
+    }
+
+    /** A printed scale: numbers at round steps, marks between them, and the danger range in red. */
+    private fun drawScale(canvas: Canvas, gauge: Gauge, spec: GaugeSpec, cx: Float, cy: Float, outer: Float, size: Float, frame: Frame) {
+        val look = frame.look
+        fun angle(fraction: Float) = Math.toRadians((135f + 270f * fraction).toDouble())
+        fun mark(fraction: Float, length: Float, width: Float) {
+            val a = angle(fraction)
+            val dx = cos(a).toFloat()
+            val dy = sin(a).toFloat()
+            stroke.strokeWidth = width
+            canvas.drawLine(cx + dx * outer, cy + dy * outer, cx + dx * (outer - length), cy + dy * (outer - length), stroke)
+        }
+        // The range is read from the zones themselves, so a low danger (battery) is marked as well.
+        stroke.strokeCap = Paint.Cap.BUTT
+        stroke.strokeWidth = size * 0.022f
+        box.set(cx - outer, cy - outer, cx + outer, cy + outer)
+        for (i in 0 until BAND_STEPS) {
+            val at = spec.min + (spec.max - spec.min) * (i + 0.5f) / BAND_STEPS
+            stroke.color = if (spec.zone(at) == Zone.DANGER) danger(look) else look.progressTrack
+            canvas.drawArc(box, 135f + 270f * i / BAND_STEPS, 270f / BAND_STEPS + 0.3f, false, stroke)
+        }
+        val low = GaugeFormat.convert(gauge, spec.min, frame.imperial)
+        val high = GaugeFormat.convert(gauge, spec.max, frame.imperial)
+        val scale = GaugeScale.of(low, high)
+        label.color = look.textPrimary
+        label.textSize = size * 0.062f * frame.look.textScale.coerceIn(0.9f, 1.15f)
+        for (tick in scale.ticks) {
+            val fraction = (tick.value - low) / (high - low)
+            stroke.color = if (tick.major) look.textPrimary else look.textTertiary
+            mark(fraction, size * if (tick.major) 0.055f else 0.03f, size * if (tick.major) 0.013f else 0.007f)
+            if (tick.major) {
+                val a = angle(fraction)
+                val at = outer - size * 0.105f
+                canvas.drawText(tick.text, cx + (at * cos(a)).toFloat(), cy + (at * sin(a)).toFloat() + label.textSize * 0.36f, label)
+            }
+        }
+        if (scale.thousands) {
+            label.color = look.textSecondary
+            label.textSize = size * 0.05f
+            canvas.drawText("×1000", cx, cy - outer * 0.32f, label)
+        }
+        label.color = look.textSecondary
+        stroke.strokeCap = Paint.Cap.ROUND
     }
 
     /** Ten marks inside the scale, every fifth one longer, for a preset that asks for them. */
@@ -349,8 +491,35 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         val tileStyle = frame.style.tile
         val stripe = if (tileStyle == TileStyle.STRIPE) pad * 0.45f else 0f
         val left = cell.left + pad + if (stripe > 0f) stripe + pad * 0.6f else 0f
-        val inner = cell.right - pad - left
+        // The small ring stands at the right and the text keeps clear of it.
+        val ring = if (tileStyle == TileStyle.RING) min(cell.height - pad * 2f, cell.width * 0.34f) else 0f
+        val inner = cell.right - pad - left - if (ring > 0f) ring + pad * 0.6f else 0f
+        val fraction = reading?.let { GaugeSpec.of(cell.gauge).fraction(it) }
 
+        if (tileStyle == TileStyle.FILL && fraction != null) {
+            // The card itself is the bar: clipped, so the filled part keeps the card's own corners.
+            canvas.save()
+            canvas.clipRect(cell.left, cell.top, cell.left + cell.width * fraction, cell.bottom)
+            box.set(cell.left, cell.top, cell.right, cell.bottom)
+            fill.color = (color and 0x00FFFFFF) or (FILL_ALPHA shl 24)
+            val corner = look.tileRadius * frame.density
+            canvas.drawRoundRect(box, corner, corner, fill)
+            canvas.restore()
+        }
+        if (ring > 0f) {
+            val width = ring * 0.13f
+            val r = (ring - width) / 2f
+            val ringX = cell.right - pad - ring / 2f
+            val ringY = (cell.top + cell.bottom) / 2f
+            box.set(ringX - r, ringY - r, ringX + r, ringY + r)
+            stroke.strokeWidth = width
+            stroke.color = look.progressTrack
+            canvas.drawArc(box, -90f, 360f, false, stroke)
+            if (fraction != null) {
+                stroke.color = color
+                canvas.drawArc(box, -90f, 360f * fraction, false, stroke)
+            }
+        }
         if (stripe > 0f) {
             box.set(cell.left + pad, cell.top + pad, cell.left + pad + stripe, cell.bottom - pad)
             fill.color = color
@@ -369,13 +538,24 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         label.textSize = base * 0.14f
         val unitWidth = label.measureText(unit)
         fit(value, shown, (inner - unitWidth - pad * 0.4f).coerceAtLeast(base * 0.3f), base * 0.46f)
-        value.color = if (reading == null) look.textTertiary else color
+        // On a filled card the fill carries the state, and the number must stand out from it.
+        value.color = when {
+            reading == null -> look.textTertiary
+            tileStyle == TileStyle.FILL -> look.textPrimary
+            else -> color
+        }
         value.textAlign = Paint.Align.LEFT
-        val baseline = cell.bottom - pad - base * (if (tileStyle == TileStyle.BAR) 0.12f else 0.05f)
+        val baseline = cell.bottom - pad - base * when (tileStyle) {
+            TileStyle.BAR -> 0.12f
+            TileStyle.SEGMENTS -> 0.16f
+            else -> 0.05f
+        }
         // Large text: the number gives way before it runs up into the name.
         value.textSize = min(value.textSize, ((baseline - nameBottom) / DIGIT_HEIGHT).coerceAtLeast(1f))
         canvas.drawText(shown, left, baseline, value)
         canvas.drawText(unit, left + value.measureText(shown) + pad * 0.4f, baseline, label)
+
+        if (tileStyle == TileStyle.SEGMENTS) drawTileSegments(canvas, cell, left, inner, pad, fraction, color, look)
 
         // A thin bar along the bottom: how far along the gauge's own range the value is.
         if (tileStyle == TileStyle.BAR && reading != null) {
@@ -388,6 +568,18 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
             box.right = left + inner * GaugeSpec.of(cell.gauge).fraction(reading)
             fill.color = color
             canvas.drawRoundRect(box, barHeight, barHeight, fill)
+        }
+    }
+
+    /** The bottom bar as separate blocks. */
+    private fun drawTileSegments(canvas: Canvas, cell: GaugeCell, left: Float, inner: Float, pad: Float, fraction: Float?, color: Int, look: HomeDashboardLook) {
+        val height = GaugeCarLayout.textBase(cell.width, cell.height) * 0.085f
+        val top = cell.bottom - pad * 0.55f - height
+        val step = inner / TILE_SEGMENTS
+        drawSegments(TILE_SEGMENTS, fraction, look.progressTrack, color) { i, paint ->
+            box.set(left + step * i, top, left + step * (i + 1f - SEGMENT_GAP), top + height)
+            fill.color = paint
+            canvas.drawRoundRect(box, height * 0.2f, height * 0.2f, fill)
         }
     }
 
@@ -415,6 +607,20 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
     private companion object {
         /** Divisions of a dial's scale when the preset marks them. */
         const val TICKS = 10
+
+        /** Blocks around an open arc, up a column, and along a tile. */
+        const val SEGMENTS = 27
+        const val COLUMN_STEPS = 14
+        const val TILE_SEGMENTS = 14
+
+        /** The gap between two blocks, as a share of one block's place. */
+        const val SEGMENT_GAP = 0.22f
+
+        /** How finely the danger range is marked on a printed scale. */
+        const val BAND_STEPS = 90
+
+        /** How strongly a filled card shows its level: enough to see, faint enough to read over. */
+        const val FILL_ALPHA = 0x40
 
         /** How tall the digits stand, as a share of their text size. */
         const val DIGIT_HEIGHT = 0.74f
