@@ -30,10 +30,13 @@ import dev.autobridge.duoscreen.system.DuoScreenRootOps
 import dev.autobridge.duoscreen.system.DuoScreenSelfPane
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.input.ShizukuInputBackend
+import dev.autobridge.mirror.MirrorSetupActivity
+import dev.autobridge.phonesplit.PhoneSplitStore
 import dev.autobridge.settings.ScreenAppearance
 import dev.autobridge.shizuku.ShizukuGrant
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.BottomSheet
+import dev.autobridge.ui.SettingsUi
 import dev.autobridge.ui.AutoBridgeDesign.stack
 import dev.autobridge.ui.AppFonts
 
@@ -126,6 +129,30 @@ class DuoScreenSettingsActivity : Activity() {
         // Reset arrangement row: a standalone card (no icon badge, design 08), title over hint
         // with a trailing chevron.
         body.stack(resetArrangementCard(), gap = 14)
+
+        // ── EXPERIMENTAL ─────────────────────────────────────────────────────
+        // Phone split needs none of the backends above, so it stands apart from the pane settings.
+        val phoneSplit = PhoneSplitStore.isEnabled(this)
+        body.stack(SettingsUi.group(this, getString(dev.autobridge.R.string.phone_split_section), listOf(
+            SettingsUi.switchRow(
+                this,
+                title = getString(dev.autobridge.R.string.phone_split_title),
+                caption = getString(dev.autobridge.R.string.phone_split_switch_caption),
+                icon = dev.autobridge.R.drawable.ic_menu_phone,
+                accent = AutoBridgeDesign.ACCENT,
+                checked = phoneSplit,
+            ) { PhoneSplitStore.setEnabled(this, !phoneSplit); render() },
+        )), gap = 14)
+        if (phoneSplit) body.stack(
+            AutoBridgeDesign.contentRow(
+                context = this,
+                title = getString(dev.autobridge.R.string.phone_split_setup_title),
+                subtitle = getString(dev.autobridge.R.string.phone_split_setup_caption),
+                accent = AutoBridgeDesign.ACCENT,
+                badgeIcon = dev.autobridge.R.drawable.ic_menu_phone,
+            ) { startActivity(MirrorSetupActivity.intent(this)) },
+            gap = 14
+        )
 
         // ── SESSION ──────────────────────────────────────────────────────────
         body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.duo_screen_session_section)), gap = 2)

@@ -95,6 +95,18 @@ internal object CarExtensions {
                 CarNavigation.open(screenManager, "DuoScreenScreen") { DuoScreenScreen(carContext, embedded = true) }
             }
         )
+        // Experimental and off until switched on in the phone's Multi-app settings.
+        if (dev.autobridge.phonesplit.PhoneSplitStore.isEnabled(carContext)) {
+            entries += CarExtensionEntry(
+                carContext.getString(R.string.phone_split_title),
+                CarExtensionEntry.Placement.TOOLS,
+                icon = R.drawable.ic_menu_phone
+            ) {
+                CarNavigation.open(screenManager, "PhoneSplitCarScreen") {
+                    dev.autobridge.phonesplit.PhoneSplitCarScreen(carContext)
+                }
+            }
+        }
         if (desktopSupported(carContext)) {
             entries += CarExtensionEntry(
                 carContext.getString(dev.autobridge.desktop.R.string.desktop_engine_car_label),

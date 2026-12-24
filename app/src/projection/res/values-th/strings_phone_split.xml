@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_split_title">แบ่งจอกับมือถือ (ทดลอง)</string>
+    <string name="phone_split_section">ทดลอง</string>
+    <string name="phone_split_switch_caption">แสดงแอปในมือถือ 1 แอปคู่กับเบราว์เซอร์ในรถ ไม่ใช้ Shizuku, ADB หรือ Root ใช้ได้เฉพาะตอนจอดรถ ยกเว้นเปิด “ปลดล็อกข้อจำกัดความปลอดภัย” จอมือถือจะเปิดค้างและแสดงแอปเดียวกัน เปิดแล้วจะมีเมนูเพิ่มใน “เพิ่มเติม” บนจอรถ</string>
+    <string name="phone_split_setup_title">ตั้งค่าบนมือถือ</string>
+    <string name="phone_split_setup_caption">เริ่มแชร์หน้าจอ และเปิดบริการการช่วยเหลือพิเศษเพื่อให้แตะได้</string>
+    <string name="phone_split_layout_half">50 : 50</string>
+    <string name="phone_split_layout_wide_first">70 : 30</string>
+    <string name="phone_split_layout_wide_second">30 : 70</string>
+    <string name="phone_split_layout_app_only">เฉพาะแอปมือถือ</string>
+    <string name="phone_split_layout_web_only">เฉพาะเว็บ</string>
+    <string name="phone_split_parked_title">ใช้ได้เฉพาะตอนจอดรถ</string>
+    <string name="phone_split_parked_moving">การแบ่งจอจะกลับมาเมื่อจอดรถ</string>
+    <string name="phone_split_parked_unknown">ยังไม่ได้ค่าความเร็ว จึงยืนยันไม่ได้ว่ารถจอดอยู่ กรุณาอนุญาตความเร็วรถ หรือเปิดความเร็วจาก GPS ในตั้งค่าบนจอรถของ AutoBridge ถ้าใช้ GPS ต้องเปิดบริการการช่วยเหลือพิเศษด้วย เพื่อให้อ่านความเร็วได้ขณะเปิดแอปอื่น</string>
+    <string name="phone_split_allow_speed">อนุญาตความเร็ว</string>
+    <string name="phone_split_pick_title">เลือกแอปจากมือถือ</string>
+    <string name="phone_split_app_failed">เปิดแอปบนมือถือไม่สำเร็จ</string>
+    <string name="phone_split_start_sharing">แตะที่นี่ แล้วเริ่มแชร์หน้าจอบนมือถือ</string>
+    <string name="phone_split_continue_on_phone">ทำต่อบนมือถือ: เริ่มแชร์หน้าจอใน AutoBridge</string>
+    <string name="phone_split_needs_accessibility">ถ้าต้องการแตะแอปมือถือ ให้เปิดบริการการช่วยเหลือพิเศษของ AutoBridge บนมือถือ</string>
+    <string name="phone_split_keyboard_web_only">คีย์บอร์ดนี้ใช้พิมพ์ในหน้าเว็บ ถ้าจะพิมพ์ในแอปมือถือ ให้แตะช่องข้อความในแอปนั้น</string>
+    <string name="phone_split_full_browser_only">เปิดการ์ดเว็บเพื่อใช้เมนูนี้</string>
+</resources>

@@ -87,6 +87,13 @@ object DuoScreenPresetGeometry {
         }
     }
 
+    /**
+     * Panes sharing [bounds] by [weights], side by side or stacked, with the same gaps and rounding
+     * as the presets. For a split whose ratios are not one of the presets (Phone split's 70/30).
+     */
+    fun split(weights: List<Float>, stacked: Boolean, bounds: Bounds): List<Rect> =
+        if (stacked) rows(weights, bounds) else columns(weights, bounds)
+
     private fun evenWeights(paneCount: Int): List<Float> = List(paneCount) { 1f / paneCount }
 
     /**

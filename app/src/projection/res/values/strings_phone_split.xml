@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone split (experimental): a phone app beside the car browser. Sideload flavors only. -->
+<resources>
+    <string name="phone_split_title">Phone split (experimental)</string>
+    <string name="phone_split_section">Experimental</string>
+    <string name="phone_split_switch_caption">One phone app beside the car browser. No Shizuku, ADB or root. Parked only, unless Safety bypass is on. The phone stays on and shows the same app. Adds a row under More on the car.</string>
+    <string name="phone_split_setup_title">Phone setup</string>
+    <string name="phone_split_setup_caption">Start screen sharing, and turn on the accessibility service for touch</string>
+    <string name="phone_split_layout_half">50 : 50</string>
+    <string name="phone_split_layout_wide_first">70 : 30</string>
+    <string name="phone_split_layout_wide_second">30 : 70</string>
+    <string name="phone_split_layout_app_only">Phone app only</string>
+    <string name="phone_split_layout_web_only">Web only</string>
+    <string name="phone_split_parked_title">Only while parked</string>
+    <string name="phone_split_parked_moving">Phone split comes back when the car is parked.</string>
+    <string name="phone_split_parked_unknown">AutoBridge has no speed reading, so it cannot tell that the car is parked. Allow the car\'s speed, or turn on GPS speed in AutoBridge\'s car settings. GPS speed also needs the AutoBridge accessibility service on while another app is open.</string>
+    <string name="phone_split_allow_speed">Allow speed</string>
+    <string name="phone_split_pick_title">App to show from the phone</string>
+    <string name="phone_split_app_failed">The app could not be opened on the phone</string>
+    <string name="phone_split_start_sharing">Tap here, then start screen sharing on the phone</string>
+    <string name="phone_split_continue_on_phone">Continue on the phone: start screen sharing in AutoBridge</string>
+    <string name="phone_split_needs_accessibility">To touch the phone app, turn on the AutoBridge accessibility service on the phone</string>
+    <string name="phone_split_keyboard_web_only">This keyboard types in the web page. Tap a text box in the phone app to use the phone\'s own.</string>
+    <string name="phone_split_full_browser_only">Open the Web card to use this</string>
+</resources>
