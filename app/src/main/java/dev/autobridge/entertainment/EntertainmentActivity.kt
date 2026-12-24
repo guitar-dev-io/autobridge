@@ -314,21 +314,28 @@ YouTube · TV · Web
             button(getString(R.string.ent_btn_file)) { chooseFile() },
             button(getString(R.string.ent_btn_open_browser)) { openExternalBrowser() }
         )
-        line(
-            10,
+        val autoResume = android.widget.Switch(this).apply {
+            text = getString(R.string.ent_auto_resume)
+            textSize = 13f
+            setTextColor(AutoBridgeDesign.TEXT_MUTED)
+            switchPadding = 8.dp()
+            dev.autobridge.ui.SettingsUi.tintSwitch(this)
+            isChecked = prefs.getBoolean("autoResume", false)
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("autoResume", checked).apply() }
+        }
+        val keys = arrayOf(
             key("⏮", R.string.ent_btn_previous) { player { client.previous() } },
             key("▶", R.string.ent_btn_play_pause) { player { if (client.isPlaying) client.pause() else client.resume() } },
-            key("⏭", R.string.ent_btn_next) { player { client.next() } },
-            android.widget.Switch(this).apply {
-                text = getString(R.string.ent_auto_resume)
-                textSize = 13f
-                setTextColor(AutoBridgeDesign.TEXT_MUTED)
-                switchPadding = 8.dp()
-                dev.autobridge.ui.SettingsUi.tintSwitch(this)
-                isChecked = prefs.getBoolean("autoResume", false)
-                setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("autoResume", checked).apply() }
-            } to LinearLayout.LayoutParams(0, -2, 1f)
+            key("⏭", R.string.ent_btn_next) { player { client.next() } }
         )
+        // Beside the keys where there is room to read it, on its own row where there is not.
+        if (AutoBridgeDesign.isNarrow(this)) {
+            line(10, *keys)
+            autoResume.minimumHeight = 48.dp()
+            line(4, autoResume to LinearLayout.LayoutParams(-1, -2))
+        } else {
+            line(10, *keys, autoResume to LinearLayout.LayoutParams(0, -2, 1f))
+        }
     }
 
     private fun Int.dp() = (this * resources.displayMetrics.density).toInt()

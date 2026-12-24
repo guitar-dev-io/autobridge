@@ -1,5 +1,7 @@
 package dev.autobridge.ui.home
 
+import dev.autobridge.ui.AutoBridgeDesign
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -176,7 +178,7 @@ private fun CardButton(look: HomeLook, label: String, icon: Int, primary: Boolea
         ) {
             Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(label, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = if (look.largeText) 2 else 1, overflow = TextOverflow.Ellipsis)
+            Text(label, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = if (look.largeText || AutoBridgeDesign.isNarrow(LocalContext.current)) 2 else 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

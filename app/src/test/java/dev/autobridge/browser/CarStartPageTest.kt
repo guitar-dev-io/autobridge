@@ -1,5 +1,9 @@
 package dev.autobridge.browser
 
+import dev.autobridge.design.AppearanceSpec
+import dev.autobridge.design.ThemeHolder
+import dev.autobridge.design.ThemeMode
+import dev.autobridge.design.ThemePreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,6 +36,20 @@ class CarStartPageTest {
         assertTrue(html.contains("href=\"https://music.youtube.com/\""))
         assertTrue(html.contains("background:#E65A3B"))
         assertFalse(html.contains("/autobridge/desktop"))
+    }
+
+    @Test fun aPageBuiltAfterTheThemeChangesIsInTheNewTheme() {
+        fun background(): String = "#%06X".format(ThemeHolder.palette.background and 0xFFFFFF)
+        try {
+            val before = CarStartPage.startHtml(texts, emptyList(), desktopAvailable = false)
+            assertTrue(before.contains(background()))
+            ThemeHolder.update(AppearanceSpec(mode = ThemeMode.LIGHT).withPreset(ThemePreset.COMFORT_LOUNGE), systemDark = true, minuteOfDay = 720)
+            val after = CarStartPage.startHtml(texts, emptyList(), desktopAvailable = false)
+            assertTrue(after.contains(background()))
+            assertFalse(before == after)
+        } finally {
+            ThemeHolder.update(AppearanceSpec.DEFAULT, systemDark = true, minuteOfDay = 720)
+        }
     }
 
     @Test fun theDesktopBrowserLinkAppearsOnlyWhenOneCanOpen() {

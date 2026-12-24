@@ -125,7 +125,7 @@ enum class ThemePreset(
         0xFF19231A.toInt(), 0xFF253125.toInt(), 0xFF303D2E.toInt(), 0xFF53654B.toInt(), AccentColor.SAGE,
         light = PresetScheme(
             background = 0xFFF8F5E9, surface = 0xFFF0F1DC, raised = 0xFFE5EBD6, iconFill = 0xFFD9E5C8, text = 0xFF112516,
-            textSecondary = 0xFF526245, textTertiary = 0xFF63714F, hairline = 0xFFC1CCB0, track = 0xFFCFDBBC, hero = 0xFFE9EDD8
+            textSecondary = 0xFF526245, textTertiary = 0xFF5F6C4C, hairline = 0xFFC1CCB0, track = 0xFFCFDBBC, hero = 0xFFE9EDD8
         ),
         dark = PresetScheme(
             background = 0xFF19231A, surface = 0xFF253125, raised = 0xFF303D2E, iconFill = 0xFF3D4E36, text = 0xFFF4F6EC,
@@ -139,7 +139,7 @@ enum class ThemePreset(
         0xFF16191E.toInt(), 0xFF21262D.toInt(), 0xFF2A3039.toInt(), 0xFF46515F.toInt(), AccentColor.CRIMSON,
         light = PresetScheme(
             background = 0xFFF5F4F4, surface = 0xFFFFFFFF, raised = 0xFFE9E6E9, iconFill = 0xFFE8D9DC, text = 0xFF242029,
-            textSecondary = 0xFF5D535A, textTertiary = 0xFF6F666C, hairline = 0xFFC9BFC5, track = 0xFFDFD8DC, hero = 0xFFF0E5E6
+            textSecondary = 0xFF5D535A, textTertiary = 0xFF6D646A, hairline = 0xFFC9BFC5, track = 0xFFDFD8DC, hero = 0xFFF0E5E6
         ),
         dark = PresetScheme(
             background = 0xFF16191E, surface = 0xFF21262D, raised = 0xFF2A3039, iconFill = 0xFF333944, text = 0xFFF7F8FB,
@@ -155,7 +155,7 @@ enum class ThemePreset(
         0xFF16212C.toInt(), 0xFF202F3C.toInt(), 0xFF293E4E.toInt(), 0xFF435A70.toInt(), AccentColor.STEEL,
         light = PresetScheme(
             background = 0xFFE8EDF4, surface = 0xFFF6F8FC, raised = 0xFFDDE7F2, iconFill = 0xFFD3E2F3, text = 0xFF182C40,
-            textSecondary = 0xFF496177, textTertiary = 0xFF546B80, hairline = 0xFFB5C7DA, track = 0xFFC8D7E5, hero = 0xFFDCE7F1
+            textSecondary = 0xFF496177, textTertiary = 0xFF52697D, hairline = 0xFFB5C7DA, track = 0xFFC8D7E5, hero = 0xFFDCE7F1
         ),
         dark = PresetScheme(
             background = 0xFF16212C, surface = 0xFF202F3C, raised = 0xFF293E4E, iconFill = 0xFF314A61, text = 0xFFF3F7FB,
@@ -169,7 +169,7 @@ enum class ThemePreset(
         0xFF251F1B.toInt(), 0xFF382E27.toInt(), 0xFF493B31.toInt(), 0xFF6A5846.toInt(), AccentColor.CHAMPAGNE,
         light = PresetScheme(
             background = 0xFFF6EFE4, surface = 0xFFFFFAF2, raised = 0xFFEBDFD1, iconFill = 0xFFE5D2B9, text = 0xFF2D241B,
-            textSecondary = 0xFF655948, textTertiary = 0xFF736756, hairline = 0xFFCAB7A0, track = 0xFFDFD0BF, hero = 0xFFF0E3D2
+            textSecondary = 0xFF655948, textTertiary = 0xFF6C6151, hairline = 0xFFCAB7A0, track = 0xFFDFD0BF, hero = 0xFFF0E3D2
         ),
         dark = PresetScheme(
             background = 0xFF251F1B, surface = 0xFF382E27, raised = 0xFF493B31, iconFill = 0xFF504232, text = 0xFFF6EFE4,

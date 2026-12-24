@@ -114,7 +114,7 @@ internal object AppearancePreview {
             orientation = LinearLayout.HORIZONTAL
             addView(previewButton(context, pal, context.getString(R.string.appearance_preview_primary), primary = true))
             addView(previewButton(context, pal, context.getString(R.string.appearance_preview_secondary), primary = false),
-                LinearLayout.LayoutParams(-2, context.dp(28)).apply { marginStart = context.dp(6) })
+                LinearLayout.LayoutParams(-2, -2).apply { marginStart = context.dp(6) })
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(8) })
     }
 
@@ -125,7 +125,8 @@ internal object AppearancePreview {
             background = AppearanceUi.shape(context, if (primary) pal.accent else Color.TRANSPARENT, pal.corners.button,
                 if (primary) Color.TRANSPARENT else pal.hairline)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            layoutParams = LinearLayout.LayoutParams(-2, context.dp(28))
+            minHeight = context.dp(28)
+            layoutParams = LinearLayout.LayoutParams(-2, -2)
         }
 
     private fun miniCar(context: Context, spec: AppearanceSpec, carPal: ThemePalette): View {

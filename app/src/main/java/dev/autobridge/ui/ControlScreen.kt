@@ -83,13 +83,14 @@ import dev.autobridge.remote.QuickCommandStore
 import dev.autobridge.remote.RemoteSettingsStore
 
 // Every colour here comes from ComposeTokens, which mirrors AutoBridgeDesign, so these screens sit
-// on the same surface stack as the launcher, the library and the player.
-private val AccentGreen = ComposeTokens.Ok
-private val CardColor = ComposeTokens.Surface
-private val CardAltColor = ComposeTokens.SurfaceRaised
-private val Accent = ComposeTokens.Accent
-private val TextPrimary = ComposeTokens.Text
-private val TextMuted = ComposeTokens.TextMuted
+// on the same surface stack as the launcher, the library and the player. Getters, not values: a
+// value would keep the theme the process started with after the user picks another.
+private val AccentGreen: Color get() = ComposeTokens.Ok
+private val CardColor: Color get() = ComposeTokens.Surface
+private val CardAltColor: Color get() = ComposeTokens.SurfaceRaised
+private val Accent: Color get() = ComposeTokens.Accent
+private val TextPrimary: Color get() = ComposeTokens.Text
+private val TextMuted: Color get() = ComposeTokens.TextMuted
 
 /** Which of the two things the single input row does with what is typed. */
 private enum class ControlInputMode { OPEN_SEARCH, TYPE }

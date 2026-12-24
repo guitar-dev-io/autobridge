@@ -832,7 +832,7 @@ class LibraryActivity : Activity() {
             text = title.trim().take(1).uppercase()
             textSize = 26f
             gravity = Gravity.CENTER
-            setTextColor(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO)
+            setTextColor(AutoBridgeDesign.ACCENT_RADIO)
             typeface = AppFonts.medium()
             background = AutoBridgeDesign.surface(
                 this@LibraryActivity,
@@ -1008,7 +1008,10 @@ class LibraryActivity : Activity() {
         }
         val dialog = progressDialog(getString(R.string.library_loading, source.name))
         IptvCatalog.load(this, source) { result ->
+            // Left while it was loading: the dialog went with the page, and dismissing it would throw.
+            if (isDestroyed) return@load
             dialog.dismiss()
+            if (isFinishing) return@load
             when (result) {
                 is IptvCatalog.Result.Ready -> showLibraryCategories(source, allSources, result.data)
                 is IptvCatalog.Result.Failed -> alert(getString(R.string.library_load_failed, source.name), result.message)
@@ -1420,9 +1423,12 @@ class LibraryActivity : Activity() {
         setOnClickListener { onClick() }
     }
 
-    /** The right-edge jump index: one small glyph per [letters] entry, tapping scrolls to its header. */
-    private fun letterIndex(letters: List<String>, onJump: (String) -> Unit): View =
-        LinearLayout(this).apply {
+    /**
+     * The right-edge jump index: one small glyph per [letters] entry, tapping scrolls to its header.
+     * It scrolls by itself where the letters do not all fit, such as a phone on its side.
+     */
+    private fun letterIndex(letters: List<String>, onJump: (String) -> Unit): View {
+        val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(2), dp(4), dp(6), dp(4))
@@ -1440,6 +1446,12 @@ class LibraryActivity : Activity() {
                 })
             }
         }
+        return ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            isFillViewport = true
+            addView(column, FrameLayout.LayoutParams(-2, -2))
+        }
+    }
 
     /** A–Z section letter for a category name: Latin and Thai keep their own letter, everything
      *  else (digits, symbols) groups under "#". */
@@ -1909,8 +1921,9 @@ class LibraryActivity : Activity() {
     private fun pingEntry(entry: IptvEntry) {
         val dialog = progressDialog(getString(R.string.library_checking, entry.title))
         StreamPing.check(entry.url) { result ->
+            if (isDestroyed) return@check
             dialog.dismiss()
-            if (isFinishing || isDestroyed) return@check
+            if (isFinishing) return@check
             updatePingTiles()
             alert(entry.title, pingSentence(result))
         }
@@ -1953,7 +1966,9 @@ class LibraryActivity : Activity() {
         if (entry.isSeriesFolder) {
             val dialog = progressDialog(getString(R.string.library_loading, entry.title))
             IptvCatalog.loadEpisodes(source, entry) { episodes ->
+                if (isDestroyed) return@loadEpisodes
                 dialog.dismiss()
+                if (isFinishing) return@loadEpisodes
                 if (episodes.isEmpty()) alert(getString(R.string.library_no_episodes), getString(R.string.library_no_episode_list))
                 else showEpisodes(source, entry, episodes)
             }
@@ -2712,20 +2727,24 @@ class LibraryActivity : Activity() {
         val ready = status == DesktopLinks.ChromeStatus.READY
         val accent = if (ready) dev.autobridge.design.ThemeHolder.palette.good else dev.autobridge.design.ThemeHolder.palette.warn
         val density = resources.displayMetrics.density
+        // The button takes what it needs, so on a narrow screen it goes under the text instead of beside it.
+        val stacked = !ready && AutoBridgeDesign.isNarrow(this)
         return LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
+            orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            if (!stacked) gravity = android.view.Gravity.CENTER_VERTICAL
             background = AutoBridgeDesign.surface(this@LibraryActivity, AutoBridgeDesign.tint(accent, 0.1f), 16, AutoBridgeDesign.tint(accent, 0.3f))
             setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
             addView(TextView(this@LibraryActivity).apply {
                 text = getString(if (ready) R.string.streaming_chrome_ready else R.string.streaming_chrome_missing)
                 textSize = 13.5f
                 setTextColor(AutoBridgeDesign.TEXT)
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }, if (stacked) LinearLayout.LayoutParams(-1, -2) else LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             if (!ready) {
-                addView(AutoBridgeDesign.pill(this@LibraryActivity, getString(R.string.streaming_chrome_install), primary = true) {
+                val install = AutoBridgeDesign.pill(this@LibraryActivity, getString(R.string.streaming_chrome_install), primary = true) {
                     DesktopLinks.openSetup(this@LibraryActivity)
-                })
+                }
+                install.minimumHeight = dp(44)
+                if (stacked) addView(install, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }) else addView(install)
             }
         }
     }

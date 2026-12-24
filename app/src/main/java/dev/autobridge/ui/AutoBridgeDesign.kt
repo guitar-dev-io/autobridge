@@ -225,6 +225,12 @@ object AutoBridgeDesign {
         return row
     }
 
+    /** Less room across than a row of controls with a sentence beside it needs, at the current text size. */
+    fun isNarrow(context: Context): Boolean {
+        val configuration = context.resources.configuration
+        return configuration.screenWidthDp / configuration.fontScale.coerceAtLeast(1f) < 360f
+    }
+
     /** Header title size, shared with the Compose twin: smaller once the name is long. */
     fun titleSize(title: String): Float = if (title.length > LONG_TITLE) 21f else 26f
 

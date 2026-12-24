@@ -126,6 +126,7 @@ fun HomeDashboard(
     val editLabel = stringResource(R.string.home_quick_launch_edit)
 
     val wide = LocalConfiguration.current.screenWidthDp >= AutoBridgeDesign.WIDE_DP
+    val narrow = AutoBridgeDesign.isNarrow(LocalContext.current)
 
     // What the car is doing and what is playing. On a wide window this is the first column.
     val lead: @Composable () -> Unit = {
@@ -152,7 +153,7 @@ fun HomeDashboard(
         when (layout) {
             HomeLayout.DASHBOARD -> {
                 val quick = PhoneHomeLayout.dashboardQuickLaunch(displays).map { entries.getValue(it) }
-                QuickLaunch(look, quick, perRow = if (wide || look.largeText) 3 else quick.size)
+                QuickLaunch(look, quick, perRow = if (wide || narrow || look.largeText) 3 else quick.size)
             }
             HomeLayout.CLASSIC -> ClassicGrid(look, PhoneHomeLayout.allItems(displays).map { entries.getValue(it) })
             HomeLayout.COMPACT -> CompactList(look, PhoneHomeLayout.allItems(displays).map { entries.getValue(it) })

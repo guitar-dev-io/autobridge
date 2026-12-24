@@ -19,6 +19,7 @@ import dev.autobridge.obd.TileStyle
 import dev.autobridge.obd.Zone
 import dev.autobridge.obd.ZoneColors
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -187,6 +188,10 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         when (frame.style.dial) {
             DialStyle.ARC, DialStyle.RING -> {
                 val ring = frame.style.dial == DialStyle.RING
+                // An open arc leaves room for the name in its gap; a full ring gives up a band for it.
+                val nameBand = if (ring) size * 0.085f * mul * 1.5f else 0f
+                val radius = radius - nameBand / 2f
+                val cy = cy - nameBand / 2f
                 box.set(cx - radius, cy - radius, cx + radius, cy + radius)
                 stroke.strokeWidth = arc
                 stroke.color = look.progressTrack
@@ -200,10 +205,12 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
                 }
                 stroke.strokeCap = Paint.Cap.ROUND
                 if (look.style.arcTicks) drawTicks(canvas, cx, cy, radius - arc, size, start, sweep, look)
-                fit(value, shown, radius * 1.5f, size * 0.30f * mul)
+                // A closed ring also has its line below the unit, so large text stops at what fits inside.
+                fit(value, shown, radius * 1.5f, min(size * 0.30f * mul, if (ring) radius * 0.95f else Float.MAX_VALUE))
                 canvas.drawText(shown, cx, cy + value.textSize * 0.2f, value)
-                label.textSize = size * 0.085f * mul
+                label.textSize = min(size * 0.085f * mul, if (ring) radius * 0.29f else Float.MAX_VALUE)
                 canvas.drawText(unit, cx, cy + value.textSize * 0.2f + label.textSize * 1.4f, label)
+                label.textSize = size * 0.085f * mul
                 canvas.drawText(name, cx, cell.bottom - thickness * 0.8f, label)
             }
             DialStyle.NEEDLE -> {
@@ -228,7 +235,9 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
                 fill.color = color
                 canvas.drawCircle(cx, cy, thickness * 0.9f, fill)
                 fit(value, shown, radius * 1.3f, size * 0.20f * mul)
-                canvas.drawText(shown, cx, cy + radius * 0.6f, value)
+                // Larger digits start below the hub instead of running up into it.
+                val belowHub = cy + thickness * 0.9f + value.textSize * DIGIT_HEIGHT + size * 0.01f
+                canvas.drawText(shown, cx, max(cy + radius * 0.6f, belowHub), value)
                 label.textSize = size * 0.075f * mul
                 canvas.drawText("$name  $unit", cx, cell.bottom - thickness * 0.8f, label)
             }
@@ -237,10 +246,16 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
                 label.textSize = size * 0.09f * mul
                 fit(label, name, cell.width - pad * 2f, label.textSize)
                 canvas.drawText(name, cx, cell.top + pad + label.textSize * 0.85f, label)
-                fit(value, shown, cell.width - pad * 2f, size * 0.46f * mul)
-                canvas.drawText(shown, cx, cy + value.textSize * 0.3f, value)
-                label.textSize = size * 0.10f * mul
-                canvas.drawText(unit, cx, cy + value.textSize * 0.3f + label.textSize * 1.5f, label)
+                // Past this the digits, the unit and the bar no longer fit under the name.
+                val stackMul = min(mul, 1.2f)
+                fit(value, shown, cell.width - pad * 2f, size * 0.46f * stackMul)
+                label.textSize = size * 0.10f * stackMul
+                val unitBaseline = min(
+                    cy + value.textSize * 0.3f + label.textSize * 1.5f,
+                    cell.bottom - pad - size * 0.045f - label.textSize * 0.3f
+                )
+                canvas.drawText(shown, cx, min(cy + value.textSize * 0.3f, unitBaseline - label.textSize * 1.15f), value)
+                canvas.drawText(unit, cx, unitBaseline, label)
                 if (fraction != null) {
                     val barHeight = size * 0.045f
                     val barTop = cell.bottom - pad - barHeight
@@ -343,6 +358,7 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         label.textAlign = Paint.Align.LEFT
         fit(label, name, inner, base * 0.2f)
         canvas.drawText(name, left, cell.top + pad + label.textSize * 0.85f, label)
+        val nameBottom = cell.top + pad + label.textSize * 1.15f
 
         val shown = if (reading == null) "—" else GaugeFormat.text(cell.gauge, reading, frame.imperial)
         val unit = GaugeFormat.unit(cell.gauge, frame.imperial)
@@ -352,12 +368,15 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         value.color = if (reading == null) look.textTertiary else color
         value.textAlign = Paint.Align.LEFT
         val baseline = cell.bottom - pad - base * (if (tileStyle == TileStyle.BAR) 0.12f else 0.05f)
+        // Large text: the number gives way before it runs up into the name.
+        value.textSize = min(value.textSize, ((baseline - nameBottom) / DIGIT_HEIGHT).coerceAtLeast(1f))
         canvas.drawText(shown, left, baseline, value)
         canvas.drawText(unit, left + value.measureText(shown) + pad * 0.4f, baseline, label)
 
         // A thin bar along the bottom: how far along the gauge's own range the value is.
         if (tileStyle == TileStyle.BAR && reading != null) {
-            val barHeight = cell.height * 0.05f
+            // From the same measure as the text: a tall tile's bar would otherwise grow into the number.
+            val barHeight = min(cell.height, cell.width * 0.6f) * 0.05f
             val barTop = cell.bottom - pad * 0.55f - barHeight
             box.set(left, barTop, left + inner, barTop + barHeight)
             fill.color = look.progressTrack
@@ -392,6 +411,9 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
     private companion object {
         /** Divisions of a dial's scale when the preset marks them. */
         const val TICKS = 10
+
+        /** How tall the digits stand, as a share of their text size. */
+        const val DIGIT_HEIGHT = 0.74f
         const val NOTICE_DP = 48f
         const val NOTICE_GAP_DP = 10f
     }

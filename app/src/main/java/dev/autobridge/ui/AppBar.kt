@@ -73,6 +73,29 @@ class AppBar(context: Context) : LinearLayout(context) {
 
     init { gravity = Gravity.CENTER_VERTICAL }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        if (shown == 0f && fitLongestWord()) super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    /**
+     * Two lines hold a long title, but a single word wider than the line would be cut in the middle
+     * ("AutoB-ridge"), so the title gets as much smaller as that word needs. Thai is left alone: its
+     * words are not separated by spaces and the line breaker finds them itself.
+     */
+    private fun fitLongestWord(): Boolean {
+        val room = title.measuredWidth - title.compoundPaddingLeft - title.compoundPaddingRight
+        val words = title.text.split(' ').filter { word -> word.none { it.code in 0x0E00..0x0E7F } }
+        fun widest() = words.maxOfOrNull { title.paint.measureText(it) } ?: 0f
+        if (room <= 0 || widest() <= room) return false
+        // Stepped: with large text Android does not scale sp in a straight line.
+        while (widest() > room && titleSp > MIN_TITLE_SP) {
+            titleSp -= 1f
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, titleSp)
+        }
+        return true
+    }
+
     /** Follows [scroll], which is the page's own scroll view. */
     fun bind(scroll: PageScrollView) {
         padTop = paddingTop
@@ -126,6 +149,7 @@ class AppBar(context: Context) : LinearLayout(context) {
     private companion object {
         const val SHORT = 56
         const val SHORT_TITLE_SP = 20f
+        const val MIN_TITLE_SP = 11f
     }
 }
 

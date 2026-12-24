@@ -1729,8 +1729,10 @@ class MainActivity : androidx.activity.ComponentActivity() {
             refreshAppFilter()
             renderAppGrid(grid)
         }
-        filters.addView(favorites, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(5) })
-        filters.addView(allApps, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginStart = dp(5) })
+        favorites.minHeight = dp(38)
+        filters.addView(favorites, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
+        allApps.minHeight = dp(38)
+        filters.addView(allApps, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(5) })
         content.addView(filters)
         content.addView(grid, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
         search.addTextChangedListener(object : TextWatcher {
