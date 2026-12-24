@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AutoBridge Box (ทดลอง)</string>
+
+    <string name="pane_dashboard">แดชบอร์ด</string>
+    <string name="pane_audio">ทดสอบเสียง</string>
+    <string name="pane_sketch">กระดานวาด</string>
+
+    <string name="layout_next">เลย์เอาต์</string>
+    <string name="layout_swap">สลับ</string>
+    <string name="pane_fullscreen">เต็มจอ</string>
+    <string name="pane_restore">แสดงทุกช่อง</string>
+
+    <string name="speed_kmh">%1$d กม./ชม.</string>
+    <string name="speed_unknown">ไม่ทราบความเร็ว</string>
+    <string name="car_parked">จอดอยู่</string>
+    <string name="car_not_parked">ยังไม่ยืนยันว่าจอดอยู่</string>
+
+    <string name="tone_play">เล่นเสียงทดสอบ</string>
+    <string name="tone_stop">หยุด</string>
+    <string name="tone_playing">กำลังเล่นผ่านลำโพงรถ</string>
+    <string name="tone_waiting">กำลังรอให้รถอนุญาตให้เล่นเสียง</string>
+    <string name="tone_needs_car">เชื่อมต่อกับรถก่อนจึงจะเล่นได้</string>
+    <string name="tone_ready">พร้อม</string>
+
+    <string name="sketch_locked">ใช้ได้เมื่อรถจอดอยู่</string>
+
+    <string name="link_listen">รอจอรถเชื่อมต่อ</string>
+    <string name="link_connect">เชื่อมต่อ</string>
+    <string name="link_usb">ใช้ USB</string>
+    <string name="link_stop">ตัดการเชื่อมต่อ</string>
+    <string name="link_address_hint">ที่อยู่ของจอรถ เช่น 192.168.1.20:5277</string>
+    <string name="link_address_bad">ใส่ที่อยู่และพอร์ต เช่น 192.168.1.20:5277</string>
+
+    <string name="status_idle">ยังไม่ได้เชื่อมต่อ</string>
+    <string name="status_listening">กำลังรอจอรถที่พอร์ต %1$d</string>
+    <string name="status_connecting">กำลังเชื่อมต่อ</string>
+    <string name="status_connected">เชื่อมต่อกับ %1$s แล้ว</string>
+    <string name="status_projecting">กำลังแสดงบน %1$s</string>
+    <string name="status_retry">การเชื่อมต่อหลุด จะลองใหม่ใน %1$d วินาที</string>
+    <string name="status_gave_up">การเชื่อมต่อหลุด</string>
+    <string name="status_car_ended">รถสิ้นสุดการเชื่อมต่อ</string>
+    <string name="status_refused">จอรถนี้ไม่รับ Box Mode รถหลายรุ่นรับเฉพาะ Android Auto ของ Google ใช้ AutoBridge ผ่าน Android Auto กับรถคันนี้แทน</string>
+    <string name="status_unsupported">ไม่รองรับจอรถนี้: %1$s</string>
+    <string name="status_no_usb">ไม่พบรถทาง USB ให้เสียบสาย แล้วเลือก Android Auto บนจอรถถ้ามีถาม</string>
+    <string name="status_usb_denied">ไม่ได้รับอนุญาตให้ใช้ USB</string>
+    <string name="status_no_certificate">จอรถไม่ได้ยืนยันตัวตน จึงอนุมัติไม่ได้</string>
+    <string name="status_new_head_unit">จอรถใหม่ อนุมัติเฉพาะเมื่อเป็นรถของคุณ\nลายนิ้วมือ: %1$s</string>
+    <string name="approve">อนุมัติและเชื่อมต่อ</string>
+
+    <string name="notification_channel">การเชื่อมต่อ Box Mode</string>
+</resources>

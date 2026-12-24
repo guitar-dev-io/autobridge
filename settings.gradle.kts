@@ -32,3 +32,13 @@ include(":duoscreen")
 include(":whisper")
 include(":desktopbrowser")
 include(":obd")
+
+// Box Mode research (boxmode/README.md): AutoBridge drawing its own car screen and projecting it
+// itself. Off by default, and nothing above depends on it: without the property these modules are
+// not part of the build at all, so no variant of the app can pick them up.
+//
+//   ./gradlew -Pautobridge.boxMode=true :boxmode:core:test :boxmode:poc:assembleDebug
+if (providers.gradleProperty("autobridge.boxMode").orNull == "true") {
+    include(":boxmode:core")
+    include(":boxmode:poc")
+}

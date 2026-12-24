@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AutoBridge Box (experimental)</string>
+
+    <string name="pane_dashboard">Dashboard</string>
+    <string name="pane_audio">Sound test</string>
+    <string name="pane_sketch">Sketch</string>
+
+    <string name="layout_next">Layout</string>
+    <string name="layout_swap">Swap</string>
+    <string name="pane_fullscreen">Full screen</string>
+    <string name="pane_restore">Show all panes</string>
+
+    <string name="speed_kmh">%1$d km/h</string>
+    <string name="speed_unknown">Speed unknown</string>
+    <string name="car_parked">Parked</string>
+    <string name="car_not_parked">Not known to be parked</string>
+
+    <string name="tone_play">Play test tone</string>
+    <string name="tone_stop">Stop</string>
+    <string name="tone_playing">Playing on the car\'s speakers</string>
+    <string name="tone_waiting">Waiting for the car to allow sound</string>
+    <string name="tone_needs_car">Connect to a car to play</string>
+    <string name="tone_ready">Ready</string>
+
+    <string name="sketch_locked">Available when the car is parked</string>
+
+    <string name="link_listen">Wait for a head unit</string>
+    <string name="link_connect">Connect</string>
+    <string name="link_usb">Use USB</string>
+    <string name="link_stop">Disconnect</string>
+    <string name="link_address_hint">Head unit address, such as 192.168.1.20:5277</string>
+    <string name="link_address_bad">Enter an address and port, such as 192.168.1.20:5277</string>
+
+    <string name="status_idle">Not connected</string>
+    <string name="status_listening">Waiting for a head unit on port %1$d</string>
+    <string name="status_connecting">Connecting</string>
+    <string name="status_connected">Connected to %1$s</string>
+    <string name="status_projecting">Showing on %1$s</string>
+    <string name="status_retry">Connection lost. Trying again in %1$d s</string>
+    <string name="status_gave_up">Connection lost</string>
+    <string name="status_car_ended">The car ended the connection</string>
+    <string name="status_refused">This head unit does not accept Box Mode. Many cars accept only Google\'s Android Auto. Use AutoBridge through Android Auto with this car.</string>
+    <string name="status_unsupported">This head unit is not supported: %1$s</string>
+    <string name="status_no_usb">No car found on USB. Connect the cable, then choose Android Auto on the car if it asks.</string>
+    <string name="status_usb_denied">USB access was not allowed</string>
+    <string name="status_no_certificate">The head unit did not identify itself, so it cannot be approved</string>
+    <string name="status_new_head_unit">New head unit. Approve it only if this is your car.\nFingerprint: %1$s</string>
+    <string name="approve">Approve and connect</string>
+
+    <string name="notification_channel">Box Mode connection</string>
+</resources>
