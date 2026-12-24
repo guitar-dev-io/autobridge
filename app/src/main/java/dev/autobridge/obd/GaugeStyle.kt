@@ -1,7 +1,12 @@
 package dev.autobridge.obd
 
 /** How a dial draws its value. */
-enum class DialStyle { ARC, RING, NEEDLE, DIGITAL, SPORT, SEGMENTS, CLASSIC, HALF, COLUMN }
+enum class DialStyle {
+    ARC, RING, NEEDLE, DIGITAL, SPORT, SEGMENTS, CLASSIC, HALF, COLUMN;
+
+    /** Whether the scale is a straight bar, which [PageLayout.DASH] runs along the top of its face. */
+    val straight: Boolean get() = this == DIGITAL || this == SPORT || this == COLUMN
+}
 
 /** How a tile draws its value. */
 enum class TileStyle { BAR, STRIPE, PLAIN, SEGMENTS, RING, FILL, SPORT }

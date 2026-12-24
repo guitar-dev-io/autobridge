@@ -298,6 +298,7 @@ class ObdLayoutActivity : Activity() {
     )
 
     private fun layoutName(layout: PageLayout): Int = when (layout) {
+        PageLayout.DASH -> R.string.obd_pl_dash
         PageLayout.DIAL1 -> R.string.obd_pl_dial1
         PageLayout.DIALS2 -> R.string.obd_pl_dials2
         PageLayout.DIALS3 -> R.string.obd_pl_dials3

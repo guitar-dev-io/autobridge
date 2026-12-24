@@ -70,4 +70,15 @@ class GaugeCarLayoutTest {
         val cells = GaugeCarLayout.compute(0f, 0f, 1200f, 600f, 1f, pageOf(PageLayout.DIALS2_TILES3)).cells
         assertEquals(3, cells.filter { it.kind == CellKind.TILE }.map { it.left }.distinct().size)
     }
+
+    @Test fun aDashWithAStraightScaleRunsItAcrossTheWholeFace() {
+        for ((width, height) in screens) {
+            val cells = GaugeCarLayout.compute(0f, 0f, width, height, 1f, pageOf(PageLayout.DASH), straightScale = true).cells
+            assertEquals(cells.minOf { it.left }, cells[0].left, 0.01f)
+            assertEquals(cells.maxOf { it.right }, cells[0].right, 0.01f)
+            for (i in cells.indices) for (j in i + 1 until cells.size) {
+                assertTrue("overlap on ${width}x$height", !overlap(cells[i], cells[j]))
+            }
+        }
+    }
 }

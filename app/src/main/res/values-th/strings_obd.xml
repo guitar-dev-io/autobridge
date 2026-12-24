@@ -74,6 +74,7 @@
     <string name="obd_layout_last">ต้องมีอย่างน้อย 1 หน้า</string>
     <string name="obd_layout_pick_layout">เลือกรูปแบบ</string>
     <string name="obd_layout_pick_gauge">เลือกเกจ</string>
+    <string name="obd_pl_dash">รวมในหน้าปัดเดียว (6 ค่า)</string>
     <string name="obd_pl_dial1">หน้าปัด 1 อัน</string>
     <string name="obd_pl_dials2">หน้าปัด 2 อัน</string>
     <string name="obd_pl_dials3">หน้าปัด 3 อัน</string>

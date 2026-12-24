@@ -29,7 +29,7 @@ data class GaugeCarPage(val headerHeight: Float, val cells: List<GaugeCell>)
  */
 object GaugeCarLayout {
 
-    fun compute(left: Float, top: Float, right: Float, bottom: Float, density: Float, page: GaugePage): GaugeCarPage {
+    fun compute(left: Float, top: Float, right: Float, bottom: Float, density: Float, page: GaugePage, straightScale: Boolean = false): GaugeCarPage {
         val gap = 10f * density
         val headerHeight = 38f * density
         val width = right - left
@@ -50,6 +50,35 @@ object GaugeCarLayout {
         }
 
         when (page.layout) {
+            PageLayout.DASH -> {
+                // One card around everything, so the cells keep a gap from its edge.
+                val l = left + gap
+                val r = right - gap
+                val t = bodyTop + gap
+                val b = bottom - gap
+                val beside = aspect >= DASH_BESIDE
+                val faceHeight = if (beside) b - t else min((b - t) * 0.58f, (r - l) * 1.1f)
+                val faceWidth = if (beside) min(faceHeight, (r - l) * 0.5f) else r - l
+                val faceLeft = (l + r - faceWidth) / 2f
+                val split = t + faceHeight * DASH_SCALE
+                if (straightScale) grid(take(0, 1), CellKind.DIAL, l, t, r, split, 1)
+                else grid(take(0, 1), CellKind.DIAL, faceLeft, t, faceLeft + faceWidth, split, 1)
+                grid(take(1, 1), CellKind.DIAL, faceLeft, split, faceLeft + faceWidth, t + faceHeight, 1)
+                if (beside) {
+                    val top = if (straightScale) split + gap else t
+                    // Without a card of its own, a tall value would have its name far above its number.
+                    val side = faceLeft - gap - l
+                    val spare = ((b - top - gap) / 2f - side * 0.7f).coerceAtLeast(0f)
+                    for ((from, x) in listOf(2 to l, 4 to faceLeft + faceWidth + gap)) for (row in 0..1) {
+                        val rowTop = top + row * ((b - top + gap) / 2f) + spare / 2f
+                        val rowBottom = rowTop + (b - top - gap) / 2f - spare
+                        grid(take(from + row, 1), CellKind.TILE, x, rowTop, x + side, rowBottom, 1)
+                    }
+                } else {
+                    val top = t + faceHeight + gap
+                    grid(take(2, 4), CellKind.TILE, l, top, r, min(b, top + (r - l) * 0.7f), 2)
+                }
+            }
             PageLayout.DIAL1 -> {
                 // A dial is round: a card much taller than wide would leave its name far below it.
                 val spare = (bodyHeight - width * 1.1f).coerceAtLeast(0f) / 2f
@@ -87,6 +116,12 @@ object GaugeCarLayout {
         val rows = ceil(count / columns.toFloat()).toInt()
         return textBase((width - gap * (columns - 1)) / columns, (height - gap * (rows - 1)) / rows)
     }
+
+    /** Width over height from which a dash has its small values beside the face, not under it. */
+    private const val DASH_BESIDE = 1.15f
+
+    /** The share of a dash's face its first gauge gets; the second has the rest. */
+    private const val DASH_SCALE = 0.32f
 
     /** Width over height below which a screen counts as tall. */
     private const val TALL = 0.9f

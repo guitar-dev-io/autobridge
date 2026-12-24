@@ -17,6 +17,7 @@ import dev.autobridge.obd.GaugeSpec
 import dev.autobridge.obd.GaugeStyle
 import dev.autobridge.obd.Heading
 import dev.autobridge.obd.Telemetry
+import dev.autobridge.obd.PageLayout
 import dev.autobridge.obd.TileStyle
 import dev.autobridge.obd.Zone
 import dev.autobridge.obd.ZoneColors
@@ -75,9 +76,10 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         value.typeface = faces.bold
         // The notice takes its own row, so it never covers a dial.
         val noticeRow = if (frame.notice == null) 0f else (NOTICE_DP + NOTICE_GAP_DP) * frame.density
-        val layout = GaugeCarLayout.compute(area.left, area.top + noticeRow, area.right, area.bottom, frame.density, frame.page)
+        val layout = GaugeCarLayout.compute(area.left, area.top + noticeRow, area.right, area.bottom, frame.density, frame.page, frame.style.dial.straight)
         drawHeader(canvas, area, layout.headerHeight, frame)
-        for (cell in layout.cells) {
+        if (frame.page.layout == PageLayout.DASH) drawDash(canvas, layout.cells, frame)
+        else for (cell in layout.cells) {
             val reading = frame.telemetry.value(cell.gauge, frame.nowMs)
             when (cell.kind) {
                 CellKind.DIAL ->
@@ -449,7 +451,7 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
     }
 
     /** A printed scale: numbers at round steps, marks between them, and the danger range in red. */
-    private fun drawScale(canvas: Canvas, gauge: Gauge, spec: GaugeSpec, cx: Float, cy: Float, outer: Float, size: Float, frame: Frame) {
+    private fun drawScale(canvas: Canvas, gauge: Gauge, spec: GaugeSpec, cx: Float, cy: Float, outer: Float, size: Float, frame: Frame, showFactor: Boolean = true) {
         val look = frame.look
         fun angle(fraction: Float) = Math.toRadians((135f + 270f * fraction).toDouble())
         fun mark(fraction: Float, length: Float, width: Float) {
@@ -472,6 +474,7 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         val high = GaugeFormat.convert(gauge, spec.max, frame.imperial)
         val scale = GaugeScale.of(low, high)
         label.color = look.textPrimary
+        label.textAlign = Paint.Align.CENTER
         label.textSize = size * 0.062f * frame.look.textScale.coerceIn(0.9f, 1.15f)
         for (tick in scale.ticks) {
             val fraction = (tick.value - low) / (high - low)
@@ -483,7 +486,7 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
                 canvas.drawText(tick.text, cx + (at * cos(a)).toFloat(), cy + (at * sin(a)).toFloat() + label.textSize * 0.36f, label)
             }
         }
-        if (scale.thousands) {
+        if (scale.thousands && showFactor) {
             label.color = look.textSecondary
             label.textSize = size * 0.05f
             canvas.drawText("×1000", cx, cy - outer * 0.32f, label)
@@ -551,13 +554,204 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         label.textAlign = Paint.Align.LEFT
     }
 
+    // --- Dash ----------------------------------------------------------------------------------
+
+    /** Every gauge of the page in one face: the first as its scale, the second large in the middle. */
+    private fun drawDash(canvas: Canvas, cells: List<GaugeCell>, frame: Frame) {
+        val look = frame.look
+        fun read(cell: GaugeCell) = frame.telemetry.value(cell.gauge, frame.nowMs)
+        val scale = cells[0]
+        val centre = cells[1]
+        val inset = DASH_INSET_DP * frame.density
+        val face = GaugeCell(
+            scale.gauge, CellKind.DIAL,
+            cells.minOf { it.left } - inset, cells.minOf { it.top } - inset,
+            cells.maxOf { it.right } + inset, cells.maxOf { it.bottom } + inset,
+        )
+        val alarm = listOf(scale, centre).any { zoneOf(it.gauge, read(it)) == Zone.DANGER }
+        drawCard(canvas, face, look.cardRadius * frame.density, if (alarm) danger(look) else null, frame)
+        if (frame.style.dial.straight) drawStraightDash(canvas, scale, centre, read(scale), read(centre), frame)
+        else drawRoundDash(canvas, scale, centre, read(scale), read(centre), frame)
+        for (cell in cells.drop(2)) drawTile(canvas, cell, read(cell), frame, inFace = true)
+    }
+
+    private fun shown(gauge: Gauge, reading: Float?, frame: Frame): String =
+        if (reading == null) "—" else GaugeFormat.text(gauge, reading, frame.imperial)
+
+    /** The middle number's colour: plain, unless it is itself in danger. */
+    private fun numberColor(gauge: Gauge, reading: Float?, frame: Frame): Int = when {
+        reading == null -> frame.look.textTertiary
+        zoneOf(gauge, reading) == Zone.DANGER -> danger(frame.look)
+        else -> frame.look.textPrimary
+    }
+
+    private fun drawStraightDash(canvas: Canvas, scale: GaugeCell, centre: GaugeCell, first: Float?, second: Float?, frame: Frame) {
+        val look = frame.look
+        val mul = textMul(frame)
+        val spec = GaugeSpec.of(scale.gauge)
+        val color = stateColor(frame, zoneOf(scale.gauge, first))
+        val sport = frame.style.dial == DialStyle.SPORT
+        val pad = scale.height * 0.06f
+        val left = scale.left + pad
+        val right = scale.right - pad
+
+        // The scale's own name and number share a line under its bar.
+        val line = scale.height * 0.27f * mul
+        val barTop = scale.top + pad
+        val barBottom = scale.bottom - line * 1.3f
+        val fraction = first?.let { spec.fraction(it) }
+        when (frame.style.dial) {
+            DialStyle.SPORT -> drawRamp(canvas, left, right, barTop, barBottom, DASH_SEGMENTS, 0.38f, spec, first, frame)
+            DialStyle.COLUMN -> {
+                val step = (right - left) / DASH_SEGMENTS
+                drawSegments(DASH_SEGMENTS, fraction, look.progressTrack, color) { i, paint ->
+                    box.set(left + step * i, barTop, left + step * (i + 1f - SEGMENT_GAP), barBottom)
+                    fill.color = paint
+                    canvas.drawRoundRect(box, step * 0.15f, step * 0.15f, fill)
+                }
+            }
+            else -> {
+                val height = (barBottom - barTop) * 0.5f
+                val top = barBottom - height
+                box.set(left, top, right, barBottom)
+                fill.color = look.progressTrack
+                canvas.drawRoundRect(box, height / 2f, height / 2f, fill)
+                if (fraction != null) {
+                    box.right = left + (right - left) * fraction
+                    fill.color = color
+                    canvas.drawRoundRect(box, height / 2f, height / 2f, fill)
+                }
+            }
+        }
+        val baseline = scale.bottom
+        label.color = look.textSecondary
+        label.textAlign = Paint.Align.LEFT
+        fit(label, labelOf(scale.gauge), scale.width * 0.45f, line * 0.72f)
+        canvas.drawText(labelOf(scale.gauge), left, baseline, label)
+        val unit = GaugeFormat.unit(scale.gauge, frame.imperial)
+        label.textAlign = Paint.Align.RIGHT
+        label.textSize = line * 0.65f
+        canvas.drawText(unit, right, baseline, label)
+        value.textAlign = Paint.Align.RIGHT
+        value.color = color
+        value.textSize = line
+        if (sport) value.textSkewX = -SPORT_LEAN
+        canvas.drawText(shown(scale.gauge, first, frame), right - label.measureText(unit) - line * 0.35f, baseline, value)
+
+        // The middle number: as large as its place allows, between its name and its unit.
+        val cx = (centre.left + centre.right) / 2f
+        val small = min(centre.height * 0.12f, centre.width * 0.09f) * mul
+        val text = shown(centre.gauge, second, frame)
+        value.textAlign = Paint.Align.CENTER
+        value.color = numberColor(centre.gauge, second, frame)
+        fit(value, text, centre.width * 0.8f, (centre.height - small * 4.2f) / DIGIT_HEIGHT)
+        val digits = value.textSize * DIGIT_HEIGHT
+        val base = (centre.top + centre.bottom + digits) / 2f + small * 0.15f
+        canvas.drawText(text, cx, base, value)
+        value.textSkewX = 0f
+        label.textAlign = Paint.Align.CENTER
+        fit(label, labelOf(centre.gauge), centre.width * 0.9f, small)
+        canvas.drawText(labelOf(centre.gauge), cx, base - digits - small * 0.6f, label)
+        label.textSize = small
+        canvas.drawText(GaugeFormat.unit(centre.gauge, frame.imperial), cx, base + small * 1.35f, label)
+    }
+
+    private fun drawRoundDash(canvas: Canvas, scale: GaugeCell, centre: GaugeCell, first: Float?, second: Float?, frame: Frame) {
+        val look = frame.look
+        val mul = textMul(frame)
+        val dial = frame.style.dial
+        val spec = GaugeSpec.of(scale.gauge)
+        val color = stateColor(frame, zoneOf(scale.gauge, first))
+        val fraction = first?.let { spec.fraction(it) }
+        val width = centre.width
+        val height = centre.bottom - scale.top
+        val size = min(width, height)
+        val thickness = size * 0.065f
+        val radius = size / 2f - thickness * 0.8f
+        val arc = thickness * look.style.arcScale
+        val cx = (centre.left + centre.right) / 2f
+        val cy = (scale.top + centre.bottom) / 2f
+        val scaled = dial == DialStyle.CLASSIC || dial == DialStyle.NEEDLE
+
+        when {
+            scaled -> {
+                drawScale(canvas, scale.gauge, spec, cx, cy, radius, size, frame, showFactor = false)
+                if (fraction != null) {
+                    // A short hand at the rim: a full one would cross the number in the middle.
+                    val angle = Math.toRadians((135f + 270f * fraction).toDouble())
+                    val dx = cos(angle).toFloat()
+                    val dy = sin(angle).toFloat()
+                    stroke.color = color
+                    stroke.strokeWidth = thickness * if (dial == DialStyle.NEEDLE) 0.45f else 0.3f
+                    val from = radius * if (dial == DialStyle.NEEDLE) 0.84f else 0.5f
+                    val to = radius * if (dial == DialStyle.NEEDLE) 1.02f else 0.64f
+                    canvas.drawLine(cx + dx * from, cy + dy * from, cx + dx * to, cy + dy * to, stroke)
+                }
+            }
+            dial == DialStyle.SEGMENTS -> {
+                stroke.strokeCap = Paint.Cap.BUTT
+                stroke.strokeWidth = arc * 1.35f
+                box.set(cx - radius, cy - radius, cx + radius, cy + radius)
+                val step = 270f / DASH_SEGMENTS
+                drawSegments(DASH_SEGMENTS, fraction, look.progressTrack, color) { i, _ ->
+                    canvas.drawArc(box, 135f + step * (i + SEGMENT_GAP / 2f), step * (1f - SEGMENT_GAP), false, stroke)
+                }
+                stroke.strokeCap = Paint.Cap.ROUND
+            }
+            else -> {
+                val (start, sweep) = when (dial) {
+                    DialStyle.RING -> -90f to 360f
+                    DialStyle.HALF -> 180f to 180f
+                    else -> 135f to 270f
+                }
+                box.set(cx - radius, cy - radius, cx + radius, cy + radius)
+                stroke.strokeWidth = arc
+                if (look.style.buttArc) stroke.strokeCap = Paint.Cap.BUTT
+                stroke.color = look.progressTrack
+                canvas.drawArc(box, start, sweep, false, stroke)
+                if (fraction != null) {
+                    stroke.color = color
+                    canvas.drawArc(box, start, sweep * fraction, false, stroke)
+                }
+                stroke.strokeCap = Paint.Cap.ROUND
+            }
+        }
+
+        // Middle: the second gauge's name, number and unit; under them the scale's own number.
+        val room = radius * if (scaled) 1.1f else 1.4f
+        val small = size * 0.055f * mul
+        val text = shown(centre.gauge, second, frame)
+        value.textAlign = Paint.Align.CENTER
+        value.color = numberColor(centre.gauge, second, frame)
+        fit(value, text, room, size * 0.27f * mul)
+        val base = cy + size * 0.07f
+        canvas.drawText(text, cx, base, value)
+        label.color = look.textSecondary
+        label.textAlign = Paint.Align.CENTER
+        fit(label, labelOf(centre.gauge), room * 0.8f, small)
+        canvas.drawText(labelOf(centre.gauge), cx, base - value.textSize * DIGIT_HEIGHT - small * 0.7f, label)
+        label.textSize = small
+        canvas.drawText(GaugeFormat.unit(centre.gauge, frame.imperial), cx, base + small * 1.3f, label)
+        value.color = color
+        val firstText = shown(scale.gauge, first, frame)
+        fit(value, firstText, radius * 0.7f, size * 0.1f * mul)
+        val firstBase = cy + size * 0.26f
+        canvas.drawText(firstText, cx, firstBase, value)
+        val caption = labelOf(scale.gauge) + "  " + GaugeFormat.unit(scale.gauge, frame.imperial)
+        fit(label, caption, radius * 0.8f, small * 0.9f)
+        canvas.drawText(caption, cx, firstBase + small * 1.25f, label)
+    }
+
     // --- Tiles ---------------------------------------------------------------------------------
 
-    private fun drawTile(canvas: Canvas, cell: GaugeCell, reading: Float?, frame: Frame) {
+    /** [inFace]: part of a dash, whose own card is already behind it. */
+    private fun drawTile(canvas: Canvas, cell: GaugeCell, reading: Float?, frame: Frame, inFace: Boolean = false) {
         val look = frame.look
         val zone = zoneOf(cell.gauge, reading)
         val color = stateColor(frame, zone)
-        drawCard(canvas, cell, look.tileRadius * frame.density, if (zone == Zone.DANGER) color else null, frame)
+        if (!inFace || zone == Zone.DANGER) {
+            drawCard(canvas, cell, look.tileRadius * frame.density, if (zone == Zone.DANGER) color else null, frame)
+        }
         val pad = min(cell.width, cell.height) * 0.1f
         // Text is sized from this, not from the height alone: a tile taller than it is wide would
         // otherwise get a name too big for its width and a number with no width left at all.
@@ -698,6 +892,10 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
 
         /** The race dash: blocks in its bar, how far everything leans, and its unlit warning blocks. */
         const val RAMP_SEGMENTS = 24
+
+        /** A dash is one large face: more blocks in its scale, and the margin its card keeps around the cells. */
+        const val DASH_SEGMENTS = 40
+        const val DASH_INSET_DP = 10f
         const val SPORT_LEAN = 0.2f
         const val RAMP_WARNING_ALPHA = 0x59
 

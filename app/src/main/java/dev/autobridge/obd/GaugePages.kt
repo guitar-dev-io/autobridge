@@ -7,6 +7,8 @@ enum class CellKind { DIAL, TILE }
  * keeps one gauge per slot.
  */
 enum class PageLayout(val slots: List<CellKind>) {
+    /** One face holding every value: the first gauge is its scale, the second the number in the middle. */
+    DASH(listOf(CellKind.DIAL, CellKind.DIAL, CellKind.TILE, CellKind.TILE, CellKind.TILE, CellKind.TILE)),
     DIAL1(listOf(CellKind.DIAL)),
     DIALS2(listOf(CellKind.DIAL, CellKind.DIAL)),
     DIALS3(listOf(CellKind.DIAL, CellKind.DIAL, CellKind.DIAL)),
