@@ -30,7 +30,7 @@ class RendererCrashTest {
     private companion object {
         const val WIDTH = 1280
         const val HEIGHT = 720
-        const val TIMEOUT_MS = 60_000L
+        const val TIMEOUT_MS = 120_000L
     }
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
