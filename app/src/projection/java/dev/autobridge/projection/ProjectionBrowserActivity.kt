@@ -210,6 +210,13 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
     /** The page [webView] lost with its renderer, until a page is open in it again. */
     private var crashedUrl: String? = null
 
+    /** Between [onResume] and [onPause]: whether the driver has this screen in front of them. */
+    private var inFront = false
+
+    /** A pane lost its page and may load it again by itself; see [reloadLostPages]. */
+    private var mainReloadPending = false
+    private var sideReloadPending = false
+
     /** "This page did not load, tap to try again" over each pane; see [showCrashNotice]. */
     private var mainNotice: View? = null
     private var sideNotice: View? = null
@@ -539,6 +546,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 PageZoom.reset(view)
                 crashedUrl = null
+                mainReloadPending = false
                 mainNotice = removeNotice(mainNotice)
                 BrowserDefaults.applyIdentity(this@ProjectionBrowserActivity, view, url)
                 // The page the keyboard was typing into is going away — usually because the
@@ -2130,6 +2138,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
 
                 override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                     PageZoom.reset(view)
+                    sideReloadPending = false
                     sideNotice = removeNotice(sideNotice)
                     BrowserDefaults.applyIdentity(this@ProjectionBrowserActivity, view, url)
                     if (keyboardTarget === view) closeKeyboard()
@@ -2283,6 +2292,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
     private fun releaseSidePane() {
         val side = sideView ?: return
         sideView = null
+        sideReloadPending = false
         sideNotice = removeNotice(sideNotice)
         if (keyboardTarget === side) closeKeyboard()
         side.url?.let { BrowserSplitStore.projection.setSideUrl(this, it) }
@@ -2296,8 +2306,9 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
 
     /**
      * The main page's render process died: a new WebView takes its place and the last page is
-     * loaded into it. After repeated crashes, or while the browser is blocked, the retry notice is
-     * shown instead, so nothing starts playing behind the denial message.
+     * loaded into it, once this screen is in front ([reloadLostPages]). After repeated crashes, or
+     * while the browser is blocked, the retry notice is shown instead, so nothing starts playing
+     * behind the denial message.
      */
     private fun onMainRendererGone(dead: WebView) {
         val area = pageArea
@@ -2321,12 +2332,8 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
             fresh, 0,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
-        if (reload) {
-            area.post { if (fresh === webView && crashedUrl != null) fresh.loadUrl(lost) }
-        } else {
-            removeNotice(mainNotice)
-            mainNotice = showCrashNotice(area) { webView?.loadUrl(crashedUrl ?: lost) }
-        }
+        mainReloadPending = reload
+        if (reload) area.post { reloadLostPages() } else showMainNotice(area)
         syncAddress()
         updateNav()
         area.post { layoutPanes() }
@@ -2342,15 +2349,51 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
         val reload = sideCrashes.allowReload() && allowed()
         if (keyboardTarget === dead) closeKeyboard()
         dead.discardAfterRendererGone()
-        val fresh = createSidePane(area, load = false)
-        val load = { if (fresh === sideView) fresh.loadUrl(BrowserSplitStore.projection.sideUrl(this)) }
-        if (reload) {
-            area.post { load() }
-        } else {
-            removeNotice(sideNotice)
-            sideNotice = showCrashNotice(area, load)
-        }
+        createSidePane(area, load = false)
+        sideReloadPending = reload
+        if (reload) area.post { reloadLostPages() } else showSideNotice(area)
         area.post { layoutPanes() }
+    }
+
+    /**
+     * Loads the pages a dead renderer took, but only with this screen in front: a page may start
+     * playing as it loads, and behind another car app that would take the sound away from it. Until
+     * then they wait for [onResume]. If the browser has been blocked in the meantime, the retry
+     * notice is left for when it is allowed again.
+     */
+    private fun reloadLostPages() {
+        val area = pageArea ?: return
+        if (!inFront) return
+        val main = mainReloadPending
+        val side = sideReloadPending
+        mainReloadPending = false
+        sideReloadPending = false
+        if (allowed()) {
+            if (main) loadLostMainPage()
+            if (side) loadLostSidePage()
+        } else if (main || side) {
+            if (main) showMainNotice(area)
+            if (side) showSideNotice(area)
+            layoutPanes()
+        }
+    }
+
+    private fun loadLostMainPage() {
+        webView?.loadUrl(currentUrl)
+    }
+
+    private fun loadLostSidePage() {
+        sideView?.loadUrl(BrowserSplitStore.projection.sideUrl(this))
+    }
+
+    private fun showMainNotice(area: FrameLayout) {
+        removeNotice(mainNotice)
+        mainNotice = showCrashNotice(area, ::loadLostMainPage)
+    }
+
+    private fun showSideNotice(area: FrameLayout) {
+        removeNotice(sideNotice)
+        sideNotice = showCrashNotice(area, ::loadLostSidePage)
     }
 
     /** Covers a pane with the "did not load" message; [layoutPanes] sizes it, a tap runs [retry]. */
@@ -2905,10 +2948,12 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
 
     override fun onResume() {
         super.onResume()
+        inFront = true
         // The host can bring its search box back when the activity returns to the screen.
         hideHostSearchBox()
         webView?.onResume()
         webView?.let { WebViewTimerGate.hold(TIMER_GATE_OWNER, it) }
+        reloadLostPages()
         audioFocus.isPlaying = true
         // If the page kept playing while this screen was away (because nothing above paused the
         // WebView), leave focus exactly where it is — re-requesting here would hand Chromium a
@@ -2929,6 +2974,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
 
     override fun onPause() {
         super.onPause()
+        inFront = false
         // The WebView itself is deliberately not paused here (no webView.onPause()), so the page
         // keeps running while the driver is elsewhere -- switching car apps or going to the car's
         // home screen must not cut audio off outright, as it does in Fermata. What onResume() needs
