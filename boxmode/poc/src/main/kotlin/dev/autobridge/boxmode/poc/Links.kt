@@ -12,6 +12,9 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 
+/** The link cannot open until the user does something, so trying again by itself is no use. */
+class LinkUnavailable(val status: LinkStatus) : IOException("$status")
+
 /** One way to reach a head unit. [open] blocks; [cancel] makes it give up, from any thread. */
 interface Link {
     val waitingStatus: LinkStatus get() = LinkStatus.Connecting

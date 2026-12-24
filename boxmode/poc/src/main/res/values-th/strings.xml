@@ -28,6 +28,13 @@
     <string name="link_listen">รอจอรถเชื่อมต่อ</string>
     <string name="link_connect">เชื่อมต่อ</string>
     <string name="link_usb">ใช้ USB</string>
+    <string name="link_wireless">ใช้แบบไร้สาย</string>
+    <string name="choose_car">เลือกรถของคุณ</string>
+    <string name="status_bluetooth_off">เปิด Bluetooth แล้วลองอีกครั้ง</string>
+    <string name="status_bluetooth_denied">การเชื่อมต่อไร้สายต้องใช้สิทธิ์อุปกรณ์ใกล้เคียงเพื่อติดต่อกับรถ</string>
+    <string name="status_not_paired">ยังไม่มีรถที่จับคู่ไว้ ให้จับคู่มือถือกับรถในการตั้งค่า Bluetooth ก่อน</string>
+    <string name="status_wifi_off">เปิด Wi-Fi แล้วลองอีกครั้ง</string>
+    <string name="status_wifi_not_joined">มือถือไม่ได้เข้า Wi-Fi ของรถ ให้ลองอีกครั้ง แล้วกดอนุญาตเมื่อ Android ถาม</string>
     <string name="link_stop">ตัดการเชื่อมต่อ</string>
     <string name="link_address_hint">ที่อยู่ของจอรถ เช่น 192.168.1.20:5277</string>
     <string name="link_address_bad">ใส่ที่อยู่และพอร์ต เช่น 192.168.1.20:5277</string>

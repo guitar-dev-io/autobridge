@@ -28,6 +28,13 @@
     <string name="link_listen">Wait for a head unit</string>
     <string name="link_connect">Connect</string>
     <string name="link_usb">Use USB</string>
+    <string name="link_wireless">Use wireless</string>
+    <string name="choose_car">Choose your car</string>
+    <string name="status_bluetooth_off">Turn on Bluetooth, then try again</string>
+    <string name="status_bluetooth_denied">Wireless needs the Nearby devices permission to reach the car</string>
+    <string name="status_not_paired">No paired car. Pair the phone with the car in Bluetooth settings first.</string>
+    <string name="status_wifi_off">Turn on Wi-Fi, then try again</string>
+    <string name="status_wifi_not_joined">The phone did not join the car\'s Wi-Fi. Try again, and allow the connection when Android asks.</string>
     <string name="link_stop">Disconnect</string>
     <string name="link_address_hint">Head unit address, such as 192.168.1.20:5277</string>
     <string name="link_address_bad">Enter an address and port, such as 192.168.1.20:5277</string>

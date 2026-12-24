@@ -15,6 +15,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1-poc"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     compileOptions {
@@ -34,4 +35,6 @@ dependencies {
     // For the theme engine's car look only. Shizuku comes along as an api dependency of :common;
     // leaving it out proves that Box Mode runs without it.
     implementation(project(":common")) { exclude(group = "dev.rikka.shizuku") }
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

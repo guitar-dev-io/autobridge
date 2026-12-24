@@ -21,6 +21,11 @@ sealed interface LinkStatus {
     data class Unsupported(val what: String) : LinkStatus
     data object NoUsb : LinkStatus
     data object UsbDenied : LinkStatus
+    data object BluetoothOff : LinkStatus
+    data object BluetoothDenied : LinkStatus
+    data object NotPaired : LinkStatus
+    data object WifiOff : LinkStatus
+    data object WifiNotJoined : LinkStatus
     data object NoCertificate : LinkStatus
     data class NeedsApproval(val fingerprint: String) : LinkStatus
 }

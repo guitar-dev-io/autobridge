@@ -1,12 +1,15 @@
 package dev.autobridge.boxmode.poc
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
@@ -54,6 +57,9 @@ class BoxActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(LinearLayout(context).apply {
                 addView(button(R.string.link_usb) { useUsb() }, half)
+                addView(button(R.string.link_wireless) { useWireless() }, half)
+            })
+            addView(LinearLayout(context).apply {
                 addView(button(R.string.link_listen) { connect { ProjectionService.listen(this@BoxActivity) } }, half)
             })
             addView(LinearLayout(context).apply {
@@ -137,6 +143,34 @@ class BoxActivity : Activity() {
         usb.requestPermission(accessory, PendingIntent.getBroadcast(this, 0, Intent(USB_ANSWER).setPackage(packageName), mutable))
     }
 
+    private fun useWireless() {
+        if (!CarBluetooth.allowed(this)) {
+            requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), ASK_BLUETOOTH)
+            return
+        }
+        val bluetooth = CarBluetooth(this)
+        if (!bluetooth.isOn) {
+            BoxState.status = LinkStatus.BluetoothOff
+            return
+        }
+        val cars = bluetooth.candidates()
+        if (cars.isEmpty()) {
+            BoxState.status = LinkStatus.NotPaired
+            return
+        }
+        @SuppressLint("MissingPermission") // checked above
+        val names = cars.map { it.name ?: it.address }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.choose_car)
+            .setItems(names.toTypedArray()) { _, index -> connect { ProjectionService.wireless(this, cars[index].address) } }
+            .show()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (requestCode != ASK_BLUETOOTH || grantResults.isEmpty()) return
+        if (grantResults[0] == PackageManager.PERMISSION_GRANTED) useWireless() else BoxState.status = LinkStatus.BluetoothDenied
+    }
+
     private fun refresh() {
         val now = BoxState.status
         status.text = when (now) {
@@ -151,6 +185,11 @@ class BoxActivity : Activity() {
             is LinkStatus.Unsupported -> getString(R.string.status_unsupported, now.what)
             LinkStatus.NoUsb -> getString(R.string.status_no_usb)
             LinkStatus.UsbDenied -> getString(R.string.status_usb_denied)
+            LinkStatus.BluetoothOff -> getString(R.string.status_bluetooth_off)
+            LinkStatus.BluetoothDenied -> getString(R.string.status_bluetooth_denied)
+            LinkStatus.NotPaired -> getString(R.string.status_not_paired)
+            LinkStatus.WifiOff -> getString(R.string.status_wifi_off)
+            LinkStatus.WifiNotJoined -> getString(R.string.status_wifi_not_joined)
             LinkStatus.NoCertificate -> getString(R.string.status_no_certificate)
             is LinkStatus.NeedsApproval -> getString(R.string.status_new_head_unit, now.fingerprint.chunked(4).joinToString(" "))
         }
@@ -161,6 +200,7 @@ class BoxActivity : Activity() {
     }
 
     private companion object {
+        const val ASK_BLUETOOTH = 1
         const val USB_ANSWER = "dev.autobridge.boxmode.poc.USB_PERMISSION"
     }
 }

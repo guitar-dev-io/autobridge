@@ -49,6 +49,7 @@ class ProjectionService : Service() {
             LISTEN -> ListenLink(PORT)
             CONNECT -> ConnectLink(intent.getStringExtra(HOST).orEmpty(), intent.getIntExtra(PORT_EXTRA, PORT))
             USB -> UsbLink(this)
+            WIRELESS -> WirelessLink.to(this, intent.getStringExtra(HOST).orEmpty())
             else -> null
         }
         if (link == null) finish(LinkStatus.Idle) else {
@@ -78,7 +79,9 @@ class ProjectionService : Service() {
             main.post {
                 val (transport, identity) = opened.getOrElse { error ->
                     Log.i(TAG, "link: $error")
-                    if (current == run) ended(EndReason.LinkLost(error.toString()))
+                    if (current == run) {
+                        if (error is LinkUnavailable) finish(error.status) else ended(EndReason.LinkLost(error.toString()))
+                    }
                     return@post
                 }
                 if (current != run) return@post transport.close()
@@ -228,6 +231,7 @@ class ProjectionService : Service() {
         private const val LISTEN = "listen"
         private const val CONNECT = "connect"
         private const val USB = "usb"
+        private const val WIRELESS = "wireless"
         private const val HOST = "host"
         private const val PORT_EXTRA = "port"
         private const val CHANNEL = "link"
@@ -236,6 +240,7 @@ class ProjectionService : Service() {
         private fun intent(context: Context, action: String) = Intent(context, ProjectionService::class.java).setAction(action)
         fun listen(context: Context) = intent(context, LISTEN)
         fun usb(context: Context) = intent(context, USB)
+        fun wireless(context: Context, bluetoothAddress: String) = intent(context, WIRELESS).putExtra(HOST, bluetoothAddress)
         fun connect(context: Context, host: String, port: Int) = intent(context, CONNECT).putExtra(HOST, host).putExtra(PORT_EXTRA, port)
     }
 }
