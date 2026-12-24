@@ -11,6 +11,8 @@ import android.webkit.WebView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -43,10 +45,7 @@ class RendererCrashTest {
         val drain = HandlerThread("test-reader-drain").apply { start() }
         val reader = ImageReader.newInstance(WIDTH, HEIGHT, PixelFormat.RGBA_8888, 4)
         reader.setOnImageAvailableListener({ it.acquireLatestImage()?.close() }, Handler(drain.looper))
-        val phone = instrumentation.startActivitySync(
-            Intent(context, BrowserActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .setData(android.net.Uri.parse("https://example.com/"))
-        ) as BrowserActivity
+        val phone = openPhoneBrowser()
         lateinit var car: CarWebRenderer
         onMain {
             car = CarWebRenderer(context)
@@ -85,6 +84,21 @@ class RendererCrashTest {
             reader.close()
             drain.quitSafely()
         }
+    }
+
+    /** Not `startActivitySync`, whose fixed 45 s is too short for an emulator without KVM. */
+    private fun openPhoneBrowser(): BrowserActivity {
+        context.startActivity(
+            Intent(context, BrowserActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .setData(android.net.Uri.parse("https://example.com/"))
+        )
+        var phone: BrowserActivity? = null
+        waitFor("the phone browser") {
+            phone = ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(Stage.RESUMED).filterIsInstance<BrowserActivity>().firstOrNull()
+            phone != null
+        }
+        return phone!!
     }
 
     /** Kills the renderer and waits until all three pages have been given a new WebView. */
