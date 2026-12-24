@@ -151,10 +151,12 @@ internal class StreamingGridLayout private constructor(
             val lane = if (scrolling) (SCROLL_BUTTON + SCROLL_LANE_GAP) * d else 0f
             val gridLeft = safe.left + margin + lane
 
+            // Each run starts again at the left, whatever the run above it left over.
+            val columnOf = runs.filter { it > 0 }.flatMap { n -> (0 until n).map { it % columns } }
             val cards = ArrayList<MenuBox>(count)
             val labels = ArrayList<MenuBox>(count)
             for (i in 0 until count) {
-                val left = gridLeft + (i % columns) * (cardW + gap)
+                val left = gridLeft + columnOf[i] * (cardW + gap)
                 val top = viewTop + arranged.tops[i]
                 cards += MenuBox(left, top, left + cardW, top + cardH)
                 labels += MenuBox(left, top + cardH, left + cardW, top + cardH + labelHeight)

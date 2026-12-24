@@ -179,4 +179,13 @@ class StreamingGridLayoutTest {
             assertTrue(it.left >= wide.left && it.right <= wide.right)
         }
     }
+
+    @Test fun everySectionStartsAtTheLeftAndFillsInOrder() {
+        val l = sectioned(wide, listOf(1, 7, 3))
+        val lefts = l.cards.map { it.left }
+        assertEquals("favourites, then services", lefts[0], lefts[1], 0.01f)
+        assertEquals("the lone last service", lefts[0], lefts[7], 0.01f)
+        assertEquals("services, then video", lefts[0], lefts[8], 0.01f)
+        assertTrue(lefts[1] < lefts[2] && lefts[2] < lefts[3])
+    }
 }
