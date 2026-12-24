@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No permission is requested, on purpose. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="VR POC" android:allowBackup="false"
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:appComponentFactory="dev.autobridge.virtualruntime.GuestComponentFactory">
+        <activity android:name=".PocActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp">
+    <TextView android:id="@+id/info" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="14sp" />
+    <Button android:id="@+id/tap" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="@string/tap_me" />
+    <Button android:id="@+id/dialog" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="@string/open_dialog" />
+    <dev.autobridge.vrsample.TrailView android:id="@+id/trail" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" />
+</LinearLayout>

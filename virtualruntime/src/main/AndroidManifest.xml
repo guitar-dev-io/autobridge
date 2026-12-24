@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One process per slot, so two guests never share statics, class loaders or resources. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Never started through the system: it only gives LocalActivityManager an ActivityInfo. -->
+        <activity android:name=".GuestPlaceholder" android:exported="false" />
+        <service android:name=".SlotService0" android:process=":vr0" android:exported="false" />
+        <service android:name=".SlotService1" android:process=":vr1" android:exported="false" />
+    </application>
+</manifest>

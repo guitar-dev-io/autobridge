@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guest_name">VR sample</string>
+    <string name="tap_me">Tap me</string>
+    <string name="open_dialog">Dialog</string>
+    <style name="GuestTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#FFB300</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

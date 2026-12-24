@@ -32,3 +32,11 @@ include(":duoscreen")
 include(":whisper")
 include(":desktopbrowser")
 include(":obd")
+
+// Virtual APK Runtime: research only. Three modules that no other module depends on and that a
+// normal build does not even configure. `-PvirtualRuntimePoc=1` adds them. See docs/VIRTUAL_RUNTIME.md.
+if (providers.gradleProperty("virtualRuntimePoc").orNull == "1") {
+    include(":virtualruntime", ":virtualruntime-poc", ":virtualruntime-sample")
+    project(":virtualruntime-poc").projectDir = file("virtualruntime/poc")
+    project(":virtualruntime-sample").projectDir = file("virtualruntime/sample")
+}
