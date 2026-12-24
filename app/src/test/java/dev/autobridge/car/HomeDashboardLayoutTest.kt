@@ -401,5 +401,39 @@ class HomeDashboardLayoutTest {
             HomeVehicleLine.choose(listOf(g.SPEED, g.OIL_TEMP, g.COOLANT)))
     }
 
+    // ------------------------------------------------------------------ the last radio station
+
+    @Test
+    fun `the last station takes the empty slot whole and moves nothing`() {
+        val offered = content().copy(lastStation = LastStation("Cool 93", artwork()))
+        for ((w, h) in listOf(1184f to 720f, 853f to 480f, 613f to 1180f)) {
+            val with = layout(offered, w, h)
+            val without = layout(content(), w, h)
+            assertEquals("$w x $h", without.cards, with.cards)
+            assertEquals("$w x $h", without.emptyHero, with.station!!.card)
+            assertNull(with.emptyHero)
+            assertEquals(HomeHit(HomeRegion.LAST_STATION), with.hitAt(with.station!!.card))
+            assertEquals(HomeHit(HomeRegion.LAST_STATION), with.hitAt(with.station!!.play))
+        }
+    }
+
+    @Test
+    fun `something to continue comes before the last station`() {
+        val layout = layout(full().copy(lastStation = LastStation("Cool 93", artwork())))
+        assertNull(layout.station)
+        assertNotNull(layout.hero)
+    }
+
+    @Test
+    fun `the compact home offers the station on its strip`() {
+        val layout = HomeDashboardLayout.compute(
+            MenuBox(0f, 0f, 1184f, 720f), 1f, labels,
+            content().copy(lastStation = LastStation("Cool 93", artwork())), measure,
+            look = HomeDashboardLook.DEFAULT.copy(homeLayout = dev.autobridge.design.HomeLayout.COMPACT)
+        )
+        assertNull(layout.emptyStrip)
+        assertEquals(HomeHit(HomeRegion.LAST_STATION), layout.hitAt(layout.stationStrip!!.card))
+    }
+
     private fun HomeDashboardLayout.hitAt(box: MenuBox) = hit(box.centerX, box.centerY, 0f)
 }

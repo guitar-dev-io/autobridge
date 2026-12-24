@@ -19,7 +19,7 @@ internal data class MenuBox(val left: Float, val top: Float, val right: Float, v
 /** Everything on the dashboard a tap can land on. */
 internal enum class HomeRegion {
     CONTINUE, CONTROL_PREVIOUS, CONTROL_PLAY, CONTROL_NEXT, QUICK_ACCESS,
-    RECENT_HEADER, RECENT_ITEM, QUEUE_HEADER, VEHICLE, SCROLL_UP, SCROLL_DOWN
+    RECENT_HEADER, RECENT_ITEM, QUEUE_HEADER, VEHICLE, LAST_STATION, SCROLL_UP, SCROLL_DOWN
 }
 
 /** A resolved tap: which region, and which item of it when the region is a list. */
@@ -134,7 +134,11 @@ internal class HomeDashboardLayout private constructor(
     /** The car's readings as a strip under the column, scrolled with it; only where height is left over. */
     val vehicleStrip: MenuBox? = null,
     /** The same readings on the header line, which never scrolls, when there is no room for the strip. */
-    val vehicleHeader: MenuBox? = null
+    val vehicleHeader: MenuBox? = null,
+    /** The Now Playing slot offering the last radio station; the whole card is one tap target. */
+    val station: HeroBoxes? = null,
+    /** The same on the compact home's strip. */
+    val stationStrip: StripBoxes? = null
 ) {
     val scrollable: Boolean get() = maxScroll > 0f
 
@@ -169,6 +173,9 @@ internal class HomeDashboardLayout private constructor(
         strip?.let {
             if (it.play.offset(-scroll).contains(x, y)) return HomeHit(HomeRegion.CONTROL_PLAY)
             if (it.card.offset(-scroll).contains(x, y)) return HomeHit(HomeRegion.CONTINUE)
+        }
+        (station?.card ?: stationStrip?.card)?.let {
+            if (it.offset(-scroll).contains(x, y)) return HomeHit(HomeRegion.LAST_STATION)
         }
         cards.forEachIndexed { index, box ->
             if (box.offset(-scroll).contains(x, y)) return HomeHit(HomeRegion.QUICK_ACCESS, index)
@@ -277,7 +284,7 @@ internal class HomeDashboardLayout private constructor(
             // placeholder would take a whole screen height of a short unit (eight cards are two
             // 128 dp rows on their own) and push every card below the fold, so it gives way. It
             // only says "nothing yet"; the grid is what a driver needs to reach.
-            val stackedHero = if (!hasHero && profile === HomeDashboardTheme.COMPACT) 0f else profile.heroStackedHeight
+            val stackedHero = if (!hasHero && !content.offersStation && profile === HomeDashboardTheme.COMPACT) 0f else profile.heroStackedHeight
             val stackedGap = if (stackedHero > 0f) Dp.GAP else 0f
 
             fun heightDp(a: Arrangement): Float {
@@ -383,7 +390,8 @@ internal class HomeDashboardLayout private constructor(
                 gridTop = slot.bottom + stackedGap * u
             }
             val hero = if (hasHero) heroBoxes(slot, u, profile, look) else null
-            val emptyHero = if (hasHero || stackedHero == 0f && !arrangement.heroBeside) null else slot
+            val station = if (content.offersStation) heroBoxes(slot, u, profile, look) else null
+            val emptyHero = if (hasHero || station != null || stackedHero == 0f && !arrangement.heroBeside) null else slot
             cursor = gridTop + gridHeight * u + cardExtra * gridRows
 
             val cardWidth = (right - gridLeft - gap * (columns - 1)) / columns
@@ -498,6 +506,7 @@ internal class HomeDashboardLayout private constructor(
                 columns = columns,
                 chipSize = profile.icon * u * contentGrowth,
                 vehicleStrip = vehicleStrip,
+                station = station,
                 vehicleHeader = if (showVehicle && !hasStrip) headerVehicle(logo, look.text(profile.title) * u, right, u, measure) else null
             )
         }
@@ -675,6 +684,7 @@ internal class HomeDashboardLayout private constructor(
             val stripTop = if (frame.scrolling) rowsBottom + Dp.COMPACT_STRIP_GAP * u else frame.bottom - stripH
             val stripBox = MenuBox(frame.left, stripTop, frame.right, stripTop + stripH)
             val strip = if (content.hasContinueWatching) stripBoxes(stripBox, u) else null
+            val stationStrip = if (content.offersStation) stripBoxes(stripBox, u) else null
 
             val chip = Dp.COMPACT_CHIP * u
             val chevron = Dp.COMPACT_CHEVRON * u
@@ -689,7 +699,8 @@ internal class HomeDashboardLayout private constructor(
                 logo = frame.logo, titleX = frame.logo.right + Dp.LOGO_TO_TITLE * u,
                 titleSize = look.text(frame.profile.title) * u, viewport = viewport,
                 hero = null, emptyHero = null, cards = cards,
-                strip = strip, emptyStrip = if (strip == null) stripBox else null,
+                strip = strip, emptyStrip = if (strip == null && stationStrip == null) stripBox else null,
+                stationStrip = stationStrip,
                 sectionTitle = null, recentHeader = null, queueHeader = null, queueEmpty = null,
                 recentRows = emptyList(), emptyRecent = null,
                 maxScroll = if (frame.scrolling) max(0f, contentBottom - frame.bottom) else 0f,

@@ -190,6 +190,11 @@ internal class HomeDashboardRenderer(private val context: Context) {
         val item = content.continueWatching
         if (hero != null && item != null) drawHero(canvas, hero, layout, item, state, thumbnails)
         layout.emptyHero?.let { drawEmptyHero(canvas, it, layout) }
+        val stationPressed = state.pressed?.region == HomeRegion.LAST_STATION
+        content.lastStation?.let { last ->
+            layout.station?.let { drawStation(canvas, it, layout, last, stationPressed, thumbnails) }
+            layout.stationStrip?.let { drawStationStrip(canvas, it, layout, last, stationPressed, thumbnails) }
+        }
         val strip = layout.strip
         if (strip != null && item != null) drawStrip(canvas, strip, layout, item, state, thumbnails)
         layout.emptyStrip?.let { drawEmptyStrip(canvas, it, layout) }
@@ -494,6 +499,76 @@ internal class HomeDashboardRenderer(private val context: Context) {
             enabled = true, pressed = pressed == HomeRegion.CONTROL_PLAY)
         drawControl(canvas, hero.next, layout, Glyph.NEXT, primary = false, enabled = state.nextEnabled,
             pressed = pressed == HomeRegion.CONTROL_NEXT)
+    }
+
+    /**
+     * The last radio station in the Now Playing slot: the card as it is while playing, less the
+     * progress and the other two buttons, which would have nothing to act on.
+     */
+    private fun drawStation(
+        canvas: Canvas,
+        boxes: HeroBoxes,
+        layout: HomeDashboardLayout,
+        station: LastStation,
+        pressed: Boolean,
+        thumbnails: Thumbnails
+    ) {
+        card.drawBody(
+            canvas, boxes.card, heroRadius(layout), look,
+            if (pressed) HomeMenuCard.State.PRESSED else HomeMenuCard.State.NORMAL, layout.density, hero = true
+        )
+        if (look.style.cornerAccent) card.drawAccentMark(canvas, boxes.card, heroRadius(layout), look.accent, layout.density, hero = true)
+        drawThumbnail(canvas, boxes.art, layout.dp(look.artRadius), station.artwork, thumbnails)
+
+        caption.textSize = layout.sp(HomeDashboardTheme.Dp.HERO_CAPTION)
+        caption.color = look.hue(station.artwork.accent)
+        heroTitle.textSize = layout.sp(layout.profile.heroTitle)
+        val captionLine = lineHeight(caption)
+        val wrapped = heroTitleLayout(station.title, boxes.text.width.toInt())
+        var y = boxes.text.centerY - (captionLine + wrapped.height) / 2f
+        drawEllipsized(canvas, context.getString(R.string.car_home_last_station), caption, boxes.text.left, boxes.text.right, y, captionLine)
+        y += captionLine
+        canvas.save()
+        canvas.translate(boxes.text.left, y)
+        wrapped.draw(canvas)
+        canvas.restore()
+
+        drawControl(canvas, boxes.play, layout, Glyph.PLAY, primary = true, enabled = true, pressed = pressed)
+        // What the button does, in the place the progress and its times have while playing.
+        val top = boxes.art.bottom
+        val hint = context.getString(R.string.car_home_last_station_hint)
+        meta.textSize = layout.sp(HomeDashboardTheme.Dp.EMPTY_HINT)
+        val line = lineHeight(meta)
+        if (boxes.play.top - top >= line) {
+            val width = min(meta.measureText(hint), boxes.times.width)
+            val left = boxes.card.centerX - width / 2f
+            val center = (top + boxes.play.top) / 2f
+            drawEllipsized(canvas, hint, meta, left, left + width + 1f, center - line / 2f, line)
+        }
+    }
+
+    /** [drawStation] on the compact home's strip. */
+    private fun drawStationStrip(
+        canvas: Canvas,
+        strip: StripBoxes,
+        layout: HomeDashboardLayout,
+        station: LastStation,
+        pressed: Boolean,
+        thumbnails: Thumbnails
+    ) {
+        rect.set(strip.card.left, strip.card.top, strip.card.right, strip.card.bottom)
+        fill.color = if (pressed) look.controlPressed else look.control
+        val radius = layout.dp(look.buttonRadius)
+        canvas.drawRoundRect(rect, radius, radius, fill)
+        drawThumbnail(canvas, strip.art, layout.dp(look.chipRadius(HomeDashboardTheme.Dp.COMPACT_STRIP_ART)), station.artwork, thumbnails)
+        title.textSize = layout.sp(HomeDashboardTheme.Dp.COMPACT_TITLE)
+        meta.textSize = layout.sp(HomeDashboardTheme.Dp.COMPACT_META)
+        val titleLine = lineHeight(title)
+        val metaLine = lineHeight(meta)
+        val top = strip.text.centerY - (titleLine + metaLine) / 2f
+        drawEllipsized(canvas, station.title, title, strip.text.left, strip.text.right, top, titleLine)
+        drawEllipsized(canvas, context.getString(R.string.car_home_last_station), meta, strip.text.left, strip.text.right, top + titleLine, metaLine)
+        drawControl(canvas, strip.play, layout, Glyph.PLAY, primary = true, enabled = true, pressed = pressed)
     }
 
     /** "YouTube · Now playing": the source, then whether it plays, is paused or can be resumed. */

@@ -1385,6 +1385,13 @@
     <string name="car_home_nothing_playing">Nothing playing yet</string>
     <string name="car_home_nothing_playing_hint">Tap “Send to car” on your phone\nor pick from the menu</string>
     <string name="car_home_nothing_sent">Nothing sent from your phone yet · it will show up here</string>
+    <string name="car_home_last_station">Last station</string>
+    <string name="car_home_last_station_hint">Tap to play</string>
+    <string name="car_home_cards_title">Home cards</string>
+    <string name="car_home_card_place">Card %1$d</string>
+    <string name="car_home_card_swap">On card %1$d now · they change places</string>
+    <string name="car_home_cards_reset">The default cards</string>
+    <string name="appearance_car_cards_caption">Choose the six cards on the car home</string>
     <plurals name="car_home_queue_items">
         <item quantity="one">Queue · %1$d item</item>
         <item quantity="other">Queue · %1$d items</item>

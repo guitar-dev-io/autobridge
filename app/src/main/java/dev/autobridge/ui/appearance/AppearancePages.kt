@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import dev.autobridge.R
+import dev.autobridge.car.HomeCards
 import dev.autobridge.design.AccentColor
 import dev.autobridge.design.AppearanceSpec
 import dev.autobridge.design.CardStyle
@@ -28,8 +29,10 @@ import dev.autobridge.design.ThemePreset
 import dev.autobridge.design.ThemeResolver
 import dev.autobridge.design.Wallpaper
 import dev.autobridge.design.WallpaperTarget
+import dev.autobridge.library.HomeSection
 import dev.autobridge.ui.AppFonts
 import dev.autobridge.ui.AutoBridgeDesign.dp
+import dev.autobridge.ui.ListSheet
 import dev.autobridge.ui.appearance.AppearanceModel.Category
 import dev.autobridge.ui.appearance.AppearanceModel.Page
 import dev.autobridge.ui.appearance.AppearanceUi.p
@@ -158,7 +161,11 @@ internal object AppearancePages {
                 context.getString(R.string.appearance_car_system_status),
                 context.getString(R.string.appearance_car_system_status_caption),
                 spec.carSystemStatus
-            ) { actions.change { it.copy(carSystemStatus = !it.carSystemStatus) } }
+            ) { actions.change { it.copy(carSystemStatus = !it.carSystemStatus) } },
+            AppearanceUi.listRow(
+                context, null, context.getString(R.string.car_home_cards_title),
+                context.getString(R.string.appearance_car_cards_caption), AppearanceUi.chevron(context)
+            ) { carCards(context) }
         )), topDp = 12)
 
         body.add(AppearanceUi.text(context, context.getString(R.string.appearance_reset), 15f, p.danger, bold = true).apply {
@@ -168,6 +175,35 @@ internal object AppearancePages {
             background = AppearanceUi.ripple(AppearanceUi.shape(context, Color.TRANSPARENT, p.corners.button, p.hairline))
             AppearanceUi.makeTappable(this, text.toString()) { actions.askReset() }
         }, topDp = 16)
+    }
+
+    /** The car home's six cards: pick a place, then what goes in it; back to the places after. */
+    private fun carCards(context: Context) {
+        val cards = HomeCards.read(context)
+        ListSheet(context, context.getString(R.string.car_home_cards_title), context.getString(R.string.appearance_car_cards_caption))
+            .items(cards.mapIndexed { slot, section ->
+                ListSheet.Item(HomeCards.title(context, section), HomeCards.placeName(context, slot)) {
+                    carCard(context, cards, slot)
+                }
+            })
+            .button(context.getString(R.string.car_home_cards_reset)) { HomeCards.reset(context) }
+            .show()
+    }
+
+    private fun carCard(context: Context, cards: List<HomeSection>, slot: Int) {
+        ListSheet(context, HomeCards.placeName(context, slot))
+            .items(HomeCards.choices.map { section ->
+                val at = cards.indexOf(section)
+                ListSheet.Item(
+                    HomeCards.title(context, section),
+                    if (at >= 0 && at != slot) HomeCards.swapNote(context, at) else "",
+                    ListSheet.Mark.ONE, selected = at == slot
+                ) {
+                    HomeCards.place(context, slot, section)
+                    carCards(context)
+                }
+            })
+            .show()
     }
 
     /** The five mode buttons in one row, icon over a short name. */

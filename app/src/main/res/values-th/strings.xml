@@ -1365,6 +1365,13 @@
     <string name="car_home_nothing_playing">ยังไม่มีอะไรเล่น</string>
     <string name="car_home_nothing_playing_hint">แตะ “ส่งไปที่รถ” บนมือถือ\nหรือเลือกจากเมนู</string>
     <string name="car_home_nothing_sent">ยังไม่ได้ส่งอะไรจากมือถือ · สิ่งที่ส่งมาจะขึ้นตรงนี้</string>
+    <string name="car_home_last_station">สถานีล่าสุด</string>
+    <string name="car_home_last_station_hint">แตะเพื่อเล่น</string>
+    <string name="car_home_cards_title">การ์ดหน้าแรก</string>
+    <string name="car_home_card_place">การ์ดที่ %1$d</string>
+    <string name="car_home_card_swap">ตอนนี้อยู่การ์ดที่ %1$d · จะสลับที่กัน</string>
+    <string name="car_home_cards_reset">ใช้การ์ดชุดเดิม</string>
+    <string name="appearance_car_cards_caption">เลือกการ์ด 6 ใบบนหน้าแรกของจอรถ</string>
     <plurals name="car_home_queue_items">
         <item quantity="other">คิว %1$d รายการ</item>
     </plurals>
