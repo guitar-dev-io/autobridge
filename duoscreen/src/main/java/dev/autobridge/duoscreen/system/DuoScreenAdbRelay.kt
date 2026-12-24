@@ -134,7 +134,7 @@ internal object DuoScreenAdbRelay {
     private const val SHELL_PACKAGE = "com.android.shell"
     private const val TAG = "AutoBridgeDuoRelay"
 
-    /** How often to look whether the app is back, only while it is not running. */
+    /** How often to look whether the app runs, only while it has not taken the binder. */
     private const val LOOK_MS = 2_000L
 
     fun authority(packageName: String) = "$packageName.duoadb"
@@ -164,7 +164,8 @@ internal object DuoScreenAdbRelay {
 
     /**
      * The helper's life: hand the app a [Server], wait until its process ends, and do the same
-     * when it runs again. The app is never started from here. Does not return.
+     * when it runs again. The app is never started from here. Ends when the app is removed, or keeps
+     * running without taking the binder ([DuoScreenRelayRetry]). Does not return.
      */
     fun serve(systemBinder: (String) -> IBinder?, packageName: String, appUid: Int): Nothing {
         val activity = systemBinder("activity") ?: error("no activity service")
@@ -173,14 +174,23 @@ internal object DuoScreenAdbRelay {
         val server = Server(appUid)
         val apk = System.getenv("CLASSPATH")?.let(::File)
         Log.i(TAG, "Helper for $packageName running as uid ${Process.myUid()}")
+        val retry = DuoScreenRelayRetry()
         while (true) {
-            if (isRunning(manager, packageName, appUid)) {
-                runCatching {
+            val appPid = runningPid(manager, packageName, appUid)
+            if (appPid != null) {
+                if (retry.shouldTry(appPid, SystemClock.elapsedRealtime())) runCatching {
                     val app = deliver(manager, packageName, appUid, server) ?: error("the app gave no answer")
                     val ended = CountDownLatch(1)
                     app.linkToDeath({ ended.countDown() }, 0)
+                    retry.onReached()
                     ended.await()
-                }.onFailure { Log.w(TAG, "Could not reach the app", it) }
+                }.onFailure {
+                    Log.w(TAG, "Could not reach the app", it)
+                    if (retry.onFailed(SystemClock.elapsedRealtime())) {
+                        Log.i(TAG, "$packageName does not take the helper; helper exiting")
+                        exitProcess(0)
+                    }
+                }
             } else if (apk?.exists() == false && !isInstalled(packageName, appUid)) {
                 Log.i(TAG, "$packageName was removed; helper exiting")
                 exitProcess(0)
@@ -189,11 +199,11 @@ internal object DuoScreenAdbRelay {
         }
     }
 
-    private fun isRunning(manager: Any, packageName: String, appUid: Int): Boolean = runCatching {
+    private fun runningPid(manager: Any, packageName: String, appUid: Int): Int? = runCatching {
         val running = manager.javaClass.getMethod("getRunningAppProcesses").invoke(manager) as? List<*>
         running.orEmpty().filterIsInstance<ActivityManager.RunningAppProcessInfo>()
-            .any { it.uid == appUid && it.processName == packageName }
-    }.onFailure { Log.w(TAG, "Could not list running apps", it) }.getOrDefault(false)
+            .firstOrNull { it.uid == appUid && it.processName == packageName }?.pid
+    }.onFailure { Log.w(TAG, "Could not list running apps", it) }.getOrNull()
 
     /** An update moves the APK, so a missing one alone does not mean the app is gone. */
     private fun isInstalled(packageName: String, appUid: Int): Boolean = runCatching {
