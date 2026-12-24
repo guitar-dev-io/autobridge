@@ -102,14 +102,38 @@ object AutoBridgeDesign {
             IconStyle.MONO -> return Badge(p.raised, p.hairline, p.text)
             IconStyle.TINTED, IconStyle.COLORFUL -> Unit
         }
+        // An Expressive preset's own chip: outlined on the card, or filled with the preset's colour.
+        if (p.style.outlinedChips) return Badge(p.surface, p.hairline, dev.autobridge.settings.ScreenAppearance.readable(accent))
+        p.iconFill?.takeIf { accent == p.accent }?.let { return Badge(it, it, accent) }
         // The section hues are tuned for the dark page and would wash out as a glyph on white.
         return Badge(tint(accent, 0.16f), tint(accent, 0.3f), dev.autobridge.settings.ScreenAppearance.readable(accent))
     }
 
-    fun surface(context: Context, fill: Int, radius: Int, stroke: Int = HAIRLINE): GradientDrawable =
+    /**
+     * [designed], a radius written for the original soft corners, as the current theme draws it: a
+     * card, a tile or a chip of the Expressive preset's corners by its size. The original presets
+     * keep every radius as written. Under 10 is detail and over 20 a sheet or a circle: both stay.
+     */
+    fun radius(designed: Int): Int {
+        val soft = dev.autobridge.design.Corners.SOFT
+        val corners = ThemeHolder.palette.corners
+        return when {
+            !ThemeHolder.spec.preset.expressive -> designed
+            designed in 19..20 -> corners.card
+            designed in 16..18 -> corners.tile
+            designed in 10..15 -> Math.round(corners.chip * designed / soft.chip.toFloat())
+            else -> designed
+        }
+    }
+
+    /**
+     * A rounded fill with an edge. [radius] follows the theme's corners (see [AutoBridgeDesign.radius])
+     * unless it is [exact]: already one of the palette's, or half the height of a circle or a pill.
+     */
+    fun surface(context: Context, fill: Int, radius: Int, stroke: Int = HAIRLINE, exact: Boolean = false): GradientDrawable =
         GradientDrawable().apply {
             setColor(fill)
-            cornerRadius = context.dp(radius).toFloat()
+            cornerRadius = context.dp(if (exact) radius else radius(radius)).toFloat()
             if (stroke != Color.TRANSPARENT) setStroke(context.dp(1).coerceAtLeast(1), stroke)
         }
 
@@ -136,8 +160,7 @@ object AutoBridgeDesign {
         actions: List<HeaderAction> = emptyList(),
         logo: Int? = null
     ): View {
-        val row = LinearLayout(context).apply {
-            gravity = Gravity.CENTER_VERTICAL
+        val row = AppBar(context).apply {
             setPadding(
                 context.dp(if (onBack == null) 20 else 16), context.dp(14),
                 context.dp(16), context.dp(10)
@@ -145,7 +168,7 @@ object AutoBridgeDesign {
         }
         if (onBack != null) {
             row.addView(glyphButton(context, "‹", 30f) { onBack() },
-                LinearLayout.LayoutParams(context.dp(44), context.dp(44)))
+                LinearLayout.LayoutParams(context.dp(HEADER_TARGET), context.dp(HEADER_TARGET)))
         }
         if (logo != null) {
             row.addView(ImageView(context).apply {
@@ -164,8 +187,11 @@ object AutoBridgeDesign {
             typeface = AppFonts.bold()
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
+            row.title = this
+            row.titleSp = titleSize(title)
         })
         if (!subtitle.isNullOrBlank()) text.addView(TextView(context).apply {
+            row.subtitle = this
             this.text = subtitle
             textSize = 13f
             setTextColor(TEXT_MUTED)
@@ -191,18 +217,33 @@ object AutoBridgeDesign {
                     tint = action.tint,
                     onClick = action.onClick
                 ).also { it.tag = action.tag },
-                LinearLayout.LayoutParams(context.dp(42), context.dp(42)).apply {
-                    if (index != actions.lastIndex) marginEnd = context.dp(6)
+                LinearLayout.LayoutParams(context.dp(HEADER_TARGET), context.dp(HEADER_TARGET)).apply {
+                    if (index != actions.lastIndex) marginEnd = context.dp(4)
                 }
             )
         }
         return row
     }
 
+    /** Less room across than a row of controls with a sentence beside it needs, at the current text size. */
+    fun isNarrow(context: Context): Boolean {
+        val configuration = context.resources.configuration
+        return configuration.screenWidthDp / configuration.fontScale.coerceAtLeast(1f) < 360f
+    }
+
     /** Header title size, shared with the Compose twin: smaller once the name is long. */
     fun titleSize(title: String): Float = if (title.length > LONG_TITLE) 21f else 26f
 
     private const val LONG_TITLE = 20
+
+    /** Side of the header's round buttons: the 48dp touch target. */
+    private const val HEADER_TARGET = 48
+
+    /** From this width a page has a wider gutter and may use two columns. */
+    const val WIDE_DP = 600
+
+    /** Whether the window is wide enough for two columns: a tablet, an open foldable, a sideways phone. */
+    fun isWide(context: Context): Boolean = context.resources.configuration.screenWidthDp >= WIDE_DP
 
     /** The longest action label that sits beside a [contentRow]'s text. */
     private const val SHORT_ACTION = 12
@@ -224,7 +265,7 @@ object AutoBridgeDesign {
     /** A live-state pill: a small accent dot plus one short label. */
     fun statusChip(context: Context, label: String): View = LinearLayout(context).apply {
         gravity = Gravity.CENTER
-        background = surface(context, tint(ACCENT_SOFT, 0.14f), 16, tint(ACCENT_SOFT, 0.35f))
+        background = surface(context, tint(ACCENT_SOFT, 0.14f), 16, tint(ACCENT_SOFT, 0.35f), exact = true)
         setPadding(context.dp(10), 0, context.dp(12), 0)
         addView(View(context).apply {
             background = GradientDrawable().apply {
@@ -307,6 +348,7 @@ object AutoBridgeDesign {
         contentDescription = title
         setPadding(context.dp(14), context.dp(14), context.dp(14), context.dp(14))
         setOnClickListener { onClick() }
+        PhoneMotion.press(this)
 
         val badge = badge(accent)
         addView(FrameLayout(context).apply {
@@ -480,6 +522,7 @@ object AutoBridgeDesign {
         setPadding(context.dp(10), context.dp(10), context.dp(10), context.dp(10))
         setOnClickListener { onClick() }
         if (onLongClick != null) setOnLongClickListener { onLongClick(); true }
+        PhoneMotion.press(this)
 
         val badge = badge(accent)
         val artwork = FrameLayout(context).apply {
@@ -649,12 +692,14 @@ object AutoBridgeDesign {
             surface(
                 context,
                 if (primary) accent else SURFACE,
-                18,
-                if (primary) accent else HAIRLINE
+                if (ThemeHolder.spec.preset.expressive) ThemeHolder.palette.corners.button else 18,
+                if (primary) accent else HAIRLINE,
+                exact = true
             ),
             null
         )
         setOnClickListener { onClick() }
+        PhoneMotion.press(this)
     }
 
     /** Rounded search box that reports every keystroke; used to filter long channel lists. */
@@ -727,7 +772,11 @@ object AutoBridgeDesign {
         overlay: View? = null
     ): View {
         val root = FrameLayout(context).apply { setBackgroundColor(INK); setTag(R.id.autobridge_page_root, applyInsets) }
-        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val column = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            // The header, pinned views and body each bring 16dp; a wide page's gutter is 24dp.
+            if (isWide(context)) setPadding(context.dp(8), 0, context.dp(8), 0)
+        }
         // targetSdk 36 means edge-to-edge on Android 15+, so the page owns its own bar insets;
         // without this the header would sit under the status bar and the bottom bar under the
         // gesture handle. The IME inset is folded in so a search field is never covered.
@@ -746,12 +795,13 @@ object AutoBridgeDesign {
                 bottomMargin = context.dp(10)
             })
         }
-        val scroll = ScrollView(context).apply {
+        val scroll = PageScrollView(context).apply {
             id = R.id.autobridge_page_scroll
             isVerticalScrollBarEnabled = false
             clipToPadding = false
             addView(body, ViewGroup.LayoutParams(-1, -2))
         }
+        (header as? AppBar)?.bind(scroll)
         if (overlay == null) {
             column.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         } else {
@@ -783,6 +833,7 @@ object AutoBridgeDesign {
         activity.setContentView(page)
         val scroll = pageScroll(page) ?: return
         if (y <= 0) return
+        restoreBar(page, appBar(previous!!)?.collapsed == true, y)
         scroll.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
                 scroll.viewTreeObserver.removeOnPreDrawListener(this)
@@ -790,6 +841,15 @@ object AutoBridgeDesign {
                 return true
             }
         })
+    }
+
+    /** The header of a page built by [page], when it is one that shortens. */
+    fun appBar(page: View): AppBar? =
+        ((page.takeIf { it.getTag(R.id.autobridge_page_root) != null } as? ViewGroup)?.getChildAt(0) as? ViewGroup)?.getChildAt(0) as? AppBar
+
+    /** Gives a rebuilt [page] the bar the one before it had, along with its scroll position [y]. */
+    fun restoreBar(page: View, collapsed: Boolean, y: Int) {
+        appBar(page)?.restore(collapsed, y)
     }
 
     /** The scroll view [page] built around its body, so a caller can scroll to a position in it. */

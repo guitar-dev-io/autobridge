@@ -306,19 +306,20 @@ object CarStartPage {
         "rgba(${(color shr 16) and 0xFF},${(color shr 8) and 0xFF},${color and 0xFF},$alpha)"
 
     // The app's own palette (AutoBridgeDesign), so the page reads as part of AutoBridge.
-    private val INK = cssColor(AutoBridgeDesign.INK)
-    private val SURFACE = cssColor(AutoBridgeDesign.SURFACE)
-    private val RAISED = cssColor(AutoBridgeDesign.SURFACE_RAISED)
-    private val HAIRLINE = cssColor(AutoBridgeDesign.HAIRLINE)
-    private val TEXT = cssColor(AutoBridgeDesign.TEXT)
-    private val MUTED = cssColor(AutoBridgeDesign.TEXT_MUTED)
-    private val ACCENT = cssColor(AutoBridgeDesign.ACCENT)
+    // Getters, so a page built after the theme changes is in the new one.
+    private val INK: String get() = cssColor(AutoBridgeDesign.INK)
+    private val SURFACE: String get() = cssColor(AutoBridgeDesign.SURFACE)
+    private val RAISED: String get() = cssColor(AutoBridgeDesign.SURFACE_RAISED)
+    private val HAIRLINE: String get() = cssColor(AutoBridgeDesign.HAIRLINE)
+    private val TEXT: String get() = cssColor(AutoBridgeDesign.TEXT)
+    private val MUTED: String get() = cssColor(AutoBridgeDesign.TEXT_MUTED)
+    private val ACCENT: String get() = cssColor(AutoBridgeDesign.ACCENT)
 
-    private val SEARCH_ICON = """<svg class="lens" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="$ACCENT" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="$ACCENT" stroke-width="2.6" stroke-linecap="round"/></svg>"""
-    private val ARROW_ICON = """<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6l6 6-6 6" fill="none" stroke="$INK" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>"""
+    private val SEARCH_ICON: String get() = """<svg class="lens" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="$ACCENT" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="$ACCENT" stroke-width="2.6" stroke-linecap="round"/></svg>"""
+    private val ARROW_ICON: String get() = """<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6l6 6-6 6" fill="none" stroke="$INK" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>"""
     private const val EXTERNAL_ICON = """<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>"""
 
-    private val CSS = """
+    private val CSS: String get() = """
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%}
 body{background:radial-gradient(ellipse at 15% 0%,${cssColor(AutoBridgeDesign.ACCENT, .16f)} 0%,transparent 55%),

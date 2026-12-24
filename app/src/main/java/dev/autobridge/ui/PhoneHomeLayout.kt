@@ -5,10 +5,10 @@ import dev.autobridge.R
 import dev.autobridge.design.HomeLayout
 import dev.autobridge.design.IconStyle
 import dev.autobridge.design.ThemePalette
-import dev.autobridge.design.ThemeResolver
 import dev.autobridge.library.HomeSection
 import dev.autobridge.remote.CommandHistoryStore
 import dev.autobridge.remote.CommandType
+import dev.autobridge.ui.appearance.AppearanceModel
 
 /**
  * What the phone Home shows, as data. Home is a launcher now, not a grid of every feature:
@@ -157,8 +157,8 @@ object PhoneHomeLayout {
     /** Whether [layout] shows the bottom mini player; Dashboard's hero card is the player there. */
     fun showsMiniPlayer(layout: HomeLayout): Boolean = layout != HomeLayout.DASHBOARD
 
-    /** An icon chip's fill and glyph colour, as ARGB. */
-    data class ChipColors(val fill: Int, val glyph: Int)
+    /** An icon chip's fill, glyph and edge colour, as ARGB; the edge shows only when it differs from the fill. */
+    data class ChipColors(val fill: Int, val glyph: Int, val edge: Int = fill)
 
     /**
      * Settings > Appearance > Icon style: Tinted draws every section in the accent on a soft fill
@@ -167,7 +167,8 @@ object PhoneHomeLayout {
     fun chipColors(item: Item, style: IconStyle, palette: ThemePalette): ChipColors = when (style) {
         IconStyle.TINTED, IconStyle.COLORFUL -> {
             val hue = if (style == IconStyle.COLORFUL) item.hue(palette.isLight) else palette.accent
-            ChipColors(ThemeResolver.withAlpha(hue, if (palette.isLight) 0x1F else 0x29), hue)
+            val chip = AppearanceModel.tintedChip(hue, if (palette.isLight) 0x1F else 0x29, palette)
+            ChipColors(chip.fill, chip.glyph, chip.edge)
         }
         IconStyle.ACCENT -> ChipColors(palette.accent, palette.onAccent)
         IconStyle.MONO -> ChipColors(palette.raised, palette.text)

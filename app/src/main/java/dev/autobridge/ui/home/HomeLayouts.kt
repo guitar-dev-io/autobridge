@@ -78,9 +78,19 @@ private fun DashboardCard(look: HomeLook, entry: HomeEntry, modifier: Modifier) 
     }
 }
 
-/** Dashboard's quick-launch row: bare chips with a small label, evenly spread. */
+/**
+ * Dashboard's quick-launch chips with a small label, evenly spread: one row, or [perRow] to a row
+ * where the labels would otherwise be cut (large text, half of a wide window).
+ */
 @Composable
-fun QuickLaunchRow(look: HomeLook, entries: List<HomeEntry>) {
+fun QuickLaunch(look: HomeLook, entries: List<HomeEntry>, perRow: Int = entries.size) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        entries.chunked(perRow.coerceAtLeast(1)).forEach { QuickLaunchRow(look, it) }
+    }
+}
+
+@Composable
+private fun QuickLaunchRow(look: HomeLook, entries: List<HomeEntry>) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         entries.forEach { entry ->
             Surface(

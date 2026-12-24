@@ -38,6 +38,18 @@ object SettingsUi {
     private const val BADGE = 40
 
     /**
+     * How many of the groups, given their row counts, go in the first of two columns so the two
+     * come out nearly level; 0 when there is nothing to put in the second.
+     */
+    fun columnBreak(rows: List<Int>): Int {
+        if (rows.size < 2) return 0
+        // A group's label takes about a row's height.
+        val heights = rows.map { it + 1 }
+        val total = heights.sum()
+        return (1 until rows.size).minByOrNull { kotlin.math.abs(total - 2 * heights.take(it).sum()) } ?: 0
+    }
+
+    /**
      * One titled section: the label, then [rows] stacked inside a single card with a hairline
      * between each pair. Pass an empty [label] for a card with no heading.
      */

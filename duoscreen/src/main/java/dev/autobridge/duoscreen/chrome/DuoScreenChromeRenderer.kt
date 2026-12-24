@@ -150,10 +150,13 @@ class DuoScreenChromeRenderer {
         if (!c.editing && frame.setup == null) {
             frame.blockedPanes.forEach { (id, notice) -> paneRect(c, id)?.let { drawBlocked(canvas, frame, it, notice) } }
         }
-        // Under the bar and the rail, which stay usable: Exit and the layout still work.
-        if (!c.editing) frame.setup?.let { drawSetup(canvas, frame, it) }
-
-        drawBar(canvas, frame)
+        // Under the open bar and the rail, which stay usable: Exit and the layout still work. The
+        // closed bar is only its handle, which would cross the card's text, so that goes under.
+        val setup = frame.setup.takeIf { !c.editing }
+        val handleOnly = c.toolbar == null
+        if (setup != null && handleOnly) drawBar(canvas, frame)
+        setup?.let { drawSetup(canvas, frame, it) }
+        if (setup == null || !handleOnly) drawBar(canvas, frame)
         if (c.editing) drawChips(canvas, frame) else drawRail(canvas, frame)
     }
 

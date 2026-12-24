@@ -112,6 +112,7 @@ internal class HomeMenuCard(private val context: Context) {
             }
         )
         drawBody(canvas, bounds, radius, look, state, d)
+        if (look.style.cornerAccent) drawAccentMark(canvas, bounds, radius, look.accent, d, hero = false)
 
         label.color = look.textPrimary
         label.textSize = layout.labelSize
@@ -179,19 +180,21 @@ internal class HomeMenuCard(private val context: Context) {
 
     /**
      * The card body for [state]: the look's card fill (none for an outlined card at rest), its
-     * edge for outlined and glass cards, and the accent focus ring when focused or pressed.
+     * edge for outlined and glass cards, and the accent focus ring when focused or pressed. The
+     * Now Playing card is the [hero], which an Expressive preset gives a fill of its own.
      */
-    fun drawBody(canvas: Canvas, bounds: MenuBox, radius: Float, look: HomeDashboardLook, state: State, d: Float) {
+    fun drawBody(canvas: Canvas, bounds: MenuBox, radius: Float, look: HomeDashboardLook, state: State, d: Float, hero: Boolean = false) {
         rect.set(bounds.left, bounds.top, bounds.right, bounds.bottom)
         fill.color = when (state) {
-            State.NORMAL -> look.card
+            State.NORMAL -> if (hero) look.hero else look.card
             State.FOCUSED -> look.cardFocused
             State.PRESSED -> look.cardPressed
         }
         if ((fill.color ushr 24) != 0) canvas.drawRoundRect(rect, radius, radius, fill)
         if (state == State.NORMAL) {
-            if (look.hasCardEdge) {
-                stroke.color = look.cardEdge
+            val edge = if (hero) look.heroEdge else look.cardEdge
+            if (edge != fill.color) {
+                stroke.color = edge
                 stroke.strokeWidth = d
                 inset(rect, d / 2f)
                 canvas.drawRoundRect(rect, radius, radius, stroke)
@@ -205,6 +208,33 @@ internal class HomeMenuCard(private val context: Context) {
         stroke.strokeWidth = HomeDashboardTheme.Dp.FOCUS_BORDER * d
         inset(rect, stroke.strokeWidth / 2f)
         canvas.drawRoundRect(rect, radius, radius, stroke)
+    }
+
+    /**
+     * Dynamic Sport's mark, cut to the card's own corner: a slanted bar at the top right of the
+     * [hero], a short one at the bottom right of a tile.
+     */
+    fun drawAccentMark(canvas: Canvas, bounds: MenuBox, radius: Float, color: Int, d: Float, hero: Boolean) {
+        rect.set(bounds.left, bounds.top, bounds.right, bounds.bottom)
+        canvas.save()
+        path.reset()
+        path.addRoundRect(rect, radius, radius, Path.Direction.CW)
+        canvas.clipPath(path)
+        fill.color = color
+        path.reset()
+        if (hero) {
+            val w = 72f * d
+            val h = 8f * d
+            path.moveTo(bounds.right - w * 0.8f, bounds.top)
+            path.lineTo(bounds.right, bounds.top)
+            path.lineTo(bounds.right, bounds.top + h)
+            path.lineTo(bounds.right - w, bounds.top + h)
+            path.close()
+            canvas.drawPath(path, fill)
+        } else {
+            canvas.drawRect(bounds.right - 28f * d, bounds.bottom - 4f * d, bounds.right, bounds.bottom, fill)
+        }
+        canvas.restore()
     }
 
     /**

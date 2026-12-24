@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -156,7 +157,8 @@ private fun HeroHeader(
 @Composable
 private fun GlyphArt(look: HomeLook, item: PhoneHomeLayout.Item, icon: Int) {
     val colors = look.chip(item)
-    Box(Modifier.fillMaxSize().background(Color(colors.fill)), contentAlignment = Alignment.Center) {
+    val edge = if (colors.edge != colors.fill) Modifier.border(1.dp, Color(colors.edge), look.artShape) else Modifier
+    Box(Modifier.fillMaxSize().background(Color(colors.fill)).then(edge), contentAlignment = Alignment.Center) {
         Icon(painterResource(icon), contentDescription = null, tint = Color(colors.glyph), modifier = Modifier.size(28.dp))
     }
 }
@@ -232,7 +234,7 @@ private fun EmptyHero(look: HomeLook, onOpenMusic: () -> Unit) {
 private fun Progress(look: HomeLook, positionMs: Long, durationMs: Long) {
     val fraction = (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.fillMaxWidth().height(4.dp).background(look.hairline, RoundedCornerShape(4.dp))) {
+        Box(Modifier.fillMaxWidth().height(4.dp).background(look.track, RoundedCornerShape(4.dp))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(look.accent, RoundedCornerShape(4.dp)))
         }
         Row {

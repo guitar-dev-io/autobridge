@@ -52,19 +52,34 @@
     <string name="appearance_schedule_now_dark">ตอนนี้มืด</string>
     <string name="appearance_schedule_now_light">ตอนนี้สว่าง</string>
 
-    <string name="appearance_presets">ชุดธีม</string>
-    <string name="appearance_presets_light_note">ชุดธีมกำหนดสีของโหมดมืด โหมดสว่างใช้พื้นผิวของตัวเองและใช้สีเน้นของชุดธีม</string>
+    <string name="appearance_presets_light_note">ชุดเดิมกำหนดสีของโหมดมืด ส่วนโหมดสว่างใช้พื้นผิวร่วมกันและใช้สีเน้นของแต่ละชุด</string>
     <string name="appearance_preset_autobridge">AutoBridge</string>
     <string name="appearance_preset_graphite">Graphite</string>
     <string name="appearance_preset_ocean">Ocean</string>
     <string name="appearance_preset_ember">Ember</string>
     <string name="appearance_preset_dusk">Dusk</string>
+    <string name="appearance_preset_comfort_lounge">Comfort Lounge</string>
+    <string name="appearance_preset_comfort_lounge_desc">นุ่ม อบอุ่น มุมโค้งมน</string>
+    <string name="appearance_preset_dynamic_sport">Dynamic Sport</string>
+    <string name="appearance_preset_dynamic_sport_desc">เส้นคม คอนทราสต์ชัด</string>
+    <string name="appearance_preset_titanium">Titanium</string>
+    <string name="appearance_preset_titanium_desc">โทนเย็น เป็นระเบียบ แม่นยำ</string>
+    <string name="appearance_preset_executive">Executive</string>
+    <string name="appearance_preset_executive_desc">เรียบ สุขุม หรูหรา</string>
+    <string name="appearance_presets_expressive">Adaptive Expressive</string>
+    <string name="appearance_presets_original">ชุดเดิม</string>
+    <string name="appearance_preset_suits_light">เหมาะกับโหมดสว่าง</string>
+    <string name="appearance_preset_suits_dark">เหมาะกับโหมดมืด</string>
     <string name="appearance_accent_sky">ฟ้า</string>
     <string name="appearance_accent_teal">เขียวน้ำทะเล</string>
     <string name="appearance_accent_amber">อำพัน</string>
     <string name="appearance_accent_violet">ม่วง</string>
     <string name="appearance_accent_rose">ชมพู</string>
     <string name="appearance_accent_lime">เขียวมะนาว</string>
+    <string name="appearance_accent_sage">เขียวเสจ</string>
+    <string name="appearance_accent_crimson">แดง</string>
+    <string name="appearance_accent_steel">น้ำเงินเหล็ก</string>
+    <string name="appearance_accent_champagne">แชมเปญ</string>
     <string name="appearance_selected">%1$s เลือกอยู่</string>
 
     <string name="appearance_home_classic">ตารางแบบคลาสสิก</string>
@@ -142,6 +157,7 @@
     <string name="appearance_card_outlined">เส้นขอบ</string>
     <string name="appearance_card_glass">กระจก</string>
     <string name="appearance_corners">มุม</string>
+    <string name="appearance_corners_theme">ตามธีม</string>
     <string name="appearance_corners_soft">มน</string>
     <string name="appearance_corners_standard">มาตรฐาน</string>
     <string name="appearance_corners_sharp">เหลี่ยม</string>

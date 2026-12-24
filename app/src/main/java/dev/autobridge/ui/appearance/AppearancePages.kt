@@ -119,7 +119,7 @@ internal object AppearancePages {
         body.add(layoutThumbnails(context, spec.homeLayout) { layout -> actions.change { it.copy(homeLayout = layout) } })
 
         body.add(AppearanceUi.label(context, context.getString(R.string.appearance_group_personalize)))
-        val small = AppearanceModel.smallRadii(spec.corners)
+        val small = AppearanceModel.smallRadii(p.corners)
         fun row(glyph: String, title: String, caption: String, page: Page) = AppearanceUi.listRow(
             context,
             AppearanceUi.glyphChip(context, glyph, p.accentSoft, p.accent, radiusDp = small.chipSmall),
@@ -197,7 +197,7 @@ internal object AppearancePages {
     /** Auto mode's one-line schedule: "Dark from [18:30] to [06:30] · now dark", times tappable. */
     private fun scheduleLine(context: Context, actions: AppearanceActions): View {
         val spec = actions.spec
-        val small = AppearanceModel.smallRadii(spec.corners)
+        val small = AppearanceModel.smallRadii(p.corners)
         fun time(minute: Int, onPicked: (Int) -> Unit): TextView =
             AppearanceUi.text(context, AppearanceModel.clock(minute), 15f, p.text, bold = true, lines = 1).apply {
                 gravity = Gravity.CENTER
@@ -230,29 +230,28 @@ internal object AppearancePages {
         return now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
     }
 
-    /** Six accent discs. [named] adds the colour's name under each (Theme & colors). */
-    private fun accentSwatches(context: Context, selected: AccentColor, named: Boolean, onPick: (AccentColor) -> Unit): View =
-        LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            AccentColor.entries.forEach { accent ->
-                val on = accent == selected
-                val color = if (p.isLight) accent.onLight else accent.onDark
-                val name = AppearanceLabels.accent(context, accent)
-                addView(LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    setPadding(0, context.dp(2), 0, context.dp(2))
-                    addView(if (named) AppearanceUi.swatch(context, color, on, 44, 34, check = false)
-                    else AppearanceUi.swatch(context, color, on, 48, 36, check = true))
-                    if (named) addView(AppearanceUi.text(context, name, 11f, if (on) p.text else p.textSecondary, lines = 1).apply {
-                        gravity = Gravity.CENTER
-                        setPadding(0, context.dp(4), 0, 0)
-                    }, LinearLayout.LayoutParams(-1, -2))
-                    background = AppearanceUi.ripple(AppearanceUi.shape(context, Color.TRANSPARENT, 12))
-                    AppearanceUi.makeTappable(this, selectedDescription(context, name, on), on) { if (!on) onPick(accent) }
-                }, LinearLayout.LayoutParams(0, -2, 1f))
+    /** The accent discs, five to a row. [named] adds the colour's name under each (Theme & colors). */
+    private fun accentSwatches(context: Context, selected: AccentColor, named: Boolean, onPick: (AccentColor) -> Unit): View {
+        val cells = AccentColor.entries.map { accent ->
+            val on = accent == selected
+            val color = if (p.isLight) accent.onLight else accent.onDark
+            val name = AppearanceLabels.accent(context, accent)
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, context.dp(2), 0, context.dp(2))
+                addView(if (named) AppearanceUi.swatch(context, color, on, 44, 34, check = false)
+                else AppearanceUi.swatch(context, color, on, 48, 36, check = true))
+                if (named) addView(AppearanceUi.text(context, name, 11f, if (on) p.text else p.textSecondary, lines = 2).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, context.dp(4), 0, 0)
+                }, LinearLayout.LayoutParams(-1, -2))
+                background = AppearanceUi.ripple(AppearanceUi.shape(context, Color.TRANSPARENT, 12))
+                AppearanceUi.makeTappable(this, selectedDescription(context, name, on), on) { if (!on) onPick(accent) }
             }
         }
+        return AppearanceUi.grid(context, cells, columns = 5, gapDp = 6)
+    }
 
     /** The three Home layouts as small drawings of themselves. */
     private fun layoutThumbnails(context: Context, selected: HomeLayout, onPick: (HomeLayout) -> Unit): View {
@@ -307,45 +306,17 @@ internal object AppearancePages {
 
     private fun theme(context: Context, body: LinearLayout, actions: AppearanceActions) {
         val spec = actions.spec
-        body.add(AppearanceUi.label(context, context.getString(R.string.appearance_presets), first = true))
-        val presets = ThemePreset.entries.map { preset ->
-            val on = preset == spec.preset
-            val name = AppearanceLabels.preset(context, preset)
-            LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(context.dp(10), context.dp(10), context.dp(10), context.dp(10))
-                background = AppearanceUi.ripple(AppearanceUi.shape(context, p.surface, p.corners.card,
-                    if (on) p.accent else Color.TRANSPARENT, strokeDp = 2))
-                addView(LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.BOTTOM
-                    background = AppearanceUi.shape(context, preset.background, 10)
-                    setPadding(context.dp(8), context.dp(8), context.dp(8), context.dp(8))
-                    addView(View(context).apply { background = AppearanceUi.shape(context, preset.surface, 8) },
-                        LinearLayout.LayoutParams(0, context.dp(40), 1f))
-                    addView(View(context).apply { background = AppearanceUi.oval(preset.suggested.onDark) },
-                        LinearLayout.LayoutParams(context.dp(22), context.dp(22)).apply { marginStart = context.dp(6) })
-                }, LinearLayout.LayoutParams(-1, context.dp(64)))
-                addView(LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    addView(AppearanceUi.text(context, name, 13f, p.text, bold = true, lines = 1), LinearLayout.LayoutParams(0, -2, 1f))
-                    if (on) addView(AppearanceUi.glyph(context, Glyphs.CHECK, p.accent, 16))
-                }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(10) })
-                // A preset brings its own accent, as on the design canvas; the swatches below can
-                // still change it afterwards.
-                AppearanceUi.makeTappable(this, selectedDescription(context, name, on), on) {
-                    if (!on) actions.change { it.copy(preset = preset, accent = preset.suggested) }
-                }
-            }
-        }
-        body.add(AppearanceUi.grid(context, presets, columns = 2, gapDp = 10))
+        val (expressive, originals) = ThemePreset.entries.partition { it.expressive }
+        body.add(AppearanceUi.label(context, context.getString(R.string.appearance_presets_expressive), first = true))
+        body.add(AppearanceUi.grid(context, expressive.map { presetCard(context, it, actions) }, columns = 2, gapDp = 10))
+        body.add(AppearanceUi.label(context, context.getString(R.string.appearance_presets_original)))
+        body.add(AppearanceUi.grid(context, originals.map { presetCard(context, it, actions) }, columns = 2, gapDp = 10))
         if (p.isLight) body.add(AppearanceUi.text(context, context.getString(R.string.appearance_presets_light_note), 12f, p.textTertiary).apply {
             setPadding(context.dp(4), 0, context.dp(4), 0)
         }, topDp = 8)
 
         body.add(AppearanceUi.label(context, context.getString(R.string.appearance_mode)))
-        val small = AppearanceModel.smallRadii(spec.corners)
+        val small = AppearanceModel.smallRadii(p.corners)
         body.add(AppearanceUi.card(context, ThemeMode.entries.map { mode ->
             val on = mode == spec.mode
             AppearanceUi.listRow(
@@ -362,6 +333,72 @@ internal object AppearancePages {
 
         body.add(AppearanceUi.label(context, context.getString(R.string.appearance_accent)))
         body.add(accentSwatches(context, spec.accent, named = true) { accent -> actions.change { it.copy(accent = accent) } })
+    }
+
+    /**
+     * One preset: a drawing of its page, leading card, tiles and accent, resolved as the screen
+     * would show it now (so in light mode an Expressive preset shows its light colours).
+     */
+    private fun presetCard(context: Context, preset: ThemePreset, actions: AppearanceActions): View {
+        val spec = actions.spec
+        val on = preset == spec.preset
+        val name = AppearanceLabels.preset(context, preset)
+        val about = AppearanceLabels.presetDescription(context, preset)
+        // The originals have no light surfaces of their own, so their drawing stays dark.
+        val mode = if (preset.expressive) shownMode(spec) else ThemeMode.DARK
+        val look = ThemeResolver.resolve(AppearanceSpec(mode = mode).withPreset(preset))
+        val mini = AppearanceModel.smallRadii(look.corners)
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(context.dp(10), context.dp(10), context.dp(10), context.dp(10))
+            background = AppearanceUi.ripple(AppearanceUi.shape(context, p.surface, p.corners.card,
+                if (on) p.accent else if (p.style.edgedCards) p.hairline else Color.TRANSPARENT, strokeDp = if (on) 2 else 1))
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                background = AppearanceUi.shape(context, look.background, minOf(look.corners.card / 2, 14), p.hairline)
+                setPadding(context.dp(8), context.dp(8), context.dp(8), context.dp(8))
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    background = AppearanceUi.shape(context, look.hero, mini.mini, look.heroEdge)
+                    setPadding(context.dp(8), 0, context.dp(6), 0)
+                    addView(View(context).apply { background = AppearanceUi.shape(context, look.text, 2) },
+                        LinearLayout.LayoutParams(0, context.dp(4), 1f))
+                    addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+                    addView(View(context).apply { background = AppearanceUi.shape(context, look.accent, mini.miniChip) },
+                        LinearLayout.LayoutParams(context.dp(18), context.dp(18)))
+                }, LinearLayout.LayoutParams(-1, 0, 1.4f))
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    repeat(3) { i ->
+                        addView(View(context).apply { background = AppearanceUi.shape(context, look.cardFill, mini.mini, look.cardEdge) },
+                            LinearLayout.LayoutParams(0, -1, 1f).apply { if (i > 0) marginStart = context.dp(4) })
+                    }
+                }, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = context.dp(4) })
+            }, LinearLayout.LayoutParams(-1, context.dp(72)))
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(AppearanceUi.text(context, name, 13f, p.text, bold = true, lines = 2), LinearLayout.LayoutParams(0, -2, 1f))
+                if (on) addView(AppearanceUi.glyph(context, Glyphs.CHECK, p.accent, 16))
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(10) })
+            if (about != null) {
+                val suits = context.getString(if (preset.suitsLight) R.string.appearance_preset_suits_light else R.string.appearance_preset_suits_dark)
+                addView(AppearanceUi.text(context, about + "\n" + suits, 12f, p.textSecondary), LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(2) })
+            }
+            // A preset brings its own accent, as on the design canvas; the swatches below can
+            // still change it afterwards. Everything else the user chose stays (withPreset).
+            AppearanceUi.makeTappable(this, selectedDescription(context, listOfNotNull(name, about).joinToString(". "), on), on) {
+                if (!on) actions.change { it.withPreset(preset) }
+            }
+        }
+    }
+
+    /** The mode that is showing, with System and Auto pinned to what they resolved to. */
+    private fun shownMode(spec: AppearanceSpec): ThemeMode = when {
+        p.isLight -> ThemeMode.LIGHT
+        spec.mode == ThemeMode.AMOLED -> ThemeMode.AMOLED
+        else -> ThemeMode.DARK
     }
 
     private fun scheduleCard(context: Context, actions: AppearanceActions): View {
@@ -512,7 +549,7 @@ internal object AppearancePages {
             card.addView(AppearanceUi.text(context, context.getString(R.string.appearance_text_note), 13f, p.textSecondary).apply {
                 setLineSpacing(0f, 1.45f)
                 setPadding(context.dp(12), context.dp(10), context.dp(12), context.dp(10))
-                background = AppearanceUi.shape(context, p.raised, AppearanceModel.smallRadii(spec.corners).chipSmall)
+                background = AppearanceUi.shape(context, p.raised, AppearanceModel.smallRadii(p.corners).chipSmall)
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(12) })
         }
         return card
@@ -617,7 +654,7 @@ internal object AppearancePages {
 
         body.add(AppearanceUi.label(context, context.getString(R.string.appearance_corners)))
         body.add(AppearanceUi.segmented(
-            context, Corners.entries.map { it to AppearanceLabels.corners(context, it) }, spec.corners
+            context, Corners.choices.map { it to AppearanceLabels.corners(context, it) }, spec.corners
         ) { corners -> actions.change { it.copy(corners = corners) } })
 
         body.add(AppearanceUi.card(context, listOf(
@@ -635,12 +672,7 @@ internal object AppearancePages {
      * foundation's resolver, with the mode pinned to what is showing so System and Auto agree.
      */
     private fun cardSample(spec: AppearanceSpec, style: CardStyle, systemDark: Boolean): Pair<Int, Int> {
-        val shownMode = when {
-            p.isLight -> ThemeMode.LIGHT
-            spec.mode == ThemeMode.AMOLED -> ThemeMode.AMOLED
-            else -> ThemeMode.DARK
-        }
-        val palette = ThemeResolver.resolve(spec.copy(cardStyle = style, mode = shownMode), systemDark)
+        val palette = ThemeResolver.resolve(spec.copy(cardStyle = style, mode = shownMode(spec)), systemDark)
         return palette.cardFill to palette.cardEdge
     }
 }
