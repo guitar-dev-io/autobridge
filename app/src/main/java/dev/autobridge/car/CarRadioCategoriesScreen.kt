@@ -29,6 +29,7 @@ class CarRadioCategoriesScreen(carContext: CarContext, private val page: Int = 0
             list.addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(category.labelRes))
+                    .setImage(CarIcons.of(carContext, category.iconRes))
                     .setBrowsable(true)
                     .setOnClickListener {
                         screenManager.push(CarRadioCategoryScreen(carContext, category))

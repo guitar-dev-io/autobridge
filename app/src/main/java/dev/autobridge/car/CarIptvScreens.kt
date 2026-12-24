@@ -114,7 +114,7 @@ class CarIptvSourcesScreen(
                         item.playback, IptvChannelQueue.aroundItems(quick, item, CarIptvCheck::isDead)
                     )
                 }
-            logos.icon(item.logo)?.let { row.setImage(it, Row.IMAGE_TYPE_SMALL) }
+            row.setImage(logos.icon(item.logo) ?: CarIcons.forKind(carContext, item.kind), Row.IMAGE_TYPE_SMALL)
             list.addItem(row.build())
         }
     }
@@ -129,6 +129,7 @@ class CarIptvSourcesScreen(
         list.addItem(
             Row.Builder()
                 .setTitle(carContext.getString(R.string.car_radio_browse_categories))
+                .setImage(CarIcons.of(carContext, R.drawable.ic_radio_list))
                 .setBrowsable(true)
                 .setOnClickListener { screenManager.push(CarRadioCategoriesScreen(carContext)) }
                 .build()
@@ -136,6 +137,7 @@ class CarIptvSourcesScreen(
         list.addItem(
             Row.Builder()
                 .setTitle(carContext.getString(R.string.radio_songs_title))
+                .setImage(CarIcons.of(carContext, R.drawable.ic_browser_music))
                 .setBrowsable(true)
                 .setOnClickListener { screenManager.push(CarRadioSongsScreen(carContext)) }
                 .build()
@@ -437,7 +439,7 @@ class CarIptvEntriesScreen(
                         open(entry)
                     }
                 }
-            logos.icon(entry.logo)?.let { row.setImage(it, Row.IMAGE_TYPE_SMALL) }
+            row.setImage(logos.icon(entry.logo) ?: CarIcons.forKind(carContext, source.kind), Row.IMAGE_TYPE_SMALL)
             // A full-list row may carry two lines of text: the channel's health and what is next.
             CarIptvCheck.secondLine(carContext, entry.url, IptvGuideText.next(carContext, guide))
                 ?.let { row.addText(it) }
@@ -652,7 +654,7 @@ class CarIptvRecentScreen(carContext: CarContext, private val kind: IptvKind) : 
                         item.playback, IptvChannelQueue.aroundItems(items, item, CarIptvCheck::isDead)
                     )
                 }
-            logos.icon(item.logo)?.let { row.setImage(it, Row.IMAGE_TYPE_SMALL) }
+            row.setImage(logos.icon(item.logo) ?: CarIcons.forKind(carContext, item.kind), Row.IMAGE_TYPE_SMALL)
             CarIptvCheck.secondLine(carContext, item.url, next = null)?.let { row.addText(it) }
             list.addItem(row.build())
         }

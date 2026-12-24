@@ -98,6 +98,7 @@ class CarLibraryScreen(
             list.addItem(
                 Row.Builder()
                     .setTitle(entry.name)
+                    .setImage(CarIcons.of(carContext, groupIcon))
                     .apply {
                         if (entry.count > 0) addText(
                             carContext.resources.getQuantityString(
@@ -146,6 +147,7 @@ class CarLibraryScreen(
             list.addItem(
                 Row.Builder()
                     .setTitle(item.title)
+                    .setImage(CarIcons.of(carContext, itemIcon(item)))
                     .addText(subtitle(item))
                     .setOnClickListener { play(items, paged.startIndex + offset) }
                     .build()
@@ -194,6 +196,19 @@ class CarLibraryScreen(
         }
         mediaPlayback.playPlaylist(items.map { it.uri }, index)
         CarNavigation.open(screenManager, "CarNowPlayingScreen") { CarNowPlayingScreen(carContext) }
+    }
+
+    private val groupIcon: Int = when (mode) {
+        Mode.FOLDERS -> R.drawable.ic_tile_folder
+        Mode.PLAYLISTS -> R.drawable.ic_tile_playlist
+        Mode.GALLERY -> R.drawable.ic_tile_gallery
+    }
+
+    /** Song, video or photo, told apart the way [play] does. */
+    private fun itemIcon(item: LocalMediaRepository.Item): Int = when {
+        mode == Mode.GALLERY && item.durationMs <= 0L -> R.drawable.ic_tile_gallery
+        mode == Mode.GALLERY || (mode == Mode.FOLDERS && !item.isAudio) -> R.drawable.ic_menu_movie
+        else -> R.drawable.ic_browser_music
     }
 
     private fun subtitle(item: LocalMediaRepository.Item): String {

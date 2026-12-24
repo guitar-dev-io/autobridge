@@ -992,9 +992,12 @@
     <!-- Car Settings screen ([CarSettingsScreen]). Read on a head unit at a glance, so the titles
          stay short and the second line carries the explanation. -->
     <string name="car_settings_title">Settings</string>
-    <string name="car_settings_section_general">General</string>
     <string name="car_settings_section_driving">Driving Mode</string>
     <string name="car_settings_section_mirror">Mirror &amp; Display</string>
+    <string name="car_settings_section_advanced">Advanced</string>
+    <string name="car_settings_mirror_caption">Display profile, renderer, rotation, scale</string>
+    <string name="car_settings_driving_caption">Large controls, voice, GPS speed</string>
+    <string name="car_settings_advanced_caption">Diagnostics, app log, device status</string>
     <string name="car_settings_resume_session">Resume last session</string>
     <string name="car_settings_resume_session_caption">Restore the last screen and state on launch</string>
     <string name="car_settings_driving_ui">Enable driving-aware UI</string>

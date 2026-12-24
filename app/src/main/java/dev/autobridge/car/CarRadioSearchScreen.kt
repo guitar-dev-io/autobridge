@@ -162,6 +162,7 @@ class CarRadioSearchScreen(carContext: CarContext) : Screen(carContext) {
         localShown.forEach { (source, entry) ->
             val row = Row.Builder()
                 .setTitle(entry.title)
+                .setImage(CarIcons.forKind(carContext, IptvKind.RADIO))
                 .addText(listOf(source.name, entry.subtitle).filter { it.isNotBlank() }.joinToString(" • "))
                 .setOnClickListener { play(source, entry, queue) }
             CarIptvCheck.secondLine(carContext, entry.url, next = null)?.let { row.addText(it) }
@@ -170,6 +171,7 @@ class CarRadioSearchScreen(carContext: CarContext) : Screen(carContext) {
         remoteShown.forEach { entry ->
             val row = Row.Builder()
                 .setTitle(entry.title)
+                .setImage(CarIcons.forKind(carContext, IptvKind.RADIO))
                 .addText(
                     listOf(carContext.getString(R.string.radio_search_online), entry.subtitle)
                         .filter { it.isNotBlank() }

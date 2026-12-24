@@ -120,6 +120,7 @@ class CarMediaCenterScreen(carContext: CarContext) : Screen(carContext) {
         list.addItem(
             Row.Builder()
                 .setTitle(carContext.getString(R.string.car_media_center_now_playing))
+                .setImage(CarIcons.of(carContext, R.drawable.ic_browser_play))
                 .addText(nowPlayingSubtitle(connected))
                 .setBrowsable(true)
                 .setOnClickListener { CarNavigation.open(screenManager, "CarNowPlayingScreen") { CarNowPlayingScreen(carContext) } }
@@ -129,6 +130,7 @@ class CarMediaCenterScreen(carContext: CarContext) : Screen(carContext) {
             list.addItem(
                 Row.Builder()
                     .setTitle(track.title)
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_music))
                     .addText(carContext.getString(track.subtitleRes))
                     .setEnabled(connected)
                     .setOnClickListener {
@@ -156,6 +158,7 @@ class CarMediaCenterScreen(carContext: CarContext) : Screen(carContext) {
             list.addItem(
                 Row.Builder()
                     .setTitle(track.title)
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_movie))
                     .addText(carContext.getString(track.subtitleRes))
                     .setOnClickListener {
                         RecentActivityStore.record(
@@ -180,6 +183,7 @@ class CarMediaCenterScreen(carContext: CarContext) : Screen(carContext) {
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_media_center_open_stream))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_play))
                     .addText(carContext.getString(R.string.car_media_center_open_stream_caption))
                     .setBrowsable(true)
                     .setOnClickListener {
@@ -213,6 +217,7 @@ class CarMediaCenterScreen(carContext: CarContext) : Screen(carContext) {
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_media_center_open_browser))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_tile_web))
                     .addText(carContext.getString(R.string.car_media_center_open_browser_caption))
                     .setBrowsable(true)
                     .setOnClickListener { CarNavigation.open(screenManager, "CarBrowserScreen") { CarBrowserScreen(carContext) } }
