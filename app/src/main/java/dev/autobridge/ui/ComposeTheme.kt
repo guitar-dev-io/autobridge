@@ -134,7 +134,10 @@ object ComposeTokens {
     val AccentSoft: Color get() = Color(AutoBridgeDesign.ACCENT_SOFT)
     val Danger: Color get() = Color(AutoBridgeDesign.DANGER)
     val Ok: Color get() = Color(AutoBridgeDesign.ACCENT_ONLINE)
-    val Warn: Color get() = Color(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO)
+    /** Amber everywhere; the pastel one washes out on a light page, so that gets the palette's darker shade. */
+    val Warn: Color get() = ThemeHolder.palette.let { p ->
+        Color(if (p.isLight) p.warn else dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO)
+    }
 
     /** The Compose twin of [SettingsUi.tintSwitch]: the off state has to show on a dark card too. */
     @Composable

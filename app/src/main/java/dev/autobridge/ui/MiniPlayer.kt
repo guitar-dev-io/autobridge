@@ -35,7 +35,7 @@ class MiniPlayer(
         gravity = Gravity.CENTER_VERTICAL
         visibility = View.GONE
         background = AutoBridgeDesign.surface(
-            context, AutoBridgeDesign.SURFACE_RAISED, dev.autobridge.design.ThemeHolder.palette.corners.card, AutoBridgeDesign.HAIRLINE
+            context, AutoBridgeDesign.SURFACE_RAISED, dev.autobridge.design.ThemeHolder.palette.corners.card, AutoBridgeDesign.HAIRLINE, exact = true
         )
         isClickable = true
         isFocusable = true
@@ -182,7 +182,7 @@ class MiniPlayer(
             toggle.background = AutoBridgeDesign.surface(context, WARM_TEXT, 28, android.graphics.Color.TRANSPARENT)
             toggle.setTextColor(ON_AMBER)
         } else {
-            row.background = AutoBridgeDesign.surface(context, AutoBridgeDesign.SURFACE_RAISED, cardRadius(), AutoBridgeDesign.HAIRLINE)
+            row.background = AutoBridgeDesign.surface(context, AutoBridgeDesign.SURFACE_RAISED, cardRadius(), AutoBridgeDesign.HAIRLINE, exact = true)
             row.setPadding(context.dp(10), context.dp(8), context.dp(8), context.dp(8))
             artworkFrame.layoutParams = LinearLayout.LayoutParams(context.dp(44), context.dp(44))
             artworkFrame.background = AutoBridgeDesign.surface(

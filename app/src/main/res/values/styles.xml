@@ -40,6 +40,14 @@
     <style name="AccentOverlay.Rose.Light" parent=""><item name="android:colorAccent">#B02E4A</item></style>
     <style name="AccentOverlay.Lime.Dark" parent=""><item name="android:colorAccent">#9BE08A</item></style>
     <style name="AccentOverlay.Lime.Light" parent=""><item name="android:colorAccent">#3B7629</item></style>
+    <style name="AccentOverlay.Sage.Dark" parent=""><item name="android:colorAccent">#A9C78F</item></style>
+    <style name="AccentOverlay.Sage.Light" parent=""><item name="android:colorAccent">#4B663A</item></style>
+    <style name="AccentOverlay.Crimson.Dark" parent=""><item name="android:colorAccent">#FF6169</item></style>
+    <style name="AccentOverlay.Crimson.Light" parent=""><item name="android:colorAccent">#B92734</item></style>
+    <style name="AccentOverlay.Steel.Dark" parent=""><item name="android:colorAccent">#8FBCE8</item></style>
+    <style name="AccentOverlay.Steel.Light" parent=""><item name="android:colorAccent">#245A8D</item></style>
+    <style name="AccentOverlay.Champagne.Dark" parent=""><item name="android:colorAccent">#CEAB7A</item></style>
+    <style name="AccentOverlay.Champagne.Light" parent=""><item name="android:colorAccent">#7D5A2B</item></style>
 
     <!--
         The browser window's two faces, picked at runtime from the Appearance setting

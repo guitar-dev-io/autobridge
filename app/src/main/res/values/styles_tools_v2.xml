@@ -10,6 +10,12 @@
         <item name="android:textColorPrimary">#F5F7FB</item>
         <item name="android:textColorSecondary">#A4B1C3</item>
         <item name="android:colorAccent">#67A9FF</item>
+        <item name="android:windowAnimationStyle">@style/ToolDialogMotion</item>
+    </style>
+
+    <style name="ToolDialogMotion">
+        <item name="android:windowEnterAnimation">@anim/dialog_expressive_enter</item>
+        <item name="android:windowExitAnimation">@anim/dialog_expressive_exit</item>
     </style>
 
     <style name="ToolDialogLight" parent="android:style/Theme.Material.Light.Dialog.Alert">
@@ -18,6 +24,7 @@
         <item name="android:textColorPrimary">#10141B</item>
         <item name="android:textColorSecondary">#475265</item>
         <item name="android:colorAccent">#1F67C7</item>
+        <item name="android:windowAnimationStyle">@style/ToolDialogMotion</item>
     </style>
 
     <!-- The same dialogs with the accent the user picked (Settings > Appearance): ScreenAppearance.dialogTheme. -->
@@ -33,4 +40,12 @@
     <style name="ToolDialogLight.Rose" parent="ToolDialogLight"><item name="android:colorAccent">#B02E4A</item></style>
     <style name="ToolDialogDark.Lime" parent="ToolDialogDark"><item name="android:colorAccent">#9BE08A</item></style>
     <style name="ToolDialogLight.Lime" parent="ToolDialogLight"><item name="android:colorAccent">#3B7629</item></style>
+    <style name="ToolDialogDark.Sage" parent="ToolDialogDark"><item name="android:colorAccent">#A9C78F</item></style>
+    <style name="ToolDialogLight.Sage" parent="ToolDialogLight"><item name="android:colorAccent">#4B663A</item></style>
+    <style name="ToolDialogDark.Crimson" parent="ToolDialogDark"><item name="android:colorAccent">#FF6169</item></style>
+    <style name="ToolDialogLight.Crimson" parent="ToolDialogLight"><item name="android:colorAccent">#B92734</item></style>
+    <style name="ToolDialogDark.Steel" parent="ToolDialogDark"><item name="android:colorAccent">#8FBCE8</item></style>
+    <style name="ToolDialogLight.Steel" parent="ToolDialogLight"><item name="android:colorAccent">#245A8D</item></style>
+    <style name="ToolDialogDark.Champagne" parent="ToolDialogDark"><item name="android:colorAccent">#CEAB7A</item></style>
+    <style name="ToolDialogLight.Champagne" parent="ToolDialogLight"><item name="android:colorAccent">#7D5A2B</item></style>
 </resources>

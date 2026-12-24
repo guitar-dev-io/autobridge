@@ -67,8 +67,21 @@ object AppearanceLabels {
             ThemePreset.OCEAN -> R.string.appearance_preset_ocean
             ThemePreset.EMBER -> R.string.appearance_preset_ember
             ThemePreset.DUSK -> R.string.appearance_preset_dusk
+            ThemePreset.COMFORT_LOUNGE -> R.string.appearance_preset_comfort_lounge
+            ThemePreset.DYNAMIC_SPORT -> R.string.appearance_preset_dynamic_sport
+            ThemePreset.TITANIUM -> R.string.appearance_preset_titanium
+            ThemePreset.EXECUTIVE -> R.string.appearance_preset_executive
         }
     )
+
+    /** What sets an Adaptive Expressive preset apart, in a few words; null for the originals. */
+    fun presetDescription(context: Context, preset: ThemePreset): String? = when (preset) {
+        ThemePreset.COMFORT_LOUNGE -> R.string.appearance_preset_comfort_lounge_desc
+        ThemePreset.DYNAMIC_SPORT -> R.string.appearance_preset_dynamic_sport_desc
+        ThemePreset.TITANIUM -> R.string.appearance_preset_titanium_desc
+        ThemePreset.EXECUTIVE -> R.string.appearance_preset_executive_desc
+        else -> null
+    }?.let(context::getString)
 
     fun accent(context: Context, accent: AccentColor): String = context.getString(
         when (accent) {
@@ -78,6 +91,10 @@ object AppearanceLabels {
             AccentColor.VIOLET -> R.string.appearance_accent_violet
             AccentColor.ROSE -> R.string.appearance_accent_rose
             AccentColor.LIME -> R.string.appearance_accent_lime
+            AccentColor.SAGE -> R.string.appearance_accent_sage
+            AccentColor.CRIMSON -> R.string.appearance_accent_crimson
+            AccentColor.STEEL -> R.string.appearance_accent_steel
+            AccentColor.CHAMPAGNE -> R.string.appearance_accent_champagne
         }
     )
 
@@ -232,6 +249,8 @@ object AppearanceLabels {
             Corners.SOFT -> R.string.appearance_corners_soft
             Corners.STANDARD -> R.string.appearance_corners_standard
             Corners.SHARP -> R.string.appearance_corners_sharp
+            // The other radii are only what "Theme" resolves to, and are not offered by name.
+            Corners.THEME, Corners.ROUND, Corners.ANGULAR, Corners.REFINED -> R.string.appearance_corners_theme
         }
     )
 

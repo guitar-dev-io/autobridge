@@ -22,7 +22,7 @@ object CarToolViews {
         orientation = LinearLayout.VERTICAL
         // The user's card style and corner size, like the cards on Home.
         val p = dev.autobridge.design.ThemeHolder.palette
-        background = AutoBridgeDesign.surface(context, p.cardFill, p.corners.card, p.cardEdge)
+        background = AutoBridgeDesign.surface(context, p.cardFill, p.corners.card, p.cardEdge, exact = true)
         setPadding(context.dp(16), context.dp(14), context.dp(16), context.dp(16))
         build()
     }

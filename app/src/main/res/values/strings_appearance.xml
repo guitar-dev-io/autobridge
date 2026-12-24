@@ -59,19 +59,34 @@
     <string name="appearance_schedule_now_light">now light</string>
 
     <!-- Presets and accents -->
-    <string name="appearance_presets">Theme presets</string>
-    <string name="appearance_presets_light_note">Presets color the dark modes. Light mode keeps its own surfaces and uses the preset\'s accent.</string>
+    <string name="appearance_presets_light_note">These color the dark modes. In light mode they share one set of surfaces and bring their accent.</string>
     <string name="appearance_preset_autobridge">AutoBridge</string>
     <string name="appearance_preset_graphite">Graphite</string>
     <string name="appearance_preset_ocean">Ocean</string>
     <string name="appearance_preset_ember">Ember</string>
     <string name="appearance_preset_dusk">Dusk</string>
+    <string name="appearance_preset_comfort_lounge">Comfort Lounge</string>
+    <string name="appearance_preset_comfort_lounge_desc">Soft, warm and rounded</string>
+    <string name="appearance_preset_dynamic_sport">Dynamic Sport</string>
+    <string name="appearance_preset_dynamic_sport_desc">Sharp lines, strong contrast</string>
+    <string name="appearance_preset_titanium">Titanium</string>
+    <string name="appearance_preset_titanium_desc">Cool, precise, modular</string>
+    <string name="appearance_preset_executive">Executive</string>
+    <string name="appearance_preset_executive_desc">Quiet and refined</string>
+    <string name="appearance_presets_expressive">Adaptive Expressive</string>
+    <string name="appearance_presets_original">Original</string>
+    <string name="appearance_preset_suits_light">Suits light</string>
+    <string name="appearance_preset_suits_dark">Suits dark</string>
     <string name="appearance_accent_sky">Sky</string>
     <string name="appearance_accent_teal">Teal</string>
     <string name="appearance_accent_amber">Amber</string>
     <string name="appearance_accent_violet">Violet</string>
     <string name="appearance_accent_rose">Rose</string>
     <string name="appearance_accent_lime">Lime</string>
+    <string name="appearance_accent_sage">Sage</string>
+    <string name="appearance_accent_crimson">Crimson</string>
+    <string name="appearance_accent_steel">Steel</string>
+    <string name="appearance_accent_champagne">Champagne</string>
     <string name="appearance_selected">%1$s, selected</string>
 
     <!-- Home layouts -->
@@ -154,6 +169,7 @@
     <string name="appearance_card_outlined">Outlined</string>
     <string name="appearance_card_glass">Glass</string>
     <string name="appearance_corners">Corners</string>
+    <string name="appearance_corners_theme">Theme</string>
     <string name="appearance_corners_soft">Soft</string>
     <string name="appearance_corners_standard">Standard</string>
     <string name="appearance_corners_sharp">Sharp</string>

@@ -36,7 +36,7 @@ internal object AppearancePreview {
         pal: ThemePalette = p,
         carPal: ThemePalette = ThemeHolder.carPalette
     ): View {
-        val small = AppearanceModel.smallRadii(spec.corners)
+        val small = AppearanceModel.smallRadii(pal.corners)
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = AppearanceUi.shape(context, pal.raised, pal.corners.card)
@@ -93,7 +93,7 @@ internal object AppearancePreview {
                 background = AppearanceUi.shape(context, palette.cardFill, small.mini, palette.cardEdge)
                 val chip = AppearanceModel.chip(spec.iconStyle, category, palette)
                 addView(FrameLayout(context).apply {
-                    background = AppearanceUi.shape(context, chip.fill, small.miniChip)
+                    background = AppearanceUi.shape(context, chip.fill, small.miniChip, chip.edge)
                     addView(GlyphView(context, glyph, chip.glyph), FrameLayout.LayoutParams(context.dp(12), context.dp(12), Gravity.CENTER))
                 }, FrameLayout.LayoutParams(context.dp(20), context.dp(20), Gravity.CENTER))
                 minimumHeight = context.dp(36)
@@ -114,7 +114,7 @@ internal object AppearancePreview {
             orientation = LinearLayout.HORIZONTAL
             addView(previewButton(context, pal, context.getString(R.string.appearance_preview_primary), primary = true))
             addView(previewButton(context, pal, context.getString(R.string.appearance_preview_secondary), primary = false),
-                LinearLayout.LayoutParams(-2, context.dp(28)).apply { marginStart = context.dp(6) })
+                LinearLayout.LayoutParams(-2, -2).apply { marginStart = context.dp(6) })
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(8) })
     }
 
@@ -125,14 +125,15 @@ internal object AppearancePreview {
             background = AppearanceUi.shape(context, if (primary) pal.accent else Color.TRANSPARENT, pal.corners.button,
                 if (primary) Color.TRANSPARENT else pal.hairline)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            layoutParams = LinearLayout.LayoutParams(-2, context.dp(28))
+            minHeight = context.dp(28)
+            layoutParams = LinearLayout.LayoutParams(-2, -2)
         }
 
     private fun miniCar(context: Context, spec: AppearanceSpec, carPal: ThemePalette): View {
         val carSpec = AppearanceModel.carSpec(spec)
         val palette: ThemePalette = carPal
         val look = carSpec.wallpaperLook(palette.isLight)
-        val small = AppearanceModel.smallRadii(carSpec.corners)
+        val small = AppearanceModel.smallRadii(palette.corners)
         val showWall = AppearanceModel.wallpaperOnCar(spec) || !spec.carSameLook
         val frame = FrameLayout(context).apply {
             background = WallpaperDrawable(
@@ -154,7 +155,7 @@ internal object AppearancePreview {
         fun tile(category: Category, glyph: String): View = card().apply {
             val chip = AppearanceModel.chip(carSpec.iconStyle, category, palette)
             addView(FrameLayout(context).apply {
-                background = AppearanceUi.shape(context, chip.fill, small.miniChip)
+                background = AppearanceUi.shape(context, chip.fill, small.miniChip, chip.edge)
                 addView(GlyphView(context, glyph, chip.glyph), FrameLayout.LayoutParams(context.dp(11), context.dp(11), Gravity.CENTER))
             }, FrameLayout.LayoutParams(context.dp(18), context.dp(18), Gravity.CENTER))
         }

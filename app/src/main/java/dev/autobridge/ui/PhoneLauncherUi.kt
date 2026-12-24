@@ -58,6 +58,9 @@ object PhoneLauncherUi {
         val body = AutoBridgeDesign.body(context)
         if (grid) {
             val columns = if (context.resources.configuration.screenWidthDp >= 600) 3 else 2
+            // Taller with large text, so the caption keeps its line.
+            val grow = 1f + (context.resources.configuration.fontScale - 1f).coerceAtLeast(0f) * 0.6f
+            val height = (context.dp(132) * grow).toInt()
             entries.chunked(columns).forEach { chunk ->
                 val row = LinearLayout(context)
                 chunk.forEachIndexed { index, entry ->
@@ -70,7 +73,7 @@ object PhoneLauncherUi {
                             accent = entry.accent,
                             onClick = entry.open
                         ),
-                        LinearLayout.LayoutParams(0, context.dp(132), 1f).apply {
+                        LinearLayout.LayoutParams(0, height, 1f).apply {
                             marginStart = if (index == 0) 0 else context.dp(10)
                         }
                     )

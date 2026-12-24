@@ -259,13 +259,16 @@ class MainActivity : androidx.activity.ComponentActivity() {
         )
         appsFavoritesOnly = savedInstanceState?.getBoolean(STATE_APPS_FAVORITES, true) ?: true
         appSearchQuery = savedInstanceState?.getString(STATE_APPS_QUERY).orEmpty()
-        setContentView(buildUi(restoredScreen))
-        applySystemBarColors()
+        // Before the content: a recreated activity keeps its window, so a page that adds its own Back
+        // (Appearance's sub-pages) attaches at once and has to land on top of this one.
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (!goBack()) { isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true }
             }
         })
+        setContentView(buildUi(restoredScreen))
+        dev.autobridge.ui.PhoneMotion.revealLook(this)
+        applySystemBarColors()
         refreshStatus()
     }
 
@@ -366,6 +369,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
     @Suppress("DEPRECATION")
     private fun applySystemBarColors() {
         val palette = dev.autobridge.design.ThemeHolder.palette
+        // The theme's own window colour is one shade for every preset; this is the page's.
+        window.decorView.setBackgroundColor(palette.background)
         androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = palette.isLight
             isAppearanceLightNavigationBars = palette.isLight
@@ -420,6 +425,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         // callers that need the same screen rebuilt with new data (e.g. the weather chip landing).
         if (!force && screenRendered && target == currentScreen && target != PhoneScreen.PROFILE) return
         if (!fromBack) backStack.onNavigate(if (screenRendered) currentScreen else null, target)
+        val moved = screenRendered && target != currentScreen
         screenRendered = true
         currentScreen = target
         debugStateView = null
@@ -433,7 +439,10 @@ class MainActivity : androidx.activity.ComponentActivity() {
             PhoneScreen.SETTINGS -> buildSettingsMenu()
             // Any change recreates the activity: tokens, Compose schemes and the font scale are all
             // read while a screen is built, and the saved route brings the user back here.
-            PhoneScreen.APPEARANCE -> dev.autobridge.ui.AppearanceScreen.build(this, onBack = { goBack() }) { recreate() }
+            PhoneScreen.APPEARANCE -> dev.autobridge.ui.AppearanceScreen.build(this, onBack = { goBack() }) {
+                dev.autobridge.ui.PhoneMotion.rememberLook(this)
+                recreate()
+            }
             PhoneScreen.CONTROL -> buildControlScreen()
             PhoneScreen.CONTROL_HISTORY -> buildCommandHistoryScreen()
             PhoneScreen.APPS -> buildAppsScreen()
@@ -461,6 +470,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+        // Only a change of place moves: the same page rebuilt with new data appears where it was.
+        if (moved) dev.autobridge.ui.PhoneMotion.sharedAxis(screen, forward = !fromBack)
 
         refreshStatus()
     }
@@ -975,6 +986,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         val ui = dev.autobridge.ui.SettingsUi
         val needle = query.trim()
         holder.removeAllViews()
+        val sections = mutableListOf<Pair<View, Int>>()
         groups.forEach { group ->
             val matching = if (needle.isEmpty()) group.rows else group.rows.filter {
                 it.title.contains(needle, ignoreCase = true) || it.caption.contains(needle, ignoreCase = true) ||
@@ -1006,11 +1018,24 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 }
                 addAll(custom)
             }
-            holder.addView(
-                ui.group(this, group.label, cardRows),
-                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
-            )
+            sections += ui.group(this, group.label, cardRows) to cardRows.size
         }
+        fun LinearLayout.addSection(view: View) =
+            addView(view, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+        // A wide window reads the same groups in the same order, down one column and then the next.
+        val split = dev.autobridge.ui.SettingsUi.columnBreak(sections.map { it.second })
+        if (!dev.autobridge.ui.AutoBridgeDesign.isWide(this) || split == 0) {
+            sections.forEach { holder.addSection(it.first) }
+            return
+        }
+        holder.addView(LinearLayout(this).apply {
+            listOf(sections.take(split), sections.drop(split)).forEachIndexed { index, part ->
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    part.forEach { addSection(it.first) }
+                }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (index > 0) marginStart = dp(16) })
+            }
+        }, LinearLayout.LayoutParams(-1, -2))
     }
 
     /**
@@ -1704,8 +1729,10 @@ class MainActivity : androidx.activity.ComponentActivity() {
             refreshAppFilter()
             renderAppGrid(grid)
         }
-        filters.addView(favorites, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(5) })
-        filters.addView(allApps, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginStart = dp(5) })
+        favorites.minHeight = dp(38)
+        filters.addView(favorites, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
+        allApps.minHeight = dp(38)
+        filters.addView(allApps, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(5) })
         content.addView(filters)
         content.addView(grid, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
         search.addTextChangedListener(object : TextWatcher {

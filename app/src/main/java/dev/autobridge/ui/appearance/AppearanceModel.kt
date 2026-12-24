@@ -67,7 +67,8 @@ object AppearanceModel {
         MY_CAR(0xFF86E3AF.toInt(), 0xFF1E7A45.toInt())
     }
 
-    data class ChipColors(val fill: Int, val glyph: Int)
+    /** [edge] is drawn only when it differs from [fill]. */
+    data class ChipColors(val fill: Int, val glyph: Int, val edge: Int = fill)
 
     /** The fill and glyph colour of an icon chip in [style]. */
     fun chip(style: IconStyle, category: Category, palette: ThemePalette): ChipColors = when (style) {
@@ -79,7 +80,20 @@ object AppearanceModel {
                 palette.isLight -> category.onLight
                 else -> category.onDark
             }
-            ChipColors(ThemeResolver.withAlpha(hue, if (palette.isLight) 0x1F else 0x29), hue)
+            tintedChip(hue, if (palette.isLight) 0x1F else 0x29, palette)
+        }
+    }
+
+    /**
+     * A chip tinted with [hue], as the preset draws it: outlined on the card's own colour, filled
+     * with the preset's chip colour when [hue] is its accent, or a soft fill of [hue] at [alpha].
+     */
+    fun tintedChip(hue: Int, alpha: Int, palette: ThemePalette): ChipColors {
+        val own = palette.iconFill
+        return when {
+            palette.style.outlinedChips -> ChipColors(palette.surface, hue, palette.hairline)
+            own != null && hue == palette.accent -> ChipColors(own, hue)
+            else -> ChipColors(ThemeResolver.withAlpha(hue, alpha), hue)
         }
     }
 
@@ -92,6 +106,10 @@ object AppearanceModel {
         Corners.SOFT -> SmallRadii(chipSmall = 11, mini = 8, miniChip = 6)
         Corners.STANDARD -> SmallRadii(chipSmall = 9, mini = 6, miniChip = 5)
         Corners.SHARP -> SmallRadii(chipSmall = 6, mini = 3, miniChip = 3)
+        Corners.THEME -> SmallRadii(chipSmall = 11, mini = 8, miniChip = 6)
+        Corners.ROUND -> SmallRadii(chipSmall = 18, mini = 11, miniChip = 10)
+        Corners.ANGULAR -> SmallRadii(chipSmall = 8, mini = 5, miniChip = 4)
+        Corners.REFINED -> SmallRadii(chipSmall = 12, mini = 8, miniChip = 6)
     }
 
     // -------------------------------------------------------------------------------- wallpaper
