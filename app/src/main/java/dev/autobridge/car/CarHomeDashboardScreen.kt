@@ -3,6 +3,7 @@ package dev.autobridge.car
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Surface
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
@@ -137,6 +138,16 @@ class CarHomeDashboardScreen(
         }
     }
 
+    /** Whether the car's readings have a place on the home; see [HomeVehicleLine.isWanted]. */
+    private var showVehicle = false
+    private var vehicleWatch: Job? = null
+
+    private fun refreshVehicle() {
+        val wanted = HomeVehicleLine.isWanted(carContext)
+        if (wanted != showVehicle) dashboardLayout = null
+        showVehicle = wanted
+    }
+
     /** Repaints the Now Playing card as the live session plays, pauses and moves on. */
     private val scope = MainScope()
     private var sessionWatch: Job? = null
@@ -179,6 +190,14 @@ class CarHomeDashboardScreen(
                         if (AppearanceStore.current().let { if (it.carSameLook) it else AppearanceSpec.DEFAULT }.carSystemStatus) renderMenu()
                     }
                 }
+                vehicleWatch = scope.launch {
+                    while (isActive) {
+                        delay(VEHICLE_REFRESH_MS)
+                        val had = showVehicle
+                        refreshVehicle()
+                        if (showVehicle || had) renderMenu()
+                    }
+                }
                 WebMediaHub.addStatusListener(webStatusListener)
                 readWeb()
                 watchSession()
@@ -195,6 +214,8 @@ class CarHomeDashboardScreen(
                 appearanceWatch = null
                 statusWatch?.cancel()
                 statusWatch = null
+                vehicleWatch?.cancel()
+                vehicleWatch = null
                 WebMediaHub.removeStatusListener(webStatusListener)
                 unwatchSession()
                 handler.removeCallbacksAndMessages(null)
@@ -516,6 +537,10 @@ class CarHomeDashboardScreen(
             }
         }
 
+        HomeRegion.VEHICLE -> {
+            { openGauges() }
+        }
+
         HomeRegion.QUICK_ACCESS -> menuItems.getOrNull(hit.index)?.let { item ->
             {
                 val section = item.section
@@ -660,6 +685,7 @@ class CarHomeDashboardScreen(
     /** Re-reads the stores the dashboard draws from; the layout is sized by them, so it goes too. */
     private fun refreshContent() {
         content = HomeDashboardContent.read(carContext)
+        refreshVehicle()
         dashboardLayout = null
     }
 
@@ -698,7 +724,8 @@ class CarHomeDashboardScreen(
             dashboardRenderer::measureLabel,
             recentTitle = carContext.getString(R.string.car_home_recent_from_phone),
             queueLabel = dashboardRenderer.queueLink(content.queueTotal),
-            look = look
+            look = look,
+            showVehicle = showVehicle
         ).also {
             dashboardLayout = it
             scroll = scroll.coerceIn(0f, it.maxScroll)
@@ -734,7 +761,8 @@ class CarHomeDashboardScreen(
                 canvas, layout, menuItems, shown,
                 HomeDashboardRenderer.State(
                     focused, pressed, scroll, playing, paused, nextEnabled = nextEnabled,
-                    status = if (look.systemStatus) SystemStats.read(carContext) else null
+                    status = if (look.systemStatus) SystemStats.read(carContext) else null,
+                    vehicle = if (showVehicle) HomeVehicleLine.read(carContext, SystemClock.elapsedRealtime()) else null
                 ),
                 thumbnails
             )
@@ -894,6 +922,9 @@ class CarHomeDashboardScreen(
     private companion object {
         /** How often the header's system line redraws; the readings themselves are cached for 1.5 s. */
         private const val STATUS_REFRESH_MS = 2_000L
+
+        /** How often the car's readings redraw: a number to glance at, not a live dial. */
+        private const val VEHICLE_REFRESH_MS = 1_000L
 
         const val RESUME_MAX_AGE_MS = 60L * 60L * 1000L // 1 hour freshness window
         @Volatile

@@ -30,6 +30,8 @@ import dev.autobridge.ui.appearance.WallDevice
 import dev.autobridge.ui.appearance.WallpaperPainter
 import dev.autobridge.ui.appearance.WallpaperPhoto
 import dev.autobridge.settings.AppearanceStore
+import dev.autobridge.obd.Zone
+import dev.autobridge.obd.ZoneColors
 import kotlin.math.min
 import kotlin.math.roundToInt
 import dev.autobridge.ui.AppFonts
@@ -69,7 +71,9 @@ internal class HomeDashboardRenderer(private val context: Context) {
         val paused: Boolean = false,
         val nextEnabled: Boolean = false,
         /** CPU, memory and temperature for the header; null hides the line. */
-        val status: SystemReading? = null
+        val status: SystemReading? = null,
+        /** The car's readings, drawn where the layout has a place for them. */
+        val vehicle: HomeVehicleLine? = null
     )
 
     /** Resolves a thumbnail URL to a decoded bitmap, or null while there is none to draw. */
@@ -172,6 +176,8 @@ internal class HomeDashboardRenderer(private val context: Context) {
         drawBackground(canvas)
         drawHeader(canvas, layout)
         state.status?.let { drawStatus(canvas, layout, it) }
+        val vehiclePressed = state.pressed?.region == HomeRegion.VEHICLE
+        layout.vehicleHeader?.let { box -> state.vehicle?.let { drawVehicleHeader(canvas, box, layout, it, vehiclePressed) } }
 
         canvas.save()
         val viewport = layout.viewport
@@ -200,6 +206,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
         }
 
         if (layout.kind == HomeLayout.DASHBOARD) drawRecent(canvas, layout, content, state, thumbnails)
+        layout.vehicleStrip?.let { box -> state.vehicle?.let { drawVehicleStrip(canvas, box, layout, it, vehiclePressed) } }
 
         canvas.restore()
 
@@ -297,7 +304,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
 
         wordmark.textSize = layout.titleSize
         val titleEnd = layout.titleX + wordmark.measureText(WORD_AUTO + WORD_BRIDGE)
-        val right = layout.viewport.right
+        val right = layout.vehicleHeader?.let { it.left - layout.dp(16f) } ?: layout.viewport.right
         val room = right - titleEnd - layout.dp(16f)
         while (parts.size > 1 && width(parts) > room) parts.removeAt(0)
         if (width(parts) > room) return
@@ -315,6 +322,116 @@ internal class HomeDashboardRenderer(private val context: Context) {
             canvas.drawText(text, x, baseline, statusPaint)
             x += statusPaint.measureText(text)
         }
+    }
+
+    // ------------------------------------------------------------------------- The car's readings
+
+    private fun zoneColor(zone: Zone): Int =
+        if (zone == Zone.NORMAL) look.textPrimary else look.hue(ZoneColors.of(zone))
+
+    /** One equal column per reading: its name over its number, with the gauge icon in front. */
+    private fun drawVehicleStrip(canvas: Canvas, box: MenuBox, layout: HomeDashboardLayout, line: HomeVehicleLine, pressed: Boolean) {
+        card.drawBody(
+            canvas, box, rowRadius(layout), look,
+            if (pressed) HomeMenuCard.State.PRESSED else HomeMenuCard.State.NORMAL, layout.density
+        )
+        val pad = layout.dp(HomeDashboardTheme.Dp.VEHICLE_PADDING)
+        val icon = layout.dp(HomeDashboardTheme.Dp.VEHICLE_ICON)
+        drawIcon(canvas, Icon.GAUGE.res, box.left + pad, box.centerY - icon / 2f, icon, look.accent)
+        val chevron = layout.dp(HomeDashboardTheme.Dp.SECTION_CHEVRON)
+        drawIcon(canvas, Icon.CHEVRON.res, box.right - pad - chevron, box.centerY - chevron / 2f, chevron, look.textSecondary)
+        var left = box.left + pad * 2f + icon
+        val right = box.right - pad * 1.5f - chevron
+        if (line.demo) left += drawDemo(canvas, left, box, layout) + pad
+
+        meta.color = look.textSecondary
+        if (line.readings.isEmpty()) {
+            meta.textSize = layout.sp(HomeDashboardTheme.Dp.ROW_TITLE)
+            drawEllipsized(canvas, line.status, meta, left, right, box.top, box.height)
+            return
+        }
+        // Fewer readings on a narrow strip, rather than names cut to nothing.
+        val count = ((right - left) / layout.sp(VEHICLE_COLUMN_MIN)).toInt().coerceIn(1, line.readings.size)
+        val step = (right - left) / count
+        dangerFirst(line.readings).take(count).forEachIndexed { index, reading ->
+            val x = left + step * index
+            val end = x + step - pad * 0.6f
+            meta.textSize = layout.sp(HomeDashboardTheme.Dp.VEHICLE_NAME)
+            emptyTitle.textSize = layout.sp(HomeDashboardTheme.Dp.VEHICLE_VALUE)
+            val nameLine = lineHeight(meta) * 0.95f
+            val valueLine = lineHeight(emptyTitle) * 0.95f
+            val top = box.centerY - (nameLine + valueLine) / 2f
+            drawEllipsized(canvas, reading.name, meta, x, end, top, nameLine)
+            emptyTitle.color = zoneColor(reading.zone)
+            val baseline = baselineIn(emptyTitle, MenuBox(x, top + nameLine, end, top + nameLine + valueLine))
+            canvas.drawText(reading.value, x, baseline, emptyTitle)
+            canvas.drawText(reading.unit, x + emptyTitle.measureText(reading.value) + layout.dp(5f), baseline, meta)
+        }
+        emptyTitle.color = look.textPrimary
+    }
+
+    /** "Coolant 63 °C   Battery 14.3 V" in a pill on the header line, as many as fit whole. */
+    private fun drawVehicleHeader(canvas: Canvas, box: MenuBox, layout: HomeDashboardLayout, line: HomeVehicleLine, pressed: Boolean) {
+        val pad = layout.dp(14f)
+        val gap = layout.dp(6f)
+        val between = layout.dp(18f)
+        val icon = layout.dp(HomeDashboardTheme.Dp.QUEUE_PILL_ICON)
+        meta.textSize = layout.sp(HomeDashboardTheme.Dp.VEHICLE_NAME)
+        pillText.textSize = layout.sp(HomeDashboardTheme.Dp.SECTION_TITLE)
+        fun width(r: HomeVehicleLine.Reading) =
+            meta.measureText(r.name) + gap + pillText.measureText(r.value) + gap * 0.6f + meta.measureText(r.unit)
+
+        val demoWidth = if (line.demo) demoWidth(layout) + gap else 0f
+        val room = box.width - pad * 2f - icon - gap - demoWidth
+        val shown = ArrayList<HomeVehicleLine.Reading>()
+        var used = 0f
+        for (reading in dangerFirst(line.readings)) {
+            val next = width(reading) + if (shown.isEmpty()) 0f else between
+            if (used + next > room) break
+            shown += reading
+            used += next
+        }
+        if (shown.isEmpty()) used = min(room, meta.measureText(line.status))
+
+        // The pill hugs what it says; the tap target stays the whole place.
+        var x = box.right - pad - used - demoWidth - gap - icon
+        rect.set(x - pad, box.top, box.right, box.bottom)
+        fill.color = if (pressed) look.controlPressed else look.control
+        canvas.drawRoundRect(rect, box.height / 2f, box.height / 2f, fill)
+        drawIcon(canvas, Icon.GAUGE.res, x, box.centerY - icon / 2f, icon, look.accent)
+        x += icon + gap
+        if (line.demo) x += drawDemo(canvas, x, box, layout) + gap
+        meta.color = look.textSecondary
+        meta.textSize = layout.sp(HomeDashboardTheme.Dp.VEHICLE_NAME)
+        if (shown.isEmpty()) {
+            drawEllipsized(canvas, line.status, meta, x, box.right - pad + 1f, box.top, box.height)
+            return
+        }
+        val baseline = baselineIn(meta, box)
+        shown.forEach { reading ->
+            canvas.drawText(reading.name, x, baseline, meta)
+            x += meta.measureText(reading.name) + gap
+            pillText.color = zoneColor(reading.zone)
+            canvas.drawText(reading.value, x, baseline, pillText)
+            x += pillText.measureText(reading.value) + gap * 0.6f
+            canvas.drawText(reading.unit, x, baseline, meta)
+            x += meta.measureText(reading.unit) + between
+        }
+    }
+
+    /** A reading in danger must not be the one left out for want of room. */
+    private fun dangerFirst(readings: List<HomeVehicleLine.Reading>) = readings.sortedByDescending { it.zone == Zone.DANGER }
+
+    private fun demoWidth(layout: HomeDashboardLayout): Float {
+        caption.textSize = layout.sp(HomeDashboardTheme.Dp.VEHICLE_NAME)
+        return caption.measureText(context.getString(R.string.obd_demo_badge))
+    }
+
+    private fun drawDemo(canvas: Canvas, left: Float, box: MenuBox, layout: HomeDashboardLayout): Float {
+        val width = demoWidth(layout)
+        caption.color = look.accent
+        canvas.drawText(context.getString(R.string.obd_demo_badge), left, baselineIn(caption, box), caption)
+        return width
     }
 
     // ------------------------------------------------------------------------- Now Playing
@@ -640,6 +757,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
 
     private enum class Icon(@DrawableRes val res: Int) {
         CHEVRON(R.drawable.ic_browser_chevron_right),
+        GAUGE(R.drawable.ic_tile_gauge),
         QUEUE(R.drawable.ic_radio_list),
         PHONE(R.drawable.ic_menu_phone),
         SEND(R.drawable.ic_browser_forward)
@@ -818,6 +936,8 @@ internal class HomeDashboardRenderer(private val context: Context) {
 
         /** How much rounder the Now Playing card is than the look's card radius. */
         const val HERO_EXTRA_RADIUS = 2f
+        /** The narrowest column (dp of text) a reading on the strip gets before one is left out. */
+        const val VEHICLE_COLUMN_MIN = 104f
         const val WHITE = 0xFFFFFFFF.toInt()
         const val TAG = "HomeDashboard"
     }

@@ -351,5 +351,55 @@ class HomeDashboardLayoutTest {
         assertEquals(3, layout(content()).columns)
     }
 
+    // ------------------------------------------------------------------ the car's readings
+
+    private fun withVehicle(content: HomeDashboardContent, width: Float, height: Float, show: Boolean = true) =
+        HomeDashboardLayout.compute(
+            MenuBox(0f, 0f, width, height), 1f, labels, content, measure,
+            "Recently sent from phone", "Queue empty", showVehicle = show
+        )
+
+    @Test
+    fun `the readings never move the cards on a wide screen and always open the gauges`() {
+        for ((w, h) in listOf(1184f to 720f, 853f to 480f, 800f to 400f, 776f to 300f, 1184f to 900f)) {
+            val with = withVehicle(full(), w, h)
+            assertEquals("$w x $h", withVehicle(full(), w, h, show = false).cards, with.cards)
+            val place = listOfNotNull(with.vehicleStrip, with.vehicleHeader).single()
+            assertEquals("$w x $h", HomeHit(HomeRegion.VEHICLE), with.hitAt(place))
+            assertTrue("inside the screen", place.bottom <= h && place.right <= w)
+            with.vehicleHeader?.let { assertTrue("clear of the cards", it.bottom <= with.cards.first().top) }
+        }
+        val off = withVehicle(full(), 1184f, 720f, show = false)
+        assertNull(off.vehicleStrip)
+        assertNull(off.vehicleHeader)
+    }
+
+    @Test
+    fun `a tall screen is used to the bottom and stays put as items arrive`() {
+        for ((w, h) in listOf(613f to 1180f, 600f to 1024f, 720f to 1400f)) {
+            val layouts = (0..3).map { withVehicle(content(hero = it > 0, sent = it, queued = 0), w, h) }
+            layouts.forEach { assertEquals("$w x $h", layouts[0].cards, it.cards) }
+            layouts.forEach { assertEquals("$w x $h", layouts[0].vehicleStrip, it.vehicleStrip) }
+            val full = layouts[3]
+            assertTrue("the sent items stack", full.recentRows[1].top >= full.recentRows[0].bottom)
+            // 600 x 1024 has height for the stacked items but not for the strip too.
+            assertEquals("$w x $h", h > 1100f, full.vehicleStrip != null)
+            assertEquals("$w x $h", h <= 1100f, full.vehicleHeader != null)
+            full.vehicleStrip?.let { assertTrue(it.top >= full.recentRows.last().bottom) }
+            val end = (full.vehicleStrip ?: full.recentRows.last()).bottom
+            assertTrue("$w x $h ends at $end", end <= h && end >= h * 0.85f)
+            assertTrue(!full.scrollable)
+        }
+    }
+
+    @Test
+    fun `the readings follow what the car's profile has`() {
+        val g = dev.autobridge.obd.Gauge
+        assertEquals(listOf(g.COOLANT, g.ATF, g.BATTERY, g.SPEED),
+            HomeVehicleLine.choose(listOf(g.SPEED, g.COOLANT, g.ATF, g.OIL_TEMP, g.BATTERY)))
+        assertEquals(listOf(g.COOLANT, g.OIL_TEMP, g.SPEED),
+            HomeVehicleLine.choose(listOf(g.SPEED, g.OIL_TEMP, g.COOLANT)))
+    }
+
     private fun HomeDashboardLayout.hitAt(box: MenuBox) = hit(box.centerX, box.centerY, 0f)
 }

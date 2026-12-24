@@ -101,9 +101,9 @@ internal object HomeDashboardTheme {
 
         // Now Playing card
         const val HERO_ART_RADIUS = 16f
-        const val HERO_CAPTION = 15f
+        const val HERO_CAPTION = 17f
         const val HERO_PROGRESS = 6f
-        const val HERO_TIME = 14f
+        const val HERO_TIME = 16f
         /** Between the progress times and the control row. */
         const val HERO_CONTROLS_GAP = 14f
         const val CONTROL_GLYPH = 28f
@@ -121,10 +121,10 @@ internal object HomeDashboardTheme {
         // Recently Sent
         /** The line holding the section title and the queue button: the button's own height. */
         const val SECTION_HEADER = 48f
-        const val SECTION_TITLE = 18f
+        const val SECTION_TITLE = 20f
         const val SECTION_CHEVRON = 20f
         const val SECTION_CHEVRON_GAP = 6f
-        const val SECTION_LINK = 16f
+        const val SECTION_LINK = 18f
         const val QUEUE_PILL_PADDING_START = 18f
         const val QUEUE_PILL_PADDING_END = 14f
         const val QUEUE_PILL_ICON = 22f
@@ -138,10 +138,22 @@ internal object HomeDashboardTheme {
         const val ROW_ICON = 48f
         const val ROW_ICON_RADIUS = 13f
         const val ROW_TEXT_GAP = 14f
-        const val ROW_TITLE = 17f
-        const val ROW_META = 14f
+        const val ROW_TITLE = 18f
+        const val ROW_META = 16f
         /** Narrower than this and the rows stack instead of sitting three across. */
         const val ROW_MIN_WIDTH = 220f
+
+        // The car's own readings: a strip under the column where there is room for one, else on the
+        // header line. Neither takes height from the cards.
+        const val VEHICLE_STRIP = 72f
+        const val VEHICLE_ICON = 28f
+        const val VEHICLE_PADDING = 18f
+        const val VEHICLE_NAME = 17f
+        const val VEHICLE_VALUE = 25f
+        /** On the header line: its touch height, its widest and the least worth showing. */
+        const val VEHICLE_HEADER_HEIGHT = 48f
+        const val VEHICLE_HEADER_MAX = 560f
+        const val VEHICLE_HEADER_MIN = 170f
 
         // Empty states
         const val EMPTY_BORDER = 2f
@@ -150,7 +162,7 @@ internal object HomeDashboardTheme {
         const val EMPTY_ICON = 72f
         const val EMPTY_ICON_RADIUS = 20f
         const val EMPTY_TITLE = 24f
-        const val EMPTY_HINT = 17f
+        const val EMPTY_HINT = 18f
         const val EMPTY_GAP = 18f
 
         const val FOCUS_BORDER = 2f
@@ -248,6 +260,12 @@ internal object HomeDashboardTheme {
      */
     const val MIN_SCALE = 0.8f
     const val MAX_SCALE = 1.35f
+
+    /** How much of its design height a stacked (tall screen) card may gain from height left over. */
+    const val TALL_HERO_GROWTH = 0.15f
+    const val TALL_CARD_GROWTH = 0.4f
+    /** How much of a taller card's growth its icon and label may follow. */
+    const val TALL_CONTENT_GROWTH = 1.2f
 
     /** Pressed flash shown before navigating. Kept inside the 100–180ms budget. */
     const val PRESS_FEEDBACK_MS = 140L
