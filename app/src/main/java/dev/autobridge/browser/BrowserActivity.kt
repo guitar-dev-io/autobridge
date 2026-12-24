@@ -110,6 +110,15 @@ class BrowserActivity : Activity() {
     private lateinit var fullscreenController: FullscreenVideoController
     private var fullscreen = false
     private var pendingUrl: String? = null
+
+    /** Stops a page that keeps killing its renderer from being reloaded for ever. */
+    private val crashes = RenderCrashGuard()
+
+    /** The last page the WebView was on, kept here because a dead one cannot be asked. */
+    private var lastPageUrl: String? = null
+
+    /** The page [web] lost with its renderer and has not loaded again yet. */
+    private var crashedUrl: String? = null
     private var resumed = false
     private val parkingListener: (ParkingStateStore.State) -> Unit = { runOnUiThread { enforcePolicy() } }
     private fun allowed() = true
@@ -219,12 +228,7 @@ class BrowserActivity : Activity() {
 
         content = FrameLayout(this)
         web = createWebView()
-        swipeRefresh = SwipeRefreshLayout(this).apply {
-            setColorSchemeColors(BrowserTheme.accent)
-            setProgressBackgroundColorSchemeColor(BrowserTheme.toolbarBackground)
-            setOnRefreshListener { web.reload() }
-            addView(web, FrameLayout.LayoutParams(-1, -1))
-        }
+        swipeRefresh = createSwipeRefresh()
         blocked = TextView(this).apply {
             gravity = Gravity.CENTER; setTextColor(BrowserTheme.textPrimary)
         }
@@ -246,7 +250,7 @@ class BrowserActivity : Activity() {
                 Button(this@BrowserActivity).apply {
                     text = getString(R.string.action_retry)
                     setTextColor(BrowserTheme.iconEnabled)
-                    setOnClickListener { loadError.visibility = View.GONE; web.reload() }
+                    setOnClickListener { loadError.visibility = View.GONE; reloadPage() }
                 }
             )
         }
@@ -656,6 +660,61 @@ class BrowserActivity : Activity() {
         BrowserAppearanceStore.applyPhone(this, view)
     }
 
+    /** Wraps [web]. Built anew with each WebView: the layout keeps hold of its first child for good. */
+    private fun createSwipeRefresh() = SwipeRefreshLayout(this).apply {
+        setColorSchemeColors(BrowserTheme.accent)
+        setProgressBackgroundColorSchemeColor(BrowserTheme.toolbarBackground)
+        setOnRefreshListener { reloadPage() }
+        addView(web, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    private fun reloadPage() {
+        val lost = crashedUrl
+        if (lost == null) web.reload() else restoreCrashedPage(lost)
+    }
+
+    /** Loads [url] now, or leaves it for [enforcePolicy] when the page may not run at the moment. */
+    private fun restoreCrashedPage(url: String) {
+        if (resumed && allowed()) web.loadUrl(url) else pendingUrl = pendingUrl ?: ContentAddress.https(url)
+    }
+
+    /**
+     * The render process died. A new WebView takes the old one's place and gets the last page back,
+     * or the "did not load" panel with its retry button once [crashes] has had enough.
+     */
+    private fun onRendererGone(dead: WebView) {
+        if (dead !== web) {
+            dead.discardAfterRendererGone()
+            return
+        }
+        val reload = crashes.allowReload()
+        // Null only on a start page nothing was opened from: there is no page to bring back.
+        val url = lastPageUrl ?: if (showingStartPage) null else BrowserDefaults.lastUrl(this)
+        closeCarKeyboard()
+        fullscreenController.hide()
+        content.removeView(swipeRefresh)
+        dead.discardAfterRendererGone()
+        web = createWebView()
+        swipeRefresh = createSwipeRefresh()
+        content.addView(swipeRefresh, 0, FrameLayout.LayoutParams(-1, -1))
+        if (!resumed) web.onPause()
+        web.visibility = if (allowed()) View.VISIBLE else View.GONE
+        progress.visibility = View.GONE
+        crashedUrl = url
+        refreshAudioHold()
+        if (url != null && !reload) {
+            errorMessage.text = getString(R.string.car_page_load_failed)
+            loadError.visibility = View.VISIBLE
+        } else if (url != null) {
+            val fresh = web
+            root.post {
+                // Not in the background behind the start page: returning would leave that page.
+                if (fresh === web && crashedUrl != null && (resumed || !showingStartPage)) restoreCrashedPage(url)
+            }
+        }
+        updateNavigation()
+    }
+
     @android.annotation.SuppressLint("ClickableViewAccessibility")
     private fun createWebView(): WebView = WebView(this).apply {
         configureWebView(this)
@@ -715,7 +774,7 @@ class BrowserActivity : Activity() {
                 val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
                 val popup = WebView(this@BrowserActivity).apply {
                     configureWebView(this)
-                    webViewClient = object : WebViewClient() {
+                    webViewClient = object : CrashSafeWebViewClient() {
                         override fun shouldOverrideUrlLoading(
                             popupView: WebView,
                             request: WebResourceRequest,
@@ -757,7 +816,9 @@ class BrowserActivity : Activity() {
                 fullscreenController.hide()
             }
         }
-        webViewClient = object : WebViewClient() {
+        webViewClient = object : CrashSafeWebViewClient() {
+            override fun onRendererGone(dead: WebView) = this@BrowserActivity.onRendererGone(dead)
+
             /**
              * Drops advertising and tracking subresources when the user has turned blocking on.
              * Returns null — "fetch it as usual" — for everything else, which is the whole of the
@@ -782,6 +843,7 @@ class BrowserActivity : Activity() {
 
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 PageZoom.reset(view)
+                if (url != "about:blank") { crashedUrl = null; lastPageUrl = url }
                 refreshAudioHold()
                 loadError.visibility = View.GONE
                 // Sign-in origins always get the clean mobile UA (see resolveForUrl): a desktop UA
@@ -809,6 +871,7 @@ class BrowserActivity : Activity() {
              * the callback that does fire for those in-page navigations.
              */
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+                if (url != "about:blank") lastPageUrl = url
                 if (allowed()) youtube.onPageChanged(view, url)
             }
 
@@ -908,7 +971,7 @@ class BrowserActivity : Activity() {
                 address.setText("")
                 address.setCompoundDrawablesRelative(null, null, null, null)
             } else {
-                address.setText(displayUrl(web.url.orEmpty()))
+                address.setText(displayUrl(web.url ?: crashedUrl.orEmpty()))
                 updateAddressDecorations()
             }
         }
@@ -1525,7 +1588,7 @@ class BrowserActivity : Activity() {
         when (action) {
             DrawerAction.NAV_BACK -> if (web.canGoBack()) web.goBack()
             DrawerAction.NAV_FORWARD -> if (web.canGoForward()) web.goForward()
-            DrawerAction.RELOAD -> web.reload()
+            DrawerAction.RELOAD -> reloadPage()
             DrawerAction.BOOKMARKS -> showBookmarks()
             DrawerAction.OPEN_EXTERNAL ->
                 if (!BrowserLauncher.openUrl(this, web.url.orEmpty())) {
@@ -2250,7 +2313,7 @@ class BrowserActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBundle("web", Bundle().also { web.saveState(it) })
-        outState.putString("pending_url", pendingUrl)
+        outState.putString("pending_url", pendingUrl ?: crashedUrl)
         outState.putBoolean("fullscreen", fullscreen)
         super.onSaveInstanceState(outState)
     }

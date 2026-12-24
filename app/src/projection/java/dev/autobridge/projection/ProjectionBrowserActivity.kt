@@ -21,7 +21,6 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -55,6 +54,10 @@ import dev.autobridge.entertainment.WebBookmarkStore
 import dev.autobridge.entertainment.WebHistoryStore
 import dev.autobridge.browser.BrowserControlsStore
 import dev.autobridge.browser.BrowserDefaults
+import dev.autobridge.browser.CrashSafeWebViewClient
+import dev.autobridge.browser.RenderCrashGuard
+import dev.autobridge.browser.discardAfterRendererGone
+import dev.autobridge.browser.reloadOrLoad
 import dev.autobridge.browser.BrowserDisplayUrl
 import dev.autobridge.browser.BrowserInputResolver
 import dev.autobridge.browser.BrowserSplitGeometry
@@ -199,6 +202,24 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
     }
 
     private var webView: WebView? = null
+
+    /** Stop a page that keeps killing its renderer from being reloaded for ever. */
+    private val mainCrashes = RenderCrashGuard()
+    private val sideCrashes = RenderCrashGuard()
+
+    /** The page [webView] lost with its renderer, until a page is open in it again. */
+    private var crashedUrl: String? = null
+
+    /** Between [onResume] and [onPause]: whether the driver has this screen in front of them. */
+    private var inFront = false
+
+    /** A pane lost its page and may load it again by itself; see [reloadLostPages]. */
+    private var mainReloadPending = false
+    private var sideReloadPending = false
+
+    /** "This page did not load, tap to try again" over each pane; see [showCrashNotice]. */
+    private var mainNotice: View? = null
+    private var sideNotice: View? = null
     private var root: FrameLayout? = null
 
     /**
@@ -487,120 +508,127 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
     }
 
     @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
-    private fun buildLayout(): View {
-        val web = CarPageWebView(this).apply {
-            BrowserDefaults.configure(this@ProjectionBrowserActivity, this)
-            setOnTouchListener(pageTouchListener)
-            setDownloadListener(BrowserDownloads.listener(this@ProjectionBrowserActivity) { message -> notice(message) })
-            webViewClient = object : WebViewClient() {
-                /**
-                 * Drops advertising and tracking subresources when the user has turned blocking on.
-                 * Returns null — "fetch it as usual" — for everything else.
-                 */
-                override fun shouldInterceptRequest(
-                    view: WebView,
-                    request: WebResourceRequest,
-                ): WebResourceResponse? =
-                    BrowserAdBlock.intercept(this@ProjectionBrowserActivity, request)
+    private fun createMainPage(): WebView = CarPageWebView(this).apply {
+        BrowserDefaults.configure(this@ProjectionBrowserActivity, this)
+        setOnTouchListener(pageTouchListener)
+        setDownloadListener(BrowserDownloads.listener(this@ProjectionBrowserActivity) { message -> notice(message) })
+        webViewClient = object : CrashSafeWebViewClient() {
+            override fun onRendererGone(dead: WebView) = onMainRendererGone(dead)
 
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    // Only web pages load here; app links and other schemes are dropped rather than
-                    // handed to an intent the car display cannot show — except a map's request
-                    // for the Maps app, which starts real navigation instead.
-                    val scheme = request.url.scheme?.lowercase()
-                    if (scheme == "https" || scheme == "http") return false
-                    val link = request.url.toString()
-                    // The Maps app's own links start navigation, even when they carry a web page.
-                    if (MapsHandoff.isMapsAppLink(link)) {
-                        handOffToMaps(link, view.url)
-                        return true
-                    }
-                    // An "open in the app" link: show its web page here instead of nothing.
-                    InAppLinks.webPage(link)?.let { view.loadUrl(it); return true }
+            /**
+             * Drops advertising and tracking subresources when the user has turned blocking on.
+             * Returns null — "fetch it as usual" — for everything else.
+             */
+            override fun shouldInterceptRequest(
+                view: WebView,
+                request: WebResourceRequest,
+            ): WebResourceResponse? =
+                BrowserAdBlock.intercept(this@ProjectionBrowserActivity, request)
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                // Only web pages load here; app links and other schemes are dropped rather than
+                // handed to an intent the car display cannot show — except a map's request
+                // for the Maps app, which starts real navigation instead.
+                val scheme = request.url.scheme?.lowercase()
+                if (scheme == "https" || scheme == "http") return false
+                val link = request.url.toString()
+                // The Maps app's own links start navigation, even when they carry a web page.
+                if (MapsHandoff.isMapsAppLink(link)) {
                     handOffToMaps(link, view.url)
                     return true
                 }
-
-                override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                    PageZoom.reset(view)
-                    BrowserDefaults.applyIdentity(this@ProjectionBrowserActivity, view, url)
-                    // The page the keyboard was typing into is going away — usually because the
-                    // search it typed was just submitted. The keyboard goes with it.
-                    if (keyboardTarget === view) closeKeyboard()
-                    // The previous page's icon must not survive into this one, even for the second
-                    // it takes the new one to arrive — a stale favicon is a lie about where you are.
-                    pageIcon = favicon
-                    syncAddress()
-                    // A navigation is the moment the address and the loading bar matter most, and
-                    // the progress bar lives inside the chrome — hidden chrome would swallow it.
-                    revealChrome()
-                    updateNav()
-                }
-
-                override fun onPageFinished(view: WebView, url: String) {
-                    BrowserDefaults.remember(this@ProjectionBrowserActivity, url)
-                    WebHistoryStore.record(this@ProjectionBrowserActivity, view.title, url)
-                    audio.installPlayTracking()
-                    syncAddress()
-                    syncTabs(url, view.title)
-                    // What the Mobile Remote shows as "the car is on this page".
-                    AutoBridgeStateRepository.setBrowserActive(url, view.title)
-                    updateNav()
-                }
-
-                override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
-                    // SPA / in-page navigations that never fire onPageFinished still move the URL.
-                    syncAddress()
-                    syncTabs(url, view.title)
-                    updateNav()
-                }
+                // An "open in the app" link: show its web page here instead of nothing.
+                InAppLinks.webPage(link)?.let { view.loadUrl(it); return true }
+                handOffToMaps(link, view.url)
+                return true
             }
-            webChromeClient = object : WebChromeClient() {
-                override fun onPermissionRequest(request: PermissionRequest) =
-                    BrowserDefaults.grantProtectedMediaPermission(request)
 
-                override fun onCreateWindow(
-                    view: WebView,
-                    isDialog: Boolean,
-                    isUserGesture: Boolean,
-                    resultMsg: Message,
-                ): Boolean = isUserGesture && openPopupIn(view, resultMsg)
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                PageZoom.reset(view)
+                crashedUrl = null
+                mainReloadPending = false
+                mainNotice = removeNotice(mainNotice)
+                BrowserDefaults.applyIdentity(this@ProjectionBrowserActivity, view, url)
+                // The page the keyboard was typing into is going away — usually because the
+                // search it typed was just submitted. The keyboard goes with it.
+                if (keyboardTarget === view) closeKeyboard()
+                // The previous page's icon must not survive into this one, even for the second
+                // it takes the new one to arrive — a stale favicon is a lie about where you are.
+                pageIcon = favicon
+                syncAddress()
+                // A navigation is the moment the address and the loading bar matter most, and
+                // the progress bar lives inside the chrome — hidden chrome would swallow it.
+                revealChrome()
+                updateNav()
+            }
 
-                override fun onShowCustomView(view: View, callback: CustomViewCallback) = enterFullscreen(view, callback)
+            override fun onPageFinished(view: WebView, url: String) {
+                BrowserDefaults.remember(this@ProjectionBrowserActivity, url)
+                WebHistoryStore.record(this@ProjectionBrowserActivity, view.title, url)
+                audio.installPlayTracking()
+                syncAddress()
+                syncTabs(url, view.title)
+                // What the Mobile Remote shows as "the car is on this page".
+                AutoBridgeStateRepository.setBrowserActive(url, view.title)
+                updateNav()
+            }
 
-                override fun onHideCustomView() = exitFullscreen()
-
-                // M1 — progress-visibility ownership. onProgressChanged is the SOLE writer that
-                // SHOWS progress (visible when <100 and allowed()) and HIDES it at ==100.
-                // enforcePolicy() is the only other writer and it only HIDES progress as part of
-                // blocking the WebView when the gate denies. If the gate flips mid-load,
-                // onProgressChanged may not fire again (no progress tick), so enforcePolicy() (via
-                // parkingListener) is what hides a stranded bar in that case; the allowed() guard
-                // here only stops a new tick from re-showing it.
-                override fun onProgressChanged(view: WebView, newProgress: Int) {
-                    val bar = this@ProjectionBrowserActivity.progress
-                    bar?.progress = newProgress.coerceIn(0, 100)
-                    bar?.visibility = if (newProgress < 100 && allowed()) View.VISIBLE else View.GONE
-                    loading = newProgress < 100
-                    updateNav()
-                }
-
-                override fun onReceivedTitle(view: WebView, title: String?) {
-                    // The URL is the identity; the title is only a fallback when there is no URL
-                    // yet. Writes go to our TextView only, never to the host search box, so a
-                    // driver typing in the host surface is never clobbered.
-                    if (!view.url.isNullOrEmpty()) syncAddress()
-                    else if (!title.isNullOrEmpty()) urlField?.text = title
-                    view.url?.let { syncTabs(it, title) }
-                    updateNav()
-                }
-
-                override fun onReceivedIcon(view: WebView, icon: Bitmap?) {
-                    pageIcon = icon
-                    showFavicon()
-                }
+            override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+                // SPA / in-page navigations that never fire onPageFinished still move the URL.
+                syncAddress()
+                syncTabs(url, view.title)
+                updateNav()
             }
         }
+        webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) =
+                BrowserDefaults.grantProtectedMediaPermission(request)
+
+            override fun onCreateWindow(
+                view: WebView,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: Message,
+            ): Boolean = isUserGesture && openPopupIn(view, resultMsg)
+
+            override fun onShowCustomView(view: View, callback: CustomViewCallback) = enterFullscreen(view, callback)
+
+            override fun onHideCustomView() = exitFullscreen()
+
+            // M1 — progress-visibility ownership. onProgressChanged is the SOLE writer that
+            // SHOWS progress (visible when <100 and allowed()) and HIDES it at ==100.
+            // enforcePolicy() is the only other writer and it only HIDES progress as part of
+            // blocking the WebView when the gate denies. If the gate flips mid-load,
+            // onProgressChanged may not fire again (no progress tick), so enforcePolicy() (via
+            // parkingListener) is what hides a stranded bar in that case; the allowed() guard
+            // here only stops a new tick from re-showing it.
+            override fun onProgressChanged(view: WebView, newProgress: Int) {
+                val bar = this@ProjectionBrowserActivity.progress
+                bar?.progress = newProgress.coerceIn(0, 100)
+                bar?.visibility = if (newProgress < 100 && allowed()) View.VISIBLE else View.GONE
+                loading = newProgress < 100
+                updateNav()
+            }
+
+            override fun onReceivedTitle(view: WebView, title: String?) {
+                // The URL is the identity; the title is only a fallback when there is no URL
+                // yet. Writes go to our TextView only, never to the host search box, so a
+                // driver typing in the host surface is never clobbered.
+                if (!view.url.isNullOrEmpty()) syncAddress()
+                else if (!title.isNullOrEmpty()) urlField?.text = title
+                view.url?.let { syncTabs(it, title) }
+                updateNav()
+            }
+
+            override fun onReceivedIcon(view: WebView, icon: Bitmap?) {
+                pageIcon = icon
+                showFavicon()
+            }
+        }
+    }
+
+    private fun buildLayout(): View {
+        val web = createMainPage()
         WebViewTimerGate.hold(TIMER_GATE_OWNER, web)
         webView = web
 
@@ -617,7 +645,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
         // One control for reload and stop, swapping glyph with [loading]: while a page is still
         // coming in, "reload" is never what the driver wants and "stop" was not offered at all.
         val reload = glyphButton("↻", "Reload") {
-            if (loading) webView?.stopLoading() else webView?.reload()
+            if (loading) webView?.stopLoading() else webView?.reloadOrLoad(currentUrl)
         }
         reloadButton = reload
 
@@ -953,7 +981,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
      * The page's current URL, or HOME when there is none yet. Single source for "current URL", and
      * what the phone reads back over [CarScreenController.BrowserTarget].
      */
-    override val currentUrl: String get() = webView?.url ?: BrowserDefaults.HOME
+    override val currentUrl: String get() = webView?.url ?: crashedUrl ?: BrowserDefaults.HOME
 
     /**
      * Writes the live page URL into the display field (never into the host search box), shortened
@@ -1872,12 +1900,15 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
         if (panes == null) {
             releaseSidePane()
             fill(main)
+            mainNotice?.let(::fill)
             removeSideClose()
             return
         }
         val side = sideView ?: createSidePane(area)
         place(main, panes.main)
         place(side, panes.side)
+        mainNotice?.let { place(it, panes.main) }
+        sideNotice?.let { place(it, panes.side) }
         placeSideClose(area, panes)
     }
 
@@ -2074,12 +2105,14 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
      * no media session, no fullscreen.
      */
     @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
-    private fun createSidePane(area: FrameLayout): WebView {
+    private fun createSidePane(area: FrameLayout, load: Boolean = true): WebView {
         val side = CarPageWebView(this).apply {
             BrowserDefaults.configure(this@ProjectionBrowserActivity, this)
             SidePaneAudio.install(this)
             setOnTouchListener(pageTouchListener)
-            webViewClient = object : WebViewClient() {
+            webViewClient = object : CrashSafeWebViewClient() {
+                override fun onRendererGone(dead: WebView) = onSideRendererGone(dead)
+
                 override fun shouldInterceptRequest(
                     view: WebView,
                     request: WebResourceRequest,
@@ -2105,6 +2138,8 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
 
                 override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                     PageZoom.reset(view)
+                    sideReloadPending = false
+                    sideNotice = removeNotice(sideNotice)
                     BrowserDefaults.applyIdentity(this@ProjectionBrowserActivity, view, url)
                     if (keyboardTarget === view) closeKeyboard()
                 }
@@ -2136,7 +2171,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
         // Index 1: above the main page, below nothing else in the page area.
         area.addView(side, 1, FrameLayout.LayoutParams(0, 0))
         sideView = side
-        side.loadUrl(BrowserSplitStore.projection.sideUrl(this))
+        if (load) side.loadUrl(BrowserSplitStore.projection.sideUrl(this))
         StructuredLog.i("PROJECTION", "split side page created")
         return side
     }
@@ -2185,7 +2220,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
         val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
         val probe = WebView(this).apply {
             BrowserDefaults.configure(this@ProjectionBrowserActivity, this)
-            webViewClient = object : WebViewClient() {
+            webViewClient = object : CrashSafeWebViewClient() {
                 override fun shouldOverrideUrlLoading(probeView: WebView, request: WebResourceRequest): Boolean {
                     val target = request.url.toString()
                     val scheme = request.url.scheme?.lowercase()
@@ -2257,12 +2292,129 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
     private fun releaseSidePane() {
         val side = sideView ?: return
         sideView = null
+        sideReloadPending = false
+        sideNotice = removeNotice(sideNotice)
         if (keyboardTarget === side) closeKeyboard()
         side.url?.let { BrowserSplitStore.projection.setSideUrl(this, it) }
         (side.parent as? ViewGroup)?.removeView(side)
         side.stopLoading()
         side.destroy()
         StructuredLog.i("PROJECTION", "split side page released")
+    }
+
+    // ------------------------------------------------------------------ renderer loss
+
+    /**
+     * The main page's render process died: a new WebView takes its place and the last page is
+     * loaded into it, once this screen is in front ([reloadLostPages]). After repeated crashes, or
+     * while the browser is blocked, the retry notice is shown instead, so nothing starts playing
+     * behind the denial message.
+     */
+    private fun onMainRendererGone(dead: WebView) {
+        val area = pageArea
+        if (dead !== webView || area == null) {
+            dead.discardAfterRendererGone()
+            return
+        }
+        val reload = mainCrashes.allowReload() && allowed()
+        val lost = crashedUrl ?: tabs.active?.url ?: BrowserDefaults.lastUrl(this)
+        closeKeyboard()
+        closeFindBar()
+        exitFullscreen()
+        dead.discardAfterRendererGone()
+        val fresh = createMainPage()
+        fresh.visibility = if (allowed()) View.VISIBLE else View.INVISIBLE
+        webView = fresh
+        crashedUrl = lost
+        loading = false
+        progress?.visibility = View.GONE
+        area.addView(
+            fresh, 0,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        )
+        mainReloadPending = reload
+        if (reload) area.post { reloadLostPages() } else showMainNotice(area)
+        syncAddress()
+        updateNav()
+        area.post { layoutPanes() }
+    }
+
+    /** [onMainRendererGone] for the split's side page. */
+    private fun onSideRendererGone(dead: WebView) {
+        val area = pageArea
+        if (dead !== sideView || area == null) {
+            dead.discardAfterRendererGone()
+            return
+        }
+        val reload = sideCrashes.allowReload() && allowed()
+        if (keyboardTarget === dead) closeKeyboard()
+        dead.discardAfterRendererGone()
+        createSidePane(area, load = false)
+        sideReloadPending = reload
+        if (reload) area.post { reloadLostPages() } else showSideNotice(area)
+        area.post { layoutPanes() }
+    }
+
+    /**
+     * Loads the pages a dead renderer took, but only with this screen in front: a page may start
+     * playing as it loads, and behind another car app that would take the sound away from it. Until
+     * then they wait for [onResume]. If the browser has been blocked in the meantime, the retry
+     * notice is left for when it is allowed again.
+     */
+    private fun reloadLostPages() {
+        val area = pageArea ?: return
+        if (!inFront) return
+        val main = mainReloadPending
+        val side = sideReloadPending
+        mainReloadPending = false
+        sideReloadPending = false
+        if (allowed()) {
+            if (main) loadLostMainPage()
+            if (side) loadLostSidePage()
+        } else if (main || side) {
+            if (main) showMainNotice(area)
+            if (side) showSideNotice(area)
+            layoutPanes()
+        }
+    }
+
+    private fun loadLostMainPage() {
+        webView?.loadUrl(currentUrl)
+    }
+
+    private fun loadLostSidePage() {
+        sideView?.loadUrl(BrowserSplitStore.projection.sideUrl(this))
+    }
+
+    private fun showMainNotice(area: FrameLayout) {
+        removeNotice(mainNotice)
+        mainNotice = showCrashNotice(area, ::loadLostMainPage)
+    }
+
+    private fun showSideNotice(area: FrameLayout) {
+        removeNotice(sideNotice)
+        sideNotice = showCrashNotice(area, ::loadLostSidePage)
+    }
+
+    /** Covers a pane with the "did not load" message; [layoutPanes] sizes it, a tap runs [retry]. */
+    private fun showCrashNotice(area: FrameLayout, retry: () -> Unit): View {
+        val notice = TextView(this).apply {
+            text = "${getString(R.string.car_page_load_failed)}\n${getString(R.string.car_tap_to_retry)}"
+            setTextColor(scheme.textPrimary)
+            setBackgroundColor(scheme.background)
+            textSize = 20f
+            gravity = Gravity.CENTER
+            visibility = if (allowed()) View.VISIBLE else View.INVISIBLE
+            setOnClickListener { if (allowed()) retry() else enforcePolicy() }
+        }
+        // Above both pages, below the divider's control.
+        area.addView(notice, if (sideView != null) 2 else 1, FrameLayout.LayoutParams(0, 0))
+        return notice
+    }
+
+    private fun removeNotice(notice: View?): View? {
+        (notice?.parent as? ViewGroup)?.removeView(notice)
+        return null
     }
 
     /**
@@ -2646,7 +2798,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
 
     override fun openUrl(url: String) = onUi { open(url) }
 
-    override fun reload() = onUi { webView?.reload() }
+    override fun reload() = onUi { webView?.reloadOrLoad(currentUrl) }
 
     /**
      * Reports whether there was anywhere to go before moving, which is what the router turns into
@@ -2744,6 +2896,8 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
         }
         webView?.visibility = if (permitted) View.VISIBLE else View.INVISIBLE
         sideView?.visibility = if (permitted) View.VISIBLE else View.INVISIBLE
+        mainNotice?.visibility = if (permitted) View.VISIBLE else View.INVISIBLE
+        sideNotice?.visibility = if (permitted) View.VISIBLE else View.INVISIBLE
         sideCloseButton?.visibility = if (permitted) View.VISIBLE else View.INVISIBLE
         blocked?.visibility = if (permitted) View.GONE else View.VISIBLE
         blocked?.text = if (permitted) "" else FeaturePolicy.app.denialMessage(Feature.BROWSER)
@@ -2794,10 +2948,12 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
 
     override fun onResume() {
         super.onResume()
+        inFront = true
         // The host can bring its search box back when the activity returns to the screen.
         hideHostSearchBox()
         webView?.onResume()
         webView?.let { WebViewTimerGate.hold(TIMER_GATE_OWNER, it) }
+        reloadLostPages()
         audioFocus.isPlaying = true
         // If the page kept playing while this screen was away (because nothing above paused the
         // WebView), leave focus exactly where it is — re-requesting here would hand Chromium a
@@ -2818,6 +2974,7 @@ class ProjectionBrowserActivity : CarActivity(), CarScreenController.BrowserTarg
 
     override fun onPause() {
         super.onPause()
+        inFront = false
         // The WebView itself is deliberately not paused here (no webView.onPause()), so the page
         // keeps running while the driver is elsewhere -- switching car apps or going to the car's
         // home screen must not cut audio off outright, as it does in Fermata. What onResume() needs
