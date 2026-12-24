@@ -1,5 +1,6 @@
 package dev.autobridge.car
 
+import androidx.annotation.StringRes
 import androidx.car.app.CarContext
 import androidx.car.app.CarToast
 import androidx.car.app.Screen
@@ -7,7 +8,6 @@ import androidx.car.app.model.Header
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Row
-import androidx.car.app.model.SectionedItemList
 import androidx.car.app.model.Template
 import androidx.car.app.model.Toggle
 import dev.autobridge.R
@@ -32,16 +32,81 @@ import dev.autobridge.settings.SettingsStore
 /**
  * Car-native settings summary; invasive phone permissions remain phone-side actions.
  *
+ * A host may allow only six rows in a list, sections included, so the menu and every page it opens
+ * stay within that: one long list hid the mirror settings altogether on such a head unit.
+ *
  * Rows that open something carry an accent-tinted icon ([CarIcons]). The toggle rows have none:
  * the client library accepts a row with both a toggle and an image, but the head unit's host does
  * the real validation and has rejected template shapes the library allowed before.
  */
 class CarSettingsScreen(
     carContext: CarContext,
+    private val page: Page,
     private val onSafetyRequested: () -> Unit
 ) : Screen(carContext) {
-    override fun onGetTemplate(): Template {
-        val generalList = ItemList.Builder()
+    constructor(carContext: CarContext, onSafetyRequested: () -> Unit) :
+        this(carContext, Page.MAIN, onSafetyRequested)
+
+    /** The settings menu, and the three pages it opens. */
+    enum class Page(@StringRes val titleRes: Int) {
+        MAIN(R.string.car_settings_title),
+        MIRROR(R.string.car_settings_section_mirror),
+        DRIVING(R.string.car_settings_section_driving),
+        ADVANCED(R.string.car_settings_section_advanced)
+    }
+
+    override fun onGetTemplate(): Template =
+        ListTemplate.Builder()
+            .setHeader(
+                Header.Builder()
+                    .setTitle(carContext.getString(page.titleRes))
+                    .setStartHeaderAction(androidx.car.app.model.Action.BACK)
+                    .build()
+            )
+            .setSingleList(
+                when (page) {
+                    Page.MAIN -> mainList()
+                    Page.MIRROR -> mirrorList()
+                    Page.DRIVING -> drivingList()
+                    Page.ADVANCED -> advancedList()
+                }
+            )
+            .build()
+
+    private fun open(target: Page) {
+        CarNavigation.open(screenManager, "CarSettingsScreen.${target.name}") {
+            CarSettingsScreen(carContext, target, onSafetyRequested)
+        }
+    }
+
+    private fun mainList(): ItemList =
+        ItemList.Builder()
+            .addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(R.string.car_settings_section_mirror))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_tile_mirror))
+                    .addText(carContext.getString(R.string.car_settings_mirror_caption))
+                    .setBrowsable(true)
+                    .setOnClickListener { open(Page.MIRROR) }
+                    .build()
+            )
+            .addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(R.string.car_settings_section_driving))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_tile_car))
+                    .addText(carContext.getString(R.string.car_settings_driving_caption))
+                    .setBrowsable(true)
+                    .setOnClickListener { open(Page.DRIVING) }
+                    .build()
+            )
+            .addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(R.string.car_settings_speed_safety))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_shield))
+                    .addText(vehicleLabel())
+                    .setOnClickListener { onSafetyRequested() }
+                    .build()
+            )
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_settings_resume_session))
@@ -53,12 +118,30 @@ class CarSettingsScreen(
                     )
                     .build()
             )
+            .addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(R.string.car_settings_section_advanced))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_diagnostics))
+                    .addText(carContext.getString(R.string.car_settings_advanced_caption))
+                    .setBrowsable(true)
+                    .setOnClickListener { open(Page.ADVANCED) }
+                    .build()
+            )
+            .addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(R.string.support_card_title))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_support))
+                    .addText(carContext.getString(R.string.support_car_row_caption))
+                    .setOnClickListener { CarNavigation.open(screenManager, "CarSupportScreen") { CarSupportScreen(carContext) } }
+                    .build()
+            )
             .build()
 
-        // Driving-aware UI toggles. IMPORTANT: these adjust PRESENTATION only. There is intentionally
-        // NO setting to block/disable Browser, Mirror, Media, etc. while driving — AutoBridge's
-        // driving mode is not a restriction system.
-        val drivingList = ItemList.Builder()
+    // Driving-aware UI toggles. IMPORTANT: these adjust PRESENTATION only. There is intentionally
+    // NO setting to block/disable Browser, Mirror, Media, etc. while driving — AutoBridge's
+    // driving mode is not a restriction system.
+    private fun drivingList(): ItemList =
+        ItemList.Builder()
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_settings_driving_ui))
@@ -116,7 +199,9 @@ class CarSettingsScreen(
             )
             .build()
 
-        val list = ItemList.Builder()
+    /** What changes the mirrored picture. The renderer is here because rotation and scale need it. */
+    private fun mirrorList(): ItemList =
+        ItemList.Builder()
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_settings_display_profile))
@@ -168,15 +253,34 @@ class CarSettingsScreen(
             )
             .addItem(
                 Row.Builder()
-                    .setTitle(carContext.getString(R.string.car_settings_landscape_global))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_landscape))
-                    .addText(
-                        carContext.getString(
-                            if (MirrorOrientationController.isEnabled) R.string.car_settings_landscape_on
-                            else R.string.car_settings_landscape_off
-                        )
-                    )
-                    .setEnabled(false)
+                    .setTitle(carContext.getString(R.string.car_settings_stop_mirroring))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_car_stop))
+                    .addText(carContext.getString(R.string.car_settings_stop_mirroring_caption))
+                    .setOnClickListener {
+                        ProjectionService.stop(carContext)
+                        carContext.finishCarApp()
+                    }
+                    .build()
+            )
+            .build()
+
+    /** Troubleshooting, then what this phone and car can do: read-only, so last. */
+    private fun advancedList(): ItemList =
+        ItemList.Builder()
+            .addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(R.string.car_settings_diagnostics))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_diagnostics))
+                    .addText(carContext.getString(R.string.car_settings_diagnostics_caption))
+                    .setOnClickListener { CarNavigation.open(screenManager, "CarDiagnosticsScreen") { CarDiagnosticsScreen(carContext) } }
+                    .build()
+            )
+            .addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(R.string.car_settings_log))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_log))
+                    .addText(carContext.getString(R.string.car_settings_log_caption))
+                    .setOnClickListener { CarNavigation.open(screenManager, "CarLogScreen") { CarLogScreen(carContext) } }
                     .build()
             )
             .addItem(
@@ -213,65 +317,18 @@ class CarSettingsScreen(
             )
             .addItem(
                 Row.Builder()
-                    .setTitle(carContext.getString(R.string.car_settings_diagnostics))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_diagnostics))
-                    .addText(carContext.getString(R.string.car_settings_diagnostics_caption))
-                    .setOnClickListener { CarNavigation.open(screenManager, "CarDiagnosticsScreen") { CarDiagnosticsScreen(carContext) } }
-                    .build()
-            )
-            .addItem(
-                Row.Builder()
-                    .setTitle(carContext.getString(R.string.car_settings_log))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_log))
-                    .addText(carContext.getString(R.string.car_settings_log_caption))
-                    .setOnClickListener { CarNavigation.open(screenManager, "CarLogScreen") { CarLogScreen(carContext) } }
-                    .build()
-            )
-            .addItem(
-                Row.Builder()
-                    .setTitle(carContext.getString(R.string.car_settings_speed_safety))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_shield))
-                    .addText(vehicleLabel())
-                    .setOnClickListener { onSafetyRequested() }
-                    .build()
-            )
-            .addItem(
-                Row.Builder()
-                    .setTitle(carContext.getString(R.string.car_settings_stop_mirroring))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_car_stop))
-                    .addText(carContext.getString(R.string.car_settings_stop_mirroring_caption))
-                    .setOnClickListener {
-                        ProjectionService.stop(carContext)
-                        carContext.finishCarApp()
-                    }
+                    .setTitle(carContext.getString(R.string.car_settings_landscape_global))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_menu_landscape))
+                    .addText(
+                        carContext.getString(
+                            if (MirrorOrientationController.isEnabled) R.string.car_settings_landscape_on
+                            else R.string.car_settings_landscape_off
+                        )
+                    )
+                    .setEnabled(false)
                     .build()
             )
             .build()
-
-        val supportList = ItemList.Builder()
-            .addItem(
-                Row.Builder()
-                    .setTitle(carContext.getString(R.string.support_card_title))
-                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_support))
-                    .addText(carContext.getString(R.string.support_car_row_caption))
-                    .setOnClickListener { CarNavigation.open(screenManager, "CarSupportScreen") { CarSupportScreen(carContext) } }
-                    .build()
-            )
-            .build()
-
-        return ListTemplate.Builder()
-            .setHeader(
-                Header.Builder()
-                    .setTitle(carContext.getString(R.string.car_settings_title))
-                    .setStartHeaderAction(androidx.car.app.model.Action.BACK)
-                    .build()
-            )
-            .addSectionedList(SectionedItemList.create(generalList, carContext.getString(R.string.car_settings_section_general)))
-            .addSectionedList(SectionedItemList.create(drivingList, carContext.getString(R.string.car_settings_section_driving)))
-            .addSectionedList(SectionedItemList.create(list, carContext.getString(R.string.car_settings_section_mirror)))
-            .addSectionedList(SectionedItemList.create(supportList, carContext.getString(R.string.about_group_support)))
-            .build()
-    }
 
     /**
      * Turns on GPS speed, disclosure first.

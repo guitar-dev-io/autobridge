@@ -12,6 +12,7 @@ import android.text.TextUtils
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import dev.autobridge.R
+import dev.autobridge.design.DesignTokens
 import dev.autobridge.design.HomeLayout
 import dev.autobridge.library.HomeSection
 import dev.autobridge.ui.AppFonts
@@ -29,7 +30,16 @@ internal enum class HomeMenuGlyph(@DrawableRes val iconRes: Int) {
     YOUTUBE_MUSIC(R.drawable.ic_tile_youtube_music),
     STREAMING(R.drawable.ic_tile_streaming),
     SPLIT(R.drawable.ic_browser_split),
-    DESKTOP(R.drawable.ic_browser_desktop)
+    DESKTOP(R.drawable.ic_browser_desktop),
+    FOLDERS(R.drawable.ic_tile_folder),
+    FAVORITES(R.drawable.ic_tile_favorite),
+    PLAYLISTS(R.drawable.ic_tile_playlist),
+    GALLERY(R.drawable.ic_tile_gallery),
+    WEATHER(R.drawable.ic_tile_weather),
+    MIRROR(R.drawable.ic_tile_mirror),
+    APPS(R.drawable.ic_tile_apps),
+    REMOTE(R.drawable.ic_tile_remote),
+    SETTINGS(R.drawable.ic_tile_settings)
 }
 
 /**
@@ -43,11 +53,11 @@ internal data class HomeMenuItem(
     val extension: CarExtensionEntry? = null
 ) {
     /** The tile's label, from the shared [HomeSection] so the two launchers cannot drift apart. */
-    fun title(context: Context): String = section?.title(context) ?: extension?.title.orEmpty()
+    fun title(context: Context): String = section?.let { HomeCards.title(context, it) } ?: extension?.title.orEmpty()
 
     companion object {
         /**
-         * The six primary destinations, in reading order (3 columns × 2 rows). Streaming leads: it is
+         * The six destinations a home starts with ([HomeCards] is what the user made of them), in reading order (3 columns × 2 rows). Streaming leads: it is
          * the card that starts Netflix and the other video services, which is what the app is for,
          * and TV and Radio follow it.
          */
@@ -63,9 +73,35 @@ internal data class HomeMenuItem(
             )
         )
 
-        /** The primary cards, then the cards the flavor adds; the Play build adds none. */
-        fun forHome(extensions: List<CarExtensionEntry>): List<HomeMenuItem> =
-            primary + extensions.mapNotNull { entry ->
+        /** The card for [section]: a primary one as designed, any other in its section's own colour. */
+        fun of(section: HomeSection): HomeMenuItem {
+            primary.firstOrNull { it.section == section }?.let { return it }
+            val (glyph, accent) = when (section) {
+                HomeSection.TV -> HomeMenuGlyph.TV to HomeDashboardTheme.ACCENT_TV
+                HomeSection.RADIO -> HomeMenuGlyph.RADIO to HomeDashboardTheme.ACCENT_RADIO
+                HomeSection.WEB -> HomeMenuGlyph.GLOBE to HomeDashboardTheme.ACCENT_WEB
+                HomeSection.YOUTUBE -> HomeMenuGlyph.YOUTUBE to HomeDashboardTheme.ACCENT_YOUTUBE
+                HomeSection.YOUTUBE_MUSIC -> HomeMenuGlyph.YOUTUBE_MUSIC to HomeDashboardTheme.ACCENT_YOUTUBE_MUSIC
+                HomeSection.STREAMING -> HomeMenuGlyph.STREAMING to HomeDashboardTheme.ACCENT_STREAMING
+                HomeSection.FOLDERS -> HomeMenuGlyph.FOLDERS to DesignTokens.Phone.ACCENT_FILES
+                HomeSection.FAVORITES -> HomeMenuGlyph.FAVORITES to DesignTokens.Phone.ACCENT_FAVORITE
+                HomeSection.PLAYLISTS -> HomeMenuGlyph.PLAYLISTS to DesignTokens.Phone.ACCENT_FILES
+                HomeSection.GALLERY -> HomeMenuGlyph.GALLERY to DesignTokens.Phone.ACCENT_WEB
+                HomeSection.WEATHER -> HomeMenuGlyph.WEATHER to DesignTokens.Phone.WEATHER
+                HomeSection.MIRROR -> HomeMenuGlyph.MIRROR to DesignTokens.Phone.ACCENT_SYSTEM
+                HomeSection.APPS -> HomeMenuGlyph.APPS to DesignTokens.Phone.ACCENT_SYSTEM
+                HomeSection.REMOTE -> HomeMenuGlyph.REMOTE to DesignTokens.Phone.ACCENT_SYSTEM
+                HomeSection.SETTINGS -> HomeMenuGlyph.SETTINGS to DesignTokens.Phone.ACCENT_SYSTEM
+            }
+            return HomeMenuItem(section, glyph, accent)
+        }
+
+        /** The [cards] chosen for the home, then the cards the flavor adds; the Play build adds none. */
+        fun forHome(
+            extensions: List<CarExtensionEntry>,
+            cards: List<HomeSection> = HomeCards.default
+        ): List<HomeMenuItem> =
+            cards.map(::of) + extensions.mapNotNull { entry ->
                 entry.homeGlyph?.let { HomeMenuItem(null, it, entry.homeAccent, extension = entry) }
             }
     }

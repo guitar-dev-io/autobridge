@@ -41,6 +41,7 @@ class CarBookmarksScreen(carContext: CarContext, private val page: Int = 0) : Sc
             rows.add(
                 Row.Builder()
                     .setTitle(bookmark.title)
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_bookmarks))
                     .addText(carContext.getString(R.string.car_bookmarks_tap_to_remove, host(bookmark.url)))
                     .setOnClickListener {
                         screenManager.push(
@@ -63,6 +64,7 @@ class CarBookmarksScreen(carContext: CarContext, private val page: Int = 0) : Sc
             rows.add(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_bookmarks_add, suggestion.title))
+                    .setImage(CarIcons.of(carContext, CarIcons.ADD))
                     .addText(host(suggestion.url))
                     .setOnClickListener {
                         if (WebBookmarkStore.add(carContext, suggestion.title, suggestion.url)) {

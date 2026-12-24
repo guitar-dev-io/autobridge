@@ -37,25 +37,21 @@ class HomeLayoutsTest {
             assertEquals(listOf(Item.STREAMING, Item.RADIO, Item.TV, Item.MY_CAR), PhoneHomeLayout.dashboardCards(displays))
         }
         assertEquals(
-            listOf(Item.BROWSER, Item.YOUTUBE, Item.MIRROR, Item.DISPLAYS, Item.MUSIC, Item.MORE),
-            PhoneHomeLayout.dashboardQuickLaunch(true)
+            listOf(Item.BROWSER, Item.YOUTUBE, Item.MUSIC, Item.MORE),
+            PhoneHomeLayout.dashboardQuickLaunch
         )
     }
 
-    /** Without the Duo screen the quick row simply has no Displays entry, and nothing is shown twice. */
-    @Test fun dashboardWithoutDisplaysHasNoDisplaysEntry() {
-        val cards = PhoneHomeLayout.dashboardCards(false)
-        val quick = PhoneHomeLayout.dashboardQuickLaunch(false)
-        assertEquals(listOf(Item.BROWSER, Item.YOUTUBE, Item.MIRROR, Item.MUSIC, Item.MORE), quick)
-        assertFalse(Item.DISPLAYS in cards + quick)
-        assertTrue((cards + quick).groupBy { it }.values.all { it.size == 1 })
-    }
-
-    /** Every place stays reachable in each layout (Dashboard spreads it over cards and the row). */
-    @Test fun noLayoutDropsAPlace() {
+    /**
+     * Every place stays reachable and none is shown twice: Dashboard spreads them over the cards, the
+     * quick row and the Android Auto card, whose buttons are Mirror and (where there is one) Duo Screen.
+     */
+    @Test fun noLayoutDropsOrRepeatsAPlace() {
         for (displays in listOf(true, false)) {
-            val all = PhoneHomeLayout.allItems(displays).toSet()
-            assertEquals(all, (PhoneHomeLayout.dashboardCards(displays) + PhoneHomeLayout.dashboardQuickLaunch(displays)).toSet())
+            val connectionCard = listOfNotNull(Item.MIRROR, Item.DISPLAYS.takeIf { displays })
+            val dashboard = connectionCard + PhoneHomeLayout.dashboardCards(displays) + PhoneHomeLayout.dashboardQuickLaunch
+            assertEquals(PhoneHomeLayout.allItems(displays).toSet(), dashboard.toSet())
+            assertEquals(dashboard.size, dashboard.toSet().size)
         }
     }
 

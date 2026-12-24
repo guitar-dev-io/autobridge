@@ -125,23 +125,15 @@ object PhoneHomeLayout {
 
     /**
      * Dashboard's 2x2 cards: Streaming leads (it starts Netflix and the other video services),
-     * then Radio, TV and My Car. Mirror and Displays (the Duo screen) are in [dashboardQuickLaunch]
-     * and the Android Auto card above the grid, so no card is spent on them.
+     * then Radio, TV and My Car. Mirror and Displays (the Duo screen) are the Android Auto card's two
+     * buttons, so no card is spent on them.
      */
     @Suppress("UNUSED_PARAMETER")
     fun dashboardCards(displaysAvailable: Boolean): List<Item> =
         listOf(Item.STREAMING, Item.RADIO, Item.TV, Item.MY_CAR)
 
-    /** Dashboard's quick-launch row under the cards: what the cards do not already open. */
-    fun dashboardQuickLaunch(displaysAvailable: Boolean): List<Item> =
-        buildList {
-            add(Item.BROWSER)
-            add(Item.YOUTUBE)
-            add(Item.MIRROR)
-            if (displaysAvailable) add(Item.DISPLAYS)
-            add(Item.MUSIC)
-            add(Item.MORE)
-        }
+    /** Dashboard's quick-launch row under the cards: what neither the cards nor the Android Auto card open. */
+    val dashboardQuickLaunch: List<Item> = listOf(Item.BROWSER, Item.YOUTUBE, Item.MUSIC, Item.MORE)
 
     /** The Android font scale from which the grid drops to two columns and labels truncate. */
     const val LARGE_TEXT_SCALE = 1.3f

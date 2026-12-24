@@ -29,10 +29,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import dev.autobridge.R
 import dev.autobridge.design.HomeLayout
 import dev.autobridge.design.ThemeResolver
 import dev.autobridge.design.Wallpaper
+import dev.autobridge.mycar.MyCarLine
 import dev.autobridge.remote.CommandHistoryStore
 import dev.autobridge.settings.AppearanceStore
 import dev.autobridge.ui.home.ClassicGrid
@@ -55,6 +59,7 @@ import dev.autobridge.ui.appearance.WallpaperPhoto
 import dev.autobridge.ui.home.homeCard
 import dev.autobridge.ui.home.rememberHomeLook
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** One Quick Launch tile as the view layer needs it. */
@@ -81,7 +86,7 @@ data class ResumeRadioUi(
  * - Compact: one card of rows, with the bottom mini player.
  *
  * Every layout keeps the Android Auto card on top, then Send to Car with its result and Recent
- * sends. [tiles] are MainActivity's six Quick Launch tiles in [PhoneHomeLayout.Tile] order; Mirror,
+ * sends (beside them on a wide window). [tiles] are MainActivity's six Quick Launch tiles in [PhoneHomeLayout.Tile] order; Mirror,
  * My Car and Displays come from [onMirror], [onOpenConnection] and [onBridgeDuo].
  *
  * Send to Car is the one command path ([submitCommand]), and Recent is read from
@@ -116,7 +121,7 @@ fun HomeDashboard(
     val lastResult = rememberLastCommandResult()
     var lastSubmittedText by remember { mutableStateOf("") }
     val recents = PhoneHomeLayout.recentSends(history)
-    val entries = homeEntries(tiles, resumeRadio, onOpenConnection, onMirror, onBridgeDuo, onStreaming)
+    val entries = homeEntries(tiles, resumeRadio, rememberMyCarLine(), onOpenConnection, onMirror, onBridgeDuo, onStreaming)
     val displays = onBridgeDuo != null
     val layout = look.spec.homeLayout
 
@@ -126,12 +131,12 @@ fun HomeDashboard(
     val editLabel = stringResource(R.string.home_quick_launch_edit)
 
     val wide = LocalConfiguration.current.screenWidthDp >= AutoBridgeDesign.WIDE_DP
-    val narrow = AutoBridgeDesign.isNarrow(LocalContext.current)
 
-    // What the car is doing and what is playing. On a wide window this is the first column.
-    val lead: @Composable () -> Unit = {
+    val connection: @Composable () -> Unit = {
         if (updateVersion != null) UpdateCard(look, updateVersion, onOpenUpdate, onDismissUpdate)
         HomeConnectionCard(look, onOpen = onOpenAndroidAuto, onMirror = onMirror, onBridgeDuo = onBridgeDuo)
+    }
+    val playing: @Composable () -> Unit = {
         when (layout) {
             HomeLayout.DASHBOARD -> {
                 HomeNowPlayingHero(
@@ -147,18 +152,19 @@ fun HomeDashboard(
             HomeLayout.CLASSIC, HomeLayout.COMPACT -> if (resumeRadio != null) HomeRadioCard(look, resumeRadio, onOpenRadio, onToggleRadio)
         }
     }
-    // Where to go and what to send: under the first part, or beside it.
-    val follow: @Composable () -> Unit = {
+    val places: @Composable () -> Unit = {
         HomeSectionHeader(look, quickLaunchLabel, editLabel, onEditQuickLaunch)
         when (layout) {
             HomeLayout.DASHBOARD -> {
-                val quick = PhoneHomeLayout.dashboardQuickLaunch(displays).map { entries.getValue(it) }
-                QuickLaunch(look, quick, perRow = if (wide || narrow || look.largeText) 3 else quick.size)
+                val quick = PhoneHomeLayout.dashboardQuickLaunch.map { entries.getValue(it) }
+                QuickLaunch(look, quick, perRow = if (look.largeText) 2 else quick.size)
             }
             HomeLayout.CLASSIC -> ClassicGrid(look, PhoneHomeLayout.allItems(displays).map { entries.getValue(it) })
             HomeLayout.COMPACT -> CompactList(look, PhoneHomeLayout.allItems(displays).map { entries.getValue(it) })
         }
-
+    }
+    // Sending is what the phone is picked up for, so it sits right under the car it sends to.
+    val send: @Composable () -> Unit = {
         // The full controller (queue, recents, favorites, transport) is one tap away; the field
         // stays because one-shot sending is the common case and should not need a navigation step.
         HomeSectionHeader(look, stringResource(R.string.home_send_to_car), stringResource(R.string.home_open_controller), onOpenController)
@@ -167,7 +173,6 @@ fun HomeDashboard(
             HomeResultBanner(look, it, onRetry = { submitCommand(lastSubmittedText) }, onOpenConnection = onOpenConnection)
         }
         if (recents.isNotEmpty()) {
-            HomeSectionHeader(look, stringResource(R.string.home_recent))
             HomeRecentRow(look, recents)
         }
     }
@@ -176,16 +181,39 @@ fun HomeDashboard(
     val page = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp)
     if (wide) {
         Row(page, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = gap) { lead() }
-            Column(Modifier.weight(1f), verticalArrangement = gap) { follow() }
+            Column(Modifier.weight(1f), verticalArrangement = gap) { connection(); playing() }
+            Column(Modifier.weight(1f), verticalArrangement = gap) { send(); places() }
         }
     } else {
         Column(page, verticalArrangement = gap) {
-            lead()
-            follow()
+            connection()
+            send()
+            playing()
+            places()
         }
     }
 }
+
+/** [MyCarLine] while Home is in front: the stores once per visit, the adapter's readings as they come. */
+@Composable
+private fun rememberMyCarLine(): MyCarLine? {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    var line by remember { mutableStateOf<MyCarLine?>(null) }
+    LaunchedEffect(owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val stored = withContext(Dispatchers.IO) { MyCarLine.stored(context) }
+            while (true) {
+                line = MyCarLine.choose(stored, MyCarLine.live(context))
+                delay(MY_CAR_REFRESH_MS)
+            }
+        }
+    }
+    return line
+}
+
+/** A number to glance at, not a dial: the gauges page is where the readings are live. */
+private const val MY_CAR_REFRESH_MS = 3_000L
 
 /**
  * Every [PhoneHomeLayout.Item] with its title, caption, icon and action. MainActivity builds
@@ -195,6 +223,7 @@ fun HomeDashboard(
 private fun homeEntries(
     tiles: List<HomeTileUi>,
     radio: ResumeRadioUi?,
+    myCar: MyCarLine?,
     onOpenConnection: () -> Unit,
     onMirror: () -> Unit,
     onBridgeDuo: (() -> Unit)?,
@@ -208,22 +237,22 @@ private fun homeEntries(
         PhoneHomeLayout.Item.TV to stringResource(R.string.home_v2_caption_tv),
         PhoneHomeLayout.Item.YOUTUBE to stringResource(R.string.home_v2_caption_youtube),
         PhoneHomeLayout.Item.MIRROR to stringResource(R.string.home_v2_caption_mirror),
-        PhoneHomeLayout.Item.MY_CAR to stringResource(R.string.home_v2_caption_my_car),
+        PhoneHomeLayout.Item.MY_CAR to (myCar?.text ?: stringResource(R.string.home_v2_caption_my_car)),
         PhoneHomeLayout.Item.DISPLAYS to stringResource(R.string.home_v2_caption_displays),
         PhoneHomeLayout.Item.MORE to stringResource(R.string.home_v2_caption_more)
     )
     val map = LinkedHashMap<PhoneHomeLayout.Item, HomeEntry>()
     PhoneHomeLayout.Tile.entries.zip(tiles).forEach { (tile, ui) ->
         val item = PhoneHomeLayout.itemFor(tile)
-        map[item] = HomeEntry(item, ui.title, captions.getValue(item), ui.icon, ui.onClick)
+        map[item] = HomeEntry(item, ui.title, captions.getValue(item), ui.icon, onClick = ui.onClick)
     }
     fun extra(item: PhoneHomeLayout.Item, title: String, icon: Int, onClick: () -> Unit) {
-        map[item] = HomeEntry(item, title, captions.getValue(item), icon, onClick)
+        map[item] = HomeEntry(item, title, captions.getValue(item), icon, if (item == PhoneHomeLayout.Item.MY_CAR) myCar?.tone else null, onClick)
     }
     extra(PhoneHomeLayout.Item.STREAMING, stringResource(R.string.section_streaming), R.drawable.ic_tile_streaming, onStreaming)
     extra(PhoneHomeLayout.Item.MIRROR, stringResource(R.string.home_mirror_action), R.drawable.ic_tile_mirror, onMirror)
     extra(PhoneHomeLayout.Item.MY_CAR, stringResource(R.string.settings_car_connection), R.drawable.ic_tile_car, onOpenConnection)
-    extra(PhoneHomeLayout.Item.DISPLAYS, stringResource(R.string.home_v2_tile_displays), R.drawable.ic_browser_split, onBridgeDuo ?: onMirror)
+    extra(PhoneHomeLayout.Item.DISPLAYS, stringResource(R.string.home_bridge_duo_action), R.drawable.ic_browser_split, onBridgeDuo ?: onMirror)
     return map
 }
 

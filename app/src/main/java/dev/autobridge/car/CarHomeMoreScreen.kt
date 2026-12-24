@@ -36,7 +36,7 @@ import dev.autobridge.library.HomeSection
  *  - **[frequentGroup]** — what is already playing, Mirror, Gauges, My Car (fuel, trips, parking,
  *    weather, driving mode), Settings and the user's own shortcuts: what the home cards do not
  *    show, kept short enough to fit a six-row host's first page.
- *  - **[otherGroup]** — what was saved, the Agent and the flavor's extra tools.
+ *  - **[otherGroup]** — what was saved, the Agent, the choice of home cards and the flavor's extra tools.
  *  - **[deviceGroup]** — on-device libraries; browsing files is a parked activity.
  *  - **[contentGroup]** — last on purpose: the home cards again, kept only so the rotary controller
  *    (which cannot focus the surface-drawn cards) can still reach every section.
@@ -114,13 +114,16 @@ class CarHomeMoreScreen(
             },
             entry(R.string.car_more_agent, R.drawable.ic_browser_agent) {
                 CarNavigation.open(screenManager, "CarAgentScreen") { CarAgentScreen(carContext) }
+            },
+            entry(R.string.car_home_cards_title, R.drawable.ic_tile_apps) {
+                CarNavigation.open(screenManager, CarHomeCardsScreen.MARKER) { CarHomeCardsScreen(carContext) }
             }
         ) + extensions(CarExtensionEntry.Placement.TOOLS)
     )
 
     private fun contentGroup() = Group(
         R.string.car_more_group_content,
-        // The primary six in the order the home cards show them, so the two surfaces read the same.
+        // The six the home starts with, whatever cards the user chose: one swapped out is found here.
         HomeMenuItem.primary.mapNotNull { it.section?.let(::section) } +
             extensions(CarExtensionEntry.Placement.CONTENT)
     )

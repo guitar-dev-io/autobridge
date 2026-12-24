@@ -42,6 +42,10 @@ object CarIcons {
     fun of(context: CarContext, @DrawableRes resourceId: Int, tint: CarColor = CarAccent.color()): CarIcon =
         CarIcon.Builder(IconCompat.createWithResource(context, resourceId)).setTint(tint).build()
 
+    /** The mark for a channel or station whose logo is missing or still on its way. */
+    fun forKind(context: CarContext, kind: dev.autobridge.iptv.IptvKind): CarIcon =
+        of(context, if (kind == dev.autobridge.iptv.IptvKind.RADIO) R.drawable.ic_tile_radio else R.drawable.ic_tile_tv)
+
     @DrawableRes val CLEAR = R.drawable.ic_action_clear
     @DrawableRes val MANAGE = R.drawable.ic_action_manage
     @DrawableRes val DONE = R.drawable.ic_action_done

@@ -6,6 +6,7 @@ import dev.autobridge.bridge.BridgeSource
 import dev.autobridge.bridge.BridgeStore
 import dev.autobridge.core.state.RecentActivityStore
 import dev.autobridge.library.HomeSection
+import dev.autobridge.radio.RadioQueue
 import dev.autobridge.youtube.YouTubeUrls
 
 /**
@@ -26,10 +27,14 @@ internal data class HomeDashboardContent(
     val recentlySent: List<SentItem> = emptyList(),
     val queue: List<QueueItem> = emptyList(),
     /** Full queue length, which may be larger than the [queue] rows the home shows. */
-    val queueTotal: Int = 0
+    val queueTotal: Int = 0,
+    /** The radio station played last, offered where the Now Playing card is while it has nothing to show. */
+    val lastStation: LastStation? = null
 ) {
     val hasContinueWatching: Boolean get() = continueWatching != null
     val hasRecentlySent: Boolean get() = recentlySent.isNotEmpty()
+    /** The station has the card's place only while nothing else does. */
+    val offersStation: Boolean get() = !hasContinueWatching && lastStation != null
     val hasQueue: Boolean get() = queue.isNotEmpty()
 
     companion object {
@@ -49,7 +54,8 @@ internal data class HomeDashboardContent(
                 continueWatching = snapshot?.let { ContinueItem.of(context, it) },
                 recentlySent = sent.map { SentItem.of(context, it) },
                 queue = queue.take(MAX_QUEUE_ROWS).map { QueueItem.of(context, it) },
-                queueTotal = queue.size
+                queueTotal = queue.size,
+                lastStation = LastStation.read(context)
             )
         }
     }
@@ -87,6 +93,20 @@ internal data class ContinueItem(
             positionMs = snapshot.positionMs,
             durationMs = snapshot.durationMs
         )
+    }
+}
+
+/** The radio station played last, one tap away on the home. */
+internal data class LastStation(val title: String, val artwork: Artwork) {
+    companion object {
+        fun read(context: Context): LastStation? = RadioQueue.lastPlayed(context)?.let(::of)
+
+        fun of(queue: RadioQueue): LastStation = queue.stations[queue.startIndex].let { station ->
+            LastStation(
+                station.title,
+                Artwork(HomeMenuGlyph.RADIO, HomeDashboardTheme.ACCENT_RADIO, station.logo.takeIf { it.startsWith("http") })
+            )
+        }
     }
 }
 

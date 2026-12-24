@@ -184,7 +184,7 @@ class CarRadioHomeScreen(carContext: CarContext) : Screen(carContext), SurfaceCa
     }
 
     private fun buildModel(): Model {
-        val tabs = TABS.map { CarRadioGridRenderer.Tab(carContext.getString(tabLabel(it)), tabIcon(it)) }
+        val tabs = TABS.map { CarRadioGridRenderer.Tab(carContext.getString(tabLabel(it)), it.iconRes) }
         val selectedIndex = TABS.indexOf(selected)
         fun message(text: String, action: String? = null, onAction: (() -> Unit)? = null) = Model(
             CarRadioGridRenderer.Content(tabs, selectedIndex, emptyList(), text, action), emptyList(), onAction
@@ -420,13 +420,15 @@ class CarRadioHomeScreen(carContext: CarContext) : Screen(carContext), SurfaceCa
     /** The design's short tab names; Favourites is "โปรด" on a pill. */
     private fun tabLabel(category: RadioCategory): Int =
         if (category == RadioCategory.FAVORITES) R.string.radio_tab_favorites else category.labelRes
+}
 
-    @DrawableRes
-    private fun tabIcon(category: RadioCategory): Int = when (category) {
+/** One icon per category, the same on the drawn page's tabs and in the category list. */
+@get:DrawableRes
+internal val RadioCategory.iconRes: Int
+    get() = when (this) {
         RadioCategory.IN_COUNTRY -> R.drawable.ic_car_home
         RadioCategory.LOCAL -> R.drawable.ic_radio_local
         RadioCategory.WORLD -> R.drawable.ic_tile_language
         RadioCategory.PODCASTS -> R.drawable.ic_car_mic
         RadioCategory.FAVORITES -> R.drawable.ic_browser_star
     }
-}

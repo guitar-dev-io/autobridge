@@ -75,6 +75,7 @@
     <string name="obd_layout_last">At least one page is needed</string>
     <string name="obd_layout_pick_layout">Choose a layout</string>
     <string name="obd_layout_pick_gauge">Choose a gauge</string>
+    <string name="obd_pl_dash">All in one dial (6 values)</string>
     <string name="obd_pl_dial1">1 dial</string>
     <string name="obd_pl_dials2">2 dials</string>
     <string name="obd_pl_dials3">3 dials</string>
@@ -126,6 +127,12 @@
     <string name="obd_dial_ring">Ring</string>
     <string name="obd_dial_needle">Needle</string>
     <string name="obd_dial_digital">Digital</string>
+    <string name="obd_dial_sport">Sport digital</string>
+    <string name="obd_dial_segments">Segments</string>
+    <string name="obd_dial_classic">Classic, with numbers</string>
+    <string name="obd_dial_half">Half circle</string>
+    <string name="obd_dial_column">Column</string>
+    <string name="obd_tile_fill">Filled card</string>
     <string name="obd_tile_bar">Bar</string>
     <string name="obd_tile_stripe">Side stripe</string>
     <string name="obd_tile_plain">Plain</string>

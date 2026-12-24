@@ -19,7 +19,7 @@ internal data class MenuBox(val left: Float, val top: Float, val right: Float, v
 /** Everything on the dashboard a tap can land on. */
 internal enum class HomeRegion {
     CONTINUE, CONTROL_PREVIOUS, CONTROL_PLAY, CONTROL_NEXT, QUICK_ACCESS,
-    RECENT_HEADER, RECENT_ITEM, QUEUE_HEADER, SCROLL_UP, SCROLL_DOWN
+    RECENT_HEADER, RECENT_ITEM, QUEUE_HEADER, VEHICLE, LAST_STATION, SCROLL_UP, SCROLL_DOWN
 }
 
 /** A resolved tap: which region, and which item of it when the region is a list. */
@@ -130,7 +130,15 @@ internal class HomeDashboardLayout private constructor(
     /** Cards per row: [columnsFor] the card count on the Dashboard. */
     val columns: Int,
     /** Icon chip of a feature card, in pixels. */
-    val chipSize: Float
+    val chipSize: Float,
+    /** The car's readings as a strip under the column, scrolled with it; only where height is left over. */
+    val vehicleStrip: MenuBox? = null,
+    /** The same readings on the header line, which never scrolls, when there is no room for the strip. */
+    val vehicleHeader: MenuBox? = null,
+    /** The Now Playing slot offering the last radio station; the whole card is one tap target. */
+    val station: HeroBoxes? = null,
+    /** The same on the compact home's strip. */
+    val stationStrip: StripBoxes? = null
 ) {
     val scrollable: Boolean get() = maxScroll > 0f
 
@@ -153,6 +161,7 @@ internal class HomeDashboardLayout private constructor(
         // The scroll buttons sit in their own lane outside the viewport and never move with it.
         if (scrollUp?.contains(x, y) == true) return HomeHit(HomeRegion.SCROLL_UP)
         if (scrollDown?.contains(x, y) == true) return HomeHit(HomeRegion.SCROLL_DOWN)
+        if (vehicleHeader?.contains(x, y) == true) return HomeHit(HomeRegion.VEHICLE)
         if (!viewport.contains(x, y)) return null
 
         hero?.let {
@@ -165,6 +174,9 @@ internal class HomeDashboardLayout private constructor(
             if (it.play.offset(-scroll).contains(x, y)) return HomeHit(HomeRegion.CONTROL_PLAY)
             if (it.card.offset(-scroll).contains(x, y)) return HomeHit(HomeRegion.CONTINUE)
         }
+        (station?.card ?: stationStrip?.card)?.let {
+            if (it.offset(-scroll).contains(x, y)) return HomeHit(HomeRegion.LAST_STATION)
+        }
         cards.forEachIndexed { index, box ->
             if (box.offset(-scroll).contains(x, y)) return HomeHit(HomeRegion.QUICK_ACCESS, index)
         }
@@ -173,6 +185,7 @@ internal class HomeDashboardLayout private constructor(
         recentRows.forEachIndexed { index, box ->
             if (box.offset(-scroll).contains(x, y)) return HomeHit(HomeRegion.RECENT_ITEM, index)
         }
+        if (vehicleStrip?.offset(-scroll)?.contains(x, y) == true) return HomeHit(HomeRegion.VEHICLE)
         return null
     }
 
@@ -212,6 +225,8 @@ internal class HomeDashboardLayout private constructor(
          * @param queueLabel the queue button's text: "Queue · N items", or "Queue empty".
          * @param measure width of a bold text at a size in pixels, from the real paint.
          * @param look the appearance to lay out for: which home, and the text scale.
+         * @param showVehicle an adapter is set up, so the car's readings get a place. It depends on
+         *   the setting and not on the link, so a dropped connection moves nothing.
          */
         fun compute(
             safe: MenuBox,
@@ -221,16 +236,17 @@ internal class HomeDashboardLayout private constructor(
             measure: (String, Float) -> Float,
             recentTitle: String = "",
             queueLabel: String = "",
-            look: HomeDashboardLook = HomeDashboardLook.DEFAULT
+            look: HomeDashboardLook = HomeDashboardLook.DEFAULT,
+            showVehicle: Boolean = false
         ): HomeDashboardLayout = when (look.homeLayout) {
-            HomeLayout.CLASSIC -> placeClassic(look, safe, density, labels, measure)
-            HomeLayout.COMPACT -> placeCompact(look, safe, density, labels, content, measure)
+            HomeLayout.CLASSIC -> placeClassic(look, safe, density, labels, measure, showVehicle)
+            HomeLayout.COMPACT -> placeCompact(look, safe, density, labels, content, measure, showVehicle)
             HomeLayout.DASHBOARD -> {
                 // The roomy design whenever it fits; a unit too short for it gets the compact one
                 // rather than a scrolling column, since what scrolls off is what a driver cannot see.
-                val roomy = placeDashboard(look, HomeDashboardTheme.ROOMY, safe, density, labels, content, measure, recentTitle, queueLabel)
+                val roomy = placeDashboard(look, HomeDashboardTheme.ROOMY, safe, density, labels, content, measure, recentTitle, queueLabel, showVehicle)
                 if (!roomy.scrollable) roomy
-                else placeDashboard(look, HomeDashboardTheme.COMPACT, safe, density, labels, content, measure, recentTitle, queueLabel)
+                else placeDashboard(look, HomeDashboardTheme.COMPACT, safe, density, labels, content, measure, recentTitle, queueLabel, showVehicle)
             }
         }
 
@@ -243,7 +259,8 @@ internal class HomeDashboardLayout private constructor(
             content: HomeDashboardContent,
             measure: (String, Float) -> Float,
             recentTitle: String,
-            queueLabel: String
+            queueLabel: String,
+            showVehicle: Boolean
         ): HomeDashboardLayout {
             val d = density
             val headerBand = profile.header + profile.headerGap
@@ -267,7 +284,7 @@ internal class HomeDashboardLayout private constructor(
             // placeholder would take a whole screen height of a short unit (eight cards are two
             // 128 dp rows on their own) and push every card below the fold, so it gives way. It
             // only says "nothing yet"; the grid is what a driver needs to reach.
-            val stackedHero = if (!hasHero && profile === HomeDashboardTheme.COMPACT) 0f else profile.heroStackedHeight
+            val stackedHero = if (!hasHero && !content.offersStation && profile === HomeDashboardTheme.COMPACT) 0f else profile.heroStackedHeight
             val stackedGap = if (stackedHero > 0f) Dp.GAP else 0f
 
             fun heightDp(a: Arrangement): Float {
@@ -320,6 +337,29 @@ internal class HomeDashboardLayout private constructor(
 
             val u = scale * d
             val gap = Dp.GAP * u
+
+            // Height left under the column. On a tall screen it goes to the sent items (one under
+            // the other, so their titles are readable), then to the car's readings, then to the
+            // cards. It is worked out for the most items there can be, never for how many there
+            // are now, so nothing moves when the phone sends one.
+            var recentReserve = 0f
+            var spare = if (scrolling) 0f else usable - heightDp(arrangement.copy(rowsAcross = true)) * u
+            if (!arrangement.heroBeside) {
+                val stackedRows = (MAX_RECENT - 1) * (Dp.ROW_HEIGHT + Dp.GAP) * u
+                if (spare >= stackedRows) {
+                    arrangement = arrangement.copy(rowsAcross = false)
+                    spare -= stackedRows
+                    recentReserve = stackedRows + Dp.ROW_HEIGHT * u
+                } else spare = 0f
+            }
+            val stripNeeds = (Dp.VEHICLE_STRIP + Dp.GAP) * u
+            val hasStrip = showVehicle && spare >= stripNeeds
+            if (hasStrip) spare -= stripNeeds
+            val growHeight = !arrangement.heroBeside && spare > 0f
+            val heroExtra = if (growHeight) min(spare / 3f, stackedHero * u * HomeDashboardTheme.TALL_HERO_GROWTH) else 0f
+            val cardExtra = if (!growHeight) 0f else
+                min((spare - heroExtra) / gridRows, profile.cardHeight * u * HomeDashboardTheme.TALL_CARD_GROWTH)
+            val contentGrowth = min(1f + cardExtra / (profile.cardHeight * u), HomeDashboardTheme.TALL_CONTENT_GROWTH)
             val top = safe.top + profile.topPadding * d
             val bottom = safe.bottom - profile.bottomPadding * d
             val margin = Dp.MARGIN * u
@@ -345,16 +385,17 @@ internal class HomeDashboardLayout private constructor(
                 gridLeft = slot.right + gap
                 gridTop = cursor
             } else {
-                slot = MenuBox(left, cursor, right, cursor + stackedHero * u)
+                slot = MenuBox(left, cursor, right, cursor + stackedHero * u + heroExtra)
                 gridLeft = left
                 gridTop = slot.bottom + stackedGap * u
             }
             val hero = if (hasHero) heroBoxes(slot, u, profile, look) else null
-            val emptyHero = if (hasHero || stackedHero == 0f && !arrangement.heroBeside) null else slot
-            cursor = gridTop + gridHeight * u
+            val station = if (content.offersStation) heroBoxes(slot, u, profile, look) else null
+            val emptyHero = if (hasHero || station != null || stackedHero == 0f && !arrangement.heroBeside) null else slot
+            cursor = gridTop + gridHeight * u + cardExtra * gridRows
 
             val cardWidth = (right - gridLeft - gap * (columns - 1)) / columns
-            val cardHeight = profile.cardHeight * u
+            val cardHeight = profile.cardHeight * u + cardExtra
             val cards = labels.indices.map { index ->
                 val cardLeft = gridLeft + (index % columns) * (cardWidth + gap)
                 val cardTop = gridTop + (index / columns) * (cardHeight + gap)
@@ -363,7 +404,7 @@ internal class HomeDashboardLayout private constructor(
 
             // One label size for every card, so "TV" and "YouTube Music" read as one component.
             val labelMaxWidth = cardWidth - profile.cardPadding * u * 2
-            val labelSize = fitLabel(labels, measure, look.text(profile.label) * u, look.text(Dp.LABEL_MIN) * u, labelMaxWidth, d)
+            val labelSize = fitLabel(labels, measure, look.text(profile.label) * u * contentGrowth, look.text(Dp.LABEL_MIN) * u, labelMaxWidth, d)
 
             // --- Recently sent from phone ----------------------------------------------------
             cursor += gap
@@ -392,6 +433,7 @@ internal class HomeDashboardLayout private constructor(
             cursor = lineBottom + Dp.SECTION_TITLE_GAP * u
 
             val rowHeight = Dp.ROW_HEIGHT * u
+            val recentTop = cursor
             var recentRows: List<MenuBox> = emptyList()
             var emptyRecent: MenuBox? = null
             if (recentCount > 0) {
@@ -408,8 +450,17 @@ internal class HomeDashboardLayout private constructor(
                     }.also { cursor = it.last().bottom }
                 }
             } else {
-                emptyRecent = MenuBox(left, cursor, right, cursor + rowHeight)
-                cursor += rowHeight
+                // Where three rows have their place, the placeholder takes all of it.
+                cursor += max(rowHeight, recentReserve)
+                emptyRecent = MenuBox(left, recentTop, right, cursor)
+            }
+            cursor = max(cursor, recentTop + recentReserve)
+
+            var vehicleStrip: MenuBox? = null
+            if (hasStrip) {
+                val stripTop = cursor + gap
+                vehicleStrip = MenuBox(left, stripTop, right, stripTop + Dp.VEHICLE_STRIP * u)
+                cursor = vehicleStrip.bottom
             }
 
             val contentTop = top + profile.header * u
@@ -453,9 +504,23 @@ internal class HomeDashboardLayout private constructor(
                 scrollDown = scrollDown,
                 labelSize = labelSize,
                 columns = columns,
-                chipSize = profile.icon * u
+                chipSize = profile.icon * u * contentGrowth,
+                vehicleStrip = vehicleStrip,
+                station = station,
+                vehicleHeader = if (showVehicle && !hasStrip) headerVehicle(logo, look.text(profile.title) * u, right, u, measure) else null
             )
         }
+
+        /** The readings' place on the header line: right-aligned, clear of the wordmark; null when too narrow. */
+        private fun headerVehicle(logo: MenuBox, titleSize: Float, right: Float, u: Float, measure: (String, Float) -> Float): MenuBox? {
+            val titleEnd = logo.right + (Dp.LOGO_TO_TITLE + 24f) * u + measure(WORDMARK, titleSize)
+            val width = min(right - titleEnd, Dp.VEHICLE_HEADER_MAX * u)
+            if (width < Dp.VEHICLE_HEADER_MIN * u) return null
+            val half = Dp.VEHICLE_HEADER_HEIGHT * u / 2f
+            return MenuBox(right - width, logo.centerY - half, right, logo.centerY + half)
+        }
+
+        private const val WORDMARK = "AutoBridge"
 
         /** The largest label size from [start] down to [floor] at which every label fits [maxWidth]. */
         private fun fitLabel(
@@ -525,7 +590,8 @@ internal class HomeDashboardLayout private constructor(
             safe: MenuBox,
             density: Float,
             labels: List<String>,
-            measure: (String, Float) -> Float
+            measure: (String, Float) -> Float,
+            showVehicle: Boolean
         ): HomeDashboardLayout {
             val columns = classicColumnsFor(labels.size)
             val rows = max(1, ceil(labels.size / columns.toFloat()).toInt())
@@ -563,7 +629,8 @@ internal class HomeDashboardLayout private constructor(
                 sectionTitle = null, recentHeader = null, queueHeader = null, queueEmpty = null,
                 recentRows = emptyList(), emptyRecent = null,
                 maxScroll = if (frame.scrolling) max(0f, contentBottom - frame.bottom) else 0f,
-                scrollUp = up, scrollDown = down, labelSize = labelSize, columns = columns, chipSize = chip
+                scrollUp = up, scrollDown = down, labelSize = labelSize, columns = columns, chipSize = chip,
+                vehicleHeader = if (showVehicle) headerVehicle(frame.logo, look.text(frame.profile.title) * u, frame.right, u, measure) else null
             )
         }
 
@@ -586,7 +653,8 @@ internal class HomeDashboardLayout private constructor(
             density: Float,
             labels: List<String>,
             content: HomeDashboardContent,
-            measure: (String, Float) -> Float
+            measure: (String, Float) -> Float,
+            showVehicle: Boolean
         ): HomeDashboardLayout {
             val columns = COMPACT_COLUMNS
             val rows = max(1, ceil(labels.size / columns.toFloat()).toInt())
@@ -616,6 +684,7 @@ internal class HomeDashboardLayout private constructor(
             val stripTop = if (frame.scrolling) rowsBottom + Dp.COMPACT_STRIP_GAP * u else frame.bottom - stripH
             val stripBox = MenuBox(frame.left, stripTop, frame.right, stripTop + stripH)
             val strip = if (content.hasContinueWatching) stripBoxes(stripBox, u) else null
+            val stationStrip = if (content.offersStation) stripBoxes(stripBox, u) else null
 
             val chip = Dp.COMPACT_CHIP * u
             val chevron = Dp.COMPACT_CHEVRON * u
@@ -630,11 +699,13 @@ internal class HomeDashboardLayout private constructor(
                 logo = frame.logo, titleX = frame.logo.right + Dp.LOGO_TO_TITLE * u,
                 titleSize = look.text(frame.profile.title) * u, viewport = viewport,
                 hero = null, emptyHero = null, cards = cards,
-                strip = strip, emptyStrip = if (strip == null) stripBox else null,
+                strip = strip, emptyStrip = if (strip == null && stationStrip == null) stripBox else null,
+                stationStrip = stationStrip,
                 sectionTitle = null, recentHeader = null, queueHeader = null, queueEmpty = null,
                 recentRows = emptyList(), emptyRecent = null,
                 maxScroll = if (frame.scrolling) max(0f, contentBottom - frame.bottom) else 0f,
-                scrollUp = up, scrollDown = down, labelSize = labelSize, columns = columns, chipSize = chip
+                scrollUp = up, scrollDown = down, labelSize = labelSize, columns = columns, chipSize = chip,
+                vehicleHeader = if (showVehicle) headerVehicle(frame.logo, look.text(frame.profile.title) * u, frame.right, u, measure) else null
             )
         }
 

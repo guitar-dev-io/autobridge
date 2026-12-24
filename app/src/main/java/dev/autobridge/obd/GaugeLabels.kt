@@ -46,4 +46,19 @@ object GaugeLabels {
 
     fun text(context: Context, gauge: Gauge): String =
         resource(gauge)?.let(context::getString) ?: GaugeCatalog.info(gauge)?.label ?: gauge.id
+
+    /** A dial style's name, the same on the phone's list and on the car. */
+    fun text(context: Context, style: DialStyle): String = context.getString(
+        when (style) {
+            DialStyle.ARC -> R.string.obd_dial_arc
+            DialStyle.RING -> R.string.obd_dial_ring
+            DialStyle.NEEDLE -> R.string.obd_dial_needle
+            DialStyle.DIGITAL -> R.string.obd_dial_digital
+            DialStyle.SPORT -> R.string.obd_dial_sport
+            DialStyle.SEGMENTS -> R.string.obd_dial_segments
+            DialStyle.CLASSIC -> R.string.obd_dial_classic
+            DialStyle.HALF -> R.string.obd_dial_half
+            DialStyle.COLUMN -> R.string.obd_dial_column
+        }
+    )
 }

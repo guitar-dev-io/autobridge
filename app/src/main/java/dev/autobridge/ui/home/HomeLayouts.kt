@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.autobridge.ui.GlyphIcon
+import dev.autobridge.mycar.MyCarFacts
 import dev.autobridge.ui.PhoneHomeLayout
 
 /** One place Home opens, as the three layouts draw it. */
@@ -40,8 +41,16 @@ data class HomeEntry(
     val title: String,
     val caption: String,
     val icon: Int,
+    /** Colours [caption] when it reports something to act on; null for a plain description. */
+    val tone: MyCarFacts.Tone? = null,
     val onClick: () -> Unit
 )
+
+private fun HomeLook.captionColor(tone: MyCarFacts.Tone?): Color = when (tone) {
+    MyCarFacts.Tone.ALERT -> danger
+    MyCarFacts.Tone.WARN -> Color(palette.warn)
+    else -> textSecondary
+}
 
 /** Dashboard's 2x2 cards: chip on top, title and caption at the bottom. */
 @Composable
@@ -72,7 +81,7 @@ private fun DashboardCard(look: HomeLook, entry: HomeEntry, modifier: Modifier) 
             IconChip(look, entry.item, entry.icon, size = 40.dp, iconSize = 20.dp, shape = look.chipShape)
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(entry.title, color = look.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(entry.caption, color = look.textSecondary, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(entry.caption, color = look.captionColor(entry.tone), fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -177,7 +186,7 @@ fun CompactList(look: HomeLook, entries: List<HomeEntry>) {
                     IconChip(look, entry.item, entry.icon, size = 36.dp, iconSize = 18.dp, shape = look.smallChipShape)
                     Column(Modifier.padding(start = 14.dp).weight(1f)) {
                         Text(entry.title, color = look.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(entry.caption, color = look.textSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(entry.caption, color = look.captionColor(entry.tone), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     GlyphIcon("›", color = look.textTertiary, fontSize = 18.sp, modifier = Modifier.padding(start = 8.dp))
                 }

@@ -3,6 +3,7 @@ package dev.autobridge.car
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Surface
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
@@ -32,11 +33,14 @@ import dev.autobridge.core.state.VehicleStateSession
 import dev.autobridge.logging.StructuredLog
 import dev.autobridge.settings.AppearanceStore
 import dev.autobridge.library.HomeSection
+import dev.autobridge.radio.RadioQueue
+import dev.autobridge.radio.RadioRepository
 import dev.autobridge.mirror.MirrorSurfaceOwnership
 import dev.autobridge.mirror.ProjectionService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import dev.autobridge.display.SystemStats
 import dev.autobridge.design.AppearanceSpec
@@ -78,8 +82,9 @@ class CarHomeDashboardScreen(
 
     // --- Surface-drawn menu state ---
     private val appManager = carContext.getCarService(AppManager::class.java)
-    /** The six primary cards plus any the flavor adds (Multi-app, Desktop browser). */
-    private val menuItems by lazy { HomeMenuItem.forHome(CarExtensions.moreEntries(carContext, screenManager)) }
+    private val extensionEntries by lazy { CarExtensions.moreEntries(carContext, screenManager) }
+    /** The six cards the user chose plus any the flavor adds (Multi-app, Desktop browser). */
+    private var menuItems: List<HomeMenuItem> = emptyList()
     private val dashboardRenderer by lazy { HomeDashboardRenderer(carContext) }
     private val handler = Handler(Looper.getMainLooper())
     private var surface: Surface? = null
@@ -137,10 +142,22 @@ class CarHomeDashboardScreen(
         }
     }
 
+    /** Whether the car's readings have a place on the home; see [HomeVehicleLine.isWanted]. */
+    private var showVehicle = false
+    private var vehicleWatch: Job? = null
+
+    private fun refreshVehicle() {
+        val wanted = HomeVehicleLine.isWanted(carContext)
+        if (wanted != showVehicle) dashboardLayout = null
+        showVehicle = wanted
+    }
+
     /** Repaints the Now Playing card as the live session plays, pauses and moves on. */
     private val scope = MainScope()
     private var sessionWatch: Job? = null
     private var appearanceWatch: Job? = null
+    /** Follows a card changed on the phone while the home is on screen. */
+    private var cardsWatch: Job? = null
     /** Redraws the header's CPU / RAM / temperature line while the home is on screen. */
     private var statusWatch: Job? = null
 
@@ -173,10 +190,24 @@ class CarHomeDashboardScreen(
                 // Settings > Appearance can change while the car runs; renderMenu lays out again
                 // when the look it reads differs from the one the layout was built for.
                 appearanceWatch = scope.launch { AppearanceStore.spec.collect { renderMenu() } }
+                cardsWatch = scope.launch {
+                    HomeCards.changes.drop(1).collect {
+                        refreshContent()
+                        renderMenu()
+                    }
+                }
                 statusWatch = scope.launch {
                     while (isActive) {
                         delay(STATUS_REFRESH_MS)
                         if (AppearanceStore.current().let { if (it.carSameLook) it else AppearanceSpec.DEFAULT }.carSystemStatus) renderMenu()
+                    }
+                }
+                vehicleWatch = scope.launch {
+                    while (isActive) {
+                        delay(VEHICLE_REFRESH_MS)
+                        val had = showVehicle
+                        refreshVehicle()
+                        if (showVehicle || had) renderMenu()
                     }
                 }
                 WebMediaHub.addStatusListener(webStatusListener)
@@ -193,8 +224,12 @@ class CarHomeDashboardScreen(
                 sessionWatch = null
                 appearanceWatch?.cancel()
                 appearanceWatch = null
+                cardsWatch?.cancel()
+                cardsWatch = null
                 statusWatch?.cancel()
                 statusWatch = null
+                vehicleWatch?.cancel()
+                vehicleWatch = null
                 WebMediaHub.removeStatusListener(webStatusListener)
                 unwatchSession()
                 handler.removeCallbacksAndMessages(null)
@@ -363,6 +398,33 @@ class CarHomeDashboardScreen(
         else -> null
     }
 
+    /**
+     * Plays the last radio station with the other recent ones around it, as the wheel's play button
+     * does. It stays on the home: the card becomes the station's Now Playing card.
+     */
+    private fun playLastStation() {
+        val queue = RadioQueue.lastPlayed(carContext) ?: return
+        if (!mediaPlayback.isConnected) {
+            CarToast.makeText(carContext, carContext.getString(R.string.car_iptv_connecting), CarToast.LENGTH_SHORT).show()
+            mediaPlayback.connect(onConnected = {
+                if (active) {
+                    attachSessionListener()
+                    playStations(queue)
+                }
+            })
+            return
+        }
+        playStations(queue)
+    }
+
+    private fun playStations(queue: RadioQueue) {
+        RadioRepository.RadioHistory.recordPlayback(carContext, queue.stations[queue.startIndex])
+        mediaPlayback.playPlaylist(
+            queue.stations.map { it.streamUrl }, queue.startIndex, queue.stations.map { it.title },
+            artworks = queue.stations.map { it.logo }
+        )
+    }
+
     private fun watchSession() {
         if (mediaPlayback.isConnected) {
             attachSessionListener()
@@ -396,7 +458,11 @@ class CarHomeDashboardScreen(
 
     private fun onSessionChanged() {
         val hasCard = shownContent().hasContinueWatching
-        if (hasCard != sessionCardShown) dashboardLayout = null
+        if (hasCard != sessionCardShown) {
+            dashboardLayout = null
+            // What just stopped may be the station to offer in its place.
+            if (!hasCard) content = content.copy(lastStation = LastStation.read(carContext))
+        }
         sessionCardShown = hasCard
         renderMenu()
     }
@@ -514,6 +580,14 @@ class CarHomeDashboardScreen(
                     AutoBridgeSessionManager.open(carContext, source)
                 }
             }
+        }
+
+        HomeRegion.VEHICLE -> {
+            { openGauges() }
+        }
+
+        HomeRegion.LAST_STATION -> {
+            { playLastStation() }
         }
 
         HomeRegion.QUICK_ACCESS -> menuItems.getOrNull(hit.index)?.let { item ->
@@ -660,6 +734,8 @@ class CarHomeDashboardScreen(
     /** Re-reads the stores the dashboard draws from; the layout is sized by them, so it goes too. */
     private fun refreshContent() {
         content = HomeDashboardContent.read(carContext)
+        menuItems = HomeMenuItem.forHome(extensionEntries, HomeCards.read(carContext))
+        refreshVehicle()
         dashboardLayout = null
     }
 
@@ -698,7 +774,8 @@ class CarHomeDashboardScreen(
             dashboardRenderer::measureLabel,
             recentTitle = carContext.getString(R.string.car_home_recent_from_phone),
             queueLabel = dashboardRenderer.queueLink(content.queueTotal),
-            look = look
+            look = look,
+            showVehicle = showVehicle
         ).also {
             dashboardLayout = it
             scroll = scroll.coerceIn(0f, it.maxScroll)
@@ -734,7 +811,8 @@ class CarHomeDashboardScreen(
                 canvas, layout, menuItems, shown,
                 HomeDashboardRenderer.State(
                     focused, pressed, scroll, playing, paused, nextEnabled = nextEnabled,
-                    status = if (look.systemStatus) SystemStats.read(carContext) else null
+                    status = if (look.systemStatus) SystemStats.read(carContext) else null,
+                    vehicle = if (showVehicle) HomeVehicleLine.read(carContext, SystemClock.elapsedRealtime()) else null
                 ),
                 thumbnails
             )
@@ -750,7 +828,7 @@ class CarHomeDashboardScreen(
     // --- Host-drawn grid, kept for hosts below Car API 5 and for any later page ---
 
     /**
-     * The grid's running order: the six home cards, then what a driver reaches for next.
+     * The grid's running order: the six chosen home cards, then what a driver reaches for next.
      *
      * Page one deliberately matches the surface-drawn cards, so a host that falls back to the grid
      * shows the same home. After that [HomeSection]'s own order put Mirror and Quick Launch (APPS)
@@ -759,8 +837,7 @@ class CarHomeDashboardScreen(
      * too and where the current order is right.
      */
     private fun gridOrder(): List<HomeSection> {
-        val lead = HomeMenuItem.primary.mapNotNull { it.section } +
-            listOf(HomeSection.MIRROR, HomeSection.APPS)
+        val lead = (HomeCards.read(carContext) + listOf(HomeSection.MIRROR, HomeSection.APPS)).distinct()
         return lead + HomeSection.carSections.filterNot { it in lead }
     }
 
@@ -894,6 +971,9 @@ class CarHomeDashboardScreen(
     private companion object {
         /** How often the header's system line redraws; the readings themselves are cached for 1.5 s. */
         private const val STATUS_REFRESH_MS = 2_000L
+
+        /** How often the car's readings redraw: a number to glance at, not a live dial. */
+        private const val VEHICLE_REFRESH_MS = 1_000L
 
         const val RESUME_MAX_AGE_MS = 60L * 60L * 1000L // 1 hour freshness window
         @Volatile

@@ -53,6 +53,7 @@ class CarRadioSongsScreen(carContext: CarContext) : Screen(carContext) {
             items.addItem(
                 Row.Builder()
                     .setTitle(song.song)
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_music))
                     .apply { if (detail.isNotBlank()) addText(detail) }
                     .build()
             )

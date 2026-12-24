@@ -823,7 +823,6 @@
     <string name="home_send_to_car">ส่งไปที่รถ</string>
     <string name="home_open_controller">เปิดตัวควบคุม</string>
     <string name="home_send_placeholder">ค้นหาหรือวาง URL หรือพิมพ์ข้อความ…</string>
-    <string name="home_recent">ล่าสุด</string>
     <string name="home_recent_send_again">ส่ง %1$s อีกครั้ง</string>
     <string name="home_tile_browser">เบราว์เซอร์</string>
     <string name="home_tile_youtube">YouTube</string>
@@ -975,9 +974,12 @@
 
     <!-- Car Settings screen -->
     <string name="car_settings_title">ตั้งค่า</string>
-    <string name="car_settings_section_general">ทั่วไป</string>
     <string name="car_settings_section_driving">โหมดขับขี่</string>
     <string name="car_settings_section_mirror">มิเรอร์และการแสดงผล</string>
+    <string name="car_settings_section_advanced">ขั้นสูง</string>
+    <string name="car_settings_mirror_caption">โปรไฟล์จอ ตัวเรนเดอร์ การหมุน และการย่อขยาย</string>
+    <string name="car_settings_driving_caption">ปุ่มขนาดใหญ่ เสียง และความเร็วจาก GPS</string>
+    <string name="car_settings_advanced_caption">การวินิจฉัย บันทึกของแอป และสถานะอุปกรณ์</string>
     <string name="car_settings_resume_session">เปิดการใช้งานล่าสุดต่อ</string>
     <string name="car_settings_resume_session_caption">คืนค่าหน้าจอและสถานะล่าสุดเมื่อเปิดแอป</string>
     <string name="car_settings_driving_ui">เปิด UI สำหรับขณะขับขี่</string>
@@ -1360,8 +1362,15 @@
     <string name="car_home_paused">หยุดชั่วคราว</string>
     <string name="car_home_queue_empty">คิวว่าง</string>
     <string name="car_home_nothing_playing">ยังไม่มีอะไรเล่น</string>
-    <string name="car_home_nothing_playing_hint">แตะ “ส่งไปที่รถ” บนมือถือ\nหรือเลือกจากเมนูด้านขวา</string>
+    <string name="car_home_nothing_playing_hint">แตะ “ส่งไปที่รถ” บนมือถือ\nหรือเลือกจากเมนู</string>
     <string name="car_home_nothing_sent">ยังไม่ได้ส่งอะไรจากมือถือ · สิ่งที่ส่งมาจะขึ้นตรงนี้</string>
+    <string name="car_home_last_station">สถานีล่าสุด</string>
+    <string name="car_home_last_station_hint">แตะเพื่อเล่น</string>
+    <string name="car_home_cards_title">การ์ดหน้าแรก</string>
+    <string name="car_home_card_place">การ์ดที่ %1$d</string>
+    <string name="car_home_card_swap">ตอนนี้อยู่การ์ดที่ %1$d · จะสลับที่กัน</string>
+    <string name="car_home_cards_reset">ใช้การ์ดชุดเดิม</string>
+    <string name="appearance_car_cards_caption">เลือกการ์ด 6 ใบบนหน้าแรกของจอรถ</string>
     <plurals name="car_home_queue_items">
         <item quantity="other">คิว %1$d รายการ</item>
     </plurals>

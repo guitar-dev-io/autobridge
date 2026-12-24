@@ -34,6 +34,7 @@ class CarStreamingFavoritesScreen(carContext: CarContext, private val page: Int 
             rows.add(
                 Row.Builder()
                     .setTitle(favorite.title)
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_star))
                     .addText(carContext.getString(R.string.car_streaming_tap_to_remove, host(favorite.url)))
                     .setOnClickListener {
                         screenManager.push(
@@ -51,6 +52,7 @@ class CarStreamingFavoritesScreen(carContext: CarContext, private val page: Int 
             rows.add(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_streaming_add, link.title))
+                    .setImage(CarIcons.of(carContext, CarIcons.ADD))
                     .addText(host(link.url))
                     .setOnClickListener {
                         StreamingFavoritesStore.add(carContext, link.title, link.url)

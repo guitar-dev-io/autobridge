@@ -127,6 +127,7 @@ class CarRadioCategoryScreen(
             list.addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.radio_local_pick_title))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_radio_local))
                     .addText(carContext.getString(R.string.radio_local_pick_cta))
                     .setBrowsable(true)
                     .setOnClickListener {
@@ -195,7 +196,7 @@ class CarRadioCategoryScreen(
                         .ifBlank { carContext.getString(R.string.car_iptv_tap_to_play) }
                 )
                 .setOnClickListener { play(entry, entries) }
-            logos.icon(entry.logo)?.let { row.setImage(it, Row.IMAGE_TYPE_SMALL) }
+            row.setImage(logos.icon(entry.logo) ?: CarIcons.forKind(carContext, IptvKind.RADIO), Row.IMAGE_TYPE_SMALL)
             list.addItem(row.build())
         }
         if (paged.hasMore) {
@@ -226,7 +227,7 @@ class CarRadioCategoryScreen(
                 .setTitle(item.title)
                 .addText(carContext.getString(R.string.car_iptv_favourite))
                 .setOnClickListener { playFavorite(item, favorites) }
-            logos.icon(item.logo)?.let { row.setImage(it, Row.IMAGE_TYPE_SMALL) }
+            row.setImage(logos.icon(item.logo) ?: CarIcons.forKind(carContext, IptvKind.RADIO), Row.IMAGE_TYPE_SMALL)
             list.addItem(row.build())
         }
         if (paged.hasMore) {

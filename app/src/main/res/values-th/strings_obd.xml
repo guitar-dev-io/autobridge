@@ -74,6 +74,7 @@
     <string name="obd_layout_last">ต้องมีอย่างน้อย 1 หน้า</string>
     <string name="obd_layout_pick_layout">เลือกรูปแบบ</string>
     <string name="obd_layout_pick_gauge">เลือกเกจ</string>
+    <string name="obd_pl_dash">รวมในหน้าปัดเดียว (6 ค่า)</string>
     <string name="obd_pl_dial1">หน้าปัด 1 อัน</string>
     <string name="obd_pl_dials2">หน้าปัด 2 อัน</string>
     <string name="obd_pl_dials3">หน้าปัด 3 อัน</string>
@@ -120,10 +121,16 @@
     <string name="obd_look_tile">รูปแบบช่อง</string>
     <string name="obd_look_color">สี</string>
     <string name="obd_look_size">ขนาดตัวอักษร</string>
-    <string name="obd_dial_arc">ครึ่งวงกลม</string>
+    <string name="obd_dial_arc">โค้ง</string>
     <string name="obd_dial_ring">วงแหวน</string>
     <string name="obd_dial_needle">เข็ม</string>
     <string name="obd_dial_digital">ตัวเลข</string>
+    <string name="obd_dial_sport">ดิจิทัลสปอร์ต</string>
+    <string name="obd_dial_segments">แถบไฟเป็นช่อง</string>
+    <string name="obd_dial_classic">เข็มคลาสสิก มีตัวเลข</string>
+    <string name="obd_dial_half">ครึ่งวงกลม</string>
+    <string name="obd_dial_column">แท่งแนวตั้ง</string>
+    <string name="obd_tile_fill">เติมสีในการ์ด</string>
     <string name="obd_tile_bar">แถบ</string>
     <string name="obd_tile_stripe">แถบข้าง</string>
     <string name="obd_tile_plain">เรียบ</string>

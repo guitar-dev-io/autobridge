@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Phone Home in the redesign's three layouts (Settings > Appearance > Home layout). -->
 <resources>
-    <string name="home_v2_tile_displays">Displays</string>
     <string name="home_v2_caption_browser">Open a page on the car</string>
     <string name="home_v2_caption_music">Songs and playlists</string>
     <string name="home_v2_caption_radio">Live stations</string>
@@ -9,6 +8,7 @@
     <string name="home_v2_caption_youtube">Videos on the car screen</string>
     <string name="home_v2_caption_mirror">Show the phone on the car</string>
     <string name="home_v2_caption_my_car">Parking, fuel and service</string>
+    <string name="home_my_car_parked">Parked %1$s</string>
     <string name="home_v2_caption_displays">Front and rear screens</string>
     <string name="home_v2_caption_more">Folders, weather and more</string>
     <string name="home_v2_now_playing">Now playing</string>

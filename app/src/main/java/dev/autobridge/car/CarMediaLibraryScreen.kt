@@ -82,6 +82,7 @@ class CarMediaLibraryScreen(carContext: CarContext, private val videoOnly: Boole
             .apply {
                 if (videoOnly != false) addItem(
                     Row.Builder().setTitle(carContext.getString(R.string.car_lib_open_video_link))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_tile_web))
                     .addText(carContext.getString(R.string.car_lib_open_video_link_caption)).setBrowsable(true)
                     .setOnClickListener {
                         screenManager.pushForResult(CarBrowserSearchScreen(carContext, "")) { result ->
@@ -102,6 +103,7 @@ class CarMediaLibraryScreen(carContext: CarContext, private val videoOnly: Boole
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_lib_open_file))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_tile_folder))
                     .addText(carContext.getString(R.string.car_lib_open_file_caption))
                     .setBrowsable(true)
                     .setOnClickListener { openFilePicker() }
@@ -110,6 +112,7 @@ class CarMediaLibraryScreen(carContext: CarContext, private val videoOnly: Boole
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_lib_now_playing))
+                    .setImage(CarIcons.of(carContext, R.drawable.ic_browser_play))
                     .addText(nowPlayingSubtitle(connected))
                     .setBrowsable(true)
                     .setOnClickListener { CarNavigation.open(screenManager, "CarNowPlayingScreen") { CarNowPlayingScreen(carContext) } }
@@ -151,6 +154,7 @@ class CarMediaLibraryScreen(carContext: CarContext, private val videoOnly: Boole
     private fun trackRow(track: Track, connected: Boolean, video: Boolean): Row =
         Row.Builder()
             .setTitle(track.title)
+            .setImage(CarIcons.of(carContext, if (video) R.drawable.ic_menu_movie else R.drawable.ic_browser_music))
             .addText(carContext.getString(track.subtitleRes))
             .setEnabled(connected)
             .setOnClickListener {
