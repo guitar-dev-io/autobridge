@@ -67,15 +67,14 @@ private data class SessionMedia(
  * - the radio station on the air, or the one played last, from [radio] (MainActivity's reading);
  * - otherwise whatever else the media session has loaded (a song, a TV channel), read through its
  *   own [MediaPlaybackClient];
- * - otherwise an empty card that opens Music.
+ * - otherwise nothing.
  */
 @Composable
 fun HomeNowPlayingHero(
     look: HomeLook,
     radio: ResumeRadioUi?,
     onOpenRadio: () -> Unit,
-    onToggleRadio: () -> Unit,
-    onOpenMusic: () -> Unit
+    onToggleRadio: () -> Unit
 ) {
     val context = LocalContext.current
     val client = remember { MediaPlaybackClient(context.applicationContext) }
@@ -106,7 +105,7 @@ fun HomeNowPlayingHero(
     val session = media
     when {
         // The radio card's own reading wins while a station is on the air: it knows the logo.
-        radio != null && (radio.live || session == null) -> RadioHero(look, radio, onOpenRadio, onToggleRadio)
+        radio != null && (radio.live || session == null) -> HomeRadioCard(look, radio, onOpenRadio, onToggleRadio)
         session != null -> MediaHero(look, session, client) {
             context.startActivity(
                 dev.autobridge.library.PlayerActivity.intent(
@@ -118,7 +117,6 @@ fun HomeNowPlayingHero(
                 )
             )
         }
-        else -> EmptyHero(look, onOpenMusic)
     }
 }
 
@@ -169,29 +167,6 @@ private fun BitmapArt(bitmap: Bitmap) {
 }
 
 @Composable
-private fun RadioHero(look: HomeLook, radio: ResumeRadioUi, onOpen: () -> Unit, onToggle: () -> Unit) {
-    HeroCard(look) {
-        HeroHeader(
-            look,
-            label = stringResource(if (radio.live) R.string.home_radio_live else R.string.home_resume_radio),
-            title = radio.station,
-            subtitle = radio.song ?: stringResource(if (radio.live) R.string.home_radio_open else R.string.home_resume_tap),
-            onOpen = onOpen
-        ) {
-            if (radio.logo != null) BitmapArt(radio.logo) else {
-                Box(
-                    Modifier.fillMaxSize().background(Color(dev.autobridge.car.CarStationTile.colorFor(radio.station))),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(dev.autobridge.car.CarStationTile.label(radio.station), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-            }
-        }
-        Controls(look, playing = radio.playing, onToggle = onToggle)
-    }
-}
-
-@Composable
 private fun MediaHero(look: HomeLook, media: SessionMedia, client: MediaPlaybackClient, onOpen: () -> Unit) {
     val art = remember(media.art) {
         media.art?.takeIf { it.isNotEmpty() }?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() }
@@ -214,19 +189,6 @@ private fun MediaHero(look: HomeLook, media: SessionMedia, client: MediaPlayback
             onNext = { client.next() },
             onToggle = { if (client.isPlayRequested) client.pause() else client.resume() }
         )
-    }
-}
-
-@Composable
-private fun EmptyHero(look: HomeLook, onOpenMusic: () -> Unit) {
-    HeroCard(look) {
-        HeroHeader(
-            look,
-            label = stringResource(R.string.home_v2_now_playing),
-            title = stringResource(R.string.home_v2_nothing_playing),
-            subtitle = stringResource(R.string.home_v2_nothing_playing_caption),
-            onOpen = onOpenMusic
-        ) { GlyphArt(look, PhoneHomeLayout.Item.MUSIC, R.drawable.ic_browser_music) }
     }
 }
 
@@ -288,8 +250,8 @@ private fun RoundGlyph(look: HomeLook, glyph: String, description: String, onCli
 }
 
 /**
- * Classic and Compact's radio card: the station on the air (the mini player leaves radio to it)
- * or the one played last, with a round play/pause. Dashboard folds this into its hero.
+ * The radio card: the station on the air (the mini player leaves radio to it) or the one played
+ * last, with a round play/pause.
  */
 @Composable
 fun HomeRadioCard(look: HomeLook, radio: ResumeRadioUi, onOpen: () -> Unit, onToggle: () -> Unit) {

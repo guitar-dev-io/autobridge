@@ -28,6 +28,7 @@ import dev.autobridge.display.OrientationMonitor
 import dev.autobridge.display.ScreenPowerController
 import dev.autobridge.logging.StructuredLog
 import dev.autobridge.input.ShizukuInputBackend
+import dev.autobridge.remote.CarScreenController
 import dev.autobridge.settings.MirrorSettings
 import dev.autobridge.settings.SettingsStore
 
@@ -255,6 +256,7 @@ class ProjectionService : Service() {
             return
         }
         if (ShizukuInputBackend.isPermissionGranted) ShizukuInputBackend.bind(this)
+        ShizukuInputBackend.prepareTouch()
         OrientationMonitor.start(this)
         ScreenPowerController.start(
             this,
@@ -267,6 +269,9 @@ class ProjectionService : Service() {
         if (MirrorCoordinator.isMirroring) {
             QuickAppLauncher.autoLaunchLastSession(this)
         }
+        // Mirroring was just asked for on the phone: show it, instead of leaving the car on Home
+        // until someone finds Menu > Mirror > Start.
+        CarScreenController.host()?.pushMirror()
         StructuredLog.i(TAG, "MediaProjection session ready")
     }
 
@@ -355,6 +360,9 @@ class ProjectionService : Service() {
     override fun onDestroy() {
         releaseProjection()
         if (sessionState != SessionState.ERROR) markIdle()
+        // The car keeps showing the last frame it was given, so a stopped mirror looks frozen until
+        // its screen goes. Every way of stopping ends here; a restart keeps the service and the screen.
+        CarScreenController.host()?.closeMirror()
         super.onDestroy()
     }
 

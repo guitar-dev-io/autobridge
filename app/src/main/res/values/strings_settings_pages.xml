@@ -185,12 +185,12 @@
     <string name="weather_title">Weather</string>
     <string name="weather_not_set">Not set</string>
     <string name="weather_loading">Loading…</string>
-    <string name="mirror_off_status_auto_panel">Can turn the panel off with Shizuku or root; the source is still AUTO_MIRROR</string>
+    <string name="mirror_off_status_auto_panel">Can turn the panel off with the ADB helper, Shizuku or root; the source is still AUTO_MIRROR</string>
     <string name="mirror_off_status_auto">Mirroring pauses when the phone screen is off (AUTO_MIRROR)</string>
-    <string name="mirror_off_status_drawn_panel">Can turn the panel off with Shizuku or root; the phone screen is still the source</string>
+    <string name="mirror_off_status_drawn_panel">Can turn the panel off with the ADB helper, Shizuku or root; the phone screen is still the source</string>
     <string name="mirror_off_status_drawn">Not guaranteed: the picture depends on the phone screen being on</string>
     <string name="mirror_off_status_own">Continues on its own display (not available in this build)</string>
-    <string name="screen_power_restore_failed">Screen restore failed; reconnect Shizuku and retry</string>
+    <string name="screen_power_restore_failed">Screen restore failed; reconnect the ADB helper or Shizuku and retry</string>
     <string name="screen_power_panel_off">Phone panel off (requested)</string>
     <string name="screen_power_inactive">Inactive</string>
     <string name="screen_power_dimmed">Phone dimmed (requested)</string>

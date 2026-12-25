@@ -11,10 +11,7 @@
     <string name="home_my_car_parked">จอดไว้ %1$s</string>
     <string name="home_v2_caption_displays">จอหน้าและจอหลัง</string>
     <string name="home_v2_caption_more">โฟลเดอร์ สภาพอากาศ และอื่นๆ</string>
-    <string name="home_v2_now_playing">กำลังเล่น</string>
     <string name="home_v2_now_playing_phone">กำลังเล่น · โทรศัพท์</string>
-    <string name="home_v2_nothing_playing">ยังไม่มีอะไรเล่นอยู่</string>
-    <string name="home_v2_nothing_playing_caption">แตะเพื่อเลือกเพลง</string>
     <string name="home_v2_previous">ก่อนหน้า</string>
     <string name="home_v2_next">ถัดไป</string>
     <string name="home_v2_send">ส่ง</string>

@@ -837,6 +837,10 @@
     <string name="home_quick_launch">Quick Launch</string>
     <string name="home_quick_launch_edit">Edit</string>
     <string name="home_send_to_car">Send to Car</string>
+    <string name="home_control_car">Car and setup</string>
+    <string name="home_control_display_caption">Mirror, touch, phone screen off</string>
+    <string name="home_adb_helper_on">Connected</string>
+    <string name="home_adb_helper_off">Not connected · tap to connect</string>
     <string name="home_open_controller">Open controller</string>
     <string name="home_send_placeholder">Search or paste URL, or type text…</string>
     <string name="home_recent_send_again">Send %1$s again</string>
@@ -868,7 +872,7 @@
     <string name="input_backend_unavailable">Unavailable</string>
     <string name="input_real_touch">Real touch injection</string>
     <string name="input_real_touch_caption">Privileged pointer sink; Android Auto must provide a raw pointer stream</string>
-    <string name="input_real_touch_unavailable">Real touch needs Shizuku connected: grant it, then open this screen again.</string>
+    <string name="input_real_touch_unavailable">Real touch needs the ADB helper or Shizuku connected: connect one, then open this screen again.</string>
     <string name="projection_mirror_waiting">Mirroring has not started. Start it in AutoBridge on the phone.</string>
     <string name="projection_mirror_parked_only">The mirror is shown while the car is parked.</string>
     <string name="input_shizuku_enabled">Shizuku touch enabled</string>
@@ -950,9 +954,18 @@
     <string name="mirror_screen_off_panel_off">Panel off on auto-dim</string>
     <string name="mirror_screen_off_continues">Continues</string>
     <string name="mirror_screen_off_not_guaranteed">Not guaranteed</string>
-    <string name="mirror_panel_off_not_available">Panel-off needs Shizuku connected with display power available</string>
+    <string name="mirror_panel_off_not_available">Panel-off needs the ADB helper or Shizuku connected</string>
     <string name="mirror_panel_off">Panel off on auto-dim</string>
-    <string name="mirror_panel_off_caption">ScreenOnAuto-style panel-only power-off; requires Shizuku/root and falls back to dim</string>
+    <string name="mirror_panel_off_caption">Turns only the panel off; needs the ADB helper, Shizuku or root, and falls back to dimming</string>
+    <string name="mirror_dim_needs_permission">Allow AutoBridge to display over other apps, then dim again</string>
+    <string name="car_mirror_dim_needs_permission">On the phone, allow AutoBridge to display over other apps so it can dim at once</string>
+    <string name="adb_helper_title">ADB helper (no Shizuku)</string>
+    <string name="adb_helper_caption">Turns the phone\'s panel off and touches the phone from the car. Pair once with Wireless debugging; connect again after the phone restarts</string>
+    <string name="adb_helper_connect">Connect</string>
+    <string name="adb_helper_on">Connected</string>
+    <string name="adb_helper_wireless_off">Wireless debugging is off, or the phone is not on Wi-Fi. Turn it on, then come back: AutoBridge carries on by itself</string>
+    <string name="adb_helper_ready">ADB helper connected</string>
+    <string name="input_backend_adb_helper">ADB helper</string>
     <string name="mirror_dim_now">Dim phone now</string>
     <string name="mirror_apply">Apply</string>
     <string name="mirror_start_first">Start mirroring first</string>
@@ -1182,7 +1195,7 @@
     <string name="car_mirror_phone_home">Phone Home</string>
     <string name="car_mirror_phone_recents">Phone Recents</string>
     <string name="car_mirror_send_to_phone">Send to phone</string>
-    <string name="car_mirror_needs_input_backend">Enable the AutoBridge accessibility service or Shizuku for controls</string>
+    <string name="car_mirror_needs_input_backend">Enable the AutoBridge accessibility service, the ADB helper or Shizuku for controls</string>
 
     <!-- Car media library ([CarMediaLibraryScreen]). The sample track names are content from a
          public test bucket, so they are not translated; the kind labels are. -->
@@ -1531,7 +1544,7 @@
     <string name="car_speed_denied">Speed permission denied</string>
     <string name="car_speed_kmh">%1$d km/h</string>
     <string name="car_mirror_attach_failed">The Android Auto mirror surface could not be attached</string>
-    <string name="car_mirror_needs_input_touch">Enable the AutoBridge accessibility service or Shizuku for touch</string>
+    <string name="car_mirror_needs_input_touch">Enable the AutoBridge accessibility service, the ADB helper or Shizuku for touch</string>
 
     <!-- Bridge error classes ([BridgeErrorType]): what the user is told when a source fails. The
          raw cause goes to the log, never to the screen. -->
@@ -2159,7 +2172,7 @@
     <string name="setup_cause_notif_not_needed">Not required on this Android version</string>
     <string name="setup_cause_notif_ok">The mirroring service can show its status</string>
     <string name="setup_cause_notif_missing">Without this there is no notification to stop mirroring from</string>
-    <string name="setup_cause_touch_shizuku_full">Shizuku is connected — full multi-touch</string>
+    <string name="setup_cause_touch_shizuku_full">Phone control is connected — full multi-touch</string>
     <string name="setup_cause_touch_shizuku">Shizuku is connected — single touch only</string>
     <string name="setup_cause_touch_accessibility">Accessibility is on — taps and swipes work, pinch is synthetic</string>
     <string name="setup_cause_touch_shizuku_not_granted">Shizuku is running but has not allowed AutoBridge</string>

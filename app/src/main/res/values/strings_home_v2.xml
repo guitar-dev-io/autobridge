@@ -11,10 +11,7 @@
     <string name="home_my_car_parked">Parked %1$s</string>
     <string name="home_v2_caption_displays">Front and rear screens</string>
     <string name="home_v2_caption_more">Folders, weather and more</string>
-    <string name="home_v2_now_playing">Now playing</string>
     <string name="home_v2_now_playing_phone">Now playing · Phone</string>
-    <string name="home_v2_nothing_playing">Nothing playing</string>
-    <string name="home_v2_nothing_playing_caption">Tap to pick some music</string>
     <string name="home_v2_previous">Previous</string>
     <string name="home_v2_next">Next</string>
     <string name="home_v2_send">Send</string>

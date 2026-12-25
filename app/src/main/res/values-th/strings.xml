@@ -821,6 +821,10 @@
     <string name="home_quick_launch">เปิดด่วน</string>
     <string name="home_quick_launch_edit">แก้ไข</string>
     <string name="home_send_to_car">ส่งไปที่รถ</string>
+    <string name="home_control_car">รถและการตั้งค่า</string>
+    <string name="home_control_display_caption">มิเรอร์ การสัมผัส และดับจอมือถือ</string>
+    <string name="home_adb_helper_on">เชื่อมต่อแล้ว</string>
+    <string name="home_adb_helper_off">ยังไม่เชื่อมต่อ · แตะเพื่อเชื่อมต่อ</string>
     <string name="home_open_controller">เปิดตัวควบคุม</string>
     <string name="home_send_placeholder">ค้นหาหรือวาง URL หรือพิมพ์ข้อความ…</string>
     <string name="home_recent_send_again">ส่ง %1$s อีกครั้ง</string>
@@ -852,7 +856,7 @@
     <string name="input_backend_unavailable">ใช้งานไม่ได้</string>
     <string name="input_real_touch">ส่งการสัมผัสจริง</string>
     <string name="input_real_touch_caption">ต้องมีสิทธิ์ระดับสูง และ Android Auto ต้องส่งข้อมูลตำแหน่งนิ้วดิบมาให้</string>
-    <string name="input_real_touch_unavailable">ส่งการสัมผัสจริงต้องเชื่อม Shizuku ก่อน อนุญาตแล้วค่อยกลับเข้าหน้านี้อีกครั้ง</string>
+    <string name="input_real_touch_unavailable">การสัมผัสจริงต้องเชื่อมต่อตัวช่วย ADB หรือ Shizuku ก่อน แล้วเปิดหน้านี้อีกครั้ง</string>
     <string name="projection_mirror_waiting">ยังไม่ได้เริ่มมิเรอร์ เริ่มได้จากแอป AutoBridge บนมือถือ</string>
     <string name="projection_mirror_parked_only">มิเรอร์จะแสดงเมื่อรถจอดอยู่เท่านั้น</string>
     <string name="input_shizuku_enabled">เปิดการสัมผัสผ่าน Shizuku แล้ว</string>
@@ -934,9 +938,18 @@
     <string name="mirror_screen_off_panel_off">ดับพาเนลเมื่อหรี่จออัตโนมัติ</string>
     <string name="mirror_screen_off_continues">ทำงานต่อ</string>
     <string name="mirror_screen_off_not_guaranteed">ไม่รับประกัน</string>
-    <string name="mirror_panel_off_not_available">การดับพาเนลต้องเชื่อม Shizuku และเครื่องต้องรองรับการคุมไฟจอ</string>
+    <string name="mirror_panel_off_not_available">การดับแผงจอต้องเชื่อมต่อตัวช่วย ADB หรือ Shizuku ก่อน</string>
     <string name="mirror_panel_off">ปิดแผงจอเมื่อหน้าจอหรี่อัตโนมัติ</string>
-    <string name="mirror_panel_off_caption">ปิดเฉพาะแผงจอแบบ ScreenOnAuto ต้องมี Shizuku หรือ root ถ้าไม่มีจะใช้การหรี่จอแทน</string>
+    <string name="mirror_panel_off_caption">ปิดเฉพาะแผงจอ ต้องมีตัวช่วย ADB, Shizuku หรือ root ถ้าไม่มีจะใช้การหรี่จอแทน</string>
+    <string name="mirror_dim_needs_permission">อนุญาตให้ AutoBridge แสดงทับแอปอื่น แล้วกดหรี่จออีกครั้ง</string>
+    <string name="car_mirror_dim_needs_permission">เปิดสิทธิ์แสดงทับแอปอื่นให้ AutoBridge บนมือถือก่อน จึงจะหรี่จอได้ทันที</string>
+    <string name="adb_helper_title">ตัวช่วย ADB (ไม่ใช้ Shizuku)</string>
+    <string name="adb_helper_caption">ดับแผงจอและสั่งทัชมือถือจากจอรถ จับคู่กับ Wireless debugging ครั้งเดียว รีสตาร์ตเครื่องแล้วกดเชื่อมต่อใหม่</string>
+    <string name="adb_helper_connect">เชื่อมต่อ</string>
+    <string name="adb_helper_on">เชื่อมต่อแล้ว</string>
+    <string name="adb_helper_wireless_off">เปิด Wireless debugging (มือถือต้องต่อ Wi-Fi) แล้วกลับมาที่แอป AutoBridge จะเชื่อมต่อต่อเอง</string>
+    <string name="adb_helper_ready">เชื่อมต่อตัวช่วย ADB แล้ว</string>
+    <string name="input_backend_adb_helper">ตัวช่วย ADB</string>
     <string name="mirror_dim_now">หรี่จอโทรศัพท์เดี๋ยวนี้</string>
     <string name="mirror_apply">ใช้งาน</string>
     <string name="mirror_start_first">เริ่มมิเรอร์ก่อน</string>
@@ -1162,7 +1175,7 @@
     <string name="car_mirror_phone_home">หน้าหลักบนโทรศัพท์</string>
     <string name="car_mirror_phone_recents">แอปล่าสุดบนโทรศัพท์</string>
     <string name="car_mirror_send_to_phone">ส่งไปที่โทรศัพท์</string>
-    <string name="car_mirror_needs_input_backend">เปิดบริการช่วยการเข้าถึงของ AutoBridge หรือ Shizuku เพื่อใช้การควบคุม</string>
+    <string name="car_mirror_needs_input_backend">เปิดบริการช่วยการเข้าถึงของ AutoBridge ตัวช่วย ADB หรือ Shizuku เพื่อใช้ปุ่มควบคุม</string>
 
     <!-- Car media library -->
     <string name="car_lib_sample_audio">เสียงตัวอย่าง • MP3</string>
@@ -1510,7 +1523,7 @@
     <string name="car_speed_denied">ไม่ได้รับสิทธิ์อ่านความเร็ว</string>
     <string name="car_speed_kmh">%1$d กม./ชม.</string>
     <string name="car_mirror_attach_failed">เชื่อมต่อพื้นผิวมิเรอร์ของ Android Auto ไม่ได้</string>
-    <string name="car_mirror_needs_input_touch">เปิดบริการช่วยการเข้าถึงของ AutoBridge หรือ Shizuku เพื่อใช้การสัมผัส</string>
+    <string name="car_mirror_needs_input_touch">เปิดบริการช่วยการเข้าถึงของ AutoBridge ตัวช่วย ADB หรือ Shizuku เพื่อใช้การสัมผัส</string>
 
     <!-- Bridge error classes -->
     <string name="bridge_error_network">เข้าถึงแหล่งนี้ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
@@ -2128,7 +2141,7 @@
     <string name="setup_cause_notif_not_needed">Android รุ่นนี้ไม่ต้องใช้</string>
     <string name="setup_cause_notif_ok">บริการ mirror แสดงสถานะได้</string>
     <string name="setup_cause_notif_missing">ถ้าไม่อนุญาต จะไม่มีการแจ้งเตือนไว้กดหยุด mirror</string>
-    <string name="setup_cause_touch_shizuku_full">เชื่อม Shizuku แล้ว แตะได้หลายนิ้ว</string>
+    <string name="setup_cause_touch_shizuku_full">เชื่อมต่อการควบคุมมือถือแล้ว ใช้มัลติทัชได้เต็มที่</string>
     <string name="setup_cause_touch_shizuku">เชื่อม Shizuku แล้ว แตะได้ทีละนิ้ว</string>
     <string name="setup_cause_touch_accessibility">เปิด Accessibility แล้ว แตะและปัดได้ ถ่างนิ้วเป็นแบบจำลอง</string>
     <string name="setup_cause_touch_shizuku_not_granted">Shizuku ทำงานอยู่ แต่ยังไม่อนุญาต AutoBridge</string>

@@ -117,6 +117,19 @@ data class DisplayTransformInfo(
         )
     }
 
+    /** A finger's movement on the car screen as raw phone pixels, turned and scaled like [mapPoint]. */
+    fun mapDelta(carDx: Float, carDy: Float): CoordinateMapper.Point? {
+        if (!isValid || !carDx.isFinite() || !carDy.isFinite()) return null
+        val dx = carDx / scaleX
+        val dy = carDy / scaleY
+        return when (rotationQuarterTurns.mod(4)) {
+            0 -> CoordinateMapper.Point(dx, dy)
+            1 -> CoordinateMapper.Point(dy, -dx)
+            2 -> CoordinateMapper.Point(-dx, -dy)
+            else -> CoordinateMapper.Point(-dy, dx)
+        }
+    }
+
     fun debugMap(carX: Float, carY: Float): DebugCoordinates? {
         val point = mapPoint(carX, carY) ?: return null
         val normalizedX = ((carX - viewportBounds.left) / viewportBounds.width).coerceIn(0f, 1f)
@@ -170,6 +183,19 @@ object DisplayTransform {
     @Volatile
     private var activeTouchOffsetY: Float = 0f
 
+    /**
+     * True while the OS draws the mirror itself (AUTO_MIRROR). It fits the unrotated phone picture
+     * into the whole surface and knows nothing of insets, the host's visible area or our card, so
+     * touch must not subtract them either: the picture would sit in one place and the taps in
+     * another, by half the width of the host's side bar.
+     */
+    @Volatile
+    private var drawnBySystem: Boolean = false
+
+    fun setDrawnBySystem(value: Boolean) {
+        drawnBySystem = value
+    }
+
     fun setScaleMode(mode: ScaleMode) {
         activeProfile = DisplayProfile.fromScaleMode(mode)
     }
@@ -217,10 +243,10 @@ object DisplayTransform {
         phoneWidth: Int,
         phoneHeight: Int,
         profile: DisplayProfile = activeProfile,
-        rotationMode: RotationMode = activeRotationMode,
-        safeInsets: Insets = activeSafeInsets,
-        cardMargin: Insets = activeCardMargin,
-        visibleBounds: ContentBounds? = activeVisibleBounds,
+        rotationMode: RotationMode = if (drawnBySystem) RotationMode.PHONE else activeRotationMode,
+        safeInsets: Insets = if (drawnBySystem) Insets.ZERO else activeSafeInsets,
+        cardMargin: Insets = if (drawnBySystem) Insets.ZERO else activeCardMargin,
+        visibleBounds: ContentBounds? = if (drawnBySystem) null else activeVisibleBounds,
         touchOffsetX: Float = activeTouchOffsetX,
         touchOffsetY: Float = activeTouchOffsetY
     ): DisplayTransformInfo? {
