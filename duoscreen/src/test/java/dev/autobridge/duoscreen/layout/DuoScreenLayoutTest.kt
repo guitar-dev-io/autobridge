@@ -242,4 +242,20 @@ class DuoScreenLayoutTest {
         assertEquals(400, band.left + band.width / 2)
         assertEquals(800, band.height)
     }
+
+    @Test fun `a picture is shown whole and centred at its own shape`() {
+        val pane = Rect(100, 50, 400, 400)
+        assertEquals(Rect(100, 130, 400, 240), DuoScreenLayout.aspectFit(pane, 800, 480))
+        assertEquals(Rect(187, 50, 225, 400), DuoScreenLayout.aspectFit(pane, 720, 1280))
+        assertEquals("no shape of its own: fills the pane, as app panes do", pane, DuoScreenLayout.aspectFit(pane, 0, 0))
+    }
+
+    @Test fun `a touch maps to the picture's pixel, and beside the picture to none`() {
+        val pane = Rect(100, 50, 400, 400)
+        assertEquals(0 to 0, DuoScreenLayout.toContent(0, 80, pane, 800, 480))
+        assertEquals(400 to 240, DuoScreenLayout.toContent(200, 200, pane, 800, 480))
+        assertEquals(798 to 478, DuoScreenLayout.toContent(399, 319, pane, 800, 480))
+        assertEquals(null, DuoScreenLayout.toContent(200, 79, pane, 800, 480))
+        assertEquals(null, DuoScreenLayout.toContent(200, 320, pane, 800, 480))
+    }
 }

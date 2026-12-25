@@ -85,6 +85,22 @@
             android:label="@string/duo_screen_title"
             android:description="@string/duo_screen_subtitle" />
 
+        <!-- Experimental cluster map (secondary projection, docs/SECONDARY_PROJECTION.md): its
+             set-up, the navigation dashboard and the phone's dual display. Off until switched on in
+             the first, and reached only from inside the app. The two that show video handle a
+             rotation or resize themselves, so the stream goes on through it. -->
+        <activity android:name="dev.autobridge.projection.cluster.ClusterSettingsActivity"
+            android:exported="false"
+            android:label="@string/cluster_title" />
+        <activity android:name="dev.autobridge.projection.cluster.NavDashboardActivity"
+            android:exported="false"
+            android:label="@string/cluster_dashboard_title"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboardHidden" />
+        <activity android:name="dev.autobridge.projection.cluster.DualDisplayActivity"
+            android:exported="false"
+            android:label="@string/cluster_dual_title"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboardHidden" />
+
         <!-- "AutoBridge Browser": the browser as its own Android Auto launcher entry, the way
              AABrowser is listed. Android Auto (Android 15+, Unknown sources on) runs a
              CAR_LAUNCHER activity as a real window on the car display, so the phone's own

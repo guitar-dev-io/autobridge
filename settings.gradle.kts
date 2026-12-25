@@ -29,6 +29,7 @@ rootProject.name = "AutoBridge"
 include(":app")
 include(":common")
 include(":duoscreen")
+include(":aareceiver")
 include(":whisper")
 include(":desktopbrowser")
 include(":obd")

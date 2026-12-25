@@ -310,6 +310,8 @@ android.sourceSets {
             java.srcDir("src/testVlc/java")
         }
     }
+    // The phone's side of a secondary-projection session, for the on-device test. Test code only.
+    getByName("androidTestPersonal") { java.srcDir("../aareceiver/src/testPeer/java") }
     listOf("personal", "lab").forEach { flavor ->
         getByName(flavor) {
             java.srcDir("src/projection/java")
@@ -335,6 +337,10 @@ dependencies {
     // its own Shizuku and hidden-API dependencies with it.
     "personalImplementation"(project(":duoscreen"))
     "labImplementation"(project(":duoscreen"))
+    // Secondary projection: the receiver side of Android Auto, for the cluster map (experimental,
+    // off by default). Sideload flavors only; see docs/SECONDARY_PROJECTION.md.
+    "personalImplementation"(project(":aareceiver"))
+    "labImplementation"(project(":aareceiver"))
     // Desktop browser engine (Linux Chrome / Brave under PRoot + Xvfb). Sideload flavors only, for
     // the same reason: it downloads a Linux runtime and runs it. Its PRoot binaries are arm64-only.
     "personalImplementation"(project(":desktopbrowser"))
@@ -345,6 +351,8 @@ dependencies {
     // ordering guarantees can be asserted without sleeping.
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     androidTestImplementation("junit:junit:4.13.2")
+    // The certificates of the secondary-projection test peer; same line as :duoscreen ships.
+    androidTestImplementation("org.bouncycastle:bcpkix-jdk15to18:1.81")
     androidTestImplementation("androidx.test:core:1.6.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

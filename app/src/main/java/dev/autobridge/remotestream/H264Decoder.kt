@@ -30,7 +30,16 @@ import java.util.concurrent.ConcurrentLinkedQueue
  * transport's reader. Input buffers arrive through the callback; a frame that arrives with no
  * buffer free is dropped, because a remote stream is live and a backlog is worse than a gap.
  */
-class H264Decoder(private val onError: (String) -> Unit) {
+class H264Decoder(
+    /** The size of the visible picture, once the stream has said it and whenever it changes. */
+    private val onVideoSize: (width: Int, height: Int) -> Unit = { _, _ -> },
+    /** A queued unit was thrown away, so the picture is damaged until the next key frame. */
+    private val onGap: () -> Unit = {},
+    private val onError: (String) -> Unit
+) {
+
+    /** Guards the codec against [stop] and keeps units in order: [drain] runs on two threads. */
+    private val lock = Any()
 
     private var codec: MediaCodec? = null
     private var thread: HandlerThread? = null
@@ -49,9 +58,18 @@ class H264Decoder(private val onError: (String) -> Unit) {
     @Volatile var framesDropped = 0L
         private set
 
-    fun setSurface(surface: Surface?) {
+    /**
+     * Where the frames go. A different surface takes over from the running codec in place, so the
+     * stream does not have to start again; null stops it, and the old surface is free on return.
+     */
+    fun setSurface(surface: Surface?): Unit = synchronized(lock) {
+        val previous = this.surface
         this.surface = surface
-        if (surface == null) stop()
+        when {
+            surface == null -> stop()
+            configured && surface !== previous ->
+                if (runCatching { codec?.setOutputSurface(surface) }.isFailure) stop()
+        }
     }
 
     /**
@@ -63,6 +81,13 @@ class H264Decoder(private val onError: (String) -> Unit) {
      */
     fun submit(accessUnit: ByteArray): Boolean {
         if (released || accessUnit.isEmpty()) return false
+        var gap = false
+        val taken = synchronized(lock) { enqueue(accessUnit) { gap = true } }
+        if (gap) onGap()
+        return taken
+    }
+
+    private inline fun enqueue(accessUnit: ByteArray, onOverflow: () -> Unit): Boolean {
         val output = surface ?: return false.also { framesDropped++ }
 
         if (!configured) {
@@ -76,6 +101,7 @@ class H264Decoder(private val onError: (String) -> Unit) {
         if (pending.size >= MAX_PENDING) {
             pending.poll()
             framesDropped++
+            onOverflow()
         }
         pending.add(accessUnit)
         drain()
@@ -110,8 +136,12 @@ class H264Decoder(private val onError: (String) -> Unit) {
 
     private val callback = object : MediaCodec.Callback() {
         override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {
-            freeInputs.add(index)
-            drain()
+            synchronized(lock) {
+                // A buffer of a codec that has since been replaced is not one of the new one's.
+                if (codec !== this@H264Decoder.codec) return
+                freeInputs.add(index)
+                drain()
+            }
         }
 
         override fun onOutputBufferAvailable(
@@ -142,10 +172,16 @@ class H264Decoder(private val onError: (String) -> Unit) {
                 "remote.decoder_format",
                 "size" to "${format.getInteger(MediaFormat.KEY_WIDTH)}x${format.getInteger(MediaFormat.KEY_HEIGHT)}"
             )
+            // The buffer is padded to whole macroblocks; the crop is the picture (1080, not 1088).
+            val cropped = listOf("crop-left", "crop-right", "crop-top", "crop-bottom").all(format::containsKey)
+            if (cropped) onVideoSize(
+                format.getInteger("crop-right") - format.getInteger("crop-left") + 1,
+                format.getInteger("crop-bottom") - format.getInteger("crop-top") + 1
+            ) else onVideoSize(format.getInteger(MediaFormat.KEY_WIDTH), format.getInteger(MediaFormat.KEY_HEIGHT))
         }
     }
 
-    private fun drain() {
+    private fun drain(): Unit = synchronized(lock) {
         val active = codec ?: return
         while (true) {
             if (released) return
@@ -167,7 +203,7 @@ class H264Decoder(private val onError: (String) -> Unit) {
     }
 
     /** Stops and frees the codec. Idempotent, and safe from any thread. */
-    fun stop() {
+    fun stop(): Unit = synchronized(lock) {
         if (codec == null && thread == null) return
         configured = false
         runCatching { codec?.stop() }

@@ -61,7 +61,8 @@ object AppLocale {
     data class Option(val tag: String, val labelRes: Int)
 
     private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        // Null while the Application itself is being attached, which is when it first asks.
+        (context.applicationContext ?: context).getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     /** The selected language tag, or [SYSTEM] when the device language is being followed. */
     fun selected(context: Context): String =

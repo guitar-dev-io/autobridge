@@ -123,6 +123,17 @@ class DuoScreenSettingsActivity : Activity() {
             gap = 8
         )
 
+        body.stack(
+            AutoBridgeDesign.contentRow(
+                context = this,
+                title = getString(dev.autobridge.R.string.cluster_title),
+                subtitle = getString(dev.autobridge.R.string.cluster_subtitle),
+                accent = AutoBridgeDesign.ACCENT,
+                badgeIcon = dev.autobridge.R.drawable.ic_menu_map,
+            ) { startActivity(dev.autobridge.projection.cluster.ClusterSettingsActivity.intent(this)) },
+            gap = 8
+        )
+
         // Reset arrangement row: a standalone card (no icon badge, design 08), title over hint
         // with a trailing chevron.
         body.stack(resetArrangementCard(), gap = 14)

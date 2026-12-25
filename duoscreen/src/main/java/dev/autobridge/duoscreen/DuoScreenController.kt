@@ -41,6 +41,8 @@ import dev.autobridge.duoscreen.layout.DuoScreenStore
 import dev.autobridge.duoscreen.render.DuoScreenCompositor
 import dev.autobridge.duoscreen.render.DuoScreenDisplays
 import dev.autobridge.duoscreen.render.DuoScreenResizeDebouncer
+import dev.autobridge.duoscreen.source.DuoPaneSource
+import dev.autobridge.duoscreen.source.DuoPaneSources
 import dev.autobridge.duoscreen.system.DuoScreenLauncherResolver
 import dev.autobridge.duoscreen.system.DuoScreenOps
 import dev.autobridge.duoscreen.system.DuoScreenProtectedApps
@@ -56,7 +58,8 @@ import dev.autobridge.duoscreen.system.DuoScreenSelfPane
  */
 class DuoScreenController(
     private val context: Context,
-    private val ops: DuoScreenPrivilegedOps = DuoScreenOps
+    private val ops: DuoScreenPrivilegedOps = DuoScreenOps,
+    private val place: Place = Place.CAR
 ) : DuoScreenInputPort {
     private companion object {
         const val TAG = "AutoBridgeDuoCtl"
@@ -114,6 +117,32 @@ class DuoScreenController(
         /** A pane is relaunched by [settleCheck] at most this many times per round. */
         const val SETTLE_MAX_RELAUNCHES = 3
     }
+
+    /**
+     * Where the session is shown. On the phone's own screen it is not a car session: it must not
+     * put the phone's panel to sleep or hold back the media card, and its panes' displays are kept
+     * apart from a car session's, which may start while it is open.
+     */
+    enum class Place(internal val firstDisplayKey: Int) { CAR(0), PHONE(1_000) }
+
+    private fun displayKey(paneId: Int): Int = place.firstDisplayKey + paneId
+
+    private fun announceSession() {
+        if (place != Place.CAR) return
+        CarScreenPower.sessionStarted(context)
+        DuoSessionState.sessionStarted()
+    }
+
+    private fun carInput() {
+        if (place == Place.CAR) CarScreenPower.carInput()
+    }
+
+    /** The live sources, by pane; an ordinary app pane has none. */
+    private val sources = HashMap<Int, DuoPaneSource>()
+    private val sourceNotices = HashMap<Int, DuoPaneSource.Notice>()
+
+    /** Size of each source's picture, for mapping touches back into it. */
+    private val sourceSizes = HashMap<Int, Pair<Int, Int>>()
 
     /** What the car screen has to do for the drawn controls that it alone can: toasts and screens. */
     interface ChromeListener {
@@ -218,8 +247,7 @@ class DuoScreenController(
         fallbackPackages: List<String?>
     ): Boolean {
         if (resume(output, width, height, panelDpi)) {
-            CarScreenPower.sessionStarted(context)
-            DuoSessionState.sessionStarted()
+            announceSession()
             recallVacatedPanes()
             scheduleSettleChecks("resume")
             return true
@@ -270,8 +298,7 @@ class DuoScreenController(
         // CarScreenPower. Deliberately not in detach(): a detached session's panes are still
         // running, and the keep-alive window is exactly when the driver is looking at Maps with
         // the phone untouched.
-        CarScreenPower.sessionStarted(context)
-        DuoSessionState.sessionStarted()
+        announceSession()
         registerWakeReceiver()
         scheduleSettleChecks("start")
         StructuredLog.i(
@@ -404,6 +431,7 @@ class DuoScreenController(
         sessionBounds = bounds
         active.bounds = bounds
         if (bounds != previous) fitPanes(active, previous, bounds)
+        sources.values.forEach { it.shown(true) }
         refreshChrome()
         StructuredLog.i(
             TAG,
@@ -421,6 +449,7 @@ class DuoScreenController(
     fun detach() {
         if (!running) return
         saveLayout()
+        sources.values.forEach { it.shown(false) }
         mainHandler.removeCallbacks(commitPoll)
         mainHandler.removeCallbacks(dropPoll)
         mainHandler.removeCallbacks(backendPoll)
@@ -450,8 +479,12 @@ class DuoScreenController(
             StructuredLog.e(TAG, "Pane ${pane.id} got no compositor surface")
             return
         }
+        if (DuoPaneSources.isSource(pane.packageName)) {
+            openSource(pane, surface)
+            return
+        }
         val displayId = DuoScreenDisplays.create(
-            context, pane.id, surface, pane.rect.width, pane.rect.height, paneDpi, ops
+            context, displayKey(pane.id), surface, pane.rect.width, pane.rect.height, paneDpi, ops
         )
         if (displayId < 0) {
             StructuredLog.e(TAG, "Pane ${pane.id} got no display")
@@ -471,6 +504,41 @@ class DuoScreenController(
                 " (${if (component != null) "explicit $component" else "implicit fallback"}" +
                 "${if (isSelf) ", own app in its own task" else ""})"
         )
+    }
+
+    private fun openSource(pane: DuoScreenPane, surface: Surface) {
+        val source = pane.packageName?.let(DuoPaneSources::create) ?: run {
+            StructuredLog.w(TAG, "Pane ${pane.id}: ${pane.packageName} is not available here")
+            return
+        }
+        sources[pane.id] = source
+        source.attach(surface, pane.rect.width, pane.rect.height, paneDpi, SourceHost(pane.id, source))
+        StructuredLog.i(TAG, "Pane ${pane.id}: showing ${pane.packageName}, no display or launch needed")
+    }
+
+    private inner class SourceHost(private val paneId: Int, private val source: DuoPaneSource) : DuoPaneSource.Host {
+        // A late call from a source that has since been replaced must not touch the new one's pane.
+        private fun ifLive(work: () -> Unit) {
+            val run = { if (sources[paneId] === source) work() }
+            if (Looper.myLooper() == Looper.getMainLooper()) run() else mainHandler.post(run)
+        }
+
+        override fun onContentSize(width: Int, height: Int) = ifLive {
+            sourceSizes[paneId] = width to height
+            compositor.setContentSize(paneId, width, height)
+        }
+
+        override fun onNotice(notice: DuoPaneSource.Notice?) = ifLive {
+            if (sourceNotices[paneId] == notice) return@ifLive
+            if (notice == null) sourceNotices.remove(paneId) else sourceNotices[paneId] = notice
+            scheduleChromeRefresh()
+        }
+    }
+
+    private fun closeSource(paneId: Int) {
+        sourceNotices.remove(paneId)
+        sourceSizes.remove(paneId)
+        sources.remove(paneId)?.detach()
     }
 
     /**
@@ -504,8 +572,9 @@ class DuoScreenController(
         if (scaled != paneDpi) {
             paneDpi = scaled
             live.forEach { pane ->
-                val size = DuoScreenDisplays.size(pane.id) ?: return@forEach
-                DuoScreenDisplays.resize(pane.id, size.width, size.height, paneDpi)
+                sources[pane.id]?.resized(pane.rect.width, pane.rect.height, paneDpi)
+                val size = DuoScreenDisplays.size(displayKey(pane.id)) ?: return@forEach
+                DuoScreenDisplays.resize(displayKey(pane.id), size.width, size.height, paneDpi)
             }
             StructuredLog.i(TAG, "Pane content scale applied: ${paneDpi}dpi from a ${dpi}dpi panel")
         }
@@ -553,7 +622,8 @@ class DuoScreenController(
      * with it, and the compositor's texture is rebuilt before the new display renders into it.
      */
     private fun reopenPane(pane: DuoScreenPane) {
-        DuoScreenDisplays.release(pane.id)
+        closeSource(pane.id)
+        DuoScreenDisplays.release(displayKey(pane.id))
         debouncer.cancel(pane.id)
         pendingSizes.remove(pane.id)
         openPane(pane)
@@ -576,7 +646,7 @@ class DuoScreenController(
         val recalled = ArrayList<Int>()
         panes.forEach { pane ->
             val packageName = pane.packageName ?: return@forEach
-            val displayId = DuoScreenDisplays.displayId(pane.id)
+            val displayId = DuoScreenDisplays.displayId(displayKey(pane.id))
             if (displayId < 0) return@forEach
             val occupied = ops.hasTaskOnDisplay(displayId)
             val isSelf = DuoScreenSelfPane.isSelf(packageName, context.packageName)
@@ -636,7 +706,7 @@ class DuoScreenController(
         panes.forEach { pane ->
             val packageName = pane.packageName ?: return@forEach
             if (DuoScreenProtectedApps.isProtected(packageName)) return@forEach
-            val displayId = DuoScreenDisplays.displayId(pane.id)
+            val displayId = DuoScreenDisplays.displayId(displayKey(pane.id))
             if (displayId < 0) return@forEach
             val occupied = ops.hasTaskOnDisplay(displayId)
             val drawn = compositor.hasFrame(pane.id)
@@ -728,7 +798,7 @@ class DuoScreenController(
         // Displays made before the backend was there stop when the phone sleeps, and a display
         // cannot be changed into one that does not; those panes are opened again.
         if (DuoScreenOps.canCreateTrustedDisplays) {
-            panes.filterNot { DuoScreenDisplays.isTrusted(it.id) }.forEach(::reopenPane)
+            panes.filterNot { it.id in sources || DuoScreenDisplays.isTrusted(displayKey(it.id)) }.forEach(::reopenPane)
         }
         recallVacatedPanes()
         scheduleSettleChecks("backend ready")
@@ -740,7 +810,7 @@ class DuoScreenController(
     fun reload(paneId: Int): Boolean {
         val pane = router?.panes?.pane(paneId) ?: return false
         val packageName = pane.packageName ?: return false
-        val displayId = DuoScreenDisplays.displayId(paneId)
+        val displayId = DuoScreenDisplays.displayId(displayKey(paneId))
         if (displayId < 0) return false
         return ops.launchOnDisplay(
             displayId,
@@ -956,7 +1026,7 @@ class DuoScreenController(
      * through the clipboard and a Ctrl+V, which text fields and web pages both paste on.
      */
     fun typeText(paneId: Int, text: String, submit: Boolean = true): Boolean {
-        val displayId = DuoScreenDisplays.displayId(paneId)
+        val displayId = DuoScreenDisplays.displayId(displayKey(paneId))
         if (displayId < 0 || text.isEmpty() && !submit) return false
         val keys = if (text.isEmpty()) emptyArray()
         else runCatching { KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(text.toCharArray()) }.getOrNull()
@@ -970,7 +1040,7 @@ class DuoScreenController(
             }
         }
         onInputThread {
-            CarScreenPower.carInput()
+            carInput()
             var injected = true
             if (keys != null) {
                 keys.forEach { injected = ops.injectKey(it, displayId) && injected }
@@ -1112,7 +1182,7 @@ class DuoScreenController(
             shares = shares,
             apps = apps,
             labels = labels,
-            setup = setupNotice(panes),
+            setup = setupNotice(panes).takeIf { sources.isEmpty() },
             blockedPanes = blockedPanes(panes)
         )
         val renderer = chromeRenderer
@@ -1172,6 +1242,28 @@ class DuoScreenController(
 
     /** The note each pane holding a picture-blocking app gets instead of a black square. */
     private fun blockedPanes(panes: List<DuoScreenPane>): Map<Int, BlockedPaneNotice> =
+        protectedPanes(panes) + sourcePanes(panes)
+
+    /**
+     * What a session with a source in it says per pane: the source's own note, and the missing
+     * Shizuku step on app panes only. The setup card would lie over a source that needs none of it.
+     */
+    private fun sourcePanes(panes: List<DuoScreenPane>): Map<Int, BlockedPaneNotice> {
+        if (sources.isEmpty()) return emptyMap()
+        val setup = setupNotice(panes)
+        return panes.mapNotNull { pane ->
+            val app = appFor(pane.packageName)
+            val source = sourceNotices[pane.id]
+            when {
+                source != null -> pane.id to BlockedPaneNotice(source.title, source.body, app)
+                setup != null && pane.packageName != null && pane.id !in sources ->
+                    pane.id to BlockedPaneNotice(setup.title, setup.body, app)
+                else -> null
+            }
+        }.toMap()
+    }
+
+    private fun protectedPanes(panes: List<DuoScreenPane>): Map<Int, BlockedPaneNotice> =
         panes.filter { DuoScreenProtectedApps.isProtected(it.packageName) }.associate { pane ->
             val app = appFor(pane.packageName, pane.id in DuoScreenStore.desktopPanes(context))
             pane.id to BlockedPaneNotice(
@@ -1188,7 +1280,11 @@ class DuoScreenController(
         val key = if (self && desktop) "$packageName#desktop" else packageName
         appInfo[key]?.let { return it }
         val pm = context.packageManager
-        val loaded = if (self) {
+        val loaded = if (DuoPaneSources.isSource(packageName)) {
+            val source = panes.firstOrNull { it.packageName == packageName }?.let { sources[it.id] }
+                ?: return PaneApp(context.getString(R.string.duo_screen_pane_empty), null)
+            PaneApp(source.label, source.icon?.let { icon -> iconBitmap { icon } })
+        } else if (self) {
             val label = context.getString(if (desktop) R.string.duo_screen_desktop_pane else R.string.duo_screen_self_pane)
             PaneApp(label, iconBitmap { pm.getApplicationIcon(packageName) })
         } else {
@@ -1264,17 +1360,18 @@ class DuoScreenController(
         unregisterWakeReceiver()
         recalledAtScreenOff.clear()
         router?.panes?.panes?.forEach { pane ->
+            closeSource(pane.id)
             compositor.removePane(pane.id)
-            DuoScreenDisplays.release(pane.id)
+            DuoScreenDisplays.release(displayKey(pane.id))
         }
         router = null
         sessionBounds = null
         compositor.stopBlocking()
-        CarScreenPower.sessionEnded()
+        if (place == Place.CAR) CarScreenPower.sessionEnded()
         // Clear the Duo-active media gate ONLY on real teardown, never on restart()'s internal
         // stop(): restart() leaves tearingDown false so the flag stays true across a live rebuild;
         // a true teardown (release()/harness) sets it true so the flag drops exactly once.
-        if (tearingDown) DuoSessionState.sessionEnded()
+        if (tearingDown && place == Place.CAR) DuoSessionState.sessionEnded()
         StructuredLog.i(TAG, "Session stopped")
     }
 
@@ -1321,14 +1418,20 @@ class DuoScreenController(
     // --- DuoScreenInputPort ---
 
     override fun forwardTap(paneId: Int, localX: Int, localY: Int) {
-        CarScreenPower.carInput()
-        val displayId = DuoScreenDisplays.displayId(paneId)
+        carInput()
+        sources[paneId]?.let { source ->
+            val rect = router?.panes?.pane(paneId)?.rect ?: return
+            val (width, height) = sourceSizes[paneId] ?: (rect.width to rect.height)
+            DuoScreenLayout.toContent(localX, localY, rect, width, height)?.let { (x, y) -> source.tap(x, y) }
+            return
+        }
+        val displayId = DuoScreenDisplays.displayId(displayKey(paneId))
         if (displayId < 0) {
             StructuredLog.w(TAG, "Tap on pane $paneId dropped: it has no display")
             return
         }
         val pane = router?.panes?.pane(paneId) ?: return
-        val size = DuoScreenDisplays.size(paneId) ?: return
+        val size = DuoScreenDisplays.size(displayKey(paneId)) ?: return
         // The router hands over pane-local surface pixels; the display may be running at another
         // size, in which case the image is stretched and the touch has to be stretched with it.
         val (x, y) = DuoScreenLayout.scaleToDisplay(localX, localY, pane.rect, size.width, size.height)
@@ -1382,13 +1485,20 @@ class DuoScreenController(
     }
 
     override fun forwardScroll(paneId: Int, dx: Int, dy: Int) {
-        CarScreenPower.carInput()
-        val displayId = DuoScreenDisplays.displayId(paneId)
+        carInput()
+        sources[paneId]?.let { source ->
+            val rect = router?.panes?.pane(paneId)?.rect ?: return
+            val (width, height) = sourceSizes[paneId] ?: (rect.width to rect.height)
+            val shown = DuoScreenLayout.aspectFit(rect, width, height)
+            source.scroll(dx * width / shown.width.coerceAtLeast(1), dy * height / shown.height.coerceAtLeast(1))
+            return
+        }
+        val displayId = DuoScreenDisplays.displayId(displayKey(paneId))
         val pane = router?.panes?.pane(paneId) ?: return
         if (displayId < 0) return
         // Centre and distance both belong to the display's coordinate space, not the pane rect's;
         // see DuoScreenLayout.scaleToDisplay.
-        val size = DuoScreenDisplays.size(paneId) ?: return
+        val size = DuoScreenDisplays.size(displayKey(paneId)) ?: return
         val centreX = size.width / 2
         val centreY = size.height / 2
         val (scrollX, scrollY) =
@@ -1437,7 +1547,8 @@ class DuoScreenController(
      * Without one (a fling the host reported on its own) it falls back to the damped scroll.
      */
     override fun forwardFling(paneId: Int, velocityX: Int, velocityY: Int) {
-        CarScreenPower.carInput()
+        carInput()
+        sources[paneId]?.let { it.fling(velocityX, velocityY); return }
         onInputThread {
             if (drag?.paneId == paneId) finishDrag()
             else mainHandler.post { forwardScroll(paneId, velocityX / 8, velocityY / 8) }
@@ -1536,12 +1647,17 @@ class DuoScreenController(
     private val commitPoll: Runnable = Runnable {
         debouncer.pollReadyToCommit(SystemClock.uptimeMillis()).forEach { paneId ->
             val rect = pendingSizes.remove(paneId) ?: return@forEach
+            sources[paneId]?.let { source ->
+                compositor.commitSize(paneId, rect.width, rect.height)
+                source.resized(rect.width, rect.height, paneDpi)
+                return@forEach
+            }
             // A pane that was dragged but not resized has nothing to commit, and committing it
             // anyway is a configuration change the hosted app answers with a blank relayout —
             // the blink after every move. Only a real size change goes through.
-            if (!DuoScreenDisplays.needsResize(paneId, rect.width, rect.height, paneDpi)) return@forEach
+            if (!DuoScreenDisplays.needsResize(displayKey(paneId), rect.width, rect.height, paneDpi)) return@forEach
             compositor.commitSize(paneId, rect.width, rect.height)
-            DuoScreenDisplays.resize(paneId, rect.width, rect.height, paneDpi)
+            DuoScreenDisplays.resize(displayKey(paneId), rect.width, rect.height, paneDpi)
             StructuredLog.i(TAG, "Pane $paneId committed ${rect.width}x${rect.height}")
         }
         saveLayout()

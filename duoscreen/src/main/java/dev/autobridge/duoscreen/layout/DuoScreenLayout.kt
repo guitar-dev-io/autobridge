@@ -104,6 +104,28 @@ object DuoScreenLayout {
         a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
     /**
+     * The largest centred rect inside [rect] with the shape of a [contentWidth] x [contentHeight]
+     * picture, so all of it is visible and nothing is stretched. [rect] itself when the picture has
+     * no shape of its own (0).
+     */
+    fun aspectFit(rect: Rect, contentWidth: Int, contentHeight: Int): Rect {
+        if (contentWidth <= 0 || contentHeight <= 0 || rect.width <= 0 || rect.height <= 0) return rect
+        val byWidth = rect.width.toLong() * contentHeight <= rect.height.toLong() * contentWidth
+        val width = if (byWidth) rect.width else (rect.height.toLong() * contentWidth / contentHeight).toInt().coerceAtLeast(1)
+        val height = if (byWidth) (rect.width.toLong() * contentHeight / contentWidth).toInt().coerceAtLeast(1) else rect.height
+        return Rect(rect.left + (rect.width - width) / 2, rect.top + (rect.height - height) / 2, width, height)
+    }
+
+    /** A pane-local point as a pixel of the picture [aspectFit] shows there, or null beside it. */
+    fun toContent(localX: Int, localY: Int, rect: Rect, contentWidth: Int, contentHeight: Int): Pair<Int, Int>? {
+        val shown = aspectFit(rect, contentWidth, contentHeight)
+        val x = localX + rect.left - shown.left
+        val y = localY + rect.top - shown.top
+        if (x !in 0 until shown.width || y !in 0 until shown.height) return null
+        return (x.toLong() * contentWidth / shown.width).toInt() to (y.toLong() * contentHeight / shown.height).toInt()
+    }
+
+    /**
      * Scales a pane-local point (surface pixels, measured from the pane's top-left) into the pane
      * display's own pixels.
      *

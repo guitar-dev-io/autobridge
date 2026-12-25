@@ -4,7 +4,6 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.view.Surface
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
@@ -22,16 +21,9 @@ import dev.autobridge.R
 import dev.autobridge.display.CarSurfaceCanvas
 import dev.autobridge.logging.StructuredLog
 import dev.autobridge.mirror.MirrorSurfaceOwnership
-import dev.autobridge.obd.Gauge
-import dev.autobridge.obd.GaugeFormat
 import dev.autobridge.obd.GaugeLabels
-import dev.autobridge.obd.GaugeSpec
-import dev.autobridge.obd.ObdConnection
-import dev.autobridge.obd.ObdPermissions
 import dev.autobridge.obd.ObdSettings
-import dev.autobridge.obd.ObdState
 import dev.autobridge.obd.PhoneCompass
-import dev.autobridge.obd.Zone
 
 /**
  * The car's live gauges: engine and drive readings from the OBD2 adapter, drawn on the template
@@ -46,7 +38,7 @@ import dev.autobridge.obd.Zone
 class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
     private val appManager = carContext.getCarService(AppManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
-    private val renderer = GaugeCarRenderer { gauge -> GaugeLabels.text(carContext, gauge) }
+    private val gauges = LiveGauges(carContext)
 
     private var surface: Surface? = null
     private var surfaceWidth = 0
@@ -71,7 +63,7 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
                 active = true
                 MirrorSurfaceOwnership.claim(this@CarGaugesScreen)
                 appManager.setSurfaceCallback(this@CarGaugesScreen)
-                startConnection()
+                gauges.connect()
                 PhoneCompass.start(carContext, this@CarGaugesScreen)
                 handler.post(frame)
             }
@@ -131,14 +123,6 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
         ObdSettings.setStyle(carContext, style)
         CarToast.makeText(carContext, GaugeLabels.text(carContext, style.dial), CarToast.LENGTH_SHORT).show()
         draw()
-    }
-
-    private fun startConnection() {
-        ObdSettings.applyProfile(carContext)
-        if (ObdConnection.isRunning) return
-        val adapter = ObdSettings.adapter(carContext) ?: return
-        if (ObdPermissions.missing(carContext).isNotEmpty()) return
-        ObdConnection.start(carContext, adapter, ObdSettings.profile(carContext), ObdConnection.AUTO_GIVE_UP_MS)
     }
 
     // --- Surface ---
@@ -207,65 +191,10 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
         if (!active || !MirrorSurfaceOwnership.isOwner(this) || !target.isValid) return
         if (surfaceWidth <= 0 || surfaceHeight <= 0) return
         val density = (if (surfaceDpi > 0) surfaceDpi else BASELINE_DPI) / BASELINE_DPI.toFloat()
-        val now = SystemClock.elapsedRealtime()
-        val telemetry = PhoneCompass.addTo(ObdConnection.telemetry.value)
-        val imperial = ObdSettings.imperial(carContext)
-        val state = ObdConnection.state.value
-        // Read each frame: the pages are arranged on the phone while the car is showing them.
-        val pages = ObdSettings.pages(carContext)
-        val index = page.coerceIn(0, pages.size - 1)
-        val shown = GaugeCarRenderer.Frame(
-            telemetry = telemetry,
-            nowMs = now,
-            imperial = imperial,
-            page = pages[index],
-            pageIndex = index,
-            pageCount = pages.size,
-            pageTitle = (if (state.demo) carContext.getString(R.string.obd_demo_badge) + " • " else "") + carContext.getString(R.string.car_gauges_page_n, (index + 1).toString(), pages.size.toString()),
-            status = statusText(state),
-            notice = if (state.demo || pages[index].gauges.all { it == Gauge.COMPASS }) null else notice(),
-            alert = worstAlert(telemetry, now, imperial, pages),
-            density = density,
-            style = ObdSettings.style(carContext),
-            look = HomeDashboardLook.current(),
-        )
+        val shown = gauges.frame(page, density)
         CarSurfaceCanvas.draw(carContext, target) { canvas ->
-            renderer.draw(canvas, safeArea(density), shown)
+            gauges.renderer.draw(canvas, safeArea(density), shown)
         }
-    }
-
-    /** What stops the gauges from working, in words the driver can act on; null when nothing does. */
-    private fun notice(): String? = when {
-        ObdSettings.adapter(carContext) == null -> carContext.getString(R.string.car_gauges_pick_on_phone)
-        ObdPermissions.missing(carContext).isNotEmpty() -> carContext.getString(R.string.car_gauges_allow_bluetooth)
-        else -> null
-    }
-
-    private fun statusText(state: ObdState): String = when (state.status) {
-        ObdState.Status.IDLE -> carContext.getString(if (state.message == ObdConnection.GAVE_UP) R.string.obd_status_gave_up else R.string.obd_status_idle)
-        ObdState.Status.CONNECTING -> carContext.getString(R.string.obd_status_connecting)
-        ObdState.Status.INITIALIZING -> carContext.getString(R.string.obd_status_init)
-        ObdState.Status.LIVE -> carContext.getString(if (state.demo) R.string.obd_status_demo else R.string.obd_status_live)
-        ObdState.Status.RETRYING -> carContext.getString(R.string.obd_status_retry, state.message.orEmpty())
-    }
-
-    /** The first reading in the danger zone, written like "Coolant 108 °C", or null. */
-    private fun worstAlert(
-        telemetry: dev.autobridge.obd.Telemetry,
-        now: Long,
-        imperial: Boolean,
-        pages: List<dev.autobridge.obd.GaugePage>,
-    ): String? {
-        // Only what some page shows, so a warning is never about a gauge the driver cannot see. Speed
-        // is left out: a speed limit is the driver's business, not an engine warning.
-        val gauges: List<Gauge> = pages.flatMap { it.gauges }.distinct().filter { it != Gauge.SPEED }
-        for (gauge in gauges) {
-            val value = telemetry.value(gauge, now) ?: continue
-            if (GaugeSpec.of(gauge).zone(value) != Zone.DANGER) continue
-            val name = GaugeLabels.text(carContext, gauge)
-            return "$name ${GaugeFormat.text(gauge, value, imperial)} ${GaugeFormat.unit(gauge, imperial)}"
-        }
-        return null
     }
 
     private companion object {

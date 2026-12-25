@@ -138,6 +138,9 @@ class DuoScreenCompositor {
         /** The grabbed seam, drawn brighter than the selection frame so the grab is unmistakable. */
         val DIVIDER_COLOR = floatArrayOf(1f, 0.85f, 0.3f, 1f)
 
+        /** Around a picture that keeps its shape; see [setContentSize]. */
+        val LETTERBOX_COLOR = floatArrayOf(0f, 0f, 0f, 1f)
+
         /**
          * Fill for a pane with nothing to show yet — no app picked, or its app still starting — so
          * the driver sees where each pane sits instead of one black screen. Dark tints from
@@ -161,6 +164,10 @@ class DuoScreenCompositor {
 
         /** Written on the GL thread, read by [hasFrame] from the main thread. */
         @Volatile var hasFrame = false
+
+        /** The picture's own size when it must keep its shape, else 0: the quad fills the rect. */
+        var contentWidth = 0
+        var contentHeight = 0
     }
 
     // A new HandlerThread per session: the host can deliver its Surface again after (or without)
@@ -362,6 +369,20 @@ class DuoScreenCompositor {
                 width.coerceAtLeast(1),
                 height.coerceAtLeast(1)
             )
+        }
+    }
+
+    /**
+     * Shows the pane's picture whole at its own shape, centred over black, instead of stretched to
+     * the rect. For a video of a fixed size; an app pane is laid out for its rect and needs none.
+     */
+    fun setContentSize(paneId: Int, width: Int, height: Int) {
+        val threadHandler = handler ?: return
+        threadHandler.post {
+            val pane = panes[paneId] ?: return@post
+            pane.contentWidth = width
+            pane.contentHeight = height
+            scheduleRender()
         }
     }
 
@@ -599,8 +620,20 @@ class DuoScreenCompositor {
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
     }
 
+    private fun drawLetterbox(rect: Rect) {
+        if (solidProgram == 0 || rect.width <= 0 || rect.height <= 0) return
+        GLES20.glUseProgram(solidProgram)
+        GLES20.glUniform4fv(solidColorHandle, 1, LETTERBOX_COLOR, 0)
+        GLES20.glEnableVertexAttribArray(solidPositionHandle)
+        drawBand(rect.left, rect.top, rect.right, rect.bottom)
+        GLES20.glDisableVertexAttribArray(solidPositionHandle)
+        GLES20.glUseProgram(program)
+    }
+
     private fun drawPane(pane: Pane) {
-        writeVertices(pane.rect)
+        val shown = DuoScreenLayout.aspectFit(pane.rect, pane.contentWidth, pane.contentHeight)
+        if (shown != pane.rect) drawLetterbox(pane.rect)
+        writeVertices(shown)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, pane.textureId)
         GLES20.glUniform1i(textureHandle, 0)

@@ -7,6 +7,8 @@ package dev.autobridge.remotestream
  * from this buffer" and "is this a point playback can start at" — are the parts of the remote
  * stream path most worth testing, and they are testable only if reading them does not drag
  * `MediaCodec` and `MediaFormat` into a JVM test.
+ *
+ * In :common because the secondary projection receiver (:aareceiver) reads the same bitstream.
  */
 object H264Nal {
 
@@ -46,7 +48,9 @@ object H264Nal {
                 data[index + 2] == ZERO && data[index + 3] == ONE
             val shortCode = data[index] == ZERO && data[index + 1] == ZERO && data[index + 2] == ONE
             when {
+                // A buffer cut right after a start code names no NAL type.
                 longCode -> {
+                    if (index + 4 >= data.size) return found
                     found.add(data[index + 4].toInt() and 0x1F)
                     index += 5
                 }
