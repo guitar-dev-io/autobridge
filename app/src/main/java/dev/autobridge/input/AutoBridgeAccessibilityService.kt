@@ -3,6 +3,7 @@ package dev.autobridge.input
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.os.Handler
 import android.view.accessibility.AccessibilityEvent
 import dev.autobridge.core.model.Feature
 import dev.autobridge.core.policy.FeaturePolicy
@@ -46,6 +47,36 @@ class AutoBridgeAccessibilityService : AccessibilityService() {
             .addStroke(GestureDescription.StrokeDescription(path, 0, durationMs.coerceAtLeast(1L)))
             .build()
         return dispatchGesture(gesture, null, null)
+    }
+
+    /** The finger [LiveDragController] holds down; only touched on its thread. */
+    private var dragStroke: GestureDescription.StrokeDescription? = null
+
+    /**
+     * Sends one piece of a live drag and reports on [handler] whether it was delivered. Android
+     * keeps the finger down between pieces only while each one starts exactly where the last one
+     * ended, which is why the coordinates are whole pixels. The caller checks the policy: a drag
+     * must still be lifted after the policy closes.
+     */
+    fun dragSegment(segment: LiveDrag.Segment, handler: Handler, done: (Boolean) -> Unit): Boolean {
+        val path = Path().apply {
+            moveTo(segment.fromX.toFloat(), segment.fromY.toFloat())
+            if (segment.toX != segment.fromX || segment.toY != segment.fromY) {
+                lineTo(segment.toX.toFloat(), segment.toY.toFloat())
+            }
+        }
+        val stroke = if (segment.first) {
+            GestureDescription.StrokeDescription(path, 0, segment.durationMs, !segment.last)
+        } else {
+            val held = dragStroke ?: return false
+            held.continueStroke(path, 0, segment.durationMs, !segment.last)
+        }
+        dragStroke = stroke.takeUnless { segment.last }
+        val callback = object : GestureResultCallback() {
+            override fun onCompleted(gestureDescription: GestureDescription?) = done(true)
+            override fun onCancelled(gestureDescription: GestureDescription?) = done(false)
+        }
+        return dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), callback, handler)
     }
 
     fun longPress(x: Float, y: Float, durationMs: Long = 500): Boolean {

@@ -29,6 +29,7 @@ object ScreenPowerController {
 
     private val handler = Handler(Looper.getMainLooper())
     private var powerManager: PowerManager? = null
+    private var appContext: Context? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var dimApplied = false
     private val panel = PanelPowerLease(
@@ -69,6 +70,7 @@ object ScreenPowerController {
     fun start(context: Context, preventScreenSleep: Boolean, autoDimDelay: AutoDimDelay) {
         stop()
         SessionHeatLog.start(context)
+        appContext = context.applicationContext
         powerManager = context.applicationContext.getSystemService(PowerManager::class.java)
         // A panel restore that failed earlier (Shizuku died while the panel was off) used to end the
         // start here, so the session ran with no wake lock and the phone slept: a black car screen
@@ -129,8 +131,9 @@ object ScreenPowerController {
             // Do not wake the phone panel for every car-side gesture. Stop/disconnect restores it.
             return
         }
-        if (powerManager == null) return
-        if (!preventScreenSleep && autoDimDelay == AutoDimDelay.OFF && !dimApplied) return
+        // Same for a dimmed phone: using the car must not light it up again.
+        if (powerManager == null || dimApplied) return
+        if (!preventScreenSleep && autoDimDelay == AutoDimDelay.OFF) return
         if (preventScreenSleep || autoDimDelay != AutoDimDelay.OFF) acquire(dim = false) else release()
         scheduleDim()
     }
@@ -161,6 +164,11 @@ object ScreenPowerController {
         wakeLock?.isHeld == true -> R.string.screen_power_awake
         else -> R.string.screen_power_system
     }
+
+    /** True when dimming would wait for the phone's own screen timeout, because nothing may do it now. */
+    fun needsDimPermission(context: Context): Boolean =
+        !panel.isOff && !(MirrorSettings.screenOffOnAutoDim && ScreenOffController.panelOffAvailable()) &&
+            !PhoneDimOverlay.isAvailable(context)
 
     /** Manual idle action is available only for an active, permitted mirror. */
     @Synchronized
@@ -231,6 +239,7 @@ object ScreenPowerController {
     @Synchronized
     private fun acquire(dim: Boolean) {
         val manager = powerManager ?: return
+        if (!dim) PhoneDimOverlay.hide()
         val level = if (dim) PowerManager.SCREEN_DIM_WAKE_LOCK else PowerManager.SCREEN_BRIGHT_WAKE_LOCK
         val current = wakeLock
         if (current?.isHeld == true && dimApplied == dim) return
@@ -262,10 +271,12 @@ object ScreenPowerController {
             )
         }
         acquire(dim = true)
+        appContext?.let { PhoneDimOverlay.show(it, onPhoneTouched = { restorePhoneScreen() }) }
     }
 
     @Suppress("DEPRECATION")
     private fun release() {
+        PhoneDimOverlay.hide()
         wakeLock?.let { lock ->
             if (lock.isHeld) runCatching { lock.release() }
         }

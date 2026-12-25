@@ -9,8 +9,11 @@ import android.util.Log
 import dev.autobridge.core.model.Feature
 import dev.autobridge.core.policy.FeaturePolicy
 import dev.autobridge.display.ScreenPowerController
+import dev.autobridge.mirror.MirrorCoordinator
+import dev.autobridge.shizuku.AdbHelperTools
 import dev.autobridge.shizuku.ShizukuGrant
 import rikka.shizuku.Shizuku
+import kotlin.concurrent.thread
 
 /**
  * Privileged backend bound through a Shizuku user service. Basic shell `input` gestures remain
@@ -20,12 +23,50 @@ import rikka.shizuku.Shizuku
 object ShizukuInputBackend : InputBackend {
     private const val TAG = "AutoBridgeShizuku"
     const val REQUEST_CODE = 9100
-    private const val SERVICE_VERSION = 2
+    private const val SERVICE_VERSION = 3
 
     @Volatile
     private var remote: IShizukuTouchService? = null
     @Volatile
     private var remoteBinder: IBinder? = null
+
+    /** The same controls from AutoBridge's own ADB helper, which needs no Shizuku. */
+    @Volatile
+    private var helper: IShizukuTouchService? = null
+
+    private val active: IShizukuTouchService? get() = remote ?: helper
+
+    /** Whether the phone is controlled through the ADB helper rather than through Shizuku. */
+    val isHelperActive: Boolean get() = remote == null && helper != null
+
+    init {
+        AdbHelperTools.listen { binder ->
+            val service = IShizukuTouchService.Stub.asInterface(binder)
+            val linked = runCatching {
+                binder.linkToDeath({
+                    if (helper === service) {
+                        helper = null
+                        Log.w(TAG, "ADB helper is gone")
+                        ScreenPowerController.onPrivilegedServiceLost()
+                    }
+                }, 0)
+            }.isSuccess
+            if (linked) {
+                helper = service
+                Log.i(TAG, "ADB helper connected")
+                ScreenPowerController.onPrivilegedServiceConnected()
+                if (MirrorCoordinator.isMirroring) prepareTouch()
+            }
+        }
+    }
+
+    /**
+     * Has the virtual touch screen made before it is needed: Android takes about a second to take a
+     * new one up, and the first tap from the car was lost to that.
+     */
+    fun prepareTouch() {
+        thread(name = "PrepareTouch", isDaemon = true) { isRealTouchAvailable }
+    }
 
     private val deathRecipient = IBinder.DeathRecipient {
         remote = null
@@ -88,18 +129,21 @@ object ShizukuInputBackend : InputBackend {
     val isPermissionGranted: Boolean
         get() = ShizukuGrant.isGranted
 
+    private val isConnected: Boolean
+        get() = helper != null || (remote != null && isPermissionGranted)
+
     override val isAvailable: Boolean
         get() = FeaturePolicy.app.isAvailable(Feature.TOUCH) &&
             FeaturePolicy.app.isAvailable(Feature.SHIZUKU) &&
-            isPermissionGranted && remote != null
+            isConnected
 
     val isPanelPowerAvailable: Boolean
-        get() = remote != null && invokeRemote("display power capability") {
+        get() = active != null && invokeRemote("display power capability") {
             it.isDisplayPowerControlAvailable()
         }
 
     val isRealTouchAvailable: Boolean
-        get() = remote != null && invokeRemote("real touch capability") {
+        get() = active != null && invokeRemote("real touch capability") {
             it.isRealTouchAvailable()
         }
 
@@ -124,7 +168,7 @@ object ShizukuInputBackend : InputBackend {
     }
 
     fun setPanelPower(on: Boolean): Boolean {
-        if (!isPermissionGranted || !FeaturePolicy.app.isAvailable(Feature.SHIZUKU)) return false
+        if (!isConnected || !FeaturePolicy.app.isAvailable(Feature.SHIZUKU)) return false
         return invokeRemote("set panel power=$on") { it.setDisplayPower(on) }
     }
 
@@ -136,6 +180,18 @@ object ShizukuInputBackend : InputBackend {
     fun cancelRealTouch(): Boolean = invokeRemote("cancel real touch") {
         it.touchCancel()
     }
+
+    /**
+     * One-finger stream for [LiveDragController], which checks the policy and the capability before
+     * a drag starts. Not gated here, so a drag can still be lifted after the policy closes.
+     */
+    fun dragDown(x: Int, y: Int): Boolean = invokeRemote("drag down") { it.touchDown(0, x, y) }
+
+    fun dragMove(x: Int, y: Int): Boolean = invokeRemote("drag move") {
+        it.touchMove(intArrayOf(0), intArrayOf(x), intArrayOf(y))
+    }
+
+    fun dragUp(x: Int, y: Int): Boolean = invokeRemote("drag up") { it.touchUp(0, x, y) }
 
     /**
      * Runs a bounded shell command in the Shizuku shell-UID process, returning its combined output
@@ -166,9 +222,10 @@ object ShizukuInputBackend : InputBackend {
         operation: String,
         call: (IShizukuTouchService) -> Boolean
     ): Boolean {
-        val service = remote ?: return false
+        val service = active ?: return false
         return runCatching { call(service) }.onFailure {
-            clearRemote("$operation failed")
+            // A helper that died clears itself; one failed call does not end it.
+            if (service === remote) clearRemote("$operation failed")
             Log.w(TAG, "Shizuku $operation failed", it)
         }.getOrDefault(false)
     }

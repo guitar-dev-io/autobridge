@@ -111,7 +111,21 @@ class AutoBridgeSession : Session(), CarScreenController.Host {
     }
 
     override fun pushMirror() {
-        carContext.mainExecutor.execute { screens.push(MirrorCarScreen(carContext)) }
+        carContext.mainExecutor.execute {
+            CarNavigation.open(screens, "MirrorCarScreen") { MirrorCarScreen(carContext) }
+        }
+    }
+
+    override fun closeMirror() {
+        carContext.mainExecutor.execute {
+            // By type, not by marker: the agent opens the mirror without one. The controls come off
+            // first so the mirror screen underneath is not started again on the way out.
+            runCatching {
+                val open = screens.screenStack
+                (open.filterIsInstance<MirrorControlScreen>() + open.filterIsInstance<MirrorCarScreen>())
+                    .forEach(screens::remove)
+            }.onFailure { Log.w(TAG, "Mirror screen not closed", it) }
+        }
     }
 
     override fun pushMedia() {

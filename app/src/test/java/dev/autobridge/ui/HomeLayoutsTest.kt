@@ -32,24 +32,24 @@ class HomeLayoutsTest {
         assertFalse(Item.DISPLAYS in PhoneHomeLayout.allItems(displaysAvailable = false))
     }
 
-    @Test fun dashboardCardsAreStreamingRadioTvMyCar() {
-        for (displays in listOf(true, false)) {
-            assertEquals(listOf(Item.STREAMING, Item.RADIO, Item.TV, Item.MY_CAR), PhoneHomeLayout.dashboardCards(displays))
-        }
+    @Test fun dashboardKeepsTheCarAsARowAndPlacesToPlayAsIcons() {
+        assertEquals(listOf(Item.MY_CAR), PhoneHomeLayout.dashboardControls)
         assertEquals(
-            listOf(Item.BROWSER, Item.YOUTUBE, Item.MUSIC, Item.MORE),
+            listOf(Item.STREAMING, Item.RADIO, Item.TV, Item.YOUTUBE, Item.MUSIC, Item.BROWSER, Item.MORE),
             PhoneHomeLayout.dashboardQuickLaunch
         )
+        assertEquals(4, PhoneHomeLayout.quickLaunchColumns(1f))
+        assertEquals(2, PhoneHomeLayout.quickLaunchColumns(1.3f))
     }
 
     /**
-     * Every place stays reachable and none is shown twice: Dashboard spreads them over the cards, the
-     * quick row and the Android Auto card, whose buttons are Mirror and (where there is one) Duo Screen.
+     * Every place stays reachable and none is shown twice: Dashboard spreads them over its rows, the
+     * quick icons and the Android Auto card, whose buttons are Mirror and (where there is one) Duo Screen.
      */
     @Test fun noLayoutDropsOrRepeatsAPlace() {
         for (displays in listOf(true, false)) {
             val connectionCard = listOfNotNull(Item.MIRROR, Item.DISPLAYS.takeIf { displays })
-            val dashboard = connectionCard + PhoneHomeLayout.dashboardCards(displays) + PhoneHomeLayout.dashboardQuickLaunch
+            val dashboard = connectionCard + PhoneHomeLayout.dashboardControls + PhoneHomeLayout.dashboardQuickLaunch
             assertEquals(PhoneHomeLayout.allItems(displays).toSet(), dashboard.toSet())
             assertEquals(dashboard.size, dashboard.toSet().size)
         }

@@ -80,6 +80,9 @@
 
         <!-- Phone-side Duo Screen setup: app per pane, pane count, Shizuku status. Not exported:
              reached from the app's own settings list. -->
+        <activity android:name="dev.autobridge.projection.AdbHelperActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name="dev.autobridge.projection.DuoScreenSettingsActivity"
             android:exported="false"
             android:label="@string/duo_screen_title"

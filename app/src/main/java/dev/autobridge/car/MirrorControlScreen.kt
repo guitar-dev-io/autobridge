@@ -212,7 +212,9 @@ class MirrorControlScreen(
                 val applied = ScreenPowerController.dimNow()
                 CarToast.makeText(
                     carContext,
-                    if (applied) carContext.getString(ScreenPowerController.statusRes())
+                    if (applied && ScreenPowerController.needsDimPermission(carContext))
+                        carContext.getString(R.string.car_mirror_dim_needs_permission)
+                    else if (applied) carContext.getString(ScreenPowerController.statusRes())
                     else carContext.getString(R.string.mirror_start_first),
                     CarToast.LENGTH_SHORT
                 ).show()

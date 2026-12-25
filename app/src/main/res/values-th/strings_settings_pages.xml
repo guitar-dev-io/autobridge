@@ -181,12 +181,12 @@
     <string name="weather_title">สภาพอากาศ</string>
     <string name="weather_not_set">ยังไม่ได้ตั้ง</string>
     <string name="weather_loading">กำลังโหลด…</string>
-    <string name="mirror_off_status_auto_panel">ปิดแผงจอได้ผ่าน Shizuku หรือ root ภาพยังมาจาก AUTO_MIRROR</string>
+    <string name="mirror_off_status_auto_panel">ปิดแผงจอได้ผ่านตัวช่วย ADB, Shizuku หรือ root ภาพยังมาจาก AUTO_MIRROR</string>
     <string name="mirror_off_status_auto">มิเรอร์จะหยุดเมื่อจอมือถือดับ (AUTO_MIRROR)</string>
-    <string name="mirror_off_status_drawn_panel">ปิดแผงจอได้ผ่าน Shizuku หรือ root ภาพยังมาจากจอมือถือ</string>
+    <string name="mirror_off_status_drawn_panel">ปิดแผงจอได้ผ่านตัวช่วย ADB, Shizuku หรือ root ภาพยังมาจากจอมือถือ</string>
     <string name="mirror_off_status_drawn">ไม่รับประกัน ภาพขึ้นกับว่าจอมือถือเปิดอยู่</string>
     <string name="mirror_off_status_own">ทำงานต่อบนจอแยก (บิลด์นี้ยังไม่มี)</string>
-    <string name="screen_power_restore_failed">คืนค่าหน้าจอไม่สำเร็จ เชื่อมต่อ Shizuku ใหม่แล้วลองอีกครั้ง</string>
+    <string name="screen_power_restore_failed">คืนค่าหน้าจอไม่สำเร็จ เชื่อมต่อตัวช่วย ADB หรือ Shizuku ใหม่แล้วลองอีกครั้ง</string>
     <string name="screen_power_panel_off">สั่งปิดแผงจอแล้ว</string>
     <string name="screen_power_inactive">ยังไม่ทำงาน</string>
     <string name="screen_power_dimmed">สั่งหรี่จอแล้ว</string>

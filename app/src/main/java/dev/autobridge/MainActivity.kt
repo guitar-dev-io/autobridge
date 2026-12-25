@@ -328,9 +328,16 @@ class MainActivity : androidx.activity.ComponentActivity() {
         super.onResume()
         statusHandler.removeCallbacks(refreshStatusRunnable)
         refreshStatusRunnable.run()
+        // Back from connecting the ADB helper or granting a permission: its switches follow that.
+        if (currentScreen == PhoneScreen.MIRROR_SETTINGS) statusHandler.post(refreshMirrorSettings)
         maintenance.runPostUpdateChecks()
         // Sound effects on other apps need their service; it can only start while a screen is up.
         dev.autobridge.media.AudioEffectsService.sync(this)
+    }
+
+    /** Redraws the mirror settings in place, unless the page was left in the meantime. */
+    private val refreshMirrorSettings = Runnable {
+        if (currentScreen == PhoneScreen.MIRROR_SETTINGS) showPhoneScreen(PhoneScreen.MIRROR_SETTINGS, force = true)
     }
 
     override fun onPause() {
@@ -526,6 +533,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
                         onStreaming = {
                             startActivity(dev.autobridge.library.LibraryActivity.intent(this@MainActivity, dev.autobridge.library.LibraryActivity.Section.STREAMING))
                         },
+                        onDisplaySettings = { showPhoneScreen(PhoneScreen.MIRROR_SETTINGS) },
+                        onAdbHelper = adbHelperIntent()?.let { intent -> { startActivity(intent) } },
                         updateVersion = homeUpdate?.release?.versionName,
                         onOpenUpdate = { homeUpdate?.let(::showUpdateDialog) },
                         onDismissUpdate = ::dismissHomeUpdate,
@@ -579,10 +588,9 @@ class MainActivity : androidx.activity.ComponentActivity() {
             header = design.header(
                 context = this,
                 title = getString(R.string.app_name),
-                // The installed version, so which build is on the phone can be read at a glance
-                // when a fix is being checked on the car.
-                subtitle = "v${BuildConfig.VERSION_NAME}",
+                // One line: the room goes to what is used in the car. The version is on About.
                 logo = R.mipmap.ic_launcher_round,
+                compact = true,
                 // Outdoor temperature when a Weather place is saved; the connection itself is
                 // the status card right below, so the chip no longer repeats it.
                 chip = homeStatusChip(),
@@ -2067,11 +2075,31 @@ class MainActivity : androidx.activity.ComponentActivity() {
             ) { enabled -> onPanelOffToggled(enabled) },
             top = 8
         )
+        adbHelperIntent()?.let { intent ->
+            addCard(content, settingRow(
+                getString(R.string.adb_helper_title),
+                getString(R.string.adb_helper_caption),
+                getString(
+                    if (ShizukuInputBackend.isHelperActive) R.string.adb_helper_on else R.string.adb_helper_connect
+                ),
+                onClick = { startActivity(intent) }
+            ), top = 8)
+        }
         addCard(content, settingRow(
             getString(R.string.mirror_dim_now),
             getString(ScreenPowerController.statusRes()),
             getString(R.string.mirror_apply),
             onClick = {
+                if (ScreenPowerController.needsDimPermission(this)) {
+                    Toast.makeText(this, getString(R.string.mirror_dim_needs_permission), Toast.LENGTH_LONG).show()
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:$packageName")
+                        )
+                    )
+                    return@settingRow
+                }
                 val applied = ScreenPowerController.dimNow()
                 Toast.makeText(
                     this,
@@ -3066,6 +3094,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
         else R.string.mirror_head_unit_profile_placeholder
     )
 
+
+    /** Only the sideload builds carry the ADB helper. */
+    private fun adbHelperIntent(): Intent? =
+        Intent().setClassName(this, "dev.autobridge.projection.AdbHelperActivity")
+            .takeIf { it.resolveActivity(packageManager) != null }
 
     private fun screenOffBehaviorValue(): String = getString(
         when {

@@ -283,7 +283,10 @@ class MirrorCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
         if (visibleArea?.contains(x.toInt(), y.toInt()) == false) {
             return
         }
-        if (!TouchRouter.tap(carContext, x, y, surfaceWidth, surfaceHeight)) {
+        // A tap beside the picture also fails; only ask for a service when none is there.
+        if (!TouchRouter.tap(carContext, x, y, surfaceWidth, surfaceHeight) &&
+            TouchRouter.availableCapabilities().isEmpty()
+        ) {
             CarToast.makeText(
                 carContext,
                 carContext.getString(R.string.car_mirror_needs_input_touch),
@@ -303,13 +306,13 @@ class MirrorCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
         if (!MirrorSurfaceOwnership.isOwner(this)) return
         ScreenPowerController.userActivity()
         if (!FeaturePolicy.app.isAvailable(Feature.TOUCH)) return
-        TouchRouter.scroll(carContext, distanceX, distanceY)
+        TouchRouter.scroll(carContext, distanceX, distanceY, surfaceWidth, surfaceHeight)
     }
 
     override fun onFling(velocityX: Float, velocityY: Float) {
         if (!MirrorSurfaceOwnership.isOwner(this)) return
         ScreenPowerController.userActivity()
         if (!FeaturePolicy.app.isAvailable(Feature.TOUCH)) return
-        TouchRouter.scroll(carContext, velocityX / 8f, velocityY / 8f)
+        TouchRouter.fling(carContext, velocityX, velocityY, surfaceWidth, surfaceHeight)
     }
 }

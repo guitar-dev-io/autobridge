@@ -11,6 +11,8 @@ import dev.autobridge.display.PerAppDisplayController
 import dev.autobridge.display.ScreenOffController
 import dev.autobridge.logging.StructuredLog
 import dev.autobridge.display.SurfaceProfile
+import dev.autobridge.core.model.Insets
+import dev.autobridge.input.ContentBounds
 import dev.autobridge.input.CoordinateMapper
 import dev.autobridge.input.DisplayProfile
 import dev.autobridge.input.DisplayTransform
@@ -54,6 +56,22 @@ class CoreRegressionTest {
         assertEquals(1079f, point.y, 0.01f)
     }
 
+    @Test fun systemDrawnMirrorTakesTouchesWhereThePictureIs() {
+        // The host's side bar covers the right of the surface, and the OS draws under it anyway.
+        DisplayTransform.setVisibleBounds(ContentBounds(0f, 0f, 1184f, 720f))
+        DisplayTransform.setSafeInsets(Insets(left = 20, top = 0, right = 0, bottom = 0))
+        try {
+            DisplayTransform.setDrawnBySystem(true)
+            val centre = DisplayTransform.mapPoint(640f, 360f, 1280, 720, 1080, 2400)!!
+            assertEquals(540f, centre.x, 0.01f)
+            assertNotNull(DisplayTransform.mapPoint(758f, 54f, 1280, 720, 1080, 2400))
+            DisplayTransform.setDrawnBySystem(false)
+            assertNull(DisplayTransform.mapPoint(770f, 54f, 1280, 720, 1080, 2400))
+        } finally {
+            DisplayTransform.setDrawnBySystem(false)
+            DisplayTransform.resetSurfaceState()
+        }
+    }
     @Test fun pinchScaleAboveOneSpreadsFingersApart() {
         val gesture = PinchGeometry.forPinch(540f, 960f, 2f, 1080, 1920)!!
         val fromSpan = gesture.bFromX - gesture.aFromX

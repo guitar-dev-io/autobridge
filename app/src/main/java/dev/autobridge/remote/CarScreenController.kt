@@ -21,6 +21,9 @@ object CarScreenController {
         /** Push a fresh browser screen; returns the target bound to it (registers as activeBrowser). */
         fun pushBrowser(): BrowserTarget
         fun pushMirror()
+
+        /** Takes the mirror off the car screen, wherever it is on the stack; nothing if it is not open. */
+        fun closeMirror()
         fun pushMedia()
         /** Pushes the car's native video screen for [url], behind the same one-time disclaimer
          *  every other video entry point (library, IPTV) goes through. */

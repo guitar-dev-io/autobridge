@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,12 +37,12 @@ import dev.autobridge.R
 import dev.autobridge.design.HomeLayout
 import dev.autobridge.design.ThemeResolver
 import dev.autobridge.design.Wallpaper
+import dev.autobridge.input.ShizukuInputBackend
 import dev.autobridge.mycar.MyCarLine
 import dev.autobridge.remote.CommandHistoryStore
 import dev.autobridge.settings.AppearanceStore
 import dev.autobridge.ui.home.ClassicGrid
 import dev.autobridge.ui.home.CompactList
-import dev.autobridge.ui.home.DashboardCards
 import dev.autobridge.ui.home.HomeConnectionCard
 import dev.autobridge.ui.home.HomeEntry
 import dev.autobridge.ui.home.HomeLook
@@ -81,7 +82,7 @@ data class ResumeRadioUi(
  * Body of the phone Home (below the AutoBridge header, above the mini player), in the layout
  * chosen under Settings > Appearance > Home layout:
  *
- * - Dashboard: a now-playing hero, 2x2 cards (Streaming, Radio, TV, My Car) and a quick-launch row;
+ * - Dashboard: the car's remote - a slim now-playing card, small icons to play from, then rows for the car;
  * - Classic grid: every place as a tile, three columns (two at 130% text and up);
  * - Compact: one card of rows, with the bottom mini player.
  *
@@ -105,6 +106,10 @@ fun HomeDashboard(
     onBridgeDuo: (() -> Unit)?,
     /** The Streaming card: opens the Streaming page. */
     onStreaming: () -> Unit = {},
+    /** Dashboard's row for the mirror and the phone's screen. */
+    onDisplaySettings: () -> Unit = {},
+    /** Dashboard's row that connects the ADB helper; null in a build without it. */
+    onAdbHelper: (() -> Unit)? = null,
     /** A newer release's version name when one was found; null hides the update card. */
     updateVersion: String? = null,
     onOpenUpdate: () -> Unit = {},
@@ -143,10 +148,8 @@ fun HomeDashboard(
                     look,
                     radio = resumeRadio,
                     onOpenRadio = onOpenRadio,
-                    onToggleRadio = onToggleRadio,
-                    onOpenMusic = entries.getValue(PhoneHomeLayout.Item.MUSIC).onClick
+                    onToggleRadio = onToggleRadio
                 )
-                DashboardCards(look, PhoneHomeLayout.dashboardCards(displays).map { entries.getValue(it) })
             }
             // The station on the air: the mini player leaves radio to this card.
             HomeLayout.CLASSIC, HomeLayout.COMPACT -> if (resumeRadio != null) HomeRadioCard(look, resumeRadio, onOpenRadio, onToggleRadio)
@@ -157,10 +160,38 @@ fun HomeDashboard(
         when (layout) {
             HomeLayout.DASHBOARD -> {
                 val quick = PhoneHomeLayout.dashboardQuickLaunch.map { entries.getValue(it) }
-                QuickLaunch(look, quick, perRow = if (look.largeText) 2 else quick.size)
+                QuickLaunch(look, quick, perRow = PhoneHomeLayout.quickLaunchColumns(look.fontScale))
             }
             HomeLayout.CLASSIC -> ClassicGrid(look, PhoneHomeLayout.allItems(displays).map { entries.getValue(it) })
             HomeLayout.COMPACT -> CompactList(look, PhoneHomeLayout.allItems(displays).map { entries.getValue(it) })
+        }
+    }
+    val displaySettings = HomeEntry(
+        PhoneHomeLayout.Item.MIRROR,
+        stringResource(R.string.settings_display_mirror),
+        stringResource(R.string.home_control_display_caption),
+        R.drawable.ic_tile_mirror,
+        onClick = onDisplaySettings
+    )
+    val adbHelper = onAdbHelper?.let { connect ->
+        val connected by produceState(ShizukuInputBackend.isHelperActive) {
+            while (true) {
+                value = ShizukuInputBackend.isHelperActive
+                delay(HELPER_REFRESH_MS)
+            }
+        }
+        HomeEntry(
+            PhoneHomeLayout.Item.DISPLAYS,
+            stringResource(R.string.adb_helper_title),
+            stringResource(if (connected) R.string.home_adb_helper_on else R.string.home_adb_helper_off),
+            R.drawable.ic_tile_touch,
+            onClick = connect
+        )
+    }
+    val controls: @Composable () -> Unit = {
+        if (layout == HomeLayout.DASHBOARD) {
+            HomeSectionHeader(look, stringResource(R.string.home_control_car))
+            CompactList(look, PhoneHomeLayout.dashboardControls.map { entries.getValue(it) } + listOfNotNull(displaySettings, adbHelper))
         }
     }
     // Sending is what the phone is picked up for, so it sits right under the car it sends to.
@@ -181,15 +212,18 @@ fun HomeDashboard(
     val page = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp)
     if (wide) {
         Row(page, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = gap) { connection(); playing() }
+            Column(Modifier.weight(1f), verticalArrangement = gap) { connection(); playing(); controls() }
             Column(Modifier.weight(1f), verticalArrangement = gap) { send(); places() }
         }
     } else {
         Column(page, verticalArrangement = gap) {
+            // By how often it is reached for in the car: connect and mirror, send, what is on, what to
+            // open next. The car's pages and the one-time setup close the page.
             connection()
             send()
             playing()
             places()
+            controls()
         }
     }
 }
@@ -214,6 +248,7 @@ private fun rememberMyCarLine(): MyCarLine? {
 
 /** A number to glance at, not a dial: the gauges page is where the readings are live. */
 private const val MY_CAR_REFRESH_MS = 3_000L
+private const val HELPER_REFRESH_MS = 1_000L
 
 /**
  * Every [PhoneHomeLayout.Item] with its title, caption, icon and action. MainActivity builds
