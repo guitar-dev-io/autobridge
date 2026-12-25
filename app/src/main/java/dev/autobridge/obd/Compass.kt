@@ -61,6 +61,14 @@ object PhoneCompass : SensorEventListener {
     private var display: Display? = null
     private val matrix = FloatArray(9)
 
+    /**
+     * The display's rotation, asked for again only this often. Asking is a call to another process,
+     * and once per sensor event a slow device never got through the events to anything else.
+     */
+    private const val ROTATION_MS = 250L
+    private var rotation = 0
+    private var rotationAtMs = 0L
+
     @Volatile
     private var reading: Reading? = null
 
@@ -95,7 +103,12 @@ object PhoneCompass : SensorEventListener {
 
     override fun onSensorChanged(event: SensorEvent) {
         SensorManager.getRotationMatrixFromVector(matrix, event.values)
-        val now = Heading.facing(matrix, display?.rotation ?: 0) ?: return
+        val time = SystemClock.elapsedRealtime()
+        if (time - rotationAtMs >= ROTATION_MS) {
+            rotation = display?.rotation ?: 0
+            rotationAtMs = SystemClock.elapsedRealtime()
+        }
+        val now = Heading.facing(matrix, rotation) ?: return
         val shown = reading?.let { Heading.approach(it.value, now, SMOOTHING) } ?: now
         reading = Reading(shown, SystemClock.elapsedRealtime())
     }

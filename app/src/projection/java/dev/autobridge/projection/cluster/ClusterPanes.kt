@@ -175,7 +175,6 @@ private class DashboardPane(private val context: Context) : DuoPaneSource {
         this.surface = surface
         density = dpi / 160f
         gauges.connect()
-        PhoneCompass.start(context, this)
         shown(true)
     }
 
@@ -183,12 +182,14 @@ private class DashboardPane(private val context: Context) : DuoPaneSource {
 
     override fun shown(shown: Boolean) {
         handler.removeCallbacks(frame)
-        if (shown && surface != null) handler.post(frame)
+        if (shown && surface != null) {
+            PhoneCompass.start(context, this)
+            handler.post(frame)
+        } else PhoneCompass.stop(this)
     }
 
     override fun detach() {
         shown(false)
-        PhoneCompass.stop(this)
         surface = null
     }
 

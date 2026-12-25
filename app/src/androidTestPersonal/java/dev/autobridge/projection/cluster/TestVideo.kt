@@ -7,13 +7,14 @@ import dev.autobridge.aareceiver.testpeer.TestPhone
 
 /**
  * A real H.264 stream of a test card, so the receiver's decoder has real work. NOT a map: four
- * coloured quarters, which show at a glance whether all of the frame is visible and the right way
- * up. Only the first frame of a run is a key frame, as with a real projection.
+ * grey quarters, which show whether all of the frame is visible and the right way up. Grey because
+ * emulators without hardware help garble colour between the decoder and GL; see [ReferencePicture].
+ * Only the first frame of a run is a key frame, as with a real projection.
  */
 class TestVideo : TestPhone.VideoSource {
-    /** Quarter colours, clockwise from the top left, as Y, U, V. */
-    private val cluster = listOf(intArrayOf(81, 90, 240), intArrayOf(145, 54, 34), intArrayOf(210, 16, 146), intArrayOf(41, 240, 110))
-    private val main = listOf(intArrayOf(170, 166, 16), intArrayOf(106, 202, 222), intArrayOf(180, 128, 128), intArrayOf(60, 128, 128))
+    /** Quarters, clockwise from the top left, as Y, U, V. The two cards share no quarter. */
+    private val cluster = listOf(50, 110, 170, 230).map { intArrayOf(it, 128, 128) }
+    private val main = listOf(230, 170, 110, 50).map { intArrayOf(it, 128, 128) }
 
     override fun stream(cluster: Boolean, width: Int, height: Int, sink: TestPhone.Sink) {
         val codec = MediaCodec.createEncoderByType("video/avc")
@@ -68,10 +69,5 @@ class TestVideo : TestPhone.VideoSource {
             val lower = at / w >= h / 2
             colors[if (!lower) (if (right) 1 else 0) else if (right) 2 else 3][plane].toByte()
         }
-    }
-
-    companion object {
-        /** What the cluster card's quarters look like on screen, clockwise from the top left. */
-        val CLUSTER_RGB = listOf(0xFF0000, 0x00FF00, 0xFFFF00, 0x0000FF)
     }
 }

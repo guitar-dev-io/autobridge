@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.UiAutomation
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -18,6 +17,7 @@ import dev.autobridge.aareceiver.testpeer.TestPhone
 import dev.autobridge.car.DuoSessionState
 import dev.autobridge.duoscreen.layout.DuoScreenLayout
 import dev.autobridge.duoscreen.layout.DuoScreenPreset
+import dev.autobridge.duoscreen.layout.DuoScreenStore
 import java.io.File
 import kotlin.math.abs
 import org.junit.After
@@ -41,6 +41,7 @@ class ClusterOnDeviceTest {
     private var activity: Activity? = null
 
     @Before fun setUp() {
+        assertTrue("this device shows no decoded video at all", ReferencePicture.cells.run { max() - min() } > 80)
         ClusterStore.setEnabled(context, true)
         // Small, so an emulator without hardware help keeps up with two encoders and two decoders.
         ClusterStore.setMainSize(context, VideoResolution.P480)
@@ -71,6 +72,10 @@ class ClusterOnDeviceTest {
             clusterIsWhole(dual, "2-$preset")
         }
 
+        // Never a tile on top of the map: that layout is passed over.
+        instrumentation.runOnMainSync { dual.controller.applyPreset(DuoScreenPreset.PICTURE_IN_PICTURE) }
+        assertEquals(DuoScreenPreset.EVEN_COLUMNS, DuoScreenStore.preset(PhoneDisplayContext(context)))
+
         val sessions = phone.connections.get()
         rotate(dual, UiAutomation.ROTATION_FREEZE_90)
         clusterIsWhole(dual, "3-turned")
@@ -92,19 +97,35 @@ class ClusterOnDeviceTest {
         clusterIsWhole(dual, "4-reconnected")
     }
 
-    @Test fun background_stops_the_cluster_stream_and_coming_back_restarts_it() {
+    @Test fun map_beside_the_gauges() {
         val dual = open(DualDisplayActivity.intent(context, ClusterDisplayMode.MAP_DASHBOARD)) as DualDisplayActivity
         await("the map", 120) { DisplayRole.CLUSTER in ClusterLink.state.value.showing }
-        SystemClock.sleep(1_000)
         clusterIsWhole(dual, "5-map-and-gauges")
+    }
+
+    @Test fun background_stops_the_cluster_stream_and_coming_back_restarts_it() {
+        val dual = open(DualDisplayActivity.intent(context, ClusterDisplayMode.MAP_MEDIA)) as DualDisplayActivity
+        await("the map", 120) { DisplayRole.CLUSTER in ClusterLink.state.value.showing }
+        SystemClock.sleep(1_000)
+        clusterIsWhole(dual, "9-map-and-player")
         val sessions = phone.connections.get()
         shell("input keyevent KEYCODE_HOME")
-        await("the phone to stop encoding") { phone.events.lastOrNull { it.startsWith("cluster") } == "cluster:stop" }
+        // Either the stop arrives, or on a slow device the whole link is closed first (it lingers 5 s).
+        await("the phone to stop encoding", 90) {
+            phone.events.lastOrNull { it.startsWith("cluster") } == "cluster:stop" ||
+                (ClusterLink.state.value.phase == ClusterState.Phase.OFF && phone.events.last().let { it == "bye" || it.startsWith("error") })
+        }
+        Log.i("ClusterOnDeviceTest", "the phone's last word: ${phone.events.last()}")
         shell("am start --activity-reorder-to-front -a android.intent.action.MAIN -n ${context.packageName}/dev.autobridge.MainActivity")
+        // Opened from the shell to bring the app to the front; the dual display goes on top of it.
+        await("the app in front", 90) { resumed("dev.autobridge.MainActivity") != null }
+        val front = resumed("dev.autobridge.MainActivity")!!
+        // From that activity: with NEW_TASK, as the app context needs, nothing would be reordered.
         instrumentation.runOnMainSync {
-            context.startActivity(Intent(context, DualDisplayActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            front.startActivity(Intent(front, DualDisplayActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
         }
         await("the map again", 120) { DisplayRole.CLUSTER in ClusterLink.state.value.showing }
+        clusterIsWhole(dual, "9-after-coming-back")
         assertTrue("same link or one new one", phone.connections.get() - sessions in 0..1)
     }
 
@@ -118,8 +139,7 @@ class ClusterOnDeviceTest {
         mapViewIsWhole(dashboard, "6-dashboard")
         val before = mapView(dashboard).width
         instrumentation.runOnMainSync { mapView(dashboard).performClick() }
-        SystemClock.sleep(1_500)
-        assertTrue("full screen is wider", mapView(dashboard).width > before)
+        await("full screen") { mapView(dashboard).width > before }
         mapViewIsWhole(dashboard, "7-full-screen")
     }
 
@@ -134,11 +154,11 @@ class ClusterOnDeviceTest {
 
     // --- looking at the screen ---
 
-    private fun clusterIsWhole(dual: DualDisplayActivity, name: String) {
+    private fun clusterIsWhole(dual: DualDisplayActivity, name: String) = looksLikeCard(name) {
         val pane = dual.controller.panes.first { it.packageName == ClusterPanes.MAP }
         val origin = IntArray(2).also { dual.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0).getLocationOnScreen(it) }
         val shown = DuoScreenLayout.aspectFit(pane.rect, 800, 480)
-        looksLikeCard(name, origin[0] + shown.left, origin[1] + shown.top, shown.width, shown.height)
+        DuoScreenLayout.Rect(origin[0] + shown.left, origin[1] + shown.top, shown.width, shown.height)
     }
 
     private fun mapView(activity: Activity) =
@@ -146,28 +166,30 @@ class ClusterOnDeviceTest {
 
     private fun mapViewIsWhole(activity: Activity, name: String) {
         val texture = mapView(activity).getChildAt(0)
-        val origin = IntArray(2).also(texture::getLocationOnScreen)
+        looksLikeCard(name) {
+            val origin = IntArray(2).also(texture::getLocationOnScreen)
+            DuoScreenLayout.Rect(origin[0], origin[1], texture.width, texture.height)
+        }
         assertEquals("the picture's own shape", 800f / 480f, texture.width.toFloat() / texture.height, 0.02f)
-        looksLikeCard(name, origin[0], origin[1], texture.width, texture.height)
     }
 
-    /** Each quarter near its outer corner, so a cropped or squeezed frame fails. */
-    private fun looksLikeCard(name: String, left: Int, top: Int, width: Int, height: Int) {
-        val points = listOf(0.08f to 0.08f, 0.92f to 0.08f, 0.92f to 0.92f, 0.08f to 0.92f)
-        var last = ""
-        val end = SystemClock.uptimeMillis() + 15_000
+    /**
+     * The whole frame, the right way round and nothing on top: every part is as bright as in the
+     * reference. [where] is asked again each time, as a screen that is still turning moves it.
+     */
+    private fun looksLikeCard(name: String, where: () -> DuoScreenLayout.Rect) {
+        val end = SystemClock.uptimeMillis() + 40_000
         while (true) {
+            val at = where()
             val screen = shot(name)
-            val seen = points.map { (x, y) -> screen.getPixel((left + width * x).toInt(), (top + height * y).toInt()) }
-            if (seen.zip(TestVideo.CLUSTER_RGB).all { (a, b) -> near(a, b) }) return
-            last = seen.joinToString { Integer.toHexString(it) }
-            assertTrue("$name: corners are $last in ${width}x$height at $left,$top", SystemClock.uptimeMillis() < end)
+            val fits = at.left >= 0 && at.top >= 0 && at.right <= screen.width && at.bottom <= screen.height
+            val seen = if (fits) ReferencePicture.cells(screen, at.left, at.top, at.width, at.height) else emptyList()
+            if (fits && ReferencePicture.matches(seen)) break
+            assertTrue("$name: $seen at $at, not ${ReferencePicture.cells}", SystemClock.uptimeMillis() < end)
             SystemClock.sleep(500)
         }
+        Log.i("ClusterOnDeviceTest", "whole: $name")
     }
-
-    private fun near(a: Int, b: Int) =
-        abs(Color.red(a) - Color.red(b)) < 60 && abs(Color.green(a) - Color.green(b)) < 60 && abs(Color.blue(a) - Color.blue(b)) < 60
 
     private fun shot(name: String): Bitmap {
         val taken = instrumentation.uiAutomation.takeScreenshot()
@@ -192,16 +214,17 @@ class ClusterOnDeviceTest {
     /** Not startActivitySync: that waits for an idle main thread, which live video on a slow emulator never leaves. */
     private fun open(intent: Intent): Activity {
         val name = intent.component!!.className
-        fun resumed(): Activity? {
-            var found: Activity? = null
-            instrumentation.runOnMainSync {
-                found = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull { it.javaClass.name == name }
-            }
-            return found
-        }
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        await("the screen", 90) { resumed() != null }
-        return resumed()!!.also { activity = it }
+        await("the screen", 90) { resumed(name) != null }
+        return resumed(name)!!.also { activity = it }
+    }
+
+    private fun resumed(name: String): Activity? {
+        var found: Activity? = null
+        instrumentation.runOnMainSync {
+            found = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull { it.javaClass.name == name }
+        }
+        return found
     }
 
     private fun shell(command: String) = instrumentation.uiAutomation.executeShellCommand(command).close()

@@ -313,7 +313,8 @@ class DuoScreenController(
      * Re-lays the panes out as [preset] and makes it the stored choice. The displays behind them
      * resize on the same debounced path a drag uses, so this costs no more than a big drag would.
      */
-    fun applyPreset(preset: DuoScreenPreset): Boolean {
+    fun applyPreset(wanted: DuoScreenPreset): Boolean {
+        val preset = wanted.besideSources()
         val bounds = sessionBounds ?: return false
         val active = router ?: return false
         val byId = active.panes.panes.sortedBy { it.id }
@@ -331,6 +332,13 @@ class DuoScreenController(
         return true
     }
 
+    /**
+     * Picture-in-picture puts its tile on the bottom right corner, just where a projected map has its
+     * copyright line, so a session showing a source goes on to the next layout instead.
+     */
+    private fun DuoScreenPreset.besideSources(): DuoScreenPreset =
+        if (this == DuoScreenPreset.PICTURE_IN_PICTURE && DuoScreenStore.packages(context).any(DuoPaneSources::isSource)) next() else this
+
     /** Lays the panes back out on the stored preset, discarding a hand-made arrangement. */
     fun reapplyPreset(): Boolean {
         val preset = DuoScreenStore.preset(context)
@@ -341,7 +349,7 @@ class DuoScreenController(
 
     /** Steps to the next preset and returns it, for a caller driving this from one button. */
     fun cyclePreset(): DuoScreenPreset {
-        val next = DuoScreenStore.preset(context).next()
+        val next = DuoScreenStore.preset(context).next().besideSources()
         // Without a live session there is nothing to re-lay out, but the choice still sticks and
         // the next session starts on it.
         if (!applyPreset(next)) DuoScreenStore.setPreset(context, next) else appliedPreset = next
@@ -1145,7 +1153,9 @@ class DuoScreenController(
         val laidOut = DuoScreenChrome.compute(
             panes, bounds, density, editing, labels, chromeRenderer::measure,
             toolbarOpen = toolbarOpen && !editing,
-            railSide = DuoScreenStore.railSide(context),
+            // On the phone its tab would lie on a map that must stay uncovered; the seam's toolbar and
+            // Arrange reach everything it offers.
+            railSide = DuoScreenStore.railSide(context).takeIf { place == Place.CAR },
             railOpen = railOpen && !editing
         )
         chrome = laidOut
