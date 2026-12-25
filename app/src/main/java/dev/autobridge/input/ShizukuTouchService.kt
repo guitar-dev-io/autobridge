@@ -92,6 +92,11 @@ object ShizukuDisplayPowerController {
 
     fun isAvailable(): Boolean = resolve() != null
 
+    /**
+     * Only the graphics layer is told. DisplayManager.requestDisplayPower (Android 15) also darkens
+     * the panel, but then Android counts the phone's display as off and stops the screen capture:
+     * the car's picture froze and stayed frozen after the panel was lit again.
+     */
     fun setDisplayPower(on: Boolean): Boolean {
         val api = resolve() ?: return false
         return runCatching {
@@ -100,7 +105,31 @@ object ShizukuDisplayPowerController {
         }.onFailure { Log.w(TAG, "setDisplayPowerMode failed", it) }.getOrDefault(false)
     }
 
-    private fun resolve(): ResolvedApi? {
+    private val resolved: ResolvedApi? by lazy { resolveFromFramework() ?: resolveFromServices() }
+
+    private fun resolve(): ResolvedApi? = resolved
+
+    /** Since Android 14 only the system server's own classes hand out the display's token. */
+    private fun resolveFromServices(): ResolvedApi? = runCatching {
+        val setter = Class.forName("android.view.SurfaceControl").getMethod(
+            "setDisplayPowerMode", IBinder::class.java, Int::class.javaPrimitiveType!!
+        )
+        val loader = Class.forName("com.android.internal.os.ClassLoaderFactory").getDeclaredMethod(
+            "createClassLoader", String::class.java, String::class.java, String::class.java,
+            ClassLoader::class.java, Int::class.javaPrimitiveType!!, Boolean::class.javaPrimitiveType!!,
+            String::class.java
+        ).invoke(
+            null, "/system/framework/services.jar", null, null,
+            ClassLoader.getSystemClassLoader(), 0, true, null
+        ) as ClassLoader
+        val control = loader.loadClass("com.android.server.display.DisplayControl")
+        Runtime::class.java.getDeclaredMethod("loadLibrary0", Class::class.java, String::class.java)
+            .apply { isAccessible = true }
+            .invoke(Runtime.getRuntime(), control, "android_servers")
+        ResolvedApi(setter, checkNotNull(findDefaultDisplayToken(control)) { "No display token" })
+    }.onFailure { Log.w(TAG, "Panel power is not reachable", it) }.getOrNull()
+
+    private fun resolveFromFramework(): ResolvedApi? {
         for (className in candidateClasses) {
             val resolved = runCatching {
                 val clazz = Class.forName(className)
@@ -162,7 +191,30 @@ object ShizukuRealTouchController {
     private val pointers = LinkedHashMap<Int, Pointer>()
     private var downTimeMs = 0L
 
-    fun isAvailable(): Boolean = resolveInputApi() != null
+    /** Set once Android has refused an injected event; a virtual touch screen takes over then. */
+    @Volatile
+    private var refused = false
+
+    fun isAvailable(): Boolean {
+        prepare()
+        return !refused || UhidTouchScreen.open()
+    }
+
+    /** Finds out with a key that does nothing, so that the first real touch is not lost to it. */
+    @Synchronized
+    fun prepare() {
+        if (prepared) return
+        prepared = true
+        val api = resolveInputApi()
+        if (api == null) refused = true
+        else invokeInject(api, android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_UNKNOWN))
+        if (refused) UhidTouchScreen.open()
+    }
+
+    private var prepared = false
+
+    /** Whether taps and swipes must go through the virtual touch screen too. */
+    val usesTouchScreen: Boolean get() = refused
 
     fun touchDown(pointerId: Int, x: Int, y: Int): Boolean = synchronized(lock) {
         if (!validPointer(pointerId, x, y) || pointers.containsKey(pointerId) ||
@@ -235,16 +287,35 @@ object ShizukuRealTouchController {
         x in 0..MAX_COORDINATE && y in 0..MAX_COORDINATE
 
     private fun inject(action: Int): Boolean {
+        prepare()
+        if (refused) return UhidTouchScreen.send(fingers(action))
         val api = resolveInputApi() ?: return false
         val event = createEvent(action)
         return try {
-            api.inject.invoke(api.manager, event, INJECT_INPUT_EVENT_MODE_WAIT_FOR_FINISH)
-                as? Boolean ?: false
-        } catch (error: ReflectiveOperationException) {
-            Log.w(TAG, "InputManager injection failed", error)
-            false
+            invokeInject(api, event)
         } finally {
             event.recycle()
+        }
+    }
+
+    private fun invokeInject(api: InputApi, event: android.view.InputEvent): Boolean = try {
+        api.inject.invoke(api.manager, event, INJECT_INPUT_EVENT_MODE_WAIT_FOR_FINISH) as? Boolean ?: false
+    } catch (error: ReflectiveOperationException) {
+        if (error.cause is SecurityException) refused = true
+        Log.w(TAG, "InputManager injection failed", error)
+        false
+    }
+
+    /** All fingers as a touch screen reports them: the ones that lift now are sent once more. */
+    private fun fingers(action: Int): List<UhidTouchReport.Finger> {
+        val lifted = action shr ACTION_POINTER_INDEX_SHIFT
+        return pointers.entries.mapIndexed { index, (id, pointer) ->
+            val down = when (action and MotionEvent.ACTION_MASK) {
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> false
+                MotionEvent.ACTION_POINTER_UP -> index != lifted
+                else -> true
+            }
+            UhidTouchReport.Finger(id, down, pointer.x, pointer.y)
         }
     }
 
@@ -299,12 +370,23 @@ object ShizukuRealTouchController {
  * no-arg constructor; Shizuku instantiates it via reflection. Shells out to the platform `input`
  * tool for basic gestures and uses privileged hidden APIs only after capability probing.
  */
-class ShizukuTouchService : IShizukuTouchService.Stub() {
-    override fun tap(x: Int, y: Int): Boolean =
-        runInput(ShizukuInputCommand.args("tap", x.toString(), y.toString()))
+class ShizukuTouchService : IShizukuTouchService.Stub(), java.io.Closeable {
+    private companion object {
+        const val TAP_MS = 60L
+    }
 
-    override fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, durationMs: Long): Boolean =
-        runInput(
+    override fun tap(x: Int, y: Int): Boolean {
+        ShizukuRealTouchController.prepare()
+        if (ShizukuRealTouchController.usesTouchScreen) return UhidTouchScreen.stroke(x, y, x, y, TAP_MS)
+        return runInput(ShizukuInputCommand.args("tap", x.toString(), y.toString()))
+    }
+
+    override fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, durationMs: Long): Boolean {
+        ShizukuRealTouchController.prepare()
+        if (ShizukuRealTouchController.usesTouchScreen) {
+            return UhidTouchScreen.stroke(fromX, fromY, toX, toY, durationMs)
+        }
+        return runInput(
             ShizukuInputCommand.args(
                 "swipe",
                 fromX.toString(),
@@ -314,6 +396,7 @@ class ShizukuTouchService : IShizukuTouchService.Stub() {
                 durationMs.toString()
             )
         )
+    }
 
     override fun keyevent(keyCode: Int): Boolean =
         runInput(ShizukuInputCommand.args("keyevent", keyCode.toString()))
@@ -321,8 +404,17 @@ class ShizukuTouchService : IShizukuTouchService.Stub() {
     override fun isDisplayPowerControlAvailable(): Boolean =
         ShizukuDisplayPowerController.isAvailable()
 
-    override fun setDisplayPower(on: Boolean): Boolean =
-        ShizukuDisplayPowerController.setDisplayPower(on)
+    @Volatile
+    private var panelDark = false
+
+    override fun setDisplayPower(on: Boolean): Boolean {
+        // Lighting a panel that is already lit would also wake one that Android itself turned off.
+        if (on && !panelDark) return true
+        if (!on) panelDark = true
+        val done = ShizukuDisplayPowerController.setDisplayPower(on)
+        if (done == on) panelDark = false
+        return done
+    }
 
     override fun isRealTouchAvailable(): Boolean =
         ShizukuRealTouchController.isAvailable()
@@ -341,9 +433,16 @@ class ShizukuTouchService : IShizukuTouchService.Stub() {
     override fun runShellCommand(args: Array<String>, timeoutMs: Long): String? =
         ShizukuCommandRunner.capture(args.toList(), timeoutMs)
 
-    override fun destroy() {
+    /** Leaves the phone as it was found; AutoBridge's own ADB helper outlives the app and calls this. */
+    override fun close() {
         runCatching { ShizukuRealTouchController.touchCancel() }
-        runCatching { ShizukuDisplayPowerController.setDisplayPower(on = true) }
+        runCatching { UhidTouchScreen.close() }
+        // Only when this process darkened it: the panel's own state is Android's business.
+        if (panelDark) runCatching { setDisplayPower(true) }
+    }
+
+    override fun destroy() {
+        close()
         System.exit(0)
     }
 

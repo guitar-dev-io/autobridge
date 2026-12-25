@@ -149,7 +149,8 @@ object AutoBridgeDesign {
 
     /**
      * Screen header. [subtitle] is the quiet line under the title, [chip] an optional status pill
-     * and [action] an optional round trailing button (glyph to handler).
+     * and [action] an optional round trailing button (glyph to handler). [compact] is Home's one-line
+     * bar: a small logo and title, so the page itself starts higher; the buttons keep their full target.
      */
     fun header(
         context: Context,
@@ -158,12 +159,13 @@ object AutoBridgeDesign {
         onBack: (() -> Unit)? = null,
         chip: String? = null,
         actions: List<HeaderAction> = emptyList(),
-        logo: Int? = null
+        logo: Int? = null,
+        compact: Boolean = false
     ): View {
         val row = AppBar(context).apply {
             setPadding(
-                context.dp(if (onBack == null) 20 else 16), context.dp(14),
-                context.dp(16), context.dp(10)
+                context.dp(if (onBack == null) 20 else 16), context.dp(if (compact) 4 else 14),
+                context.dp(16), context.dp(if (compact) 4 else 10)
             )
         }
         if (onBack != null) {
@@ -174,21 +176,21 @@ object AutoBridgeDesign {
             row.addView(ImageView(context).apply {
                 setImageResource(logo)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams(context.dp(40), context.dp(40)).apply {
-                marginEnd = context.dp(12)
+            }, LinearLayout.LayoutParams(context.dp(if (compact) 30 else 40), context.dp(if (compact) 30 else 40)).apply {
+                marginEnd = context.dp(if (compact) 10 else 12)
             })
         }
         val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         text.addView(TextView(context).apply {
             this.text = title
             // A long name takes a smaller size and a second line rather than losing its end.
-            textSize = titleSize(title)
+            textSize = if (compact) COMPACT_TITLE else titleSize(title)
             setTextColor(TEXT)
             typeface = AppFonts.bold()
-            maxLines = 2
+            maxLines = if (compact) 1 else 2
             ellipsize = TextUtils.TruncateAt.END
             row.title = this
-            row.titleSp = titleSize(title)
+            row.titleSp = if (compact) COMPACT_TITLE else titleSize(title)
         })
         if (!subtitle.isNullOrBlank()) text.addView(TextView(context).apply {
             row.subtitle = this
@@ -235,6 +237,7 @@ object AutoBridgeDesign {
     fun titleSize(title: String): Float = if (title.length > LONG_TITLE) 21f else 26f
 
     private const val LONG_TITLE = 20
+    private const val COMPACT_TITLE = 19f
 
     /** Side of the header's round buttons: the 48dp touch target. */
     private const val HEADER_TARGET = 48

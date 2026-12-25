@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -117,10 +119,13 @@ fun IconChip(look: HomeLook, item: PhoneHomeLayout.Item, icon: Int, size: Dp, ic
     }
 }
 
-/** The design's small upper-case section label, with an optional text action on the right. */
+/**
+ * The design's small upper-case section label, with an optional text action on the right. One height
+ * with or without the action, so sections sit evenly; the action's 48dp target reaches into the gaps.
+ */
 @Composable
 fun HomeSectionHeader(look: HomeLook, text: String, action: String? = null, onAction: () -> Unit = {}) {
-    Row(Modifier.padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(start = 4.dp).height((32 * look.fontScale.coerceAtLeast(1f)).dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text.uppercase(),
             color = look.text,
@@ -132,7 +137,7 @@ fun HomeSectionHeader(look: HomeLook, text: String, action: String? = null, onAc
             modifier = Modifier.weight(1f)
         )
         if (action != null) {
-            TextButton(onClick = onAction) {
+            TextButton(onClick = onAction, modifier = Modifier.requiredHeight(48.dp)) {
                 Text(action, color = look.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }

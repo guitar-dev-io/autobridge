@@ -15,8 +15,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
 object TouchRouter {
-    /** Synchronous Android Auto callback bridge for the suspendable backend contract. */
+    /** The part of a second a stand-alone fling's swipe covers. */
+    private const val FLING_SHARE = 0.1f
+
+    /**
+     * Synchronous Android Auto callback bridge for the suspendable backend contract. During a live
+     * drag the action is queued behind it and counts as done: a drag only runs with a backend.
+     */
     private fun withAvailableBackend(action: suspend (InputBackend) -> Boolean): Boolean =
+        LiveDragController.runAfterDrag { runOnBackend(action) } || runOnBackend(action)
+
+    private fun runOnBackend(action: suspend (InputBackend) -> Boolean): Boolean =
         runBlocking(Dispatchers.Default) {
             if (ShizukuInputBackend.isAvailable && action(ShizukuInputBackend)) return@runBlocking true
             if (AccessibilityInputBackend.isAvailable && action(AccessibilityInputBackend)) return@runBlocking true
@@ -43,6 +52,8 @@ object TouchRouter {
 
     /** "Shizuku" is a product name and stays as-is in every language; the other two are localized. */
     fun activeBackendLabel(context: Context): String = when {
+        ShizukuInputBackend.isAvailable && ShizukuInputBackend.isHelperActive ->
+            context.getString(R.string.input_backend_adb_helper)
         ShizukuInputBackend.isAvailable -> "Shizuku"
         AccessibilityInputBackend.isAvailable -> context.getString(R.string.input_backend_accessibility)
         else -> context.getString(R.string.input_backend_unavailable)
@@ -195,14 +206,48 @@ object TouchRouter {
         }
     }
 
-    fun scroll(context: Context, distanceX: Float, distanceY: Float): Boolean {
+    /**
+     * Follows the driver's finger: the distances come from the host's onScroll, which counts them
+     * against the finger. Without a backend that can hold a finger down, each distance becomes a
+     * short swipe of its own.
+     */
+    fun scroll(
+        context: Context,
+        distanceX: Float,
+        distanceY: Float,
+        carWidth: Int,
+        carHeight: Int
+    ): Boolean {
         if (!FeaturePolicy.app.isAvailable(Feature.TOUCH)) return false
         val (width, height) = phoneDisplaySize(context)
+        val delta = DisplayTransform.resolve(carWidth, carHeight, width, height)
+            ?.mapDelta(-distanceX, -distanceY) ?: return false
+        return LiveDragController.moveBy(delta.x, delta.y, width, height) ||
+            swipeFromCentre(delta, width, height)
+    }
+
+    /** Throws the content on from a drag, or on its own when the drag already ended. */
+    fun fling(
+        context: Context,
+        velocityX: Float,
+        velocityY: Float,
+        carWidth: Int,
+        carHeight: Int
+    ): Boolean {
+        if (!FeaturePolicy.app.isAvailable(Feature.TOUCH)) return false
+        val (width, height) = phoneDisplaySize(context)
+        val velocity = DisplayTransform.resolve(carWidth, carHeight, width, height)
+            ?.mapDelta(velocityX, velocityY) ?: return false
+        return LiveDragController.fling(velocity.x, velocity.y) || swipeFromCentre(
+            CoordinateMapper.Point(velocity.x * FLING_SHARE, velocity.y * FLING_SHARE), width, height
+        )
+    }
+
+    private fun swipeFromCentre(delta: CoordinateMapper.Point, width: Int, height: Int): Boolean {
         val startX = width / 2f
         val startY = height / 2f
-        val factor = 1.25f
-        val endX = (startX - distanceX * factor).coerceIn(0f, width.toFloat())
-        val endY = (startY - distanceY * factor).coerceIn(0f, height.toFloat())
+        val endX = (startX + delta.x).coerceIn(0f, width - 1f)
+        val endY = (startY + delta.y).coerceIn(0f, height - 1f)
         return withAvailableBackend { backend ->
             if (InputCapability.SCROLL !in backend.capabilities) return@withAvailableBackend false
             backend.swipe(startX, startY, endX, endY)

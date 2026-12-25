@@ -5,8 +5,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,41 +50,6 @@ private fun HomeLook.captionColor(tone: MyCarFacts.Tone?): Color = when (tone) {
     else -> textSecondary
 }
 
-/** Dashboard's 2x2 cards: chip on top, title and caption at the bottom. */
-@Composable
-fun DashboardCards(look: HomeLook, cards: List<HomeEntry>) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        cards.chunked(2).forEach { pair ->
-            // One height per row, whatever the captions wrap to.
-            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { entry -> DashboardCard(look, entry, Modifier.weight(1f).fillMaxHeight()) }
-                if (pair.size == 1) Box(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun DashboardCard(look: HomeLook, entry: HomeEntry, modifier: Modifier) {
-    Surface(
-        onClick = entry.onClick,
-        color = Color.Transparent,
-        shape = look.cardShape,
-        modifier = modifier.heightIn(min = 118.dp)
-    ) {
-        Column(
-            Modifier.fillMaxSize().homeCard(look).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            IconChip(look, entry.item, entry.icon, size = 40.dp, iconSize = 20.dp, shape = look.chipShape)
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(entry.title, color = look.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(entry.caption, color = look.captionColor(entry.tone), fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
 /**
  * Dashboard's quick-launch chips with a small label, evenly spread: one row, or [perRow] to a row
  * where the labels would otherwise be cut (large text, half of a wide window).
@@ -94,12 +57,12 @@ private fun DashboardCard(look: HomeLook, entry: HomeEntry, modifier: Modifier) 
 @Composable
 fun QuickLaunch(look: HomeLook, entries: List<HomeEntry>, perRow: Int = entries.size) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        entries.chunked(perRow.coerceAtLeast(1)).forEach { QuickLaunchRow(look, it) }
+        entries.chunked(perRow.coerceAtLeast(1)).forEach { QuickLaunchRow(look, it, perRow) }
     }
 }
 
 @Composable
-private fun QuickLaunchRow(look: HomeLook, entries: List<HomeEntry>) {
+private fun QuickLaunchRow(look: HomeLook, entries: List<HomeEntry>, columns: Int) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         entries.forEach { entry ->
             Surface(
@@ -125,6 +88,8 @@ private fun QuickLaunchRow(look: HomeLook, entries: List<HomeEntry>) {
                 }
             }
         }
+        // A last row that is not full keeps the columns above it.
+        repeat(columns - entries.size) { Box(Modifier.weight(1f)) }
     }
 }
 

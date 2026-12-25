@@ -4,7 +4,9 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import dev.autobridge.duoscreen.DuoLog
+import dev.autobridge.shizuku.AdbHelperTools
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
 import io.github.muntashirakon.adb.AdbPairingRequiredException
 import org.bouncycastle.asn1.x500.X500Name
@@ -47,6 +49,8 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps by DuoScreenAdbRelayOps {
     /** The helper hands its binder over once it is up; app_process starts in well under this. */
     private const val START_TIMEOUT_MS = 15_000L
 
+    private const val DONE_CHECK_MS = 100L
+
     /** Why [start] did not bring the helper up, for the setup screen to say the right thing. */
     enum class Result { READY, NEEDS_PAIRING, WIRELESS_DEBUGGING_OFF, FAILED }
 
@@ -64,12 +68,14 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps by DuoScreenAdbRelayOps {
      * for up to [CONNECT_TIMEOUT_MS] + [START_TIMEOUT_MS]; never call it on the main thread.
      */
     fun start(context: Context): Result = synchronized(startLock) {
-        if (isAvailable) return Result.READY
+        // A helper left by an earlier version of the app lacks the newer controls: start a new one,
+        // which takes its place.
+        if (isAvailable && AdbHelperTools.isReady) return Result.READY
         val app = context.applicationContext
         val connected = connect(app)
         // A helper from before this app was restarted finds it again within seconds, with or
         // without Wireless debugging.
-        if (isAvailable) return ready()
+        if (isAvailable && AdbHelperTools.isReady) return ready()
         if (connected != Result.READY) return connected
         // In its own session and with no stream of ADB's open, so that it outlives the connection.
         // The wait lets it get there: adbd ends whatever is still in the command's own session
@@ -77,9 +83,11 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps by DuoScreenAdbRelayOps {
         val command = "CLASSPATH='${app.applicationInfo.sourceDir}' setsid /system/bin/app_process /system/bin " +
             "${DuoScreenRootServer::class.java.name} ${app.packageName} ${app.applicationInfo.uid} " +
             "</dev/null >/dev/null 2>&1 & sleep 1; echo started"
-        val ran = runShell(app, command, START_TIMEOUT_MS)
+        // The helper reaching the app is the answer: some phones never report the end of a command
+        // that leaves a process running, and that read as a failure with the helper already up.
+        val ran = runShell(app, command, START_TIMEOUT_MS) { isAvailable && AdbHelperTools.isReady }
         if (ran.result != Result.READY) return ran.result
-        if (!DuoScreenAdbRelayOps.awaitRelay(START_TIMEOUT_MS)) {
+        if (!DuoScreenAdbRelayOps.awaitRelay(START_TIMEOUT_MS, needsTools = true)) {
             lastError = "helper did not start"
             DuoLog.w(TAG, "ADB helper did not start (${ran.output.trim()})")
             return Result.FAILED
@@ -131,8 +139,15 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps by DuoScreenAdbRelayOps {
      * Runs one shell command as the shell user, for callers outside Duo Screen (the "show on
      * Android Auto" step). Independent of the helper: it needs only the connection, which is
      * closed again afterwards. Blocks; never call it on the main thread.
+     *
+     * [isDone] ends the wait early, when the command has shown its effect some other way.
      */
-    fun runShell(context: Context, command: String, timeoutMs: Long): ShellResult = synchronized(startLock) {
+    fun runShell(
+        context: Context,
+        command: String,
+        timeoutMs: Long,
+        isDone: () -> Boolean = { false },
+    ): ShellResult = synchronized(startLock) {
         val app = context.applicationContext
         val connected = connect(app)
         if (connected != Result.READY) return ShellResult(connected)
@@ -146,7 +161,11 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps by DuoScreenAdbRelayOps {
                 runCatching { stream.openInputStream().bufferedReader().forEachLine { text.appendLine(it) } }
                 output.put(text.toString())
             }
-            val text = output.poll(timeoutMs, TimeUnit.MILLISECONDS)
+            val deadline = SystemClock.elapsedRealtime() + timeoutMs
+            var text: String? = null
+            while (text == null && SystemClock.elapsedRealtime() < deadline) {
+                text = output.poll(DONE_CHECK_MS, TimeUnit.MILLISECONDS) ?: if (isDone()) "" else null
+            }
             runCatching { stream.close() }
             if (text == null) {
                 lastError = "the command did not finish"

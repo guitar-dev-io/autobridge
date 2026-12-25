@@ -34,6 +34,9 @@ object MirrorCoordinator {
 
     private var projection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
+
+    /** Between the AUTO_MIRROR display and the car, so the area beside the picture is black. */
+    private var opaqueRelay: OpaqueMirrorRelay? = null
     private var selfDrawnEngine: SelfDrawnMirrorEngine? = null
     private var carSurface: Surface? = null
     private var carWidth: Int = 0
@@ -189,6 +192,7 @@ object MirrorCoordinator {
             if (isSelfDrawnLocked()) requestedScaleMode else ScaleMode.FIT
         )
         DisplayTransform.setRotationMode(rotationMode)
+        DisplayTransform.setDrawnBySystem(!isSelfDrawnLocked())
         ReconnectTracker.reset()
         MirrorDiagnostics.resetFrameStats()
         MirrorDiagnostics.record("projection_attached")
@@ -289,9 +293,10 @@ object MirrorCoordinator {
             return false
         }
 
+        val target = relayTargetLocked(surface)
         val existing = virtualDisplay
         if (existing == null) {
-            return createAutoMirrorDisplayLocked(currentProjection, surface, dpi)
+            return createAutoMirrorDisplayLocked(currentProjection, target, dpi)
         } else {
             Log.i(TAG, "Updating car surface ${carWidth}x${carHeight} @ ${dpi}dpi")
             val resized = runCatching { existing.resize(carWidth, carHeight, dpi) }
@@ -299,7 +304,7 @@ object MirrorCoordinator {
                 .onFailure { Log.w(TAG, "resize failed", it) }
                 .isSuccess
             val surfaceUpdated = if (resized) {
-                runCatching { existing.surface = surface }
+                runCatching { existing.surface = target }
                     .onFailure { Log.w(TAG, "setSurface failed", it) }
                     .isSuccess
             } else {
@@ -309,10 +314,19 @@ object MirrorCoordinator {
                 Log.w(TAG, "Existing virtual display update failed; recreating output while keeping consent")
                 runCatching { existing.release() }
                 virtualDisplay = null
-                return createAutoMirrorDisplayLocked(currentProjection, surface, dpi)
+                return createAutoMirrorDisplayLocked(currentProjection, target, dpi)
             }
         }
         return true
+    }
+
+    /** What the display should draw into: the relay, or the car itself where the GPU refuses. */
+    private fun relayTargetLocked(surface: Surface): Surface {
+        val relay = opaqueRelay ?: OpaqueMirrorRelay().also { opaqueRelay = it }
+        return relay.attach(surface, carWidth, carHeight) ?: surface.also {
+            opaqueRelay = null
+            StructuredLog.w(TAG, "Opaque relay unavailable; the display draws to the car directly")
+        }
     }
 
     private fun createAutoMirrorDisplayLocked(
@@ -348,6 +362,7 @@ object MirrorCoordinator {
             selfDrawnEngine?.stopBlocking()
         } else {
             runCatching { virtualDisplay?.surface = null }
+            opaqueRelay?.detach()
         }
     }
 
@@ -356,6 +371,8 @@ object MirrorCoordinator {
         selfDrawnEngine = null
         runCatching { virtualDisplay?.release() }
         virtualDisplay = null
+        opaqueRelay?.release()
+        opaqueRelay = null
     }
 
     private fun failProjectionLocked(): Boolean {

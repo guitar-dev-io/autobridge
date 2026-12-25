@@ -17,8 +17,10 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import dev.autobridge.duoscreen.DuoLog
+import dev.autobridge.shizuku.AdbHelperTools
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import rikka.shizuku.SystemServiceHelper
+import java.io.Closeable
 import java.io.File
 import java.io.FileDescriptor
 import java.util.concurrent.CountDownLatch
@@ -56,6 +58,7 @@ object DuoScreenAdbRelayOps : DuoScreenSystemOps() {
 
     /** Takes a helper's binder: one just started, or an earlier one that found the app again. */
     internal fun onRelay(binder: IBinder) {
+        AdbHelperTools.publish(tools(binder))
         val previous = synchronized(arrival) {
             relay.also { relay = binder; arrival.notifyAll() }
         }
@@ -63,10 +66,31 @@ object DuoScreenAdbRelayOps : DuoScreenSystemOps() {
         DuoLog.i(TAG, "ADB helper reached the app")
     }
 
+    /**
+     * The helper's screen and touch controls ([AdbHelperTools]). Null from a helper that an earlier
+     * version of the app started: it still serves Duo Screen, and [DuoScreenAdbOps.start] replaces it.
+     */
+    private fun tools(helper: IBinder): IBinder? {
+        val request = Parcel.obtain()
+        val reply = Parcel.obtain()
+        return try {
+            request.writeInterfaceToken(DuoScreenAdbRelay.DESCRIPTOR)
+            if (!helper.transact(DuoScreenAdbRelay.TOOLS, request, reply, 0)) return null
+            reply.readException()
+            reply.readStrongBinder()
+        } catch (e: Exception) {
+            DuoLog.w(TAG, "The helper has no screen and touch controls", e)
+            null
+        } finally {
+            reply.recycle()
+            request.recycle()
+        }
+    }
+
     /** Waits for a helper that was just started; false when none came. */
-    internal fun awaitRelay(timeoutMs: Long): Boolean = synchronized(arrival) {
+    internal fun awaitRelay(timeoutMs: Long, needsTools: Boolean = false): Boolean = synchronized(arrival) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
-        while (!isAvailable) {
+        while (!isAvailable || (needsTools && !AdbHelperTools.isReady)) {
             val left = deadline - SystemClock.uptimeMillis()
             if (left <= 0) return false
             arrival.wait(left)
@@ -75,6 +99,7 @@ object DuoScreenAdbRelayOps : DuoScreenSystemOps() {
     }
 
     internal fun endHelper() {
+        AdbHelperTools.publish(null)
         val ended = synchronized(arrival) { relay.also { relay = null } } ?: return
         end(ended)
         DuoLog.i(TAG, "ADB helper stopped")
@@ -129,6 +154,7 @@ internal object DuoScreenAdbRelay {
     const val DESCRIPTOR = "dev.autobridge.duoscreen.AdbRelay"
     const val FORWARD = IBinder.FIRST_CALL_TRANSACTION
     const val EXIT = IBinder.FIRST_CALL_TRANSACTION + 1
+    const val TOOLS = IBinder.FIRST_CALL_TRANSACTION + 2
     const val METHOD = "relay"
     const val EXTRA_BINDER = "binder"
     private const val SHELL_PACKAGE = "com.android.shell"
@@ -139,14 +165,32 @@ internal object DuoScreenAdbRelay {
 
     fun authority(packageName: String) = "$packageName.duoadb"
 
+    /** The app's own class, from the APK this helper runs from. Only the app is given its binder. */
+    private val toolsDelegate = lazy {
+        runCatching { Class.forName(AdbHelperTools.SERVICE_CLASS).getConstructor().newInstance() as IBinder }
+            .onFailure { Log.w(TAG, "No screen and touch controls", it) }.getOrNull()
+    }
+    private val tools: IBinder? by toolsDelegate
+
+    /** The phone must not be left with a dark panel or a finger down when the app is gone. */
+    private fun resetTools() {
+        if (toolsDelegate.isInitialized()) runCatching { (tools as? Closeable)?.close() }
+    }
+
     /** Forwards a transaction as this process's user, for the app with [appUid] and nobody else. */
     private class Server(private val appUid: Int) : Binder() {
         override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
-            if (code != FORWARD && code != EXIT) return super.onTransact(code, data, reply, flags)
+            if (code != FORWARD && code != EXIT && code != TOOLS) return super.onTransact(code, data, reply, flags)
             if (getCallingUid() != appUid) throw SecurityException("Not AutoBridge: uid ${getCallingUid()}")
             data.enforceInterface(DESCRIPTOR)
+            if (code == TOOLS) {
+                reply?.writeNoException()
+                reply?.writeStrongBinder(tools)
+                return true
+            }
             if (code == EXIT) {
                 Log.i(TAG, "The app ended the helper")
+                resetTools()
                 exitProcess(0)
             }
             val target = data.readStrongBinder() ?: return false
@@ -184,6 +228,7 @@ internal object DuoScreenAdbRelay {
                     app.linkToDeath({ ended.countDown() }, 0)
                     retry.onReached()
                     ended.await()
+                    resetTools()
                 }.onFailure {
                     Log.w(TAG, "Could not reach the app", it)
                     if (retry.onFailed(SystemClock.elapsedRealtime())) {
