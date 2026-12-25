@@ -117,6 +117,8 @@ object DuoScreenStore {
     private const val KEY_RAIL_SIDE = "rail_side"
     private const val KEY_BACKEND = "backend"
     private const val KEY_DESKTOP_PANES = "desktop_panes"
+    private const val KEY_EXPERIMENTAL_NATIVE_INPUT = "experimental_native_input"
+    private const val KEY_EXPERIMENTAL_AOA_HID = "experimental_aoa_hid"
     private const val DEFAULT_PANE_COUNT = 2
 
     const val MIN_PANES = 2
@@ -196,6 +198,22 @@ object DuoScreenStore {
 
     fun setBackend(context: Context, backend: DuoScreenBackend) {
         prefs(context).edit { putString(KEY_BACKEND, backend.name) }
+    }
+
+    /** Experimental Android Auto Native Input; off unless the driver turns it on. */
+    fun experimentalNativeInput(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_EXPERIMENTAL_NATIVE_INPUT, false)
+
+    fun setExperimentalNativeInput(context: Context, enabled: Boolean) {
+        prefs(context).edit { putBoolean(KEY_EXPERIMENTAL_NATIVE_INPUT, enabled) }
+    }
+
+    /** Experimental AOA HID Input; off unless turned on. */
+    fun experimentalAoaHid(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_EXPERIMENTAL_AOA_HID, false)
+
+    fun setExperimentalAoaHid(context: Context, enabled: Boolean) {
+        prefs(context).edit { putBoolean(KEY_EXPERIMENTAL_AOA_HID, enabled) }
     }
 
     fun setPreset(context: Context, preset: DuoScreenPreset) {

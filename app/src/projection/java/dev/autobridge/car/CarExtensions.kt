@@ -37,6 +37,16 @@ internal object CarExtensions {
      */
     fun install(context: android.content.Context) {
         val app = context.applicationContext
+        // Experimental Android Auto native input (Multi-app): our browser in a pane, under the
+        // same parked and feature policy as browsing and touch anywhere else.
+        dev.autobridge.duoscreen.input.AndroidAutoInputBackend.contentProvider =
+            { dev.autobridge.projection.NativeBrowserPaneContent(it) }
+        dev.autobridge.duoscreen.input.AndroidAutoInputBackend.gate = {
+            val policy = dev.autobridge.core.policy.FeaturePolicy.app
+            policy.isAvailable(dev.autobridge.core.model.Feature.BROWSER) &&
+                policy.isAvailable(dev.autobridge.core.model.Feature.TOUCH) &&
+                dev.autobridge.safety.SafetyEnforcement.gateParked()
+        }
         DesktopEngine.startPages = { dev.autobridge.browser.CarStartPage.desktopPages(app) }
         // Thai pages follow the Thai letterforms chosen in Appearance (looped or not).
         DesktopEngine.thaiFontFamily = {

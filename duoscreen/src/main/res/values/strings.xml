@@ -120,4 +120,18 @@
     <string name="duo_screen_adb_pair_no_dialog">The pairing dialog was not found. Open “Pair device with pairing code” in Wireless debugging, keep it open, and type the code again.</string>
     <string name="duo_screen_card_adb_title">Connect Wireless debugging</string>
     <string name="duo_screen_card_adb_text">Turn on Wireless debugging and tap Connect in AutoBridge › Multi-app. Your apps open here by themselves.</string>
+    <string name="duo_native_unsupported_title">%1$s needs Shizuku or Root</string>
+    <string name="duo_native_unsupported_text">Experimental input controls only AutoBridge\'s own browser.</string>
+    <string name="duo_experimental_section">Experimental input</string>
+    <string name="duo_experimental_native_title">Android Auto native input</string>
+    <string name="duo_experimental_aoa_title">AOA HID input</string>
+    <string name="duo_experimental_off">Off</string>
+    <string name="duo_experimental_native_active">On: AutoBridge browser panes work without Shizuku or root. Other apps still need them</string>
+    <string name="duo_experimental_native_existing">On, not in use: your Shizuku, Root or ADB backend is ready and keeps the panes</string>
+    <string name="duo_experimental_native_no_pane">On: put AutoBridge\'s built-in browser in a pane to use it</string>
+    <string name="duo_experimental_native_blocked">On, blocked while the car is moving</string>
+    <string name="duo_experimental_native_unsupported">Not supported by this build</string>
+    <string name="duo_experimental_aoa_accessory">On, not supported here: this phone is the USB accessory. Only the USB host can send HID</string>
+    <string name="duo_experimental_aoa_no_host">On, not supported for Multi-app: a phone cannot send HID to itself</string>
+    <string name="duo_experimental_aoa_host">On: this device is a USB host. It could only drive the other device\'s own screen, not these panes</string>
 </resources>

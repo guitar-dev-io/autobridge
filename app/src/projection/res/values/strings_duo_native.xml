@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="duo_native_back">Back</string>
+    <string name="duo_native_home">Home</string>
+</resources>

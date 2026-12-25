@@ -20,6 +20,8 @@ import android.widget.Toast
 import dev.autobridge.design.ThemeHolder
 import dev.autobridge.duoscreen.DuoScreenHost
 import dev.autobridge.duoscreen.R
+import dev.autobridge.duoscreen.input.AndroidAutoInputBackend
+import dev.autobridge.duoscreen.input.NativeInputStatus
 import dev.autobridge.duoscreen.layout.DuoScreenLayout
 import dev.autobridge.duoscreen.layout.DuoScreenPreset
 import dev.autobridge.duoscreen.layout.DuoScreenStore
@@ -30,6 +32,7 @@ import dev.autobridge.duoscreen.system.DuoScreenRootOps
 import dev.autobridge.duoscreen.system.DuoScreenSelfPane
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.input.ShizukuInputBackend
+import dev.autobridge.input.UsbRole
 import dev.autobridge.settings.ScreenAppearance
 import dev.autobridge.shizuku.ShizukuGrant
 import dev.autobridge.ui.AutoBridgeDesign
@@ -127,6 +130,20 @@ class DuoScreenSettingsActivity : Activity() {
         // with a trailing chevron.
         body.stack(resetArrangementCard(), gap = 14)
 
+        // ── EXPERIMENTAL INPUT ───────────────────────────────────────────────
+        body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.duo_experimental_section)), gap = 2)
+        val nativeOn = DuoScreenStore.experimentalNativeInput(this)
+        body.stack(experimentalRow(R.string.duo_experimental_native_title, nativeInputStatus()) {
+            DuoScreenStore.setExperimentalNativeInput(this, !nativeOn)
+            applied()
+            render()
+        }, gap = 8)
+        val aoaOn = DuoScreenStore.experimentalAoaHid(this)
+        body.stack(experimentalRow(R.string.duo_experimental_aoa_title, aoaHidStatus(aoaOn)) {
+            DuoScreenStore.setExperimentalAoaHid(this, !aoaOn)
+            render()
+        }, gap = 14)
+
         // ── SESSION ──────────────────────────────────────────────────────────
         body.stack(AutoBridgeDesign.sectionLabel(this, getString(R.string.duo_screen_session_section)), gap = 2)
         body.stack(dangerCard(
@@ -147,6 +164,46 @@ class DuoScreenSettingsActivity : Activity() {
                 body = body
             )
         )
+    }
+
+    // ── Experimental input ──────────────────────────────────────────────────
+
+    private fun experimentalRow(title: Int, status: Int, onClick: () -> Unit): View =
+        AutoBridgeDesign.contentRow(
+            context = this,
+            title = getString(title),
+            subtitle = getString(status),
+            accent = AutoBridgeDesign.ACCENT,
+            badgeIcon = dev.autobridge.R.drawable.ic_browser_settings,
+        ) { onClick() }
+
+    private fun nativeInputStatus(): Int {
+        val panes = DuoScreenStore.packages(this)
+        val desktop = DuoScreenStore.desktopPanes(this)
+        val status = NativeInputStatus.resolve(
+            enabled = DuoScreenStore.experimentalNativeInput(this),
+            hasContent = AndroidAutoInputBackend.contentProvider != null,
+            gateOpen = AndroidAutoInputBackend.gate(),
+            privilegedAvailable = DuoScreenOps.isAvailable,
+            hasOwnPane = panes.withIndex().any { (id, app) -> app == packageName && id !in desktop },
+        )
+        return when (status) {
+            NativeInputStatus.OFF -> R.string.duo_experimental_off
+            NativeInputStatus.UNSUPPORTED_BUILD -> R.string.duo_experimental_native_unsupported
+            NativeInputStatus.BLOCKED_BY_SAFETY -> R.string.duo_experimental_native_blocked
+            NativeInputStatus.EXISTING_BACKEND_IN_USE -> R.string.duo_experimental_native_existing
+            NativeInputStatus.NO_OWN_PANE -> R.string.duo_experimental_native_no_pane
+            NativeInputStatus.ACTIVE -> R.string.duo_experimental_native_active
+        }
+    }
+
+    private fun aoaHidStatus(enabled: Boolean): Int {
+        if (!enabled) return R.string.duo_experimental_off
+        return when (UsbRole.detect(this)) {
+            UsbRole.ACCESSORY -> R.string.duo_experimental_aoa_accessory
+            UsbRole.HOST -> R.string.duo_experimental_aoa_host
+            UsbRole.NONE -> R.string.duo_experimental_aoa_no_host
+        }
     }
 
     // ── Backend picker + status banner ───────────────────────────────────────

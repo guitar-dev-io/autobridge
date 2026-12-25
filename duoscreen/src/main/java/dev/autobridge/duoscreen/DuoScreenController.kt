@@ -27,7 +27,10 @@ import dev.autobridge.duoscreen.chrome.DuoScreenChromeRenderer
 import dev.autobridge.duoscreen.chrome.PaneApp
 import dev.autobridge.duoscreen.chrome.SetupNotice
 import dev.autobridge.duoscreen.chrome.BlockedPaneNotice
+import dev.autobridge.duoscreen.input.AndroidAutoInputBackend
 import dev.autobridge.duoscreen.input.DuoScreenInputPort
+import dev.autobridge.duoscreen.input.DuoScreenRoutedOps
+import dev.autobridge.duoscreen.input.NativeInputStatus
 import dev.autobridge.duoscreen.input.DuoScreenInputRouter
 import dev.autobridge.duoscreen.input.DuoScreenTouchController
 import dev.autobridge.duoscreen.layout.DuoScreenLayout
@@ -146,7 +149,11 @@ class DuoScreenController(
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val compositor = DuoScreenCompositor()
-    private val touch = DuoScreenTouchController(ops)
+    private val inApp = AndroidAutoInputBackend
+
+    /** [ops] for the privileged panes, our own window for the in-app ones; one sink per event. */
+    private val routed = DuoScreenRoutedOps(ops, inApp)
+    private val touch = DuoScreenTouchController(routed)
     private val debouncer = DuoScreenResizeDebouncer(QUIET_PERIOD_MS)
     private val pendingSizes = HashMap<Int, Rect>()
 
@@ -458,6 +465,11 @@ class DuoScreenController(
             return
         }
         val packageName = pane.packageName ?: return
+        if (usesNativeInput(pane)) {
+            val shown = inApp.show(context, displayId)
+            StructuredLog.i(TAG, "Pane ${pane.id}: in-app content on display $displayId (native input) = $shown")
+            return
+        }
         if (!ops.isAvailable) {
             StructuredLog.w(TAG, "Pane ${pane.id}: neither Shizuku nor root is ready, $packageName not launched")
             return
@@ -471,6 +483,31 @@ class DuoScreenController(
                 " (${if (component != null) "explicit $component" else "implicit fallback"}" +
                 "${if (isSelf) ", own app in its own task" else ""})"
         )
+    }
+
+    /**
+     * Whether [pane] is shown and driven in-app: the experimental input is on, no privileged
+     * backend is ready, and the pane holds AutoBridge's built-in browser.
+     */
+    private fun usesNativeInput(pane: DuoScreenPane): Boolean {
+        val packageName = pane.packageName ?: return false
+        val ownBrowser = DuoScreenSelfPane.isSelf(packageName, context.packageName) &&
+            pane.id !in DuoScreenStore.desktopPanes(context)
+        return NativeInputStatus.resolve(
+            enabled = DuoScreenStore.experimentalNativeInput(context),
+            hasContent = inApp.contentProvider != null,
+            gateOpen = inApp.gate(),
+            privilegedAvailable = ops.isAvailable,
+            hasOwnPane = ownBrowser,
+        ) == NativeInputStatus.ACTIVE
+    }
+
+    private fun isNativePane(paneId: Int): Boolean = inApp.owns(DuoScreenDisplays.displayId(paneId))
+
+    /** The in-app window has to go before the display it is on. */
+    private fun releasePaneDisplay(paneId: Int) {
+        inApp.dismiss(DuoScreenDisplays.displayId(paneId))
+        DuoScreenDisplays.release(paneId)
     }
 
     /**
@@ -517,7 +554,9 @@ class DuoScreenController(
             packageName != null && DuoScreenSelfPane.isSelf(packageName, context.packageName) &&
                 packageName == pane.packageName && (pane.id in desktop) != (pane.id in launchedDesktop)
         }.map { it.id }
-        val changed = (active.panes.panesWithOtherPackage(stored) + switchedBrowser).distinct()
+        // Turning the experimental input on or off moves our own panes between the two hosts.
+        val switchedInput = live.filter { usesNativeInput(it) != isNativePane(it.id) }.map { it.id }
+        val changed = (active.panes.panesWithOtherPackage(stored) + switchedBrowser + switchedInput).distinct()
         changed.forEach { paneId ->
             active.setPackage(paneId, stored.getOrNull(paneId))
             active.panes.pane(paneId)?.let(::reopenPane)
@@ -553,7 +592,7 @@ class DuoScreenController(
      * with it, and the compositor's texture is rebuilt before the new display renders into it.
      */
     private fun reopenPane(pane: DuoScreenPane) {
-        DuoScreenDisplays.release(pane.id)
+        releasePaneDisplay(pane.id)
         debouncer.cancel(pane.id)
         pendingSizes.remove(pane.id)
         openPane(pane)
@@ -578,7 +617,7 @@ class DuoScreenController(
             val packageName = pane.packageName ?: return@forEach
             val displayId = DuoScreenDisplays.displayId(pane.id)
             if (displayId < 0) return@forEach
-            val occupied = ops.hasTaskOnDisplay(displayId)
+            val occupied = routed.hasTaskOnDisplay(displayId)
             val isSelf = DuoScreenSelfPane.isSelf(packageName, context.packageName)
             if (occupied == true || (occupied == null && isSelf)) return@forEach
             val relaunched = reload(pane.id)
@@ -638,7 +677,7 @@ class DuoScreenController(
             if (DuoScreenProtectedApps.isProtected(packageName)) return@forEach
             val displayId = DuoScreenDisplays.displayId(pane.id)
             if (displayId < 0) return@forEach
-            val occupied = ops.hasTaskOnDisplay(displayId)
+            val occupied = routed.hasTaskOnDisplay(displayId)
             val drawn = compositor.hasFrame(pane.id)
             val isSelf = DuoScreenSelfPane.isSelf(packageName, context.packageName)
             if (occupied == true) recalledAtScreenOff.remove(pane.id)
@@ -725,6 +764,8 @@ class DuoScreenController(
      */
     fun onBackendReady() {
         if (!running) return
+        // The existing backend is preferred once it is there: in-app panes go back to it.
+        panes.filter { isNativePane(it.id) }.forEach(::reopenPane)
         // Displays made before the backend was there stop when the phone sleeps, and a display
         // cannot be changed into one that does not; those panes are opened again.
         if (DuoScreenOps.canCreateTrustedDisplays) {
@@ -742,6 +783,7 @@ class DuoScreenController(
         val packageName = pane.packageName ?: return false
         val displayId = DuoScreenDisplays.displayId(paneId)
         if (displayId < 0) return false
+        if (inApp.owns(displayId)) return inApp.reload(displayId)
         return ops.launchOnDisplay(
             displayId,
             packageName,
@@ -958,6 +1000,10 @@ class DuoScreenController(
     fun typeText(paneId: Int, text: String, submit: Boolean = true): Boolean {
         val displayId = DuoScreenDisplays.displayId(paneId)
         if (displayId < 0 || text.isEmpty() && !submit) return false
+        if (inApp.owns(displayId)) {
+            CarScreenPower.carInput()
+            return inApp.typeText(displayId, text, submit)
+        }
         val keys = if (text.isEmpty()) emptyArray()
         else runCatching { KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(text.toCharArray()) }.getOrNull()
         if (keys == null) {
@@ -1132,6 +1178,9 @@ class DuoScreenController(
         // like "Shizuku was never set up".
         val step = DuoScreenOps.setupStep(context)
         shownSetupStep = step
+        // With an in-app pane working, a card over everything would hide it; the other panes
+        // carry their own note instead (see blockedPanes).
+        if (panes.any { isNativePane(it.id) }) return null
         val (title, body) = when (step) {
             DuoScreenOps.SetupStep.INSTALL_SHIZUKU ->
                 R.string.duo_screen_card_install_title to R.string.duo_screen_card_install_text
@@ -1172,7 +1221,7 @@ class DuoScreenController(
 
     /** The note each pane holding a picture-blocking app gets instead of a black square. */
     private fun blockedPanes(panes: List<DuoScreenPane>): Map<Int, BlockedPaneNotice> =
-        panes.filter { DuoScreenProtectedApps.isProtected(it.packageName) }.associate { pane ->
+        needsBackendPanes(panes) + panes.filter { DuoScreenProtectedApps.isProtected(it.packageName) }.associate { pane ->
             val app = appFor(pane.packageName, pane.id in DuoScreenStore.desktopPanes(context))
             pane.id to BlockedPaneNotice(
                 title = context.getString(R.string.duo_protected_pane_title, app.label),
@@ -1180,6 +1229,19 @@ class DuoScreenController(
                 app = app
             )
         }
+
+    /** Beside an in-app pane, a note on each pane that only a privileged backend could fill. */
+    private fun needsBackendPanes(panes: List<DuoScreenPane>): Map<Int, BlockedPaneNotice> {
+        if (ops.isAvailable || panes.none { isNativePane(it.id) }) return emptyMap()
+        return panes.filter { it.packageName != null && !isNativePane(it.id) }.associate { pane ->
+            val app = appFor(pane.packageName, pane.id in DuoScreenStore.desktopPanes(context))
+            pane.id to BlockedPaneNotice(
+                title = context.getString(R.string.duo_native_unsupported_title, app.label),
+                body = context.getString(R.string.duo_native_unsupported_text),
+                app = app
+            )
+        }
+    }
 
     /** A pane app's name and icon for its Arrange card, loaded once per package. */
     private fun appFor(packageName: String?, desktop: Boolean = false): PaneApp {
@@ -1265,7 +1327,7 @@ class DuoScreenController(
         recalledAtScreenOff.clear()
         router?.panes?.panes?.forEach { pane ->
             compositor.removePane(pane.id)
-            DuoScreenDisplays.release(pane.id)
+            releasePaneDisplay(pane.id)
         }
         router = null
         sessionBounds = null
@@ -1338,7 +1400,7 @@ class DuoScreenController(
             finishDrag()
             // A tap on a pane whose app was taken to the phone has nothing to land on: bring the
             // app back to the pane instead, which is what the driver tapping a black pane wants.
-            if (pane.packageName != null && ops.hasTaskOnDisplay(displayId) == false) {
+            if (pane.packageName != null && routed.hasTaskOnDisplay(displayId) == false) {
                 val relaunched = reload(paneId)
                 StructuredLog.i(TAG, "Tap on empty pane $paneId (${pane.packageName}); relaunched=$relaunched")
                 return@onInputThread
@@ -1349,7 +1411,7 @@ class DuoScreenController(
             StructuredLog.i(
                 TAG,
                 "Tap on pane $paneId -> display $displayId at $x,$y injected=$injected" +
-                    " (privileged=${ops.isAvailable})"
+                    " (privileged=${ops.isAvailable}, inApp=${inApp.owns(displayId)})"
             )
         }
     }

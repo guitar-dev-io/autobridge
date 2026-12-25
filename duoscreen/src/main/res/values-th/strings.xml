@@ -116,4 +116,18 @@
     <string name="duo_screen_adb_pair_no_dialog">หาหน้าต่างจับคู่ไม่เจอ เปิด “จับคู่อุปกรณ์ด้วยรหัสการจับคู่” ใน Wireless debugging ค้างไว้ แล้วพิมพ์รหัสอีกครั้ง</string>
     <string name="duo_screen_card_adb_title">เชื่อม Wireless debugging</string>
     <string name="duo_screen_card_adb_text">เปิด Wireless debugging แล้วกดเชื่อมต่อใน AutoBridge › Multi-app แอปของคุณจะเปิดที่นี่เอง</string>
+    <string name="duo_native_unsupported_title">%1$s ต้องใช้ Shizuku หรือ Root</string>
+    <string name="duo_native_unsupported_text">Input แบบทดลองควบคุมได้เฉพาะเบราว์เซอร์ของ AutoBridge</string>
+    <string name="duo_experimental_section">Input แบบทดลอง</string>
+    <string name="duo_experimental_native_title">Android Auto native input</string>
+    <string name="duo_experimental_aoa_title">AOA HID input</string>
+    <string name="duo_experimental_off">ปิดอยู่</string>
+    <string name="duo_experimental_native_active">เปิด: ช่องเบราว์เซอร์ AutoBridge ใช้ได้โดยไม่ต้องมี Shizuku หรือ Root แอปอื่นยังต้องใช้</string>
+    <string name="duo_experimental_native_existing">เปิด แต่ไม่ได้ใช้: Shizuku, Root หรือ ADB พร้อมอยู่และดูแลช่องแอป</string>
+    <string name="duo_experimental_native_no_pane">เปิด: เลือกเบราว์เซอร์ของ AutoBridge ใส่ในช่องก่อนจึงจะใช้ได้</string>
+    <string name="duo_experimental_native_blocked">เปิด แต่ถูกบล็อกขณะรถเคลื่อนที่</string>
+    <string name="duo_experimental_native_unsupported">บิลด์นี้ไม่รองรับ</string>
+    <string name="duo_experimental_aoa_accessory">เปิด แต่ใช้ไม่ได้: โทรศัพท์นี้เป็น USB accessory มีเพียง USB host ที่ส่ง HID ได้</string>
+    <string name="duo_experimental_aoa_no_host">เปิด แต่ Multi-app ไม่รองรับ: โทรศัพท์ส่ง HID ให้ตัวเองไม่ได้</string>
+    <string name="duo_experimental_aoa_host">เปิด: เครื่องนี้เป็น USB host ควบคุมได้เฉพาะจอของอีกเครื่อง ไม่ใช่ช่องแอปเหล่านี้</string>
 </resources>
