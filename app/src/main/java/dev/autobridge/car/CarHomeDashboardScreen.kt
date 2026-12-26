@@ -515,11 +515,19 @@ class CarHomeDashboardScreen(
         renderMenu()
     }
 
-    private fun sessionActive(): Boolean = SessionNowPlaying.isActive(mediaPlayback)
+    private fun sessionActive(): Boolean {
+        val player = mediaPlayback.player ?: return false
+        return NowPlayingChoice.sessionActive(player.isPlaying, player.mediaItemCount, player.playbackState)
+    }
 
-    private fun sessionIsLiveAudio(): Boolean = SessionNowPlaying.isLiveAudio(mediaPlayback)
+    /** A live stream (no length) with no picture: the radio, as far as the card is concerned. */
+    private fun sessionIsLiveAudio(): Boolean {
+        val player = mediaPlayback.player ?: return false
+        return !mediaPlayback.hasVideo && (player.isCurrentMediaItemLive || player.duration <= 0L)
+    }
 
-    private fun sessionUri(): String? = SessionNowPlaying.uri(mediaPlayback)
+    private fun sessionUri(): String? = mediaPlayback.currentIndex?.let { mediaPlayback.currentQueueUris().getOrNull(it) }
+        ?.takeIf { it.isNotBlank() }
 
     private fun nowPlayingSource(): NowPlayingChoice.Source = NowPlayingChoice.choose(
         webPlaying = webPlaying() != null,
@@ -529,7 +537,7 @@ class CarHomeDashboardScreen(
     )
 
     /** The session's current item as the card draws it. */
-    private fun sessionItem(): ContinueItem? = SessionNowPlaying.item(carContext, mediaPlayback)
+    private fun sessionItem(): ContinueItem? = ContinueItem.of(carContext, mediaPlayback)
 
     /**
      * The card's taps while it shows the car browser's page: the buttons act on the page where it

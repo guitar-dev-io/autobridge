@@ -23,6 +23,3 @@ docs/
 # Xcode's per-user state (window layout, open tabs): it changes on every open and means nothing to
 # anyone else, so it only ever shows up as noise in a commit.
 xcuserdata/
-# CMake's intermediate tree for the :whisper native build. The module itself (sources,
-# CMake script, the whisper.cpp submodule) must stay tracked: the app builds against it.
-whisper/.cxx/

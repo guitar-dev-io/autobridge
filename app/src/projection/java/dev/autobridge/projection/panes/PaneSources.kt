@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.media3.common.Player
 import dev.autobridge.R
 import dev.autobridge.car.CarThumbnails
+import dev.autobridge.car.ContinueItem
 import dev.autobridge.car.HomeCards
 import dev.autobridge.car.HomeDashboardContent
 import dev.autobridge.car.HomeDashboardLayout
@@ -19,7 +20,7 @@ import dev.autobridge.car.HomeMenuItem
 import dev.autobridge.car.HomeRegion
 import dev.autobridge.car.HomeVehicleLine
 import dev.autobridge.car.MenuBox
-import dev.autobridge.car.SessionNowPlaying
+import dev.autobridge.car.NowPlayingChoice
 import dev.autobridge.display.CarSurfaceCanvas
 import dev.autobridge.display.SystemStats
 import dev.autobridge.duoscreen.layout.DuoScreenLayout.Rect
@@ -109,7 +110,7 @@ private class DashboardSource(private val context: Context) : DuoPaneSource {
             // The home is made for a whole screen: in a narrow pane it is drawn smaller, not cut off.
             val density = minOf(paneDensity, width / MIN_WIDTH_DP)
             val content = HomeDashboardContent(
-                continueWatching = if (SessionNowPlaying.isActive(media)) SessionNowPlaying.item(context, media) else null
+                continueWatching = sessionItem(context, media)
             )
             val items = items()
             val vehicle = HomeVehicleLine.isWanted(context)
@@ -173,7 +174,7 @@ private class MediaSource(private val context: Context) : DuoPaneSource {
         private val card = MediaPaneCard(context)
 
         override fun paint(canvas: Canvas, width: Int, height: Int, density: Float, look: HomeDashboardLook) {
-            val item = if (SessionNowPlaying.isActive(media)) SessionNowPlaying.item(context, media) else null
+            val item = sessionItem(context, media)
             val art = item?.artwork?.thumbnailUrl?.let { url -> CarThumbnails.bitmap(context, url) { redraw() } }
             card.draw(canvas, width.toFloat(), height.toFloat(), density, look, item, art, media.isPlayRequested, media.hasPrevious, media.hasNext)
         }
@@ -280,3 +281,10 @@ private fun Rect.toBox() = MenuBox(left.toFloat(), top.toFloat(), right.toFloat(
 
 private fun paneIcon(context: Context, id: Int): Drawable? =
     ContextCompat.getDrawable(context, id)?.mutate()?.apply { setTint(HomeDashboardLook.current().accent) }
+
+/** What the shared media session is playing, or null when it has nothing going. */
+private fun sessionItem(context: Context, media: MediaPlaybackClient): ContinueItem? {
+    val player = media.player ?: return null
+    if (!NowPlayingChoice.sessionActive(player.isPlaying, player.mediaItemCount, player.playbackState)) return null
+    return ContinueItem.of(context, media)
+}

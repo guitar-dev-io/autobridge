@@ -126,7 +126,7 @@
 
 - **Remote:** สั่งงานจอรถด้วยคำสั่ง มีประวัติคำสั่งและคำสั่งด่วน (ผมสรุปจากชื่อโมดูล ยังไม่ได้ตรวจรายละเอียดการใช้งาน)
 - **Agent (เสียง):** สั่งเป็นประโยคธรรมดา เช่น บันทึกน้ำมัน
-- **จดจำเสียงแบบออฟไลน์ (Whisper):** การตั้งค่า > การจดจำเสียง ดาวน์โหลดโมเดล Whisper (แนะนำ Base Q8_0 ประมาณ 82 MB) แล้วไมค์หน้าแรกและ Agent บนรถจะถอดเสียงบนมือถือโดยไม่ใช้เน็ต รองรับไทย อังกฤษ และไทยปนอังกฤษ เช่น "เปิด YouTube เพลง Bodyslam" "ค้นหา Taylor Swift ใน YouTube Music" "เปิด TikTok" "เปิด iQIYI" "กลับหน้าแรก" "ย้อนกลับ" และเปิดเมนูได้ เช่น "เปิดการตั้งค่า" "เปิดทีวี" "เปิดวิทยุ" "เปิดสภาพอากาศ" "เปิดสตรีมมิ่ง" "เปิดรายการโปรด" "เปิดเพลย์ลิสต์" "เปิดรูปภาพ" มีหน้าทดสอบที่แสดงข้อความ เวลาที่ใช้ และ RTF ไว้เทียบโมเดล (ต้องใช้มือถือ 64 บิต)
+- **คำสั่งเสียง:** ไมค์หน้าแรกและ Agent บนรถใช้บริการรู้จำเสียงของมือถือ สั่งเปิดแอปและเมนูได้ เช่น "เปิด YouTube" "ย้อนกลับ" "เปิดวิทยุ" และเพิ่มคำสั่งของตัวเองได้ที่ การตั้งค่า > การจดจำเสียง
 - **แชร์ไปรถ:** แชร์ลิงก์หรือเนื้อหาจากแอปอื่นมายังจอรถ
 - แป้นพิมพ์บนรถสำหรับพิมพ์ในแอป
 
@@ -155,7 +155,7 @@
 
 ## สิ่งที่ยังไม่มีหรือยังไม่แน่ใจ
 
-- **ซับไตเติลอัตโนมัติจากเสียง (Whisper) แบบ Fermata:** ยังไม่มี อยู่ในแผนที่คุยกัน ยังไม่ได้เริ่ม
+- **ซับไตเติลอัตโนมัติจากเสียงแบบ Fermata:** ยังไม่มี อยู่ในแผนที่คุยกัน ยังไม่ได้เริ่ม
 - **แบ่งจอ Maps + แอปอื่นแบบของ Android Auto บนจอแนวตั้ง:** ขึ้นกับตัว Android Auto ไม่ใช่แอปนี้
   ใช้ Duo Screen แทน
 - **ปรับขนาดช่อง Duo Screen ด้วยการลากบนรถจริง:** ยังไม่ยืนยัน กำลังรอล็อกจากรถ
@@ -172,8 +172,7 @@ AutoBridge lets you, from the phone and from the Android Auto screen: watch IPTV
 listen to radio; play local audio and video (optionally through an embedded VLC engine in builds compiled with it); browse the web beside Google Maps and hand a place to the
 Google Maps app for real turn-by-turn navigation (web Maps cannot navigate by itself); split the car
 screen between several apps (Duo Screen, needs Shizuku); mirror the phone screen; keep a fuel or
-charging log (by voice too), give voice commands transcribed offline on the phone by Whisper (Thai,
-English, or both in one sentence; the model is downloaded from Settings > Voice Recognition), maintenance reminders, car costs, an emergency card, a parking spot and a
+charging log (by voice too), give voice commands through the phone's speech service, maintenance reminders, car costs, an emergency card, a parking spot and a
 break reminder; back everything up to one file; check for and install updates in the app; and send a
 log that records touches, display type, temperature and battery for troubleshooting. Optional
 safety overrides exist, are off by default, and are used at your own risk.

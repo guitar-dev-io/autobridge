@@ -25,7 +25,7 @@ sealed interface Validation {
 /**
  * The gate between speech and action.
  *
- * Whisper's output is untrusted text - it is whatever was said near the phone, or whatever the
+ * A transcript is untrusted text - it is whatever was said near the phone, or whatever the
  * model imagined in noise - so it never reaches anything that executes as it is. Commands are a
  * closed set of actions ([VoiceAction]) on a closed set of services ([VoiceTarget]); the only free
  * text that survives is a search query, which is URL-encoded into a fixed search address, and a
