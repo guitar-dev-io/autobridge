@@ -91,7 +91,7 @@ class CarHomeMoreScreen(
             // Listed only while the widget is switched on, so the menu is unchanged otherwise.
             entry(R.string.car_nav_widget_title, R.drawable.ic_menu_navigation) {
                 CarNavigation.open(screenManager, "CarNavWidgetScreen") { CarNavWidgetScreen(carContext) }
-            }.takeIf { dev.autobridge.navigation.NavSettings.current().enabled },
+            }.takeIf { dev.autobridge.navigation.Navigation.widgetsOn(dev.autobridge.navigation.NavSettings.current()) },
             entry(R.string.car_gauges_title, R.drawable.ic_tile_gauge) {
                 CarNavigation.open(screenManager, "CarGaugesScreen") { CarGaugesScreen(carContext) }
             },

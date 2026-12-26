@@ -19,7 +19,10 @@ import dev.autobridge.navigation.NavWidgetTheme
 import dev.autobridge.navigation.Navigation
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -40,7 +43,7 @@ internal class DuoScreenNavPanel(private val context: Context) {
         val config = NavSettings.current()
         val split = NavSlot.split(
             NavRect(area.left, area.top, area.width(), area.height()),
-            if (config.enabled) config.duoScreen else NavPosition.OFF,
+            if (Navigation.widgetsOn(config)) config.duoScreen else NavPosition.OFF,
             // A panel over every pane would leave nothing of Duo Screen.
             config.duoSize.takeIf { it != NavSize.FULL } ?: NavSize.HALF
         )
@@ -55,8 +58,9 @@ internal class DuoScreenNavPanel(private val context: Context) {
         painted = onContent
         scope = MainScope()
         var placed = placement(NavSettings.current())
+        val native = Navigation.state.map { Navigation.nativeActive }.distinctUntilChanged()
         scope.launch {
-            NavSettings.config.collect { config ->
+            combine(NavSettings.config, native) { config, _ -> config }.collect { config ->
                 syncSpeed(config)
                 val next = placement(config)
                 if (next != placed) {
@@ -77,10 +81,10 @@ internal class DuoScreenNavPanel(private val context: Context) {
         speed = null
     }
 
-    private fun placement(config: NavConfig) = Triple(config.enabled, config.duoScreen, config.duoSize)
+    private fun placement(config: NavConfig) = Triple(Navigation.widgetsOn(config), config.duoScreen, config.duoSize)
 
     private fun syncSpeed(config: NavConfig) {
-        val wanted = config.enabled && config.duoScreen != NavPosition.OFF && config.showSpeed
+        val wanted = Navigation.widgetsOn(config) && config.duoScreen != NavPosition.OFF && config.showSpeed
         if (wanted && speed == null) {
             speed = NavSpeed.open?.let { open -> runCatching { open(context) }.getOrNull() }
                 ?.also { feed -> scope.launch { feed.changes.collect { painted?.invoke() } } }

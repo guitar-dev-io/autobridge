@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * [state] only emits when what a surface would draw changes; a repeated notification just pushes
  * the expiry back.
  */
-class NavigationTracker {
+class NavigationTracker(private val onChange: () -> Unit = {}) {
     private val _state = MutableStateFlow(NavState(NavStatus.WAITING))
     val state: StateFlow<NavState> = _state.asStateFlow()
 
@@ -117,7 +117,10 @@ class NavigationTracker {
         }
         val shown = current.takeIf { status == NavStatus.ACTIVE || status == NavStatus.REROUTING || status == NavStatus.ARRIVED }
         val old = _state.value
-        if (old.status != status || old.info != shown) _state.value = NavState(status, shown, now)
+        if (old.status != status || old.info != shown) {
+            _state.value = NavState(status, shown, now)
+            onChange()
+        }
     }
 
     companion object {
@@ -127,8 +130,31 @@ class NavigationTracker {
     }
 }
 
-/** The process's session, fed by the notification listener. */
+/**
+ * What the widgets draw. One source guides at a time: while the app's own navigation is running,
+ * its guidance replaces whatever another app's notification says, and the two are never mixed.
+ */
 object Navigation {
-    val tracker = NavigationTracker()
-    val state: StateFlow<NavState> get() = tracker.state
+    private val merged = MutableStateFlow(NavState(NavStatus.WAITING))
+    private var native: NavState? = null
+    val tracker = NavigationTracker { refresh() }
+    val state: StateFlow<NavState> = merged.asStateFlow()
+
+    /** True while the app's own navigation is the source. */
+    val nativeActive: Boolean get() = native != null
+
+    /** Null hands the widgets back to the notification source. */
+    @Synchronized
+    fun setNative(next: NavState?) {
+        native = next
+        refresh()
+    }
+
+    /** Whether guidance widgets may appear: the widget's own flag, or a trip this app is guiding. */
+    fun widgetsOn(config: NavConfig): Boolean = config.enabled || nativeActive
+
+    @Synchronized
+    private fun refresh() {
+        merged.value = native ?: tracker.state.value
+    }
 }

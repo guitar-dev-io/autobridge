@@ -85,7 +85,7 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
                 appManager.setSurfaceCallback(this@CarGaugesScreen)
                 startConnection()
                 NavigationAccess.refresh(carContext)
-                if (NavSettings.current().enabled) speed = dev.autobridge.speed.SpeedManager.acquire(carContext)
+                if (Navigation.widgetsOn(NavSettings.current())) speed = dev.autobridge.speed.SpeedManager.acquire(carContext)
                 PhoneCompass.start(carContext, this@CarGaugesScreen)
                 handler.post(frame)
             }
@@ -251,7 +251,7 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
         val safe = safeArea(density)
         val split = NavSlot.split(
             NavRect(safe.left.toInt(), safe.top.toInt(), safe.width().toInt(), safe.height().toInt()),
-            if (nav.enabled && nav.cockpit && navState.showsTrip) NavPosition.LEFT else NavPosition.OFF,
+            if (Navigation.widgetsOn(nav) && nav.cockpit && navState.showsTrip) NavPosition.LEFT else NavPosition.OFF,
             NavSize.THIRD
         )
         val gauges = split.rest.let { if (split.widget == null) safe else RectF(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) }

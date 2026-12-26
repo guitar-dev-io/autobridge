@@ -6,7 +6,9 @@ package dev.autobridge.navigation
  * A field that could not be read is null and stays null: nothing here is estimated or filled in.
  */
 enum class NavProviderId(val label: String) {
-    GOOGLE_MAPS("Google Maps")
+    GOOGLE_MAPS("Google Maps"),
+    /** This app's own route from a Valhalla server over OpenStreetMap data. */
+    VALHALLA("Valhalla · OSM")
 }
 
 enum class NavStatus {

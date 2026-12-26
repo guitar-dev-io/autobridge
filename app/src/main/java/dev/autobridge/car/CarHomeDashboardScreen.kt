@@ -785,7 +785,7 @@ class CarHomeDashboardScreen(
     private fun navSplit(): NavSplit {
         val safe = safeArea()
         val config = NavSettings.current()
-        val position = if (config.enabled && Navigation.state.value.showsTrip) config.dashboard else NavPosition.OFF
+        val position = if (Navigation.widgetsOn(config) && Navigation.state.value.showsTrip) config.dashboard else NavPosition.OFF
         return NavSlot.split(
             NavRect(safe.left.toInt(), safe.top.toInt(), safe.width.toInt(), safe.height.toInt()),
             position, NavSize.THIRD
