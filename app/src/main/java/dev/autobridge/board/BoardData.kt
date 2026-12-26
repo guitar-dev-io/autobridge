@@ -87,7 +87,8 @@ class BoardDataReader(private val context: Context) {
             speedKmh = speedKmh,
             nowPlaying = nowPlaying,
             nav = Navigation.state.value,
-            navConfig = NavSettings.current(),
+            // On for this app's own guidance too, as on the other surfaces.
+            navConfig = NavSettings.current().let { it.copy(enabled = Navigation.widgetsOn(it)) },
             alerts = if (alerts) alerts(telemetry, now) else emptyList()
         )
     }

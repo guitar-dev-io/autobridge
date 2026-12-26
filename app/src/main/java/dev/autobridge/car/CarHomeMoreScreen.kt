@@ -95,7 +95,11 @@ class CarHomeMoreScreen(
             // Listed only while the widget is switched on, so the menu is unchanged otherwise.
             entry(R.string.car_nav_widget_title, R.drawable.ic_menu_navigation) {
                 CarNavigation.open(screenManager, "CarNavWidgetScreen") { CarNavWidgetScreen(carContext) }
-            }.takeIf { dev.autobridge.navigation.NavSettings.current().enabled },
+            }.takeIf { dev.autobridge.navigation.Navigation.widgetsOn(dev.autobridge.navigation.NavSettings.current()) },
+            // Listed only while the map or native navigation is switched on.
+            entry(R.string.route_title, R.drawable.ic_menu_navigation) {
+                CarNavigation.open(screenManager, "CarMapScreen") { CarMapScreen(carContext) }
+            }.takeIf { dev.autobridge.navigation.route.RouteSettings.current().let { it.mapEnabled || it.routingEnabled } },
             entry(R.string.car_gauges_title, R.drawable.ic_tile_gauge) {
                 CarNavigation.open(screenManager, "CarGaugesScreen") { CarGaugesScreen(carContext) }
             },

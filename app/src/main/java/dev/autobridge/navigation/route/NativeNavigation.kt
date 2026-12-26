@@ -1,0 +1,163 @@
+package dev.autobridge.navigation.route
+
+import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
+import android.speech.tts.TextToSpeech
+import android.util.Log
+import dev.autobridge.BuildConfig
+import dev.autobridge.i18n.AppLocale
+import dev.autobridge.navigation.Navigation
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** The app side of native navigation: the one session, its server clients and its side effects. */
+object NativeNavigation {
+    private val scope = MainScope()
+    private lateinit var app: Context
+    private lateinit var http: HttpClient
+    private var geocoder: Pair<String, NominatimGeocoder>? = null
+    private var voice: TextToSpeech? = null
+    private var spoken: String? = null
+    private var serviceRunning = false
+
+    lateinit var session: NavigationSession
+        private set
+
+    fun install(context: Context) {
+        app = context.applicationContext
+        RouteSettings.restore(app)
+        // Identifies the app, as the OpenStreetMap services' usage policies require.
+        http = UrlConnectionClient("AutoBridge/${BuildConfig.VERSION_NAME} (Android navigation)")
+        val texts = NativeTexts(app)
+        session = NavigationSession(
+            scope,
+            provider = {
+                val config = RouteSettings.current()
+                ValhallaRoutingProvider(if (config.routingEnabled) config.endpoint else "", http)
+            },
+            texts = texts,
+            options = {
+                val c = RouteSettings.current()
+                RouteOptions(c.avoidTolls, c.avoidHighways, c.autoReroute)
+            },
+            clock = SystemClock::elapsedRealtime
+        )
+        scope.launch { session.guidance.collect { Navigation.setNative(it) } }
+        scope.launch {
+            session.state.collect { state ->
+                followWithService(state.phase == SessionPhase.ACTIVE)
+                speak(state, texts)
+            }
+        }
+        scope.launch {
+            // "Arrived" is shown for a while, then the session ends and the widgets are handed back.
+            session.state.map { it.phase }.distinctUntilChanged().collectLatest {
+                if (it == SessionPhase.ARRIVED) {
+                    delay(ARRIVED_FOR_MS)
+                    session.stop()
+                }
+            }
+        }
+        scope.launch { LocationFeed.fix.filterNotNull().collect { session.onLocation(it) } }
+        scope.launch {
+            // Turning the routing flag off ends a trip and gives the widgets back.
+            RouteSettings.config.collect { if (!it.routingEnabled && session.state.value.phase != SessionPhase.IDLE) session.stop() }
+        }
+    }
+
+    fun search(): NominatimGeocoder {
+        val endpoint = RouteSettings.current().geocoder
+        geocoder?.takeIf { it.first == endpoint }?.let { return it.second }
+        val language = AppLocale.rebase(app).resources.configuration.locales[0].language
+        return NominatimGeocoder(endpoint, http, language).also { geocoder = endpoint to it }
+    }
+
+    /** A current position, waiting briefly for GPS; null without permission or a fix. */
+    suspend fun currentPosition(): GeoPoint? {
+        LocationFeed.fix.value?.let { return it.point }
+        LocationFeed.acquire(app)
+        return try {
+            withTimeoutOrNull(FIX_WAIT_MS) { LocationFeed.fix.filterNotNull().first().point }
+        } finally {
+            LocationFeed.release(app)
+        }
+    }
+
+    /** Plans from where the phone is now. False when there is no position to start from. */
+    suspend fun plan(destination: Destination, stops: List<Destination> = emptyList()): Boolean {
+        val origin = currentPosition() ?: return false
+        session.plan(origin, destination, stops)
+        return true
+    }
+
+    fun start() {
+        val state = session.state.value
+        state.destination?.let { SavedPlaces.used(app, it) }
+        session.start()
+    }
+
+    fun stop() = session.stop()
+
+    private fun followWithService(wanted: Boolean) {
+        if (wanted == serviceRunning) return
+        val intent = Intent(app, NativeNavigationService::class.java)
+        if (wanted) {
+            if (!LocationFeed.permitted(app)) return
+            // Refused when started from the background; guidance then lasts while a screen is up.
+            serviceRunning = runCatching { app.startForegroundService(intent) }
+                .onFailure { Log.w("AutoBridgeRoute", "navigation service not started", it) }.isSuccess
+        } else {
+            app.stopService(intent)
+            serviceRunning = false
+        }
+    }
+
+    /** Speaks each instruction once when it comes near, and again just before it. */
+    private fun speak(state: SessionState, texts: NavTexts) {
+        if (!RouteSettings.current().voice || state.phase != SessionPhase.ACTIVE) {
+            if (state.phase == SessionPhase.IDLE) {
+                voice?.shutdown()
+                voice = null
+                spoken = null
+            }
+            return
+        }
+        val progress = state.progress ?: return
+        val next = progress.next ?: return
+        if (progress.offRoute) return
+        val stage = when {
+            progress.distanceToNextM <= 60 -> 0
+            progress.distanceToNextM <= 300 -> 1
+            else -> return
+        }
+        val key = "${next.beginIndex}:$stage:${state.route?.points?.size}"
+        if (key == spoken) return
+        val words = texts.instruction(next).let {
+            if (stage == 1) "${texts.distance(NavigationSession.rounded(progress.distanceToNextM))}, $it" else it
+        }
+        val engine = voice
+        if (engine == null) {
+            // The first prompt is said once the engine is ready.
+            voice = TextToSpeech(app) { status ->
+                if (status == TextToSpeech.SUCCESS) voice?.let {
+                    it.language = AppLocale.rebase(app).resources.configuration.locales[0]
+                    it.speak(words, TextToSpeech.QUEUE_FLUSH, null, key)
+                }
+            }
+        } else {
+            engine.speak(words, TextToSpeech.QUEUE_FLUSH, null, key)
+        }
+        spoken = key
+    }
+
+    private const val ARRIVED_FOR_MS = 30_000L
+    private const val FIX_WAIT_MS = 10_000L
+}

@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- Native navigation keeps GPS running with the phone screen off, only while a trip is guided. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Dims the phone at once while the car shows the picture, without the accessibility service. -->
@@ -365,6 +367,21 @@
         </service>
 
         <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:enabled="true" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <!-- Native navigation: the phone page (also the target of a shared location) and the
+             service that keeps GPS running during a trip. -->
+        <activity android:name=".navigation.route.NativeNavigationActivity" android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="geo" />
+            </intent-filter>
+        </activity>
+        <service android:name=".navigation.route.NativeNavigationService" android:exported="false"
+            android:foregroundServiceType="location" />
 
         <service android:name=".car.AutoBridgeCarAppService" android:exported="true">
             <intent-filter>

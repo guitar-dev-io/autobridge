@@ -1153,6 +1153,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
                         startActivity(dev.autobridge.navigation.NavigationSettingsActivity.intent(this@MainActivity))
                     })
                     add(settingsEntry(
+                        getString(R.string.route_title),
+                        getString(R.string.route_settings_caption),
+                        R.drawable.ic_menu_navigation,
+                        accent = design.ACCENT
+                    ) {
+                        startActivity(dev.autobridge.navigation.route.NativeNavigationActivity.intent(this@MainActivity))
+                    })
+                    add(settingsEntry(
                         getString(R.string.board_title),
                         getString(R.string.board_caption),
                         R.drawable.ic_tile_apps,
