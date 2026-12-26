@@ -1,0 +1,91 @@
+package dev.autobridge.navigation.route
+
+import android.content.Context
+import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * [mapEnabled] and [routingEnabled] are the feature flags; both are off until the user turns them
+ * on. [endpoint] is empty until the user chooses a server, so no position leaves the phone for a
+ * server they have not picked.
+ */
+data class RouteConfig(
+    val mapEnabled: Boolean = false,
+    val routingEnabled: Boolean = false,
+    val endpoint: String = "",
+    val geocoder: String = DEFAULT_GEOCODER,
+    val tiles: String = DEFAULT_TILES,
+    val glyphs: String = DEFAULT_GLYPHS,
+    val avoidTolls: Boolean = false,
+    val avoidHighways: Boolean = false,
+    val autoReroute: Boolean = true,
+    val headingUp: Boolean = true,
+    val perspective: Boolean = true,
+    val autoZoom: Boolean = true,
+    val voice: Boolean = false,
+    val saveRecent: Boolean = false
+) {
+    companion object {
+        const val DEFAULT_GEOCODER = "https://nominatim.openstreetmap.org"
+        const val DEFAULT_TILES = "https://tiles.openfreemap.org/planet"
+        const val DEFAULT_GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf"
+
+        /** The FOSSGIS public server: for trying out, under its fair-use limits, never a default. */
+        const val PUBLIC_DEMO = "https://valhalla1.openstreetmap.de"
+    }
+}
+
+object RouteSettings {
+    private const val PREFS = "autobridge_route"
+    private val _config = MutableStateFlow(RouteConfig())
+    val config: StateFlow<RouteConfig> = _config.asStateFlow()
+
+    fun current(): RouteConfig = _config.value
+
+    fun restore(context: Context) {
+        val p = prefs(context)
+        val d = RouteConfig()
+        _config.value = RouteConfig(
+            mapEnabled = p.getBoolean("map", d.mapEnabled),
+            routingEnabled = p.getBoolean("routing", d.routingEnabled),
+            endpoint = p.getString("endpoint", null) ?: d.endpoint,
+            geocoder = p.getString("geocoder", null) ?: d.geocoder,
+            tiles = p.getString("tiles", null) ?: d.tiles,
+            glyphs = p.getString("glyphs", null) ?: d.glyphs,
+            avoidTolls = p.getBoolean("avoid_tolls", d.avoidTolls),
+            avoidHighways = p.getBoolean("avoid_highways", d.avoidHighways),
+            autoReroute = p.getBoolean("auto_reroute", d.autoReroute),
+            headingUp = p.getBoolean("heading_up", d.headingUp),
+            perspective = p.getBoolean("perspective", d.perspective),
+            autoZoom = p.getBoolean("auto_zoom", d.autoZoom),
+            voice = p.getBoolean("voice", d.voice),
+            saveRecent = p.getBoolean("save_recent", d.saveRecent)
+        )
+    }
+
+    fun update(context: Context, transform: (RouteConfig) -> RouteConfig) {
+        val next = transform(_config.value)
+        if (next == _config.value) return
+        prefs(context).edit {
+            putBoolean("map", next.mapEnabled)
+            putBoolean("routing", next.routingEnabled)
+            putString("endpoint", next.endpoint)
+            putString("geocoder", next.geocoder)
+            putString("tiles", next.tiles)
+            putString("glyphs", next.glyphs)
+            putBoolean("avoid_tolls", next.avoidTolls)
+            putBoolean("avoid_highways", next.avoidHighways)
+            putBoolean("auto_reroute", next.autoReroute)
+            putBoolean("heading_up", next.headingUp)
+            putBoolean("perspective", next.perspective)
+            putBoolean("auto_zoom", next.autoZoom)
+            putBoolean("voice", next.voice)
+            putBoolean("save_recent", next.saveRecent)
+        }
+        _config.value = next
+    }
+
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+}

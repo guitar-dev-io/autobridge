@@ -1,0 +1,340 @@
+package dev.autobridge.navigation.route
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.text.InputType
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.Toast
+import dev.autobridge.R
+import dev.autobridge.browser.MapsHandoff
+import dev.autobridge.i18n.AppLocale
+import dev.autobridge.ui.AutoBridgeDesign
+import dev.autobridge.ui.SettingsUi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+/**
+ * The phone side of native navigation: search for a destination, pick a route, and the settings.
+ * Also the target of a shared `geo:` link.
+ */
+class NativeNavigationActivity : Activity() {
+
+    companion object {
+        fun intent(context: Context): Intent = Intent(context, NativeNavigationActivity::class.java)
+        private const val REQUEST_LOCATION = 41
+    }
+
+    private val scope = MainScope()
+    private var watch: Job? = null
+    private var results: List<Destination> = emptyList()
+    private var stops: List<Destination> = emptyList()
+    private var query = ""
+    private var note: String? = null
+    private var showSettings = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(dev.autobridge.ui.AppearanceContext.wrap(AppLocale.rebase(newBase)))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        dev.autobridge.settings.AppearanceStore.refreshPalette(this)
+        super.onCreate(savedInstanceState)
+        dev.autobridge.settings.ScreenAppearance.applyWindow(this)
+        if (savedInstanceState == null) receive(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        receive(intent)
+    }
+
+    /** A shared location is only filled into the search; nothing is sent until the user says so. */
+    private fun receive(intent: Intent?) {
+        val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data?.toString() ?: return
+        val destination = MapsHandoff.destinationFromLink(link) ?: return
+        query = destination
+        NominatimGeocoder.coordinates(destination)?.let { results = listOf(Destination(it, destination)) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        watch = scope.launch {
+            var shown = ""
+            NativeNavigation.session.state.collect { state ->
+                // Redrawn when the choices change, not as the trip counts down.
+                val key = "${state.phase}:${state.selected}:${state.routes.size}:${state.error}"
+                if (key != shown) {
+                    shown = key
+                    render()
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        watch?.cancel()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        LocationFeed.retry(this)
+        render()
+    }
+
+    private fun change(transform: (RouteConfig) -> RouteConfig) {
+        RouteSettings.update(this, transform)
+        render()
+    }
+
+    private fun toggle(title: Int, caption: Int, on: Boolean, transform: (RouteConfig) -> RouteConfig): View =
+        SettingsUi.switchRow(this, getString(title), getString(caption), checked = on) { change(transform) }
+
+    private fun action(title: String, value: String = "", onClick: () -> Unit): View =
+        SettingsUi.valueRow(this, title, value, onClick = onClick)
+
+    private fun render() {
+        val config = RouteSettings.current()
+        val body = AutoBridgeDesign.body(this)
+        fun add(view: View) = body.addView(view, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = (14 * resources.displayMetrics.density).toInt()
+        })
+        fun card(rows: List<View>) = add(SettingsUi.card(this, rows))
+        fun group(title: Int, rows: List<View>) = add(SettingsUi.group(this, getString(title), rows))
+
+        card(listOf(
+            toggle(R.string.route_enable_map, R.string.route_enable_map_caption, config.mapEnabled) { it.copy(mapEnabled = !it.mapEnabled) },
+            toggle(R.string.route_enable_routing, R.string.route_enable_routing_caption, config.routingEnabled) { it.copy(routingEnabled = !it.routingEnabled) },
+        ))
+        if ((config.mapEnabled || config.routingEnabled) && !LocationFeed.permitted(this)) {
+            card(listOf(action(getString(R.string.route_need_location)) {
+                val wanted = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                if (Build.VERSION.SDK_INT >= 33) wanted += Manifest.permission.POST_NOTIFICATIONS
+                requestPermissions(wanted.toTypedArray(), REQUEST_LOCATION)
+            }))
+        }
+        if (config.routingEnabled) {
+            trip(::card, ::group)
+            places(::group)
+        }
+        card(listOf(action(getString(R.string.route_settings), if (showSettings) "−" else "+") {
+            showSettings = !showSettings
+            render()
+        }))
+        if (showSettings) settings(config, ::card, ::group)
+
+        setContentView(AutoBridgeDesign.page(
+            context = this,
+            header = AutoBridgeDesign.header(context = this, title = getString(R.string.route_title), subtitle = null, onBack = { finish() }),
+            body = body,
+            applyInsets = true
+        ))
+    }
+
+    private fun trip(card: (List<View>) -> Unit, group: (Int, List<View>) -> Unit) {
+        val state = NativeNavigation.session.state.value
+        val texts = NativeTexts(this)
+        state.error?.let { error ->
+            card(listOf(SettingsUi.captionRow(this, getString(R.string.route_failed), RouteStatus.error(this, error))))
+        }
+        note?.let { card(listOf(SettingsUi.captionRow(this, getString(R.string.route_failed), it))) }
+        when (state.phase) {
+            SessionPhase.IDLE -> search(card, group)
+            SessionPhase.ROUTING -> card(listOf(
+                SettingsUi.captionRow(this, getString(R.string.route_routing), state.destination?.label.orEmpty()),
+                action(getString(R.string.route_cancel)) { NativeNavigation.stop() }
+            ))
+            SessionPhase.PREVIEW -> group(R.string.route_choose, state.routes.mapIndexed { index, route ->
+                val summary = "${texts.duration(route.durationSec)} · ${texts.distance(route.distanceM)}" +
+                    if (route.hasToll) " · ${getString(R.string.route_has_toll)}" else ""
+                action(summary, if (index == state.selected) "●" else "○") {
+                    NativeNavigation.session.select(index)
+                }
+            } + listOf(
+                action(getString(R.string.route_start)) { NativeNavigation.start() },
+                action(getString(R.string.route_cancel)) { NativeNavigation.stop() }
+            ))
+            SessionPhase.ACTIVE, SessionPhase.ARRIVED -> card(listOf(
+                SettingsUi.captionRow(this, getString(R.string.route_running), state.destination?.label.orEmpty()),
+                action(getString(R.string.route_stop)) { NativeNavigation.stop() }
+            ))
+        }
+    }
+
+    private fun search(card: (List<View>) -> Unit, group: (Int, List<View>) -> Unit) {
+        val input = EditText(this).apply {
+            setText(query)
+            hint = getString(R.string.route_search_hint)
+            setSingleLine()
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            inputType = InputType.TYPE_CLASS_TEXT
+            setOnEditorActionListener { _, id, _ ->
+                if (id == EditorInfo.IME_ACTION_SEARCH) run(text.toString())
+                id == EditorInfo.IME_ACTION_SEARCH
+            }
+            doAfterChange { query = it }
+        }
+        card(listOf(input, action(getString(R.string.route_search)) { run(input.text.toString()) }))
+        if (stops.isNotEmpty()) group(R.string.route_stops, stops.map { stop ->
+            action(stop.label, getString(R.string.route_remove)) {
+                stops = stops - stop
+                render()
+            }
+        })
+        if (results.isNotEmpty()) group(R.string.route_results, results.map { place ->
+            action(place.label) { choose(place) }
+        })
+    }
+
+    private fun EditText.doAfterChange(onChange: (String) -> Unit) {
+        addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) = onChange(s?.toString().orEmpty())
+        })
+    }
+
+    private fun run(text: String) {
+        query = text
+        note = null
+        scope.launch {
+            try {
+                results = NativeNavigation.search().search(text)
+                if (results.isEmpty()) note = getString(R.string.route_no_results)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: RoutingException) {
+                note = RouteStatus.error(this@NativeNavigationActivity, error.error)
+            }
+            render()
+        }
+    }
+
+    private fun choose(place: Destination) {
+        val options = listOf(
+            R.string.route_go, R.string.route_add_stop, R.string.route_save_favorite,
+            R.string.route_save_home, R.string.route_save_work
+        )
+        AlertDialog.Builder(this)
+            .setTitle(place.label)
+            .setItems(options.map { getString(it) }.toTypedArray()) { _, which ->
+                when (options[which]) {
+                    R.string.route_go -> go(place)
+                    R.string.route_add_stop -> stops = stops + place
+                    R.string.route_save_favorite -> SavedPlaces.addFavorite(this, place)
+                    R.string.route_save_home -> SavedPlaces.setHome(this, place)
+                    R.string.route_save_work -> SavedPlaces.setWork(this, place)
+                }
+                render()
+            }
+            .show()
+    }
+
+    private fun go(place: Destination) {
+        note = null
+        scope.launch {
+            if (!NativeNavigation.plan(place, stops)) {
+                note = getString(R.string.route_no_position)
+                render()
+            }
+        }
+    }
+
+    private fun places(group: (Int, List<View>) -> Unit) {
+        if (NativeNavigation.session.state.value.phase != SessionPhase.IDLE) return
+        val rows = buildList {
+            SavedPlaces.home(this@NativeNavigationActivity)?.let { home -> add(action(getString(R.string.route_home), home.label) { choose(home) }) }
+            SavedPlaces.work(this@NativeNavigationActivity)?.let { work -> add(action(getString(R.string.route_work), work.label) { choose(work) }) }
+            SavedPlaces.favorites(this@NativeNavigationActivity).forEach { place ->
+                add(action(place.label, getString(R.string.route_remove)) {
+                    SavedPlaces.removeFavorite(this@NativeNavigationActivity, place)
+                    render()
+                }.also { row -> row.setOnLongClickListener { choose(place); true } })
+                add(action("→ ${place.label}") { choose(place) })
+            }
+            SavedPlaces.recent(this@NativeNavigationActivity).forEach { place -> add(action(place.label) { choose(place) }) }
+        }
+        if (rows.isNotEmpty()) group(R.string.route_saved_places, rows)
+    }
+
+    private fun settings(config: RouteConfig, card: (List<View>) -> Unit, group: (Int, List<View>) -> Unit) {
+        group(R.string.route_group_server, listOf(
+            action(getString(R.string.route_endpoint), config.endpoint.ifEmpty { getString(R.string.route_not_set) }) {
+                edit(R.string.route_endpoint, config.endpoint) { value -> setEndpoint(value) }
+            },
+            action(getString(R.string.route_use_demo)) {
+                AlertDialog.Builder(this)
+                    .setMessage(getString(R.string.route_demo_warning, ValhallaRoutingProvider.hostOf(RouteConfig.PUBLIC_DEMO)))
+                    .setPositiveButton(android.R.string.ok) { _, _ -> change { it.copy(endpoint = RouteConfig.PUBLIC_DEMO) } }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            },
+            action(getString(R.string.route_geocoder), ValhallaRoutingProvider.hostOf(config.geocoder).orEmpty()) {
+                edit(R.string.route_geocoder, config.geocoder) { value -> change { it.copy(geocoder = value.ifEmpty { RouteConfig.DEFAULT_GEOCODER }) } }
+            },
+            action(getString(R.string.route_tiles), ValhallaRoutingProvider.hostOf(config.tiles).orEmpty()) {
+                edit(R.string.route_tiles, config.tiles) { value -> change { it.copy(tiles = value.ifEmpty { RouteConfig.DEFAULT_TILES }) } }
+            },
+        ))
+        card(listOf(SettingsUi.captionRow(this, getString(R.string.route_privacy_title), getString(R.string.route_privacy))))
+        group(R.string.route_group_driving, listOf(
+            toggle(R.string.route_avoid_tolls, R.string.route_avoid_caption, config.avoidTolls) { it.copy(avoidTolls = !it.avoidTolls) },
+            toggle(R.string.route_avoid_highways, R.string.route_avoid_caption, config.avoidHighways) { it.copy(avoidHighways = !it.avoidHighways) },
+            toggle(R.string.route_auto_reroute, R.string.route_auto_reroute_caption, config.autoReroute) { it.copy(autoReroute = !it.autoReroute) },
+            toggle(R.string.route_voice, R.string.route_voice_caption, config.voice) { it.copy(voice = !it.voice) },
+        ))
+        group(R.string.route_group_map, listOf(
+            toggle(R.string.route_heading_up, R.string.route_heading_up_caption, config.headingUp) { it.copy(headingUp = !it.headingUp) },
+            toggle(R.string.route_perspective, R.string.route_perspective_caption, config.perspective) { it.copy(perspective = !it.perspective) },
+            toggle(R.string.route_auto_zoom, R.string.route_auto_zoom_caption, config.autoZoom) { it.copy(autoZoom = !it.autoZoom) },
+            toggle(R.string.route_save_recent, R.string.route_save_recent_caption, config.saveRecent) {
+                if (it.saveRecent) SavedPlaces.clearRecent(this)
+                it.copy(saveRecent = !it.saveRecent)
+            },
+            action(getString(R.string.route_clear_cache)) {
+                org.maplibre.android.MapLibre.getInstance(applicationContext)
+                org.maplibre.android.offline.OfflineManager.getInstance(applicationContext).clearAmbientCache(null)
+                Toast.makeText(this, R.string.route_cache_cleared, Toast.LENGTH_SHORT).show()
+            },
+            SettingsUi.captionRow(this, getString(R.string.route_offline), getString(R.string.route_offline_caption)),
+        ))
+    }
+
+    private fun setEndpoint(value: String) {
+        if (value.isNotEmpty() && ValhallaRoutingProvider.hostOf(value) == null) {
+            Toast.makeText(this, R.string.route_endpoint_invalid, Toast.LENGTH_LONG).show()
+            return
+        }
+        change { it.copy(endpoint = value) }
+    }
+
+    private fun edit(title: Int, current: String, save: (String) -> Unit) {
+        val input = EditText(this).apply {
+            setText(current)
+            setSingleLine()
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        }
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ -> save(input.text.toString().trim()) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+}
