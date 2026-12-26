@@ -1976,6 +1976,25 @@ class MainActivity : androidx.activity.ComponentActivity() {
             top = 4
         )
 
+        // Experimental: one app (Google Maps) instead of the whole phone. See LiveMapFeature.
+        val liveMap = dev.autobridge.livemap.LiveMapFeature
+        addCard(
+            content,
+            settingRow(
+                getString(R.string.live_map_title),
+                getString(R.string.live_map_subtitle),
+                getString(
+                    when {
+                        !liveMap.isSupported -> R.string.live_map_unsupported
+                        liveMap.isEnabled(this) -> R.string.live_map_row_on
+                        else -> R.string.live_map_row_off
+                    }
+                ),
+                onClick = { startActivity(dev.autobridge.livemap.LiveMapActivity.intent(this)) }
+            ),
+            top = 8
+        )
+
         content.addView(sectionLabel(getString(R.string.mirror_section_display)))
         addCard(
             content,

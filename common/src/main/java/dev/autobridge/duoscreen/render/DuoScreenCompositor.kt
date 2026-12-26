@@ -13,6 +13,7 @@ import android.opengl.GLES20
 import android.opengl.GLUtils
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import dev.autobridge.duoscreen.layout.DuoScreenLayout
@@ -131,6 +132,10 @@ class DuoScreenCompositor {
             1f, 1f, 0f, 1f
         )
 
+        const val MAX_QUEUED_FRAMES = 4
+
+        val BLACK = floatArrayOf(0f, 0f, 0f, 1f)
+
         /** Selection frame drawn in edit mode: thickness in px and its colour. */
         const val HIGHLIGHT_THICKNESS_PX = 8
         val HIGHLIGHT_COLOR = floatArrayOf(1f, 0.65f, 0f, 1f)
@@ -161,7 +166,26 @@ class DuoScreenCompositor {
 
         /** Written on the GL thread, read by [hasFrame] from the main thread. */
         @Volatile var hasFrame = false
+
+        /**
+         * Size of what the pane shows when that is not laid out for the pane itself (a captured app
+         * window); null stretches the picture over [rect], which is right for a pane's own display.
+         */
+        var content: Pair<Int, Int>? = null
+
+        /** Least time between two pictures taken from the queue; 0 takes every one. */
+        var frameIntervalMs = 0L
+        var lastLatchMs = 0L
+        var latchPosted = false
+
+        /** Pictures drawn and their summed age, for [frameStats]. */
+        @Volatile var latched = 0L
+        @Volatile var ageSumNs = 0L
+        var onPicture: (() -> Unit)? = null
     }
+
+    /** [frames] drawn since the pane was made, and the summed time from capture to drawing. */
+    data class FrameStats(val frames: Long, val ageSumNs: Long)
 
     // A new HandlerThread per session: the host can deliver its Surface again after (or without)
     // onSurfaceDestroyed, and a finished Thread cannot be started a second time.
@@ -331,7 +355,7 @@ class DuoScreenCompositor {
             val pane = Pane(paneId, textureId, surfaceTexture, surface, rect)
             surfaceTexture.setOnFrameAvailableListener({
                 pane.hasFrame = true
-                scheduleRender()
+                if (pane.frameIntervalMs <= 0L) scheduleRender() else schedulePaced(pane)
             }, threadHandler)
             panes[paneId] = pane
             created = surface
@@ -364,6 +388,53 @@ class DuoScreenCompositor {
             )
         }
     }
+
+    /**
+     * Tells the compositor the pane shows a picture of [width] x [height] that keeps its shape: it is
+     * centred in the pane's rect with black around it instead of being stretched to fill it.
+     *
+     * Blocks until the Surface has the new size, because the display drawing into it is resized
+     * next and Android sizes a captured app by what the Surface says at that moment.
+     */
+    fun setContentSize(paneId: Int, width: Int, height: Int) {
+        val threadHandler = handler ?: return
+        if (width <= 0 || height <= 0) return
+        runOnGlThread(threadHandler) {
+            val pane = panes[paneId] ?: return@runOnGlThread false
+            if (pane.content != width to height) {
+                pane.content = width to height
+                pane.surfaceTexture.setDefaultBufferSize(width, height)
+                scheduleRender()
+            }
+            true
+        }
+    }
+
+    /**
+     * Draws at most one new picture of the pane every [intervalMs]. The queue then stays full in
+     * between, which holds the producer back too, so the saving is not only on this side.
+     */
+    fun setFrameInterval(paneId: Int, intervalMs: Long) {
+        val threadHandler = handler ?: return
+        threadHandler.post { panes[paneId]?.frameIntervalMs = intervalMs.coerceAtLeast(0L) }
+    }
+
+    /** [listener] runs on the GL thread each time a new picture of the pane is drawn. */
+    fun setPictureListener(paneId: Int, listener: () -> Unit) {
+        val threadHandler = handler ?: return
+        threadHandler.post { panes[paneId]?.onPicture = listener }
+    }
+
+    /** Drops the pane's last picture: it shows as empty until the next one arrives. */
+    fun clearFrame(paneId: Int) {
+        val threadHandler = handler ?: return
+        threadHandler.post {
+            panes[paneId]?.hasFrame = false
+            scheduleRender()
+        }
+    }
+
+    fun frameStats(paneId: Int): FrameStats? = panes[paneId]?.let { FrameStats(it.latched, it.ageSumNs) }
 
     /**
      * Whether the pane's display has delivered at least one frame since its texture was made. A
@@ -435,6 +506,17 @@ class DuoScreenCompositor {
         glThread.stop()
     }
 
+    private fun schedulePaced(pane: Pane) {
+        if (pane.latchPosted) return
+        val wait = pane.lastLatchMs + pane.frameIntervalMs - SystemClock.uptimeMillis()
+        if (wait <= 0L) return scheduleRender()
+        pane.latchPosted = true
+        handler?.postDelayed({
+            pane.latchPosted = false
+            scheduleRender()
+        }, wait)
+    }
+
     private fun scheduleRender() {
         val threadHandler = handler ?: return
         if (renderScheduled) return
@@ -465,10 +547,14 @@ class DuoScreenCompositor {
         // Insertion order is z-order: a pane brought to front is re-inserted last and draws on top.
         panes.values.forEach { pane ->
             if (pane.hasFrame) {
-                runCatching { pane.surfaceTexture.updateTexImage() }
-                    .onFailure { Log.w(TAG, "updateTexImage failed for pane ${pane.id}", it) }
-                pane.surfaceTexture.getTransformMatrix(pane.transform)
-                drawPane(pane)
+                latch(pane)
+                val content = pane.content
+                if (content == null) {
+                    drawPane(pane, pane.rect)
+                } else {
+                    drawSolid(pane.rect, BLACK)
+                    drawPane(pane, ContentFit.inside(content.first, content.second, pane.rect))
+                }
             } else {
                 drawEmptyPane(pane)
             }
@@ -481,6 +567,31 @@ class DuoScreenCompositor {
         if (!EGL14.eglSwapBuffers(eglDisplay, eglSurface)) {
             Log.w(TAG, "eglSwapBuffers failed: ${EGL14.eglGetError()}")
         }
+    }
+
+    /** Takes the newest picture, unless the pane is paced and its next one is not due yet. */
+    private fun latch(pane: Pane) {
+        val now = SystemClock.uptimeMillis()
+        if (pane.frameIntervalMs > 0L && now - pane.lastLatchMs < pane.frameIntervalMs) return
+        val before = pane.surfaceTexture.timestamp
+        var stamp = before
+        // The queue hands pictures over oldest first, one per call. A paced pane answers several
+        // arrivals with one draw, so it goes on to the newest; stopping at the first would leave a
+        // window that then sits still showing the picture before its last one.
+        val most = if (pane.frameIntervalMs > 0L) MAX_QUEUED_FRAMES else 1
+        for (i in 0 until most) {
+            runCatching { pane.surfaceTexture.updateTexImage() }
+                .onFailure { Log.w(TAG, "updateTexImage failed for pane ${pane.id}", it) }
+            val next = pane.surfaceTexture.timestamp
+            if (next == stamp) break
+            stamp = next
+        }
+        pane.surfaceTexture.getTransformMatrix(pane.transform)
+        if (stamp == before) return
+        pane.lastLatchMs = now
+        pane.latched++
+        pane.onPicture?.invoke()
+        pane.ageSumNs += (System.nanoTime() - stamp).coerceAtLeast(0L)
     }
 
     /** Repaints the chrome bitmap when it changed, then blends it over everything drawn so far. */
@@ -578,6 +689,16 @@ class DuoScreenCompositor {
         GLES20.glUseProgram(program)
     }
 
+    private fun drawSolid(rect: Rect, color: FloatArray) {
+        if (solidProgram == 0 || rect.width <= 0 || rect.height <= 0) return
+        GLES20.glUseProgram(solidProgram)
+        GLES20.glUniform4fv(solidColorHandle, 1, color, 0)
+        GLES20.glEnableVertexAttribArray(solidPositionHandle)
+        drawBand(rect.left, rect.top, rect.right, rect.bottom)
+        GLES20.glDisableVertexAttribArray(solidPositionHandle)
+        GLES20.glUseProgram(program)
+    }
+
     /** One filled band over the seam the driver has hold of, drawn above every pane. */
     private fun drawDividerBand(band: Rect) {
         if (solidProgram == 0) return
@@ -599,8 +720,8 @@ class DuoScreenCompositor {
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
     }
 
-    private fun drawPane(pane: Pane) {
-        writeVertices(pane.rect)
+    private fun drawPane(pane: Pane, rect: Rect) {
+        writeVertices(rect)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, pane.textureId)
         GLES20.glUniform1i(textureHandle, 0)

@@ -37,6 +37,7 @@ internal object CarExtensions {
      */
     fun install(context: android.content.Context) {
         val app = context.applicationContext
+        dev.autobridge.projection.panes.PaneSources.install(app)
         DesktopEngine.startPages = { dev.autobridge.browser.CarStartPage.desktopPages(app) }
         // Thai pages follow the Thai letterforms chosen in Appearance (looped or not).
         DesktopEngine.thaiFontFamily = {
@@ -92,6 +93,14 @@ internal object CarExtensions {
                 homeGlyph = HomeMenuGlyph.SPLIT,
                 homeAccent = HomeDashboardTheme.ACCENT_MULTI_APP
             ) {
+                // A card tapped on the dashboard pane opens over Multi-app, which lets go of the car's
+                // surface first and picks its panes up again on the way back.
+                dev.autobridge.projection.panes.PaneSources.openSection = { section ->
+                    dev.autobridge.duoscreen.DuoScreenHost.controller(carContext).detach()
+                    CarHomeNavigator.open(carContext, screenManager, section) {
+                        CarNavigation.open(screenManager, "CarSettingsScreen") { CarSettingsScreen(carContext) {} }
+                    }
+                }
                 CarNavigation.open(screenManager, "DuoScreenScreen") { DuoScreenScreen(carContext, embedded = true) }
             }
         )

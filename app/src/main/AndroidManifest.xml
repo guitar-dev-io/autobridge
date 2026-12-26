@@ -312,6 +312,11 @@
         </activity>
 
         <service android:name=".mirror.ProjectionService" android:exported="false" android:foregroundServiceType="mediaProjection" />
+        <!-- Experimental: Google Maps live on the car, captured as a single app (Android 14+). -->
+        <service android:name=".livemap.LiveMapService" android:exported="false" android:foregroundServiceType="mediaProjection" />
+        <activity android:name=".livemap.LiveMapActivity" android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density" />
         <service android:name=".obd.ObdService" android:exported="false" android:foregroundServiceType="connectedDevice" />
 
         <!-- Exported so Android Auto / system media controllers can bind, per Media3's own
