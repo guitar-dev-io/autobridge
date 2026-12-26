@@ -18,6 +18,7 @@ object RouteStatus {
 
     fun line(context: Context, texts: NavTexts, state: SessionState, hasFix: Boolean): String? = when {
         !LocationFeed.permitted(context) -> context.getString(R.string.route_need_location)
+        NativeNavigation.autoDrive.value && state.phase == SessionPhase.ACTIVE -> context.getString(R.string.route_simulating)
         state.gpsLost -> context.getString(R.string.route_gps_lost)
         state.error != null -> error(context, state.error!!)
         state.phase == SessionPhase.ROUTING -> context.getString(R.string.route_routing)

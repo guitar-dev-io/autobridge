@@ -87,8 +87,8 @@ class BoardDataReader(private val context: Context) {
             speedKmh = speedKmh,
             nowPlaying = nowPlaying,
             nav = Navigation.state.value,
-            // On for this app's own guidance too, as on the other surfaces.
-            navConfig = NavSettings.current().let { it.copy(enabled = Navigation.widgetsOn(it)) },
+            // A trip this app is guiding shows on the board whatever the Google Maps widget's flag says.
+            navConfig = NavSettings.current().let { if (Navigation.widgetsOn(it)) it.copy(enabled = true) else it },
             alerts = if (alerts) alerts(telemetry, now) else emptyList()
         )
     }

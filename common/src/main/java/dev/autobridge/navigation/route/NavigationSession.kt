@@ -32,6 +32,15 @@ data class SessionState(
 ) {
     val route: Route? get() = routes.getOrNull(selected)
 
+    /** The stops not yet driven past. */
+    val remainingWaypoints: List<Destination>
+        get() {
+            val followed = route ?: return waypoints
+            val traveled = progress?.traveledM ?: 0.0
+            val arrivals = followed.maneuvers.filter { it.isArrival }.map { followed.cumulativeM[it.beginIndex] }
+            return waypoints.drop(arrivals.dropLast(1).count { it <= traveled + RouteProgressTracker.ARRIVE_M })
+        }
+
     /** True while this session, not another app's notification, is what guides. */
     val guiding: Boolean get() = phase == SessionPhase.ACTIVE || phase == SessionPhase.ARRIVED
 }
@@ -152,11 +161,8 @@ class NavigationSession(
         val now = _state.value
         val destination = now.destination ?: return
         val route = now.route ?: return
-        val traveled = now.progress?.traveledM ?: 0.0
         // Stops already driven past are not asked for again.
-        val arrivals = route.maneuvers.filter { it.isArrival }.map { route.cumulativeM[it.beginIndex] }
-        val passed = arrivals.dropLast(1).count { it <= traveled + RouteProgressTracker.ARRIVE_M }
-        val remaining = now.waypoints.drop(passed)
+        val remaining = now.remainingWaypoints
         val chosen = options()
         reroute.onRequest(fix.timeMs)
         set(now.copy(rerouting = true, error = null))

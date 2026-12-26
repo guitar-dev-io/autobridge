@@ -36,7 +36,6 @@ import dev.autobridge.media.MediaPlaybackClient
 import dev.autobridge.media.WebMediaHub
 import dev.autobridge.mirror.MirrorSurfaceOwnership
 import dev.autobridge.navigation.NavSettings
-import dev.autobridge.navigation.Navigation
 import dev.autobridge.navigation.NavigationAccess
 import dev.autobridge.obd.Gauge
 import dev.autobridge.obd.ObdConnection
@@ -318,7 +317,7 @@ class CarWidgetBoardScreen(
                 draw()
             }
             WidgetType.NAVIGATION ->
-                if (!Navigation.widgetsOn(NavSettings.current())) {
+                if (!dev.autobridge.navigation.Navigation.widgetsOn(NavSettings.current())) {
                     CarToast.makeText(carContext, carContext.getString(R.string.board_navigation_off), CarToast.LENGTH_LONG).show()
                 } else {
                     open("CarNavWidgetScreen") { CarNavWidgetScreen(carContext) }

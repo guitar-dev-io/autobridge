@@ -2,11 +2,13 @@ package dev.autobridge.duoscreen
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import dev.autobridge.design.CarLook
 import dev.autobridge.design.ThemeHolder
 import dev.autobridge.navigation.NavConfig
+import dev.autobridge.navigation.NavMap
 import dev.autobridge.navigation.NavPosition
 import dev.autobridge.navigation.NavRect
 import dev.autobridge.navigation.NavSettings
@@ -33,9 +35,15 @@ import kotlinx.coroutines.launch
  * resized each time navigation started or stopped would relaunch their apps' layouts.
  */
 internal class DuoScreenNavPanel(private val context: Context) {
+    private companion object {
+        const val CARD_SHARE = 0.4f
+        const val CREDIT_DP = 9f
+    }
+
     private val renderer = NavWidgetRenderer(context)
     private var scope = MainScope()
     private var speed: NavSpeed.Feed? = null
+    private var map: NavMap.Feed? = null
     private var watching = false
 
     /** The part of [area] left for the panes, and the panel's own rectangle (null when off). */
@@ -47,6 +55,8 @@ internal class DuoScreenNavPanel(private val context: Context) {
             // A panel over every pane would leave nothing of Duo Screen.
             config.duoSize.takeIf { it != NavSize.FULL } ?: NavSize.HALF
         )
+        // With no panel the map is told so, and lets go of the GPS.
+        if (split.widget == null) map?.picture(0, 0)
         val rest = split.rest
         return Rect(rest.left, rest.top, rest.right, rest.bottom) to split.widget
     }
@@ -70,6 +80,8 @@ internal class DuoScreenNavPanel(private val context: Context) {
             }
         }
         scope.launch { Navigation.state.drop(1).collect { onContent() } }
+        map = NavMap.open?.let { open -> runCatching { open(context) }.getOrNull() }
+            ?.also { feed -> scope.launch { feed.changes.collect { onContent() } } }
     }
 
     fun stop() {
@@ -79,6 +91,8 @@ internal class DuoScreenNavPanel(private val context: Context) {
         painted = null
         speed?.close()
         speed = null
+        map?.close()
+        map = null
     }
 
     private fun placement(config: NavConfig) = Triple(Navigation.widgetsOn(config), config.duoScreen, config.duoSize)
@@ -110,8 +124,26 @@ internal class DuoScreenNavPanel(private val context: Context) {
             bold = Typeface.DEFAULT_BOLD
         )
         val variant = if (config.showSpeed && kmh != null) NavVariant.COCKPIT else NavVariant.DUO
+        // Asking for no size while the panel has no place for it keeps the map unused.
+        val feed = map.takeIf { Navigation.widgetsOn(config) }
+        val picture = feed?.picture(panel.width, panel.height)
+        val credit = feed?.attribution.orEmpty()
         return { canvas ->
-            renderer.draw(canvas, NavRect(0, 0, panel.width, panel.height), state, config, theme, density, variant, kmh)
+            if (picture == null) {
+                renderer.draw(canvas, NavRect(0, 0, panel.width, panel.height), state, config, theme, density, variant, kmh)
+            } else {
+                // The map fills the panel, with the card over its top and the data credit at its foot.
+                canvas.drawBitmap(picture, null, Rect(0, 0, panel.width, panel.height), Paint(Paint.FILTER_BITMAP_FLAG))
+                renderer.draw(canvas, NavRect(0, 0, panel.width, (panel.height * CARD_SHARE).toInt()), state, config, theme, density, variant, kmh)
+                val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = look.palette.text
+                    textSize = CREDIT_DP * density
+                    setShadowLayer(2 * density, 0f, 0f, look.palette.background)
+                }
+                val fit = panel.width / (text.measureText(credit) + 8 * density)
+                if (fit < 1f) text.textSize *= fit
+                canvas.drawText(credit, 4 * density, panel.height - 4 * density, text)
+            }
         }
     }
 }
