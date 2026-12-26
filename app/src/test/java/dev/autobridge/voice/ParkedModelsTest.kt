@@ -26,7 +26,7 @@ class ParkedModelsTest {
 
     @Test
     fun `nothing to remove when the directory was never made`() {
-        assertNull(VoiceRuntime.deleteModelsDirectory(File(base, "whisper/models")))
+        assertNull(ParkedModels.delete(File(base, "whisper/models")))
     }
 
     @Test
@@ -36,7 +36,7 @@ class ParkedModelsTest {
         File(dir, "ggml-tiny-q5_1.bin.part").writeBytes(ByteArray(300))
         File(dir, "ggml-base-q8_0.bin.sha256").writeText("ab")
 
-        assertEquals(1_302L, VoiceRuntime.deleteModelsDirectory(dir))
+        assertEquals(1_302L, ParkedModels.delete(dir))
         assertFalse(dir.exists())
         assertTrue("only the models directory goes", File(base, "whisper").isDirectory)
     }
@@ -45,7 +45,7 @@ class ParkedModelsTest {
     fun `an empty directory is removed and counts as nothing freed`() {
         val dir = File(base, "whisper/models").apply { mkdirs() }
 
-        assertEquals(0L, VoiceRuntime.deleteModelsDirectory(dir))
+        assertEquals(0L, ParkedModels.delete(dir))
         assertFalse(dir.exists())
     }
 }

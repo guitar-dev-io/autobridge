@@ -11,7 +11,7 @@ import org.json.JSONObject
  *
  * The built-in rules ([VoiceCommandParser]) cover the general shapes - "เปิด YouTube", "เล่น ...
  * บน YouTube Music" - but not the words one person actually uses for one place ("เพลงประจำ",
- * "ข่าวเช้า", "ไปบ้านแม่"), and Whisper's spelling of them. A shortcut maps those words straight
+ * "ข่าวเช้า", "ไปบ้านแม่"), and the recogniser's spelling of them. A shortcut maps those words straight
  * to where they should go, ahead of every built-in rule.
  */
 data class VoiceShortcut(val phrase: String, val kind: Kind, val value: String) {
@@ -33,7 +33,7 @@ object VoiceShortcutMatcher {
     private val PUNCTUATION = Regex("[,，、!?！？。\"“”.]")
 
     /**
-     * Whisper spaces Thai unpredictably and adds polite particles, so a phrase is compared with
+     * Speech recognition spaces Thai unpredictably and adds polite particles, so a phrase is compared with
      * spacing, punctuation and case removed, after the same particle cleanup the parser uses.
      */
     fun key(text: String): String =

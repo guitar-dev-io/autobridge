@@ -62,16 +62,7 @@ class AutoBridgeApplication : Application() {
         dev.autobridge.radio.RadioRepository.init(this)
         // Sideload builds: the desktop browsers open on the car browser's start page.
         dev.autobridge.car.CarExtensions.install(this)
-        // Offline voice is parked: free the space a downloaded Whisper model still takes.
-        dev.autobridge.voice.VoiceRuntime.removeParkedModels(this)
-    }
-
-    /**
-     * A loaded Whisper model is the largest thing this process holds that it can rebuild on demand,
-     * so it is the first thing given back under memory pressure; see [dev.autobridge.voice.VoiceRuntime].
-     */
-    override fun onTrimMemory(level: Int) {
-        super.onTrimMemory(level)
-        dev.autobridge.voice.VoiceRuntime.onTrimMemory(level)
+        // Free the space a model downloaded for the removed offline voice still takes.
+        dev.autobridge.voice.ParkedModels.remove(this)
     }
 }

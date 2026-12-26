@@ -16,8 +16,6 @@ TARGETS=(
   "desktopbrowser/build"
   "duoscreen/build"
   "obd/build"
-  "whisper/build"
-  "whisper/.cxx"
   ".gradle"
   ".kotlin"
   "ios/build"
@@ -32,7 +30,7 @@ usage() {
 Usage: scripts/clean.sh [--dry-run] [-y|--yes] [-h|--help]
 
 Removes build artifacts: build/ of the root and each Gradle module
-(app, common, desktopbrowser, duoscreen, obd, whisper), whisper/.cxx,
+(app, common, desktopbrowser, duoscreen, obd),
 .gradle, .kotlin, ios/build, ios/DerivedData.
 
   --dry-run   list what would be removed, delete nothing
