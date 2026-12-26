@@ -1,0 +1,35 @@
+package dev.autobridge.navigation
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class NavSlotTest {
+    private val wide = NavRect(0, 0, 800, 480)
+
+    @Test fun offLeavesTheSurfaceAlone() {
+        val split = NavSlot.split(wide, NavPosition.OFF, NavSize.HALF)
+        assertNull(split.widget)
+        assertEquals(wide, split.rest)
+    }
+
+    @Test fun sidesShareTheWidthWithoutGapOrOverlap() {
+        for (size in listOf(NavSize.COMPACT, NavSize.THIRD, NavSize.HALF)) {
+            val left = NavSlot.split(wide, NavPosition.LEFT, size)
+            assertEquals(left.widget!!.right, left.rest.left)
+            assertEquals(800, left.widget!!.width + left.rest.width)
+            val right = NavSlot.split(wide, NavPosition.RIGHT, size)
+            assertEquals(right.rest.right, right.widget!!.left)
+        }
+    }
+
+    @Test fun aSideColumnOnAPortraitSurfaceBecomesABand() {
+        val split = NavSlot.split(NavRect(0, 0, 600, 1000), NavPosition.LEFT, NavSize.HALF)
+        assertEquals(600, split.widget!!.width)
+        assertEquals(split.widget!!.bottom, split.rest.top)
+    }
+
+    @Test fun fullTakesEverything() {
+        assertEquals(wide, NavSlot.split(wide, NavPosition.RIGHT, NavSize.FULL).widget)
+    }
+}

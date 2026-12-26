@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_status_none">No active navigation</string>
+    <string name="nav_status_waiting">Waiting for navigation</string>
+    <string name="nav_status_rerouting">Rerouting…</string>
+    <string name="nav_status_arrived">You have arrived</string>
+    <string name="nav_status_ended">Navigation ended</string>
+    <string name="nav_status_permission">Allow Notification access on the phone</string>
+    <string name="nav_status_unavailable">Google Maps is not available</string>
+    <string name="nav_status_stale">No recent update. Check the navigation app.</string>
+    <string name="nav_eta">ETA %1$s</string>
+    <string name="nav_roundabout_exit">Exit %1$d</string>
+    <string name="nav_unit_m">m</string>
+    <string name="nav_unit_km">km</string>
+    <string name="nav_unit_ft">ft</string>
+    <string name="nav_unit_mi">mi</string>
+    <string name="nav_unit_kmh">km/h</string>
+    <string name="nav_unit_mph">mph</string>
+</resources>

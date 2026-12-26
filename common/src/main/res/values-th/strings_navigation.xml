@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_status_none">ไม่มีการนำทาง</string>
+    <string name="nav_status_waiting">รอข้อมูลนำทาง</string>
+    <string name="nav_status_rerouting">กำลังเปลี่ยนเส้นทาง…</string>
+    <string name="nav_status_arrived">ถึงจุดหมายแล้ว</string>
+    <string name="nav_status_ended">สิ้นสุดการนำทาง</string>
+    <string name="nav_status_permission">อนุญาต การเข้าถึงการแจ้งเตือน บนโทรศัพท์</string>
+    <string name="nav_status_unavailable">ใช้ Google Maps ไม่ได้</string>
+    <string name="nav_status_stale">ข้อมูลไม่อัปเดต ตรวจสอบแอปนำทาง</string>
+    <string name="nav_eta">ถึง %1$s</string>
+    <string name="nav_roundabout_exit">ทางออกที่ %1$d</string>
+    <string name="nav_unit_m">ม.</string>
+    <string name="nav_unit_km">กม.</string>
+    <string name="nav_unit_ft">ฟุต</string>
+    <string name="nav_unit_mi">ไมล์</string>
+    <string name="nav_unit_kmh">กม./ชม.</string>
+    <string name="nav_unit_mph">ไมล์/ชม.</string>
+</resources>
