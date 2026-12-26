@@ -63,11 +63,18 @@ class WidgetBoardActivity : Activity() {
             bottomMargin = (14 * density).toInt()
         })
 
-        add(SettingsUi.card(this, listOf(
+        val alerts = BoardStore.alerts(this)
+        add(SettingsUi.card(this, listOfNotNull(
             SettingsUi.switchRow(
                 this, getString(R.string.board_enable), getString(R.string.board_enable_caption), checked = enabled
             ) {
                 BoardStore.setEnabled(this, !enabled)
+                render()
+            },
+            if (!enabled) null else SettingsUi.switchRow(
+                this, getString(R.string.board_alerts), getString(R.string.board_alerts_caption), checked = alerts
+            ) {
+                BoardStore.setAlerts(this, !alerts)
                 render()
             }
         )))

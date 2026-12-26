@@ -2,6 +2,8 @@ package dev.autobridge.board
 
 import dev.autobridge.board.WidgetBoard.Companion.COLUMNS
 import dev.autobridge.board.WidgetBoard.Companion.ROWS
+import dev.autobridge.obd.Gauge
+import dev.autobridge.obd.Zone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -112,6 +114,48 @@ class WidgetBoardTest {
             }
             assertEquals((w * h).toDouble(), covered, 1.0)
         }
+    }
+
+    private fun alertsFor(vararg readings: Pair<Gauge, Float>): List<Gauge> {
+        val values = readings.toMap()
+        // 100 and up is a danger, and so is a battery under 12.5 V.
+        return BoardAlerts.gauges(values.keys.toList(), values::get) { gauge, value ->
+            if (if (gauge == Gauge.BATTERY) value < 12.5f else value >= 100f) Zone.DANGER else Zone.NORMAL
+        }
+    }
+
+    @Test
+    fun noWarningWhileAllIsWell() {
+        assertEquals(emptyList<Gauge>(), alertsFor(Gauge.COOLANT to 90f, Gauge.FUEL_LEVEL to 50f, Gauge.BATTERY to 14.1f))
+    }
+
+    @Test
+    fun speedAndRevsNeverWarn() {
+        assertEquals(emptyList<Gauge>(), alertsFor(Gauge.SPEED to 180f, Gauge.RPM to 6500f))
+    }
+
+    @Test
+    fun batteryWarnsOnlyWithTheEngineRunning() {
+        assertEquals(emptyList<Gauge>(), alertsFor(Gauge.BATTERY to 12.2f))
+        assertEquals(emptyList<Gauge>(), alertsFor(Gauge.BATTERY to 12.2f, Gauge.RPM to 0f))
+        assertEquals(listOf(Gauge.BATTERY), alertsFor(Gauge.BATTERY to 12.2f, Gauge.RPM to 800f))
+    }
+
+    @Test
+    fun temperaturesComeFirstAndFuelLast() {
+        assertEquals(
+            listOf(Gauge.COOLANT, Gauge.INTAKE, Gauge.FUEL_LEVEL),
+            alertsFor(Gauge.FUEL_LEVEL to 12f, Gauge.INTAKE to 120f, Gauge.COOLANT to 112f)
+        )
+    }
+
+    @Test
+    fun theWarningBarTakesRoomOnlyWhenShown() {
+        val area = BoardRect(0f, 0f, 800f, 480f)
+        assertEquals(null to area, BoardAlerts.split(area, 1f, false))
+        val (bar, rest) = BoardAlerts.split(area, 1f, true)
+        assertEquals(bar!!.bottom, rest.top, 0f)
+        assertEquals(area.bottom, rest.bottom, 0f)
     }
 
     @Test

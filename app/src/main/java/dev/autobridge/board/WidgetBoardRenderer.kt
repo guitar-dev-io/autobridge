@@ -27,6 +27,7 @@ import dev.autobridge.obd.GaugeLabels
 import dev.autobridge.obd.GaugePage
 import dev.autobridge.obd.GaugeStyle
 import dev.autobridge.obd.PageLayout
+import dev.autobridge.obd.ZoneColors
 import java.util.Date
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -56,9 +57,11 @@ internal class WidgetBoardRenderer(private val context: Context) {
         val emptyText: String = ""
     )
 
-    fun draw(canvas: Canvas, area: BoardRect, frame: Frame) {
+    fun draw(canvas: Canvas, full: BoardRect, frame: Frame) {
         canvas.drawColor(frame.look.background)
         faces.update(frame.look.font, frame.look.thai)
+        val (banner, area) = BoardAlerts.split(full, frame.density, frame.data.alerts.isNotEmpty())
+        if (banner != null) drawAlerts(canvas, banner, frame)
         if (frame.board.widgets.isEmpty()) {
             message(canvas, area, frame.emptyText, frame.look.textSecondary, 20f * frame.density)
             return
@@ -70,6 +73,21 @@ internal class WidgetBoardRenderer(private val context: Context) {
             drawWidget(canvas, widget, cell, frame)
             canvas.restore()
         }
+    }
+
+    /** The most urgent warning across the top, with a count of the others. */
+    private fun drawAlerts(canvas: Canvas, banner: BoardRect, frame: Frame) {
+        val look = frame.look
+        val d = frame.density
+        val box = card(banner, d)
+        fill.color = look.hue(ZoneColors.DANGER)
+        val radius = look.cardRadius.coerceAtMost(box.height / d / 2) * d
+        canvas.drawRoundRect(rectF(box), radius, radius, fill)
+        val alerts = frame.data.alerts
+        val more = if (alerts.size > 1) "  +${alerts.size - 1}" else ""
+        val size = min(20f * d * look.textScale.coerceIn(0.9f, 1.3f), box.height * 0.6f)
+        val inner = BoardRect(box.left + 12f * d, box.top, box.right - 12f * d, box.bottom)
+        message(canvas, inner, "! ${alerts.first().text}$more", look.background, size)
     }
 
     /** The visible card inside a widget's cells. */

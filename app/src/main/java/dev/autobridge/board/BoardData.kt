@@ -19,6 +19,9 @@ import dev.autobridge.navigation.NavStatus
 import dev.autobridge.navigation.Navigation
 import dev.autobridge.obd.Gauge
 import dev.autobridge.obd.GaugeCatalog
+import dev.autobridge.obd.GaugeFormat
+import dev.autobridge.obd.GaugeLabels
+import dev.autobridge.obd.GaugeSpec
 import dev.autobridge.obd.ObdSettings
 import dev.autobridge.obd.Telemetry
 import dev.autobridge.parking.ParkingStore
@@ -54,7 +57,9 @@ data class BoardData(
     val maintenance: BoardFact? = null,
     val system: SystemReading? = null,
     val nav: NavState = NavState(),
-    val navConfig: NavConfig = NavConfig()
+    val navConfig: NavConfig = NavConfig(),
+    /** Most urgent first; empty means no warning bar. */
+    val alerts: List<BoardAlert> = emptyList()
 )
 
 /**
@@ -65,11 +70,15 @@ class BoardDataReader(private val context: Context) {
     private var slow = BoardData()
     private var slowAt = 0L
 
-    fun read(board: WidgetBoard, nowPlaying: BoardNowPlaying?, telemetry: Telemetry, speedKmh: Float?): BoardData {
+    fun read(
+        board: WidgetBoard, nowPlaying: BoardNowPlaying?, telemetry: Telemetry, speedKmh: Float?,
+        alerts: Boolean
+    ): BoardData {
         val now = SystemClock.elapsedRealtime()
         if (slowAt == 0L || now - slowAt >= SLOW_MS) {
             slowAt = now
-            slow = readSlow(board.widgets.map { it.type }.toSet())
+            val types = board.widgets.map { it.type }.toSet()
+            slow = readSlow(if (alerts) types + WidgetType.MAINTENANCE else types)
         }
         return slow.copy(
             telemetry = telemetry,
@@ -78,8 +87,28 @@ class BoardDataReader(private val context: Context) {
             speedKmh = speedKmh,
             nowPlaying = nowPlaying,
             nav = Navigation.state.value,
-            navConfig = NavSettings.current()
+            navConfig = NavSettings.current(),
+            alerts = if (alerts) alerts(telemetry, now) else emptyList()
         )
+    }
+
+    private fun alerts(telemetry: Telemetry, now: Long): List<BoardAlert> {
+        val imperial = ObdSettings.imperial(context)
+        val gauges = BoardAlerts.gauges(
+            GaugeCatalog.gauges(), { telemetry.value(it, now) }, { gauge, value -> GaugeSpec.of(gauge).zone(value) }
+        ).map { gauge ->
+            val value = telemetry.value(gauge, now)!!
+            BoardAlert(
+                "${GaugeLabels.text(context, gauge)} ${GaugeFormat.text(gauge, value, imperial)} " +
+                    GaugeFormat.unit(gauge, imperial),
+                gauge
+            )
+        }
+        // Only what is past due: "due soon" would sit on the board for weeks.
+        val overdue = slow.maintenance?.takeIf { it.alert }?.let {
+            BoardAlert("${it.value} · ${it.detail}", null)
+        }
+        return gauges + listOfNotNull(overdue)
     }
 
     /** Forgets the cached figures, so the next [read] fetches them again. */

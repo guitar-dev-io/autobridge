@@ -17,6 +17,8 @@ import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import dev.autobridge.R
+import dev.autobridge.board.BoardAlert
+import dev.autobridge.board.BoardAlerts
 import dev.autobridge.board.BoardDataReader
 import dev.autobridge.board.BoardNowPlaying
 import dev.autobridge.board.BoardRect
@@ -64,6 +66,9 @@ class CarWidgetBoardScreen(
     private var watch: Job? = null
     private var speed: SpeedManager.Subscription? = null
     private var board = WidgetBoard()
+    private var alertsOn = false
+    /** The warnings in the last frame drawn, which is what a tap lands on. */
+    private var alerts = emptyList<BoardAlert>()
 
     private var surface: Surface? = null
     private var surfaceWidth = 0
@@ -114,9 +119,10 @@ class CarWidgetBoardScreen(
     private fun reload() {
         ObdSettings.applyProfile(carContext)
         board = BoardStore.read(carContext)
+        alertsOn = BoardStore.alerts(carContext)
         reader.invalidate()
         val types = board.widgets.map { it.type }
-        if (WidgetType.GAUGE in types || WidgetType.SPEED in types) startObd()
+        if (alertsOn || WidgetType.GAUGE in types || WidgetType.SPEED in types) startObd()
         if (board.widgets.any { it.type == WidgetType.GAUGE && it.param == Gauge.COMPASS.id }) {
             PhoneCompass.start(carContext, this)
         } else {
@@ -200,8 +206,9 @@ class CarWidgetBoardScreen(
         if (surfaceWidth <= 0 || surfaceHeight <= 0) return
         val data = reader.read(
             board, nowPlaying(), PhoneCompass.addTo(ObdConnection.telemetry.value),
-            SpeedManager.speed.value.takeIf { it.valid }?.kmh
+            SpeedManager.speed.value.takeIf { it.valid }?.kmh, alertsOn
         )
+        alerts = data.alerts
         val shown = WidgetBoardRenderer.Frame(
             board, data, HomeDashboardLook.current(), ObdSettings.style(carContext), density,
             carContext.getString(R.string.board_empty_car)
@@ -287,7 +294,11 @@ class CarWidgetBoardScreen(
 
     override fun onClick(x: Float, y: Float) {
         if (!active || !MirrorSurfaceOwnership.isOwner(this)) return
-        val area = area()
+        val (banner, area) = BoardAlerts.split(area(), density, alerts.isNotEmpty())
+        if (banner?.contains(x, y) == true) {
+            return if (alerts.first().gauge != null) open("CarGaugesScreen") { CarGaugesScreen(carContext) }
+            else open("CarMaintenanceScreen") { CarMaintenanceScreen(carContext) }
+        }
         val widget = board.widgets.firstOrNull { WidgetBoard.rect(area, it).contains(x, y) } ?: return
         tap(widget, renderer.card(WidgetBoard.rect(area, widget), density), x, y)
     }

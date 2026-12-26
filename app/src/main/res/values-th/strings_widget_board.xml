@@ -41,4 +41,6 @@
     <string name="board_sample_artist">ศิลปินตัวอย่าง</string>
     <string name="board_sample_parking">ชั้น 3 ช่อง B12</string>
     <string name="board_sample_maintenance">น้ำมันเครื่อง</string>
+    <string name="board_alerts">แถบเตือน</string>
+    <string name="board_alerts_caption">แสดงเหนือกระดานเฉพาะตอนมีปัญหา: ค่าอยู่ในช่วงอันตราย น้ำมันใกล้หมด หรือเลยกำหนดบำรุงรักษา แตะเพื่อดูรายละเอียด</string>
 </resources>

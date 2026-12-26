@@ -121,16 +121,16 @@ data class WidgetBoard(val widgets: List<BoardWidget> = emptyList()) {
             w.x >= 0 && w.y >= 0 && w.w >= w.type.minW && w.h >= w.type.minH &&
                 w.x + w.w <= COLUMNS && w.y + w.h <= ROWS
 
-        /** What a board starts as. It covers the whole grid, so every part of it shows something. */
+        /**
+         * What a board starts as: the four things worth a glance while driving, guidance largest.
+         * It covers the whole grid; anything else is the user's to add.
+         */
         val DEFAULT = WidgetBoard(
             listOf(
-                BoardWidget(WidgetType.NOW_PLAYING, 0, 0, 4, 3),
-                BoardWidget(WidgetType.NAVIGATION, 0, 3, 4, 3),
-                BoardWidget(WidgetType.CLOCK, 4, 0, 4, 2),
-                BoardWidget(WidgetType.SPEED, 4, 2, 2, 2),
-                BoardWidget(WidgetType.GAUGE, 6, 2, 2, 2, "rpm"),
-                BoardWidget(WidgetType.WEATHER, 4, 4, 2, 2),
-                BoardWidget(WidgetType.TRIP, 6, 4, 2, 2)
+                BoardWidget(WidgetType.NAVIGATION, 0, 0, 5, 6),
+                BoardWidget(WidgetType.NOW_PLAYING, 5, 0, 3, 2),
+                BoardWidget(WidgetType.SPEED, 5, 2, 3, 2),
+                BoardWidget(WidgetType.CLOCK, 5, 4, 3, 2)
             )
         )
 

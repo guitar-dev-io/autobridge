@@ -41,4 +41,6 @@
     <string name="board_sample_artist">Sample artist</string>
     <string name="board_sample_parking">Level 3, B12</string>
     <string name="board_sample_maintenance">Engine oil</string>
+    <string name="board_alerts">Warning bar</string>
+    <string name="board_alerts_caption">A bar over the board, only while something is wrong: a reading in the danger range, low fuel, or maintenance past due. Tap it for details.</string>
 </resources>
