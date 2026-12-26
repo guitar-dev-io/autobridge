@@ -88,6 +88,10 @@ class CarHomeMoreScreen(
         listOfNotNull(
             nowPlayingEntry(),
             section(HomeSection.MIRROR),
+            // Listed only while the board is switched on on the phone.
+            entry(R.string.board_title, R.drawable.ic_tile_apps) {
+                CarNavigation.open(screenManager, "CarWidgetBoardScreen") { CarWidgetBoardScreen(carContext, requestSafety) }
+            }.takeIf { dev.autobridge.board.BoardStore.enabled(carContext) },
             // Listed only while the widget is switched on, so the menu is unchanged otherwise.
             entry(R.string.car_nav_widget_title, R.drawable.ic_menu_navigation) {
                 CarNavigation.open(screenManager, "CarNavWidgetScreen") { CarNavWidgetScreen(carContext) }
