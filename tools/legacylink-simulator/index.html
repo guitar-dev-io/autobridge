@@ -28,6 +28,15 @@
     <button id="plug">Connect display</button>
     <button id="unplug">Disconnect</button>
   </fieldset>
+  <fieldset><legend>Touch output</legend>
+    <div id="hidStatus">-</div>
+    <div id="hidDevices" hidden>
+      <label>Phone <select id="hidDevice"></select></label>
+      <button id="hidList">List paired</button>
+      <button id="hidConnect">Connect</button>
+      <button id="hidDisconnect">Disconnect</button>
+    </div>
+  </fieldset>
   <fieldset><legend>Display</legend>
     <label>Size <select id="size">
       <option>640x480</option><option selected>800x480</option><option>1024x600</option>
@@ -125,6 +134,27 @@ $("shot").onclick = () => run(async () => {
   link.click();
 });
 
+const hid = body => call({ action: "hid", ...body });
+$("hidList").onclick = () => run(() => hid({ cmd: "devices" }));
+$("hidConnect").onclick = () => run(() => hid({ cmd: "connect", address: $("hidDevice").value }));
+$("hidDisconnect").onclick = () => run(() => hid({ cmd: "disconnect" }));
+async function hidMonitor() {
+  try {
+    const h = await hid({});
+    $("hidStatus").textContent = `${h.backend}: ${h.state} ${h.detail} (${h.sent} reports)`;
+    // Only Bluetooth Classic dials out; a BLE host connects to the Mac by itself.
+    $("hidDevices").hidden = h.backend !== "classic";
+    const list = $("hidDevice");
+    const addresses = (h.devices || []).map(d => d.address).join();
+    if (addresses !== [...list.options].map(o => o.value).join()) {
+      list.replaceChildren(...(h.devices || []).map(d => new Option(d.name, d.address)));
+    }
+  } catch (e) {
+    $("hidStatus").textContent = e.message;
+  }
+  setTimeout(hidMonitor, 1000);
+}
+
 // Mouse to touch. Shift adds a second contact mirrored through the centre.
 let down = false, pending = null, sending = false, lastRoundTrip = 0, lastDispatch = 0;
 function contacts(event, isDown) {
@@ -195,7 +225,7 @@ async function monitor() {
   }
   setTimeout(monitor, 1000);
 }
-preview(); monitor();
+preview(); monitor(); hidMonitor();
 </script>
 </body>
 </html>

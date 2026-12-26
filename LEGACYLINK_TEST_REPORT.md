@@ -13,7 +13,10 @@ Run in a Linux cloud container. No phone, head unit, Mac or HDMI screen was avai
 | `assemblePersonalRelease` (R8) | built |
 | `lintSafeDebug` | passed |
 | `scripts/check-i18n.sh`, `check-play-manifest.sh`, `check-car-entries.py` | passed |
-| `tools/legacylink-simulator/test_simulator.py` | 5 tests, passed |
+| `tools/legacylink-simulator/test_simulator.py` | 8 tests, passed |
+
+The three unit test rows were run again on the final code only for `personal`'s LegacyLink tests
+(one test was added to check the simulator's HID descriptor against the app's).
 
 22 of the unit tests are new and cover profiles, viewport and overscan, calibration, contact
 tracking, digitizer report decoding, pane splitting and the connection rules.
@@ -40,6 +43,14 @@ socket, which calls the input bridge directly and does not pass through Android'
 Android reported "not responding" for this app and for System UI several times; the trace read for
 one of the app's showed an idle main thread. They are attributed to the speed of software emulation,
 which has not been confirmed on hardware.
+
+## Bluetooth HID backends
+
+Not run. There is no Mac or Bluetooth radio in the test environment. The macOS helper is compiled by
+the `LegacyLink simulator` workflow; compiling is all that shows. To verify on hardware, for each of
+`classic` and `ble`: pairing, the status reaching *connected*, a tap, a swipe, two fingers, which
+display Android uses, reconnect after the phone's Bluetooth is turned off and on, and no finger left
+down after the simulator quits.
 
 ## Regression
 

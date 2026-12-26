@@ -1,0 +1,22 @@
+name: LegacyLink simulator
+
+# The Bluetooth helper only compiles on macOS, which the main CI does not use.
+on:
+  push:
+    paths: ['tools/legacylink-simulator/**', '.github/workflows/legacylink-hid.yml']
+  pull_request:
+    paths: ['tools/legacylink-simulator/**', '.github/workflows/legacylink-hid.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: Build the macOS Bluetooth helper · host tests
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - run: swift build -c release --package-path tools/legacylink-simulator/hid-mac
+      - run: python3 tools/legacylink-simulator/test_simulator.py

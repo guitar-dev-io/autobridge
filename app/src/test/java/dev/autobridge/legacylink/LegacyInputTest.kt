@@ -89,4 +89,13 @@ class LegacyInputTest {
         assertNull(HidDigitizerReport.decodeHex("zz"))
         assertNull(HidDigitizerReport.decode(ByteArray(31).also { it[30] = 9 }))
     }
+
+    /** The simulator's Bluetooth backends declare the same device; see hid_backends.py. */
+    @Test fun simulatorDescriptorMatchesTheUhidOne() {
+        val finger = "050d0922a102094215002501750195018102950781030951257f7508" +
+            "95018102050126ff7f75100930810209318102c0"
+        val expected = "050d0904a101" + finger.repeat(5) + "050d095415002505750895018102c0"
+        val actual = dev.autobridge.input.UhidTouchReport.descriptor().joinToString("") { "%02x".format(it) }
+        assertEquals(expected, actual)
+    }
 }

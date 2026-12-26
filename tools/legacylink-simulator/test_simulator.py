@@ -3,10 +3,15 @@
 import http.client
 import json
 import socket
+import sys
+import tempfile
 import threading
+import time
 import unittest
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
+import hid_backends
 import simulator
 
 
@@ -28,6 +33,50 @@ class ReportTest(unittest.TestCase):
         for bad in [(10, 480, 140), (800, 480, 10000), ("800; reboot", 480, 140)]:
             with self.assertRaises(ValueError):
                 simulator.overlay_spec(*bad)
+
+
+FAKE_HELPER = """
+import json, sys
+def say(**event): print(json.dumps(event), flush=True)
+say(event="state", state="connected", detail=sys.argv[1])
+for line in sys.stdin:
+    command = json.loads(line)
+    if command["cmd"] == "quit": break
+    with open(sys.argv[0] + ".log", "a") as log: log.write(line)
+"""
+
+
+class HidBackendTest(unittest.TestCase):
+    def test_descriptor_is_the_five_finger_touch_screen(self):
+        descriptor = bytes.fromhex(hid_backends.DESCRIPTOR_HEX)
+        self.assertEqual(261, len(descriptor))
+        self.assertEqual(bytes.fromhex("050d0904a101"), descriptor[:6])
+
+    def test_mock_records_and_survives_a_missing_device(self):
+        def deliver(report):
+            raise RuntimeError("no device")
+
+        mock = hid_backends.MockBackend(deliver)
+        self.assertEqual({"delivered": False, "note": "no device"}, mock.send("00"))
+        self.assertEqual(["00"], list(mock.reports))
+        with self.assertRaises(ValueError):
+            mock.command("connect")
+
+    def test_helper_gets_reports_and_releases_the_fingers_on_close(self):
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "fake.py"
+            script.write_text(FAKE_HELPER)
+            backend = hid_backends.HelperBackend("ble", [sys.executable, str(script)])
+            deadline = time.monotonic() + 10
+            while backend.status()["state"] != "connected" and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertEqual("ble", backend.status()["detail"])
+            backend.send("ab")
+            backend.close()
+            sent = [json.loads(line)["hex"] for line in Path(f"{script}.log").read_text().splitlines()]
+            self.assertEqual(["ab", hid_backends.RELEASE_ALL], sent)
+            with self.assertRaises(RuntimeError):
+                backend.send("ab")
 
 
 class ForwardTest(unittest.TestCase):

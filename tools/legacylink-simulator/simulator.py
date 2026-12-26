@@ -22,6 +22,8 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import hid_backends
+
 HERE = Path(__file__).resolve().parent
 FINGERS = 5
 HID_MAX = 32767
@@ -50,12 +52,16 @@ def overlay_spec(width, height, dpi):
 
 
 class Device:
-    def __init__(self, adb, serial, package):
+    def __init__(self, adb, serial, package, backend=None):
         self.adb, self.serial, self.package = adb, serial, package
         self.lock = threading.Lock()
         self.sock = None
         self.reader = None
         self.port = None
+        self.backend = backend or hid_backends.MockBackend(self.deliver)
+
+    def deliver(self, report):
+        return self.request({"t": "hid", "report": report})
 
     def run(self, *args, check=True):
         cmd = [self.adb] + (["-s", self.serial] if self.serial else []) + list(args)
@@ -102,6 +108,7 @@ class Device:
             self.port = None
 
     def shutdown(self):
+        self.backend.close()
         self.close()
         self.drop_forward()
 
@@ -126,10 +133,14 @@ class Device:
         if action == "touch":
             report = digitizer_report(body["contacts"])
             started = time.monotonic()
-            reply = self.request({"t": "hid", "report": report})
+            reply = self.backend.send(report)
             reply["roundTripMs"] = (time.monotonic() - started) * 1000
             reply["report"] = report
             return reply
+        if action == "hid":
+            if "cmd" in body:
+                return self.backend.command(body["cmd"], address=str(body.get("address", "")))
+            return self.backend.status()
         if action == "app":
             return self.request(body["request"])
         raise ValueError(f"unknown action {action!r}")
@@ -181,12 +192,25 @@ def main(argv=None):
     parser.add_argument("--adb", default=shutil.which("adb") or str(Path.home() / "Library/Android/sdk/platform-tools/adb"))
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--hid", choices=("mock", "classic", "ble"), default="mock",
+                        help="where touches go: recorded and passed over ADB (mock), or real Bluetooth (macOS)")
+    parser.add_argument("--hid-helper", default=str(hid_backends.DEFAULT_HELPER), help=argparse.SUPPRESS)
     parser.add_argument("--screenshot", metavar="FILE", help="save what is on the legacy display as PNG and exit")
     args = parser.parse_args(argv)
 
+    real = args.hid != "mock"
     if not Path(args.adb).exists() and not shutil.which(args.adb):
-        sys.exit("adb not found. Install Android platform-tools or pass --adb /path/to/adb")
-    device = Device(args.adb, args.serial, args.package)
+        # Real Bluetooth needs no ADB; the preview and the device controls then stay empty.
+        if not real or args.screenshot:
+            sys.exit("adb not found. Install Android platform-tools or pass --adb /path/to/adb")
+        print("adb not found: Bluetooth input only, no preview")
+    backend = None
+    if real and not args.screenshot:
+        if sys.platform != "darwin" or not Path(args.hid_helper).exists():
+            sys.exit("--hid classic|ble needs macOS and the helper. Build it with:\n"
+                     "  swift build -c release --package-path tools/legacylink-simulator/hid-mac")
+        backend = hid_backends.HelperBackend(args.hid, [args.hid_helper])
+    device = Device(args.adb, args.serial, args.package, backend)
 
     if args.screenshot:
         try:

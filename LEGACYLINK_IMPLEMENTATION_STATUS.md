@@ -21,6 +21,9 @@ phone), **Head unit verified**, **Experimental**, **Unsupported**, **Pending har
 | Settings page | Emulator verified | Renders and reports "No display detected" truthfully |
 | DuoScreen on the legacy display (`lab`, `personal`) | Implemented | Needs Shizuku or root, as DuoScreen already does |
 | Host simulator (web UI, ADB transport, debug builds) | Emulator verified | Run on Linux; macOS not tried |
+| Simulator mock HID backend | Implemented | Unit tests |
+| Simulator Bluetooth Classic HID backend (macOS) | Experimental, pending hardware test | Never run |
+| Simulator BLE HID backend (macOS) | Experimental, pending hardware test | Never run |
 | HDMI output from a real phone | Pending hardware test | |
 | Wireless display (Miracast) | Experimental, pending hardware test | |
 | Honda SmartAppCar protocol | Unsupported | Not researched against the vendor pages; nothing is emulated |
