@@ -72,6 +72,8 @@
              missing; without these Android 11+ reports both as absent even when installed. -->
         <package android:name="com.google.android.projection.gearhead" />
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- The navigation widget says when Google Maps is missing. -->
+        <package android:name="com.google.android.apps.maps" />
         <!-- Package visibility for SpeechRecognizer.isRecognitionAvailable and TextToSpeech on
              Android 11+; without these both report no service even when one is installed. -->
         <intent>
@@ -313,6 +315,18 @@
 
         <service android:name=".mirror.ProjectionService" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <service android:name=".obd.ObdService" android:exported="false" android:foregroundServiceType="connectedDevice" />
+
+        <!-- Reads the navigation app's ongoing notification for the navigation widget. Bound by the
+             system only, and only once the user grants Notification access; it ignores every app
+             but the supported navigation ones, and does nothing while the widget is off. -->
+        <service android:name=".navigation.NavigationListenerService" android:exported="true"
+            android:label="@string/nav_settings_title"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <activity android:name=".navigation.NavigationSettingsActivity" android:exported="false" />
 
         <!-- Exported so Android Auto / system media controllers can bind, per Media3's own
              MediaSessionService pattern. Access control is enforced per-controller inside

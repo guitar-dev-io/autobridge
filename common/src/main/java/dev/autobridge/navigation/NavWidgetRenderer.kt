@@ -128,35 +128,38 @@ class NavWidgetRenderer(private val context: Context) {
         val gap = 10f * d
         when (shapeOf(box)) {
             Shape.TALL -> {
-                val arrow = min(box.width() * 0.72f, box.height() * 0.34f)
                 val top = box.top + provider(canvas, box, info, theme, d)
-                drawArrow(canvas, RectF(box.centerX() - arrow / 2, top, box.centerX() + arrow / 2, top + arrow), info, theme)
+                val arrow = min(box.width() * 0.72f, box.height() * 0.34f)
+                // Duration and distance share a line, so both survive on a short car screen.
+                val eta = trip.take(if (config.showEta && info.etaText != null) 1 else 0)
+                val remaining = trip.drop(eta.size).joinToString("  ·  ")
                 val rows = listOfNotNull(
                     next?.let { Row(it, min(box.width() * 0.24f, 52f * d) * s, p.text, true) },
                     road?.let { Row(it, 22f * d * s, p.text, false) },
                     exit?.let { Row(it, 18f * d * s, p.accent, true) },
-                ) + trip.map { Row(it, 17f * d * s, p.textSecondary, false) }
-                rows(canvas, RectF(box.left, top + arrow + gap, box.right, box.bottom), rows, theme, centered = true)
+                ) + (eta + listOfNotNull(remaining.ifEmpty { null })).map { Row(it, 17f * d * s, p.textSecondary, false) }
+                // Arrow and text are centred as one block, so a tall column has no hole in it.
+                val text = min(heightOf(rows), box.bottom - top - arrow - gap)
+                val start = top + max(0f, box.bottom - top - arrow - gap - text) / 2f
+                drawArrow(canvas, RectF(box.centerX() - arrow / 2, start, box.centerX() + arrow / 2, start + arrow), info, theme)
+                rows(canvas, RectF(box.left, start + arrow + gap, box.right, start + arrow + gap + text), rows, theme, centered = true)
             }
             Shape.BOX -> {
                 val top = box.top + provider(canvas, box, info, theme, d)
-                val head = RectF(box.left, top, box.right, top + (box.bottom - top) * 0.55f)
-                val arrow = min(head.height(), head.width() * 0.4f)
-                drawArrow(canvas, RectF(head.left, head.centerY() - arrow / 2, head.left + arrow, head.centerY() + arrow / 2), info, theme)
-                rows(
-                    canvas, RectF(head.left + arrow + gap, head.top, head.right, head.bottom),
-                    listOfNotNull(
-                        next?.let { Row(it, min(head.height() * 0.45f, 56f * d) * s, p.text, true) },
-                        exit?.let { Row(it, 18f * d * s, p.accent, true) },
-                    ), theme
+                val arrow = min((box.bottom - top) * 0.55f, box.width() * 0.4f)
+                val head = listOfNotNull(
+                    next?.let { Row(it, min(arrow * 0.45f, 56f * d) * s, p.text, true) },
+                    exit?.let { Row(it, 18f * d * s, p.accent, true) },
                 )
-                rows(
-                    canvas, RectF(box.left, head.bottom + gap / 2, box.right, box.bottom),
-                    listOfNotNull(
-                        road?.let { Row(it, 22f * d * s, p.text, false) },
-                        trip.takeIf { it.isNotEmpty() }?.let { Row(it.joinToString("  ·  "), 17f * d * s, p.textSecondary, false) },
-                    ), theme
+                val foot = listOfNotNull(
+                    road?.let { Row(it, 22f * d * s, p.text, false) },
+                    trip.takeIf { it.isNotEmpty() }?.let { Row(it.joinToString("  ·  "), 17f * d * s, p.textSecondary, false) },
                 )
+                val below = min(heightOf(foot), box.bottom - top - arrow - gap)
+                val start = top + max(0f, box.bottom - top - arrow - gap - below) / 2f
+                drawArrow(canvas, RectF(box.left, start, box.left + arrow, start + arrow), info, theme)
+                rows(canvas, RectF(box.left + arrow + gap, start, box.right, start + arrow), head, theme)
+                rows(canvas, RectF(box.left, start + arrow + gap, box.right, start + arrow + gap + below), foot, theme)
             }
             Shape.BAND -> {
                 val arrow = min(box.height(), box.width() * 0.2f)
@@ -237,8 +240,9 @@ class NavWidgetRenderer(private val context: Context) {
     private fun rows(canvas: Canvas, box: RectF, rows: List<Row>, theme: NavWidgetTheme, centered: Boolean = false) {
         if (rows.isEmpty() || box.width() <= 0f || box.height() <= 0f) return
         val shown = rows.toMutableList()
-        fun height() = shown.sumOf { (it.size * LINE).toDouble() }.toFloat()
-        while (shown.size > 1 && height() > box.height()) shown.removeAt(shown.lastIndex)
+        fun height() = heightOf(shown)
+        // Half a pixel of slack: a box sized from these rows must not lose one to rounding.
+        while (shown.size > 1 && height() > box.height() + 0.5f) shown.removeAt(shown.lastIndex)
         val shrink = min(1f, box.height() / height())
         var y = box.top + (box.height() - height() * shrink) / 2f
         for (row in shown) {
@@ -257,6 +261,8 @@ class NavWidgetRenderer(private val context: Context) {
             y += cell
         }
     }
+
+    private fun heightOf(rows: List<Row>) = rows.sumOf { (it.size * LINE).toDouble() }.toFloat()
 
     private fun prepare(theme: NavWidgetTheme, size: Float, color: Int, bold: Boolean) {
         text.typeface = if (bold) theme.bold else theme.regular

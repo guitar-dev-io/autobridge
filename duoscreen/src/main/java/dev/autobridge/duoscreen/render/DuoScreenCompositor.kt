@@ -150,6 +150,19 @@ class DuoScreenCompositor {
         )
     }
 
+    private class SidePanel {
+        var painter: ((Canvas) -> Unit)? = null
+        var left = 0
+        var top = 0
+        var width = 0
+        var height = 0
+        var bitmap: Bitmap? = null
+        var texture = 0
+        var dirty = false
+    }
+
+    private val sidePanel = SidePanel()
+
     private class Pane(
         val id: Int,
         val textureId: Int,
@@ -422,6 +435,23 @@ class DuoScreenCompositor {
         }
     }
 
+    /**
+     * A panel of the app's own drawing in the part of the surface the panes leave, at [left],[top]
+     * of the host surface; null removes it. Painted only when set again.
+     */
+    fun setSidePanel(left: Int, top: Int, width: Int, height: Int, painter: ((Canvas) -> Unit)?) {
+        val threadHandler = handler ?: return
+        threadHandler.post {
+            sidePanel.painter = painter?.takeIf { width > 0 && height > 0 }
+            sidePanel.left = left
+            sidePanel.top = top
+            sidePanel.width = width
+            sidePanel.height = height
+            sidePanel.dirty = true
+            scheduleRender()
+        }
+    }
+
     /** Releases every pane, the EGL context and the GL thread. Safe to call more than once. */
     fun stopBlocking() {
         val threadHandler = handler ?: return
@@ -477,10 +507,36 @@ class DuoScreenCompositor {
         highlightedPaneId?.let { id -> panes[id]?.let(::drawHighlight) }
         dividerBand?.let(::drawDividerBand)
         drawOverlay()
+        drawSidePanel()
 
         if (!EGL14.eglSwapBuffers(eglDisplay, eglSurface)) {
             Log.w(TAG, "eglSwapBuffers failed: ${EGL14.eglGetError()}")
         }
+    }
+
+    /** Drawn last, in a viewport of its own outside the panes' area. */
+    private fun drawSidePanel() {
+        val panel = sidePanel
+        val painter = panel.painter ?: return
+        if (overlayProgram == 0) return
+        if (panel.dirty) {
+            var bitmap = panel.bitmap
+            if (bitmap == null || bitmap.width != panel.width || bitmap.height != panel.height) {
+                bitmap?.recycle()
+                bitmap = Bitmap.createBitmap(panel.width, panel.height, Bitmap.Config.ARGB_8888)
+                panel.bitmap = bitmap
+            }
+            bitmap.eraseColor(0)
+            runCatching { painter(Canvas(bitmap)) }.onFailure { Log.w(TAG, "Side panel paint failed", it) }
+            if (panel.texture == 0) panel.texture = createOverlayTexture()
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, panel.texture)
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+            panel.dirty = false
+        }
+        if (panel.texture == 0) return
+        GLES20.glViewport(panel.left, surfaceHeight - panel.top - panel.height, panel.width, panel.height)
+        // A quad over the whole of whatever viewport is set.
+        drawTexture(panel.texture, Rect(0, 0, outputWidth, outputHeight))
     }
 
     /** Repaints the chrome bitmap when it changed, then blends it over everything drawn so far. */
@@ -507,10 +563,14 @@ class DuoScreenCompositor {
         }
         if (overlayTexture == 0) return
 
+        drawTexture(overlayTexture, Rect(0, 0, outputWidth, outputHeight))
+    }
+
+    private fun drawTexture(texture: Int, quad: Rect) {
         GLES20.glUseProgram(overlayProgram)
-        writeVertices(Rect(0, 0, outputWidth, outputHeight))
+        writeVertices(quad)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, overlayTexture)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
         GLES20.glUniform1i(overlayTextureHandle, 0)
         GLES20.glEnableVertexAttribArray(overlayPositionHandle)
         GLES20.glVertexAttribPointer(
@@ -806,6 +866,13 @@ class DuoScreenCompositor {
         overlayBitmap?.recycle()
         overlayBitmap = null
         overlayPainter = null
+        if (sidePanel.texture != 0) {
+            GLES20.glDeleteTextures(1, intArrayOf(sidePanel.texture), 0)
+            sidePanel.texture = 0
+        }
+        sidePanel.bitmap?.recycle()
+        sidePanel.bitmap = null
+        sidePanel.painter = null
         if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
             releaseWindowSurface()
             EGL14.eglMakeCurrent(

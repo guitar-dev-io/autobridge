@@ -1,0 +1,113 @@
+package dev.autobridge.duoscreen
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.graphics.Typeface
+import dev.autobridge.design.CarLook
+import dev.autobridge.design.ThemeHolder
+import dev.autobridge.navigation.NavConfig
+import dev.autobridge.navigation.NavPosition
+import dev.autobridge.navigation.NavRect
+import dev.autobridge.navigation.NavSettings
+import dev.autobridge.navigation.NavSize
+import dev.autobridge.navigation.NavSlot
+import dev.autobridge.navigation.NavSpeed
+import dev.autobridge.navigation.NavVariant
+import dev.autobridge.navigation.NavWidgetRenderer
+import dev.autobridge.navigation.NavWidgetTheme
+import dev.autobridge.navigation.Navigation
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+
+/**
+ * The navigation widget beside the panes. It is drawn by AutoBridge itself, not launched as an app
+ * in a pane, so it costs no display and needs no more than the session already has.
+ *
+ * Its place is kept for as long as it is switched on, whether or not a trip is running: panes that
+ * resized each time navigation started or stopped would relaunch their apps' layouts.
+ */
+internal class DuoScreenNavPanel(private val context: Context) {
+    private val renderer = NavWidgetRenderer(context)
+    private var scope = MainScope()
+    private var speed: NavSpeed.Feed? = null
+    private var watching = false
+
+    /** The part of [area] left for the panes, and the panel's own rectangle (null when off). */
+    fun split(area: Rect): Pair<Rect, NavRect?> {
+        val config = NavSettings.current()
+        val split = NavSlot.split(
+            NavRect(area.left, area.top, area.width(), area.height()),
+            if (config.enabled) config.duoScreen else NavPosition.OFF,
+            // A panel over every pane would leave nothing of Duo Screen.
+            config.duoSize.takeIf { it != NavSize.FULL } ?: NavSize.HALF
+        )
+        val rest = split.rest
+        return Rect(rest.left, rest.top, rest.right, rest.bottom) to split.widget
+    }
+
+    /** Calls [onLayout] when the panel's place changes, [onContent] when only what it shows does. */
+    fun start(onLayout: () -> Unit, onContent: () -> Unit) {
+        if (watching) return
+        watching = true
+        painted = onContent
+        scope = MainScope()
+        var placed = placement(NavSettings.current())
+        scope.launch {
+            NavSettings.config.collect { config ->
+                syncSpeed(config)
+                val next = placement(config)
+                if (next != placed) {
+                    placed = next
+                    onLayout()
+                } else onContent()
+            }
+        }
+        scope.launch { Navigation.state.drop(1).collect { onContent() } }
+    }
+
+    fun stop() {
+        if (!watching) return
+        watching = false
+        scope.cancel()
+        painted = null
+        speed?.close()
+        speed = null
+    }
+
+    private fun placement(config: NavConfig) = Triple(config.enabled, config.duoScreen, config.duoSize)
+
+    private fun syncSpeed(config: NavConfig) {
+        val wanted = config.enabled && config.duoScreen != NavPosition.OFF && config.showSpeed
+        if (wanted && speed == null) {
+            speed = NavSpeed.open?.let { open -> runCatching { open(context) }.getOrNull() }
+                ?.also { feed -> scope.launch { feed.changes.collect { painted?.invoke() } } }
+        } else if (!wanted && speed != null) {
+            speed?.close()
+            speed = null
+        }
+    }
+
+    private var painted: (() -> Unit)? = null
+
+    /** A painter for [panel] as things stand now; runs on the compositor's thread. */
+    fun painter(panel: NavRect, density: Float): (Canvas) -> Unit {
+        val state = Navigation.state.value
+        val config = NavSettings.current()
+        val look = CarLook.current()
+        val kmh = speed?.kmh()
+        val theme = NavWidgetTheme(
+            palette = look.palette,
+            iconStyle = ThemeHolder.spec.iconStyle,
+            textScale = look.textScale,
+            regular = Typeface.DEFAULT,
+            bold = Typeface.DEFAULT_BOLD
+        )
+        val variant = if (config.showSpeed && kmh != null) NavVariant.COCKPIT else NavVariant.DUO
+        return { canvas ->
+            renderer.draw(canvas, NavRect(0, 0, panel.width, panel.height), state, config, theme, density, variant, kmh)
+        }
+    }
+}

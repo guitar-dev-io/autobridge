@@ -1,5 +1,17 @@
 package dev.autobridge.car
 
+import dev.autobridge.navigation.NavPosition
+import dev.autobridge.navigation.NavRect
+import dev.autobridge.navigation.NavSettings
+import dev.autobridge.navigation.NavSize
+import dev.autobridge.navigation.NavSlot
+import dev.autobridge.navigation.NavSplit
+import dev.autobridge.navigation.NavVariant
+import dev.autobridge.navigation.NavWidgetRenderer
+import dev.autobridge.navigation.Navigation
+import dev.autobridge.navigation.NavigationAccess
+import dev.autobridge.navigation.NavigationWidget
+import kotlinx.coroutines.flow.combine
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
@@ -97,6 +109,10 @@ class CarHomeDashboardScreen(
     /** The sections to draw, re-read whenever this screen comes back to the front. */
     private var content = HomeDashboardContent()
     private var scroll = 0f
+    /** The navigation widget's share of the screen while a trip runs; see [navSplit]. */
+    private val navRenderer by lazy { NavWidgetRenderer(carContext) }
+    private var navArea: NavRect? = null
+    private var navWatch: Job? = null
     private var pressed: HomeHit? = null
     private var active = false
 
@@ -196,6 +212,10 @@ class CarHomeDashboardScreen(
                         renderMenu()
                     }
                 }
+                NavigationAccess.refresh(carContext)
+                navWatch = scope.launch {
+                    combine(Navigation.state, NavSettings.config) { _, _ -> }.collect { renderMenu() }
+                }
                 statusWatch = scope.launch {
                     while (isActive) {
                         delay(STATUS_REFRESH_MS)
@@ -226,6 +246,8 @@ class CarHomeDashboardScreen(
                 appearanceWatch = null
                 cardsWatch?.cancel()
                 cardsWatch = null
+                navWatch?.cancel()
+                navWatch = null
                 statusWatch?.cancel()
                 statusWatch = null
                 vehicleWatch?.cancel()
@@ -760,6 +782,16 @@ class CarHomeDashboardScreen(
         return MenuBox(inset.left.toFloat(), inset.top.toFloat(), inset.right.toFloat(), inset.bottom.toFloat())
     }
 
+    private fun navSplit(): NavSplit {
+        val safe = safeArea()
+        val config = NavSettings.current()
+        val position = if (config.enabled && Navigation.state.value.showsTrip) config.dashboard else NavPosition.OFF
+        return NavSlot.split(
+            NavRect(safe.left.toInt(), safe.top.toInt(), safe.width.toInt(), safe.height.toInt()),
+            position, NavSize.THIRD
+        )
+    }
+
     private fun renderMenu() {
         val target = surface ?: return
         if (!active || !MirrorSurfaceOwnership.isOwner(this) || !target.isValid) return
@@ -769,8 +801,13 @@ class CarHomeDashboardScreen(
         val shown = shownContent()
         val look = HomeDashboardLook.current()
         if (dashboardLayout?.look != look) dashboardLayout = null
+        // The widget takes its place only while there is a trip to show; the home re-lays beside it.
+        val nav = navSplit()
+        if (nav.rest != navArea) dashboardLayout = null
+        navArea = nav.rest
         val layout = dashboardLayout ?: HomeDashboardLayout.compute(
-            safeArea(), density, menuItems.map { it.title(carContext) }, shown,
+            nav.rest.let { MenuBox(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) },
+            density, menuItems.map { it.title(carContext) }, shown,
             dashboardRenderer::measureLabel,
             recentTitle = carContext.getString(R.string.car_home_recent_from_phone),
             queueLabel = dashboardRenderer.queueLink(content.queueTotal),
@@ -816,6 +853,12 @@ class CarHomeDashboardScreen(
                 ),
                 thumbnails
             )
+            nav.widget?.let { rect ->
+                navRenderer.draw(
+                    canvas, rect, Navigation.state.value, NavSettings.current(), NavigationWidget.theme(look),
+                    density, NavVariant.DUO
+                )
+            }
         }
     }
 

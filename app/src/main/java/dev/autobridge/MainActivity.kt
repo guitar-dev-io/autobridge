@@ -1144,6 +1144,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
                         showPhoneScreen(PhoneScreen.INPUT_TOUCH)
                     })
                     addAll(duoScreenEntry())
+                    add(settingsEntry(
+                        getString(R.string.nav_settings_title),
+                        getString(R.string.nav_settings_caption),
+                        R.drawable.ic_menu_navigation,
+                        accent = design.ACCENT
+                    ) {
+                        startActivity(dev.autobridge.navigation.NavigationSettingsActivity.intent(this@MainActivity))
+                    })
                     addAll(desktopBrowserEntry())
                 }),
                 SettingsGroup(getString(R.string.settings_group_playback_web), listOf(

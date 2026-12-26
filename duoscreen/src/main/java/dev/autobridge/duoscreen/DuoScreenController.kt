@@ -128,6 +128,10 @@ class DuoScreenController(
 
     private val chromeRenderer = DuoScreenChromeRenderer()
 
+    /** The navigation widget beside the panes, when the user placed one there. */
+    private val navPanel = DuoScreenNavPanel(context)
+    private var navRect: dev.autobridge.navigation.NavRect? = null
+
     /** The chrome as last laid out, for hit-testing taps against what is on screen. */
     private var chrome: DuoScreenChrome? = null
     private var pressedChrome: ChromeTarget? = null
@@ -257,6 +261,7 @@ class DuoScreenController(
         }
         applyArea(area)
         running = true
+        watchNavigation()
         sessionBounds = bounds
         hostSurface = output
         appliedPreset = DuoScreenStore.preset(context)
@@ -332,6 +337,11 @@ class DuoScreenController(
         if (rect.width() < MIN_AREA_PX || rect.height() < MIN_AREA_PX) return
         if (rect == visibleArea) return
         visibleArea = android.graphics.Rect(rect)
+        refit("Visible area")
+    }
+
+    /** Re-lays a live session out in whatever area is left for the panes now. */
+    private fun refit(why: String) {
         if (!running) return
         val active = router ?: return
         val previous = sessionBounds ?: return
@@ -343,7 +353,7 @@ class DuoScreenController(
         active.bounds = bounds
         fitPanes(active, previous, bounds)
         refreshChrome()
-        StructuredLog.i(TAG, "Visible area ${area.toShortString()}: re-fitted from ${previous.width}x${previous.height}")
+        StructuredLog.i(TAG, "$why ${area.toShortString()}: re-fitted from ${previous.width}x${previous.height}")
     }
 
     /**
@@ -361,8 +371,29 @@ class DuoScreenController(
         fitted.forEach { (id, rect) -> active.setRect(id, rect) }
     }
 
-    /** The visible area clipped to the surface, or the whole surface when none was reported. */
+    /** Where the panes go: [hostArea] less the navigation panel. */
     private fun contentArea(): android.graphics.Rect {
+        val (rest, panel) = navPanel.split(hostArea())
+        navRect = panel
+        return rest
+    }
+
+    private fun watchNavigation() = navPanel.start(onLayout = {
+        refit("Navigation panel")
+        // A change that leaves the pane bounds as they were (left to right) still moves them.
+        if (running) applyArea(contentArea())
+        refreshChrome()
+    }, onContent = ::paintNavigation)
+
+    private fun paintNavigation() {
+        if (!running) return
+        val panel = navRect
+        if (panel == null) compositor.setSidePanel(0, 0, 0, 0, null)
+        else compositor.setSidePanel(panel.left, panel.top, panel.width, panel.height, navPanel.painter(panel, density))
+    }
+
+    /** The visible area clipped to the surface, or the whole surface when none was reported. */
+    private fun hostArea(): android.graphics.Rect {
         val whole = android.graphics.Rect(0, 0, surfaceWidth, surfaceHeight)
         val visible = visibleArea ?: return whole
         val clipped = android.graphics.Rect(visible)
@@ -373,6 +404,7 @@ class DuoScreenController(
         areaLeft = area.left
         areaTop = area.top
         compositor.setContentArea(area.left, area.top, area.width(), area.height())
+        paintNavigation()
     }
 
     /**
@@ -400,6 +432,7 @@ class DuoScreenController(
         surfaceHeight = height
         val area = contentArea()
         applyArea(area)
+        watchNavigation()
         val bounds = DuoScreenChrome.boundsFor(area.width(), area.height(), density)
         sessionBounds = bounds
         active.bounds = bounds
@@ -427,6 +460,7 @@ class DuoScreenController(
         mainHandler.removeCallbacks(lookPoll)
         mainHandler.removeCallbacks(settleCheck)
         drawnLook = null
+        navPanel.stop()
         // Kept alive, unlike in stop(): the session is only detached and resume() carries on with it.
         onInputThread {
             inputHandler?.removeCallbacks(dragIdle)
@@ -829,6 +863,10 @@ class DuoScreenController(
         // The car reports taps on its surface; the layout lives in the visible area's coordinates.
         val x = surfaceX - areaLeft
         val y = surfaceY - areaTop
+        // The navigation panel is for reading only: a tap on it must not reach a pane or a seam.
+        navRect?.let {
+            if (surfaceX >= it.left && surfaceX < it.right && surfaceY >= it.top && surfaceY < it.bottom) return
+        }
         val active = router
         if (active == null) {
             StructuredLog.w(TAG, "Car tap at $x,$y dropped: no live session")
@@ -1049,7 +1087,10 @@ class DuoScreenController(
     private val lookPoll = object : Runnable {
         override fun run() {
             if (!running) return
-            if (CarLook.current() != drawnLook) refreshChrome()
+            if (CarLook.current() != drawnLook) {
+                refreshChrome()
+                paintNavigation()
+            }
             mainHandler.postDelayed(this, LOOK_POLL_MS)
         }
     }
@@ -1250,6 +1291,7 @@ class DuoScreenController(
      */
     fun stop() {
         if (!running) return
+        navPanel.stop()
         saveLayout()
         running = false
         selectedPaneId = null

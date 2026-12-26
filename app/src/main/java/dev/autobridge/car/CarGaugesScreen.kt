@@ -1,5 +1,15 @@
 package dev.autobridge.car
 
+import dev.autobridge.navigation.NavPosition
+import dev.autobridge.navigation.NavRect
+import dev.autobridge.navigation.NavSettings
+import dev.autobridge.navigation.NavSize
+import dev.autobridge.navigation.NavSlot
+import dev.autobridge.navigation.NavVariant
+import dev.autobridge.navigation.NavWidgetRenderer
+import dev.autobridge.navigation.Navigation
+import dev.autobridge.navigation.NavigationAccess
+import dev.autobridge.navigation.NavigationWidget
 import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Handler
@@ -55,7 +65,9 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
     private var stableArea: Rect? = null
     private var visibleArea: Rect? = null
     private var page = 0
+    private val navRenderer by lazy { NavWidgetRenderer(carContext) }
     private var active = false
+    private var speed: dev.autobridge.speed.SpeedManager.Subscription? = null
 
     private val frame = object : Runnable {
         override fun run() {
@@ -72,6 +84,8 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
                 MirrorSurfaceOwnership.claim(this@CarGaugesScreen)
                 appManager.setSurfaceCallback(this@CarGaugesScreen)
                 startConnection()
+                NavigationAccess.refresh(carContext)
+                if (NavSettings.current().enabled) speed = dev.autobridge.speed.SpeedManager.acquire(carContext)
                 PhoneCompass.start(carContext, this@CarGaugesScreen)
                 handler.post(frame)
             }
@@ -79,6 +93,8 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
             override fun onStop(owner: LifecycleOwner) {
                 active = false
                 PhoneCompass.stop(this@CarGaugesScreen)
+                speed?.close()
+                speed = null
                 handler.removeCallbacksAndMessages(null)
                 releaseSurface()
                 if (MirrorSurfaceOwnership.release(this@CarGaugesScreen)) appManager.setSurfaceCallback(null)
@@ -229,8 +245,24 @@ class CarGaugesScreen(carContext: CarContext) : Screen(carContext), SurfaceCallb
             style = ObdSettings.style(carContext),
             look = HomeDashboardLook.current(),
         )
+        // The frame timer redraws the widget too; with no trip running the gauges have the screen.
+        val nav = NavSettings.current()
+        val navState = Navigation.state.value
+        val safe = safeArea(density)
+        val split = NavSlot.split(
+            NavRect(safe.left.toInt(), safe.top.toInt(), safe.width().toInt(), safe.height().toInt()),
+            if (nav.enabled && nav.cockpit && navState.showsTrip) NavPosition.LEFT else NavPosition.OFF,
+            NavSize.THIRD
+        )
+        val gauges = split.rest.let { if (split.widget == null) safe else RectF(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) }
         CarSurfaceCanvas.draw(carContext, target) { canvas ->
-            renderer.draw(canvas, safeArea(density), shown)
+            renderer.draw(canvas, gauges, shown)
+            split.widget?.let { rect ->
+                navRenderer.draw(
+                    canvas, rect, navState, nav, NavigationWidget.theme(shown.look), density,
+                    NavVariant.COCKPIT, NavigationWidget.speedKmh()
+                )
+            }
         }
     }
 

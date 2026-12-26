@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_settings_title">วิดเจ็ตนำทาง</string>
+    <string name="nav_settings_caption">ข้อมูลเลี้ยวจาก Google Maps บนหน้าแรก จอคู่ และหน้าเกจ</string>
+    <string name="nav_settings_enable">เปิดวิดเจ็ตนำทาง</string>
+    <string name="nav_settings_enable_caption">แสดงการเลี้ยวถัดไปจากแอปนำทางบนจอรถ</string>
+    <string name="nav_settings_access">การเข้าถึงการแจ้งเตือน</string>
+    <string name="nav_settings_access_on">อนุญาตแล้ว</string>
+    <string name="nav_settings_access_off">ยังไม่อนุญาต</string>
+    <string name="nav_settings_provider">แอปนำทาง</string>
+    <string name="nav_settings_privacy_title">อ่านข้อมูลอะไรบ้าง</string>
+    <string name="nav_settings_privacy">อ่านเฉพาะการแจ้งเตือนนำทางของ Google Maps ประมวลผลในโทรศัพท์เครื่องนี้ ไม่บันทึกและไม่ส่งออกไปที่ใด วิดเจ็ตแสดงข้อมูลการเลี้ยว ไม่ใช่แผนที่ หาก Android ปิดกั้นสวิตช์สำหรับแอปที่ติดตั้งเอง ให้เปิดหน้าข้อมูลแอปแล้วอนุญาตการตั้งค่าที่ถูกจำกัดก่อน</string>
+    <string name="nav_settings_group_layout">ตำแหน่งที่แสดง</string>
+    <string name="nav_settings_dashboard">หน้าแรกบนจอรถ</string>
+    <string name="nav_settings_duo_position">จอคู่</string>
+    <string name="nav_settings_duo_size">ขนาดบนจอคู่</string>
+    <string name="nav_settings_cockpit">ห้องคนขับดิจิทัล (HUD)</string>
+    <string name="nav_settings_cockpit_caption">แสดงข้างเกจขณะกำลังนำทาง</string>
+    <string name="nav_settings_group_show">ข้อมูลที่แสดง</string>
+    <string name="nav_settings_unit">หน่วยระยะทาง</string>
+    <string name="nav_unit_auto">ตาม Maps</string>
+    <string name="nav_unit_metric">กม.</string>
+    <string name="nav_unit_imperial">ไมล์</string>
+    <string name="nav_settings_eta">เวลาถึง</string>
+    <string name="nav_settings_eta_caption">เมื่อแอปนำทางให้ข้อมูล</string>
+    <string name="nav_settings_remaining">ระยะทางและเวลาที่เหลือ</string>
+    <string name="nav_settings_remaining_caption">ของการเดินทางทั้งหมด</string>
+    <string name="nav_settings_speed">ความเร็วปัจจุบัน</string>
+    <string name="nav_settings_speed_caption">จากรถ, ความเร็ว GPS (ถ้าเปิดในตั้งค่าบนจอรถ) หรือ OBD</string>
+    <string name="nav_position_off">ปิด</string>
+    <string name="nav_position_left">ซ้าย</string>
+    <string name="nav_position_right">ขวา</string>
+    <string name="nav_position_top">บน</string>
+    <string name="nav_position_bottom">ล่าง</string>
+    <string name="nav_size_compact">เล็ก</string>
+    <string name="nav_size_third">หนึ่งในสาม</string>
+    <string name="nav_size_half">ครึ่ง</string>
+    <string name="car_nav_widget_title">นำทาง</string>
+</resources>

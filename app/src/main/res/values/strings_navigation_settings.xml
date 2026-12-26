@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_settings_title">Navigation widget</string>
+    <string name="nav_settings_caption">Google Maps turns on Home, Duo Screen and the gauges</string>
+    <string name="nav_settings_enable">Navigation widget</string>
+    <string name="nav_settings_enable_caption">Show the next turn from the navigation app on the car screen</string>
+    <string name="nav_settings_access">Notification access</string>
+    <string name="nav_settings_access_on">Allowed</string>
+    <string name="nav_settings_access_off">Not allowed</string>
+    <string name="nav_settings_provider">Navigation app</string>
+    <string name="nav_settings_privacy_title">What is read</string>
+    <string name="nav_settings_privacy">Only the Google Maps navigation notification. It is processed on this phone and is not saved or sent anywhere. The widget shows turn information, not the map. If Android blocks the access switch for a sideloaded app, open the app info page and allow restricted settings first.</string>
+    <string name="nav_settings_group_layout">Where it appears</string>
+    <string name="nav_settings_dashboard">Car Home</string>
+    <string name="nav_settings_duo_position">Duo Screen</string>
+    <string name="nav_settings_duo_size">Duo Screen size</string>
+    <string name="nav_settings_cockpit">Digital Cockpit (HUD)</string>
+    <string name="nav_settings_cockpit_caption">Beside the gauges while a trip is running</string>
+    <string name="nav_settings_group_show">What it shows</string>
+    <string name="nav_settings_unit">Distance unit</string>
+    <string name="nav_unit_auto">As Maps</string>
+    <string name="nav_unit_metric">km</string>
+    <string name="nav_unit_imperial">miles</string>
+    <string name="nav_settings_eta">Arrival time</string>
+    <string name="nav_settings_eta_caption">When the navigation app gives it</string>
+    <string name="nav_settings_remaining">Remaining distance and time</string>
+    <string name="nav_settings_remaining_caption">For the whole trip</string>
+    <string name="nav_settings_speed">Current speed</string>
+    <string name="nav_settings_speed_caption">From the car, GPS speed (if turned on in car settings) or OBD</string>
+    <string name="nav_position_off">Off</string>
+    <string name="nav_position_left">Left</string>
+    <string name="nav_position_right">Right</string>
+    <string name="nav_position_top">Top</string>
+    <string name="nav_position_bottom">Bottom</string>
+    <string name="nav_size_compact">Compact</string>
+    <string name="nav_size_third">Third</string>
+    <string name="nav_size_half">Half</string>
+    <string name="car_nav_widget_title">Navigation</string>
+</resources>
