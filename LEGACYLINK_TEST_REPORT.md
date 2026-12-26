@@ -46,8 +46,9 @@ which has not been confirmed on hardware.
 
 ## Bluetooth HID backends
 
-Not run. There is no Mac or Bluetooth radio in the test environment. The macOS helper is compiled by
-the `LegacyLink simulator` workflow; compiling is all that shows. To verify on hardware, for each of
+Not run. There is no Mac or Bluetooth radio in the test environment. The macOS helper compiled and
+the host tests passed on a GitHub `macos-15-intel` runner (`LegacyLink simulator` workflow);
+compiling is all that shows. To verify on hardware, for each of
 `classic` and `ble`: pairing, the status reaching *connected*, a tap, a swipe, two fingers, which
 display Android uses, reconnect after the phone's Bluetooth is turned off and on, and no finger left
 down after the simulator quits.
