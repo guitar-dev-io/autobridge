@@ -18,10 +18,8 @@
          phone would decrypt to nothing there and the user would find their sources silently empty;
          leaving the file behind means they re-enter the account knowingly instead.
 
-     The downloaded Whisper models (files/whisper, see dev.autobridge.voice.WhisperModelStore) are
-     excluded from both as well, for size rather than secrecy: up to a few hundred megabytes each,
-     far past the 25 MB cloud-backup quota, which would fail the whole backup, and free to download
-     again on the new phone.
+     files/whisper (models left by the removed offline voice, deleted at the next start) is
+     excluded from both as well, so that an old model cannot fail the cloud backup.
 
      Everything not named here is still backed up and still transferred. -->
 <data-extraction-rules>

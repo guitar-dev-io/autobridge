@@ -1,6 +1,5 @@
 package dev.autobridge.voice
 
-import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.DialogInterface
@@ -12,20 +11,15 @@ import android.widget.Toast
 import dev.autobridge.R
 import dev.autobridge.bridge.AutoBridgeSessionManager
 import dev.autobridge.bridge.BridgeSource
-import dev.autobridge.core.consent.PermissionDisclosure
 import dev.autobridge.logging.StructuredLog
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.dp
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import dev.autobridge.ui.AppFonts
 
 /**
- * The Home microphone with offline Whisper: listen, show what was heard, then run it.
+ * The Home microphone: show what the phone's speech service heard, then run it.
  *
- * Runs through [VoiceRecognizer] (record + transcribe), [VoiceCommandParser] and
+ * Runs through [VoiceCommandParser] and
  * [CommandValidator], and only then reaches the app's own entry points, which the host Activity
  * supplies as [Actions] - the same browser, Send to Car and navigation the rest of the phone UI
  * uses. A transcript the parser does not recognise goes to [Actions.runAgentCommand], the Agent
@@ -45,40 +39,14 @@ class PhoneVoiceSession(private val activity: Activity, private val actions: Act
         fun runAgentCommand(text: String)
     }
 
-    private val scope = MainScope()
-    private val recognizer = VoiceRecognizer(activity, scope)
     private var dialog: AlertDialog? = null
     private var status: TextView? = null
     private var heard: TextView? = null
-    private var watcher: Job? = null
     private var pending: (() -> Unit)? = null
     private var editing: (() -> Unit)? = null
 
-    /** Entry point for the microphone button. */
-    fun start() {
-        val store = VoiceRuntime.modelStore(activity)
-        if (store.getSelectedModel() == null) {
-            AlertDialog.Builder(activity, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-                .setTitle(R.string.voice_model_required_title)
-                .setMessage(R.string.voice_model_required_body)
-                .setNegativeButton(R.string.voice_action_cancel, null)
-                .setPositiveButton(R.string.voice_home_open_settings) { _, _ ->
-                    activity.startActivity(VoiceSettingsActivity.intent(activity))
-                }
-                .show()
-            return
-        }
-        if (!recognizer.hasMicPermission()) {
-            PermissionDisclosure.show(activity, R.string.mic_disclosure_title, R.string.voice_mic_disclosure_body) {
-                activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
-            }
-            return
-        }
-        listen()
-    }
-
     /**
-     * A transcript the phone's own speech service produced, run the way a Whisper one is: the voice
+     * A transcript the phone's own speech service produced, run through the voice
      * grammar and the driver's own commands first, with Run and Edit when it is not understood.
      */
     fun handleTranscript(text: String) {
@@ -88,75 +56,20 @@ class PhoneVoiceSession(private val activity: Activity, private val actions: Act
         handle(text, heardAs = text, allowAuto = true)
     }
 
-    /** Forwarded from the Activity's onRequestPermissionsResult. True when it was ours. */
-    fun onPermissionResult(requestCode: Int, granted: Boolean): Boolean {
-        if (requestCode != REQUEST_MIC) return false
-        if (granted) listen() else toast(VoiceMessages.error(activity, VoiceError.PERMISSION_DENIED))
-        return true
-    }
-
-    /** The Activity went to the background: release the microphone and close the dialog. */
-    fun stop() {
-        recognizer.cancel()
-        dismiss()
-    }
-
-    fun destroy() {
-        stop()
-        scope.cancel()
-    }
-
-    private fun listen() {
-        showDialog()
-        recognizer.start()
-        watcher?.cancel()
-        watcher = scope.launch { recognizer.state.collect(::render) }
-    }
-
-    private fun render(state: VoiceRecognizer.State) {
-        val positive = dialog?.getButton(DialogInterface.BUTTON_POSITIVE)
-        when (state) {
-            VoiceRecognizer.State.Idle -> Unit
-            is VoiceRecognizer.State.Listening -> {
-                status?.text = activity.getString(R.string.voice_home_listening_body)
-                positive?.text = activity.getString(R.string.voice_test_stop)
-                positive?.visibility = View.VISIBLE
-                pending = { recognizer.finish() }
-            }
-            is VoiceRecognizer.State.Transcribing -> {
-                dialog?.setTitle(R.string.voice_test_transcribing)
-                status?.text = activity.getString(R.string.voice_test_transcribing)
-                positive?.visibility = View.GONE
-                pending = null
-            }
-            is VoiceRecognizer.State.Done -> onTranscript(state.text, state.trace)
-            is VoiceRecognizer.State.Failed -> {
-                dialog?.setTitle(R.string.voice_settings_title)
-                status?.text = VoiceMessages.error(activity, state.error)
-                positive?.text = activity.getString(R.string.voice_action_retry)
-                positive?.visibility = View.VISIBLE
-                pending = { recognizer.reset(); listen() }
-            }
-        }
-    }
-
-    private fun onTranscript(text: String, trace: VoiceLatencyTrace) {
-        dialog?.setTitle(R.string.voice_test_transcript)
-        heard?.text = text
-        handle(text, heardAs = text, allowAuto = true, trace = trace)
-    }
+    /** The Activity went to the background: close the dialog. */
+    fun stop() = dismiss()
 
     /**
-     * Parses [text] and runs it, or offers to. [heardAs] is what Whisper wrote, kept so a fix the
+     * Parses [text] and runs it, or offers to. [heardAs] is what was heard, kept so a fix the
      * driver types can be remembered against it.
      *
      * Runs at once only when the command was understood: a transcript nothing recognised used to
      * go straight to the Agent too, and a misheard word then did whatever the Agent made of it
      * before the driver could see the mistake. Now it waits, with Edit beside Run.
      */
-    private fun handle(text: String, heardAs: String, allowAuto: Boolean, trace: VoiceLatencyTrace? = null) {
+    private fun handle(text: String, heardAs: String, allowAuto: Boolean) {
         val command = VoiceCommandParser.parse(text, VoiceShortcutStore.all(activity))
-        StructuredLog.i(VoiceRuntime.TAG, "phone voice command ${command.action} ${command.target} conf=${command.confidence}")
+        StructuredLog.i("VOICE", "phone voice command ${command.action} ${command.target} conf=${command.confidence}")
         val validation = CommandValidator.validate(command)
         val run: (() -> Unit)? = when (validation) {
             is Validation.Valid -> ({ execute(validation.command) })
@@ -171,9 +84,6 @@ class PhoneVoiceSession(private val activity: Activity, private val actions: Act
         }
         val recognised = validation is Validation.Valid || understood
         val auto = allowAuto && VoiceSettings.autoExecute(activity) && understood
-        trace?.mark(VoiceLatencyTrace.Mark.INTENT_RESOLVED)
-        // Only an automatic run is timed to the action; one waiting for the driver's tap is not.
-        if (!auto || run == null) trace?.let { it.outcome = if (run == null) "refused" else "confirm"; it.finish() }
         val positive = dialog?.getButton(DialogInterface.BUTTON_POSITIVE)
         val neutral = dialog?.getButton(DialogInterface.BUTTON_NEUTRAL)
         when {
@@ -183,13 +93,7 @@ class PhoneVoiceSession(private val activity: Activity, private val actions: Act
             }
             auto -> {
                 dismiss()
-                trace?.mark(VoiceLatencyTrace.Mark.ACTION_DISPATCHED)
                 run()
-                trace?.let {
-                    it.mark(VoiceLatencyTrace.Mark.ACTION_STARTED)
-                    it.outcome = "action"
-                    it.finish()
-                }
                 return
             }
             !allowAuto -> {
@@ -213,7 +117,7 @@ class PhoneVoiceSession(private val activity: Activity, private val actions: Act
     /**
      * Swaps the transcript for an editable copy. Run executes the fixed words; with "remember"
      * ticked (the default) the fix is saved as one of the driver's commands, so the next time
-     * Whisper writes the same thing it means what was typed here ([VoiceShortcut.Kind.COMMAND]).
+     * the same thing is heard it means what was typed here ([VoiceShortcut.Kind.COMMAND]).
      */
     private fun startEditing(heardAs: String) {
         val content = heard?.parent as? LinearLayout ?: return
@@ -323,12 +227,11 @@ class PhoneVoiceSession(private val activity: Activity, private val actions: Act
         content.addView(status)
         content.addView(heard)
         val built = AlertDialog.Builder(activity, dev.autobridge.settings.ScreenAppearance.dialogTheme())
-            .setTitle(R.string.voice_test_listening)
+            .setTitle(R.string.voice_test_transcript)
             .setView(content)
-            .setNegativeButton(R.string.voice_action_cancel) { _, _ -> recognizer.cancel() }
-            .setPositiveButton(R.string.voice_test_stop, null)
+            .setNegativeButton(R.string.voice_action_cancel, null)
+            .setPositiveButton(R.string.voice_home_run, null)
             .setNeutralButton(R.string.voice_home_edit, null)
-            .setOnCancelListener { recognizer.cancel() }
             .create()
         built.setOnShowListener {
             // Set here rather than in the builder so a tap does not also dismiss the dialog.
@@ -352,8 +255,4 @@ class PhoneVoiceSession(private val activity: Activity, private val actions: Act
     }
 
     private fun toast(message: String) = Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
-
-    companion object {
-        const val REQUEST_MIC = 4301
-    }
 }

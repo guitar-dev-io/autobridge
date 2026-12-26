@@ -60,8 +60,10 @@ object AppLocale {
     /** One entry in [OPTIONS]: a BCP 47 tag, or [SYSTEM], and the name to show for it. */
     data class Option(val tag: String, val labelRes: Int)
 
+    // applicationContext is still null while the Application attaches its base context, which is
+    // where [rebase] is first called on API 29-32.
     private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        (context.applicationContext ?: context).getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     /** The selected language tag, or [SYSTEM] when the device language is being followed. */
     fun selected(context: Context): String =
