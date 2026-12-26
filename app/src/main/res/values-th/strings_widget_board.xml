@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Widget board and the board on the car screen. -->
+<resources>
+    <string name="board_title">กระดาน Widget</string>
+    <string name="board_caption">จัดวาง widget ของคุณเองสำหรับจอรถ</string>
+    <string name="board_enable">แสดงกระดาน Widget บนรถ</string>
+    <string name="board_enable_caption">เพิ่ม “กระดาน Widget” ในเมนูเพิ่มเติมบนรถ หน้าจออื่นบนรถยังเหมือนเดิม</string>
+    <string name="board_help_title">การจัดวาง</string>
+    <string name="board_help">ลาก widget เพื่อย้าย หรือลากทับอันที่ขนาดเท่ากันเพื่อสลับที่ ลากปุ่มกลมของ widget ที่เลือกเพื่อปรับขนาด ภาพตัวอย่างใช้ตัวเลขสมมติ</string>
+    <string name="board_add">เพิ่ม widget</string>
+    <string name="board_remove">ลบ</string>
+    <string name="board_select_first">แตะเลือก widget ก่อน</string>
+    <string name="board_reset">คืนค่าเริ่มต้น</string>
+    <string name="board_reset_confirm">แทนที่การจัดวางของคุณด้วยแบบเริ่มต้นหรือไม่</string>
+    <string name="board_screen">ขนาดจอตัวอย่าง</string>
+    <string name="board_full">ไม่มีที่ว่างแล้ว ลบหรือย่อ widget อื่นก่อน</string>
+    <string name="board_empty_car">ยังไม่มี widget เพิ่มได้บนโทรศัพท์: ตั้งค่า &gt; กระดาน Widget</string>
+    <string name="board_empty_phone">ยังไม่มี widget</string>
+    <string name="board_widget_clock">นาฬิกา</string>
+    <string name="board_widget_now_playing">กำลังเล่น</string>
+    <string name="board_widget_navigation">นำทาง</string>
+    <string name="board_widget_speed">ความเร็ว</string>
+    <string name="board_widget_gauge">เกจรถ</string>
+    <string name="board_widget_weather">สภาพอากาศ</string>
+    <string name="board_widget_trip">ทริป</string>
+    <string name="board_widget_parking">จุดจอดรถ</string>
+    <string name="board_widget_fuel">อัตราสิ้นเปลือง</string>
+    <string name="board_widget_maintenance">บำรุงรักษา</string>
+    <string name="board_widget_system">สถานะโทรศัพท์</string>
+    <string name="board_widget_shortcut">ทางลัด</string>
+    <string name="board_nothing_playing">ไม่มีเพลงที่เล่นอยู่</string>
+    <string name="board_weather_empty">ตั้งสถานที่บนโทรศัพท์</string>
+    <string name="board_trip_empty">ยังไม่มีทริป</string>
+    <string name="board_fuel_empty">ยังไม่มีบันทึกการเติม</string>
+    <string name="board_navigation_off">เปิด Widget นำทางบนโทรศัพท์ก่อน</string>
+    <string name="board_gauge_unavailable">โปรไฟล์รถนี้ไม่มีค่านี้</string>
+    <string name="board_fill_ups">เติมแล้ว %1$d ครั้ง</string>
+    <string name="board_km_per_litre">กม./ลิตร</string>
+    <string name="board_km_per_kwh">กม./kWh</string>
+    <string name="board_sample_title">เพลงตัวอย่าง</string>
+    <string name="board_sample_artist">ศิลปินตัวอย่าง</string>
+    <string name="board_sample_parking">ชั้น 3 ช่อง B12</string>
+    <string name="board_sample_maintenance">น้ำมันเครื่อง</string>
+</resources>

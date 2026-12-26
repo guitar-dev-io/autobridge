@@ -327,6 +327,7 @@
             </intent-filter>
         </service>
         <activity android:name=".navigation.NavigationSettingsActivity" android:exported="false" />
+        <activity android:name=".board.WidgetBoardActivity" android:exported="false" />
 
         <!-- Exported so Android Auto / system media controllers can bind, per Media3's own
              MediaSessionService pattern. Access control is enforced per-controller inside
