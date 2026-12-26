@@ -3,8 +3,6 @@ package dev.autobridge.navigation.route
 import android.content.Context
 import android.util.Log
 import dev.autobridge.design.ThemePalette
-import org.json.JSONArray
-import org.json.JSONObject
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -38,6 +36,9 @@ class RouteMap(private val context: Context) {
 
     private var zoomOffset = 0.0
 
+    /** A long press on the map; only a map that can be touched gets them. */
+    var onLongPress: ((GeoPoint) -> Unit)? = null
+
     /** Pixels of the view covered by cards, which the camera keeps the vehicle out of. */
     private var insetLeft = 0
     private var insetTop = 0
@@ -55,6 +56,15 @@ class RouteMap(private val context: Context) {
         view.getMapAsync { ready ->
             if (destroyed) return@getMapAsync
             map = ready
+            // A finger on the map stops the camera following, until recenter.
+            ready.addOnCameraMoveStartedListener { reason ->
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) following = false
+            }
+            ready.addOnMapLongClickListener { at ->
+                val listener = onLongPress ?: return@addOnMapLongClickListener false
+                listener(GeoPoint(at.latitude, at.longitude))
+                true
+            }
             palette?.let { applyStyle(it) }
         }
     }
@@ -88,31 +98,8 @@ class RouteMap(private val context: Context) {
         session = state
         fix = position
         val loaded = style ?: return
-        val route = state.route
-        val progress = state.progress.takeIf { state.guiding }
-
-        val ahead: List<GeoPoint>
-        val done: List<GeoPoint>
-        if (route != null && progress != null && !progress.offRoute) {
-            val cut = progress.segment.coerceIn(0, route.points.size - 2)
-            done = route.points.subList(0, cut + 1) + progress.position
-            ahead = listOf(progress.position) + route.points.subList(cut + 1, route.points.size)
-        } else {
-            done = emptyList()
-            ahead = route?.points.orEmpty()
-        }
-        set(loaded, MapStyle.ROUTE_SOURCE, lines(listOf(ahead)))
-        set(loaded, MapStyle.DONE_SOURCE, lines(listOf(done)))
-        set(loaded, MapStyle.ALTERNATE_SOURCE, lines(state.routes.filterIndexed { i, _ -> i != state.selected }.map { it.points }))
-
-        val markers = JSONArray()
-        state.destination?.let { markers.put(marker(it.point, "destination")) }
-        state.waypoints.forEach { markers.put(marker(it.point, "stop")) }
-        if (route != null && state.phase == SessionPhase.PREVIEW) markers.put(marker(route.points.first(), "start"))
-        val vehicle = progress?.position ?: position?.point
-        vehicle?.let { markers.put(marker(it, "vehicle")) }
-        set(loaded, MapStyle.MARKER_SOURCE, collection(markers))
-        camera(state, vehicle, position, progress)
+        RouteGeoJson.sources(state, position).forEach { (id, json) -> set(loaded, id, json) }
+        camera(state, RouteGeoJson.vehicle(state, position), position, state.progress.takeIf { state.guiding })
     }
 
     private fun camera(state: SessionState, vehicle: GeoPoint?, position: LocationFix?, progress: RouteProgress?) {
@@ -202,25 +189,6 @@ class RouteMap(private val context: Context) {
         shown[id] = json
         loaded.getSourceAs<GeoJsonSource>(id)?.setGeoJson(json)
     }
-
-    private fun lines(all: List<List<GeoPoint>>): String {
-        val features = JSONArray()
-        for (points in all) {
-            if (points.size < 2) continue
-            val coordinates = JSONArray()
-            points.forEach { coordinates.put(JSONArray().put(it.lon).put(it.lat)) }
-            features.put(JSONObject().put("type", "Feature").put("properties", JSONObject())
-                .put("geometry", JSONObject().put("type", "LineString").put("coordinates", coordinates)))
-        }
-        return collection(features)
-    }
-
-    private fun marker(point: GeoPoint, kind: String) = JSONObject().put("type", "Feature")
-        .put("properties", JSONObject().put("kind", kind))
-        .put("geometry", JSONObject().put("type", "Point").put("coordinates", JSONArray().put(point.lon).put(point.lat)))
-
-    private fun collection(features: JSONArray) =
-        JSONObject().put("type", "FeatureCollection").put("features", features).toString()
 
     private companion object {
         const val EASE_MS = 900

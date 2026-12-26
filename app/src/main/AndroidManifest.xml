@@ -380,6 +380,17 @@
                 <data android:scheme="geo" />
             </intent-filter>
         </activity>
+        <activity android:name=".navigation.route.RouteMapPickerActivity" android:exported="false" />
+        <!-- A place shared as text. Enabled only while routing is switched on. -->
+        <activity-alias android:name=".navigation.route.NavigateShare" android:enabled="false" android:exported="true"
+            android:label="@string/route_share_label"
+            android:targetActivity=".navigation.route.NativeNavigationActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
         <service android:name=".navigation.route.NativeNavigationService" android:exported="false"
             android:foregroundServiceType="location" />
 

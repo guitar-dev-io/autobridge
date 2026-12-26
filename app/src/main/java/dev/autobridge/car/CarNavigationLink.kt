@@ -1,7 +1,9 @@
 package dev.autobridge.car
 
 import android.util.Log
+import android.graphics.Color
 import androidx.car.app.CarContext
+import androidx.car.app.model.CarIcon
 import androidx.car.app.model.DateTimeWithZone
 import androidx.car.app.model.Distance
 import androidx.car.app.navigation.NavigationManager
@@ -10,6 +12,8 @@ import androidx.car.app.navigation.model.Destination
 import androidx.car.app.navigation.model.Step
 import androidx.car.app.navigation.model.TravelEstimate
 import androidx.car.app.navigation.model.Trip
+import androidx.core.graphics.drawable.IconCompat
+import dev.autobridge.navigation.ManeuverIcon
 import dev.autobridge.navigation.route.NativeNavigation
 import dev.autobridge.navigation.route.NativeTexts
 import dev.autobridge.navigation.route.NavigationSession
@@ -84,7 +88,7 @@ internal class CarNavigationLink(private val carContext: CarContext) {
         runCatching { manager?.navigationEnded() }
     }
 
-    private fun trip(state: SessionState): Trip {
+    internal fun trip(state: SessionState): Trip {
         val builder = Trip.Builder()
         val progress = state.progress
         val next = progress?.next
@@ -140,6 +144,8 @@ internal class CarNavigationLink(private val carContext: CarContext) {
             Maneuver.DESTINATION -> CarManeuver.TYPE_DESTINATION
         }
         val maneuver = CarManeuver.Builder(type)
+            // The host draws what it is given: without an icon the cluster shows no arrow.
+            .setIcon(CarIcon.Builder(IconCompat.createWithBitmap(ManeuverIcon.bitmap(next.kind, ICON_PX, Color.WHITE))).build())
         if (type == CarManeuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CW || type == CarManeuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW) {
             maneuver.setRoundaboutExitNumber(exit!!)
         }
@@ -149,5 +155,6 @@ internal class CarNavigationLink(private val carContext: CarContext) {
     private companion object {
         const val TAG = "AutoBridgeRoute"
         const val UPDATE_MS = 1_000L
+        const val ICON_PX = 128
     }
 }

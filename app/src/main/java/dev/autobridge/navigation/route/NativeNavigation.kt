@@ -1,12 +1,15 @@
 package dev.autobridge.navigation.route
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.util.Log
 import dev.autobridge.BuildConfig
 import dev.autobridge.i18n.AppLocale
+import dev.autobridge.navigation.NavMap
 import dev.autobridge.navigation.Navigation
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -50,6 +53,7 @@ object NativeNavigation {
     fun install(context: Context) {
         app = context.applicationContext
         RouteSettings.restore(app)
+        NavMap.open = { host -> MapPanelFeed(host) }
         // Identifies the app, as the OpenStreetMap services' usage policies require.
         http = UrlConnectionClient("AutoBridge/${BuildConfig.VERSION_NAME} (Android navigation)")
         val texts = NativeTexts(app)
@@ -86,10 +90,22 @@ object NativeNavigation {
             }
         }
         scope.launch { LocationFeed.fix.filterNotNull().collect { if (simulation == null) session.onLocation(it) } }
+        scope.launch { RouteSettings.config.map { it.routingEnabled }.distinctUntilChanged().collect(::offerShare) }
         scope.launch {
             // Turning the routing flag off ends a trip and gives the widgets back.
             RouteSettings.config.collect { if (!it.routingEnabled && session.state.value.phase != SessionPhase.IDLE) session.stop() }
         }
+    }
+
+    /** "Navigate with AutoBridge" is in the share sheet only while routing is switched on. */
+    private fun offerShare(on: Boolean) {
+        runCatching {
+            app.packageManager.setComponentEnabledSetting(
+                ComponentName(app.packageName, "dev.autobridge.navigation.route.NavigateShare"),
+                if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP
+            )
+        }.onFailure { Log.w("AutoBridgeRoute", "cannot change the share target", it) }
     }
 
     fun setAutoDrive(on: Boolean) {

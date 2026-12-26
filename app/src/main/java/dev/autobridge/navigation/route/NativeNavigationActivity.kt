@@ -33,6 +33,8 @@ class NativeNavigationActivity : Activity() {
     companion object {
         fun intent(context: Context): Intent = Intent(context, NativeNavigationActivity::class.java)
         private const val REQUEST_LOCATION = 41
+        private const val REQUEST_PICK = 42
+        private val LINK = Regex("""(https?|geo|google\.navigation):\S+""")
     }
 
     private val scope = MainScope()
@@ -61,10 +63,30 @@ class NativeNavigationActivity : Activity() {
 
     /** A shared location is only filled into the search; nothing is sent until the user says so. */
     private fun receive(intent: Intent?) {
-        val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data?.toString() ?: return
-        val destination = MapsHandoff.destinationFromLink(link) ?: return
+        val destination = when (intent?.action) {
+            Intent.ACTION_VIEW -> intent.data?.toString()?.let(MapsHandoff::destinationFromLink)
+            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let(::sharedPlace)
+            else -> null
+        } ?: return
         query = destination
         NominatimGeocoder.coordinates(destination)?.let { results = listOf(Destination(it, destination)) }
+    }
+
+    /** A full map link names the place; a short one does not, so the text shared with it is searched. */
+    private fun sharedPlace(text: String): String? {
+        val link = LINK.find(text)?.value
+        link?.let { MapsHandoff.destinationFromLink(it) ?: MapsHandoff.destinationFromPage(it) }?.let { return it }
+        return text.lineSequence().map { LINK.replace(it, "").trim() }.firstOrNull { it.isNotEmpty() }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_PICK || resultCode != RESULT_OK || data == null) return
+        val point = GeoPoint(
+            data.getDoubleExtra(RouteMapPickerActivity.EXTRA_LAT, Double.NaN),
+            data.getDoubleExtra(RouteMapPickerActivity.EXTRA_LON, Double.NaN)
+        ).takeIf { it.isValid } ?: return
+        choose(Destination(point, "%.5f, %.5f".format(java.util.Locale.US, point.lat, point.lon)))
     }
 
     override fun onStart() {
@@ -207,7 +229,10 @@ class NativeNavigationActivity : Activity() {
             }
             doAfterChange { query = it }
         }
-        card(listOf(input, action(getString(R.string.route_search)) { run(input.text.toString()) }))
+        card(listOf(input, action(getString(R.string.route_search)) { run(input.text.toString()) },
+            action(getString(R.string.route_pick_on_map)) {
+                startActivityForResult(Intent(this, RouteMapPickerActivity::class.java), REQUEST_PICK)
+            }))
         if (stops.isNotEmpty()) group(R.string.route_stops, stops.map { stop ->
             action(stop.label, getString(R.string.route_remove)) {
                 stops = stops - stop
@@ -317,6 +342,7 @@ class NativeNavigationActivity : Activity() {
             toggle(R.string.route_voice, R.string.route_voice_caption, config.voice) { it.copy(voice = !it.voice) },
         ))
         group(R.string.route_group_map, listOf(
+            toggle(R.string.route_duo_map, R.string.route_duo_map_caption, config.duoMap) { it.copy(duoMap = !it.duoMap) },
             toggle(R.string.route_heading_up, R.string.route_heading_up_caption, config.headingUp) { it.copy(headingUp = !it.headingUp) },
             toggle(R.string.route_perspective, R.string.route_perspective_caption, config.perspective) { it.copy(perspective = !it.perspective) },
             toggle(R.string.route_auto_zoom, R.string.route_auto_zoom_caption, config.autoZoom) { it.copy(autoZoom = !it.autoZoom) },

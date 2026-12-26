@@ -101,4 +101,10 @@
     <string name="route_forget">Forget it</string>
     <string name="route_simulating">Simulated driving (test)</string>
     <string name="route_off_toast">Turn on AutoBridge navigation in Settings on the phone</string>
+    <string name="route_pick_hint">Press and hold a spot to choose it</string>
+    <string name="route_recenter">My position</string>
+    <string name="route_pick_on_map">Choose on the map</string>
+    <string name="route_duo_map">Map in Duo Screen</string>
+    <string name="route_duo_map_caption">A map that refreshes every few seconds in the navigation panel. Needs the map above and the Duo Screen panel in the widget settings</string>
+    <string name="route_share_label">Navigate with AutoBridge</string>
 </resources>

@@ -25,7 +25,9 @@ data class RouteConfig(
     val perspective: Boolean = true,
     val autoZoom: Boolean = true,
     val voice: Boolean = false,
-    val saveRecent: Boolean = false
+    val saveRecent: Boolean = false,
+    /** A map in Duo Screen's navigation panel. */
+    val duoMap: Boolean = false
 ) {
     companion object {
         const val DEFAULT_GEOCODER = "https://nominatim.openstreetmap.org"
@@ -61,7 +63,8 @@ object RouteSettings {
             perspective = p.getBoolean("perspective", d.perspective),
             autoZoom = p.getBoolean("auto_zoom", d.autoZoom),
             voice = p.getBoolean("voice", d.voice),
-            saveRecent = p.getBoolean("save_recent", d.saveRecent)
+            saveRecent = p.getBoolean("save_recent", d.saveRecent),
+            duoMap = p.getBoolean("duo_map", d.duoMap)
         )
     }
 
@@ -83,6 +86,7 @@ object RouteSettings {
             putBoolean("auto_zoom", next.autoZoom)
             putBoolean("voice", next.voice)
             putBoolean("save_recent", next.saveRecent)
+            putBoolean("duo_map", next.duoMap)
         }
         _config.value = next
     }

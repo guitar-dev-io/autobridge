@@ -1,0 +1,56 @@
+package dev.autobridge.navigation.route
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** What the session puts on the map, as the contents of [MapStyle]'s sources. */
+internal object RouteGeoJson {
+    fun sources(state: SessionState, position: LocationFix?): Map<String, String> {
+        val route = state.route
+        val progress = state.progress.takeIf { state.guiding }
+        val ahead: List<GeoPoint>
+        val done: List<GeoPoint>
+        if (route != null && progress != null && !progress.offRoute) {
+            val cut = progress.segment.coerceIn(0, route.points.size - 2)
+            done = route.points.subList(0, cut + 1) + progress.position
+            ahead = listOf(progress.position) + route.points.subList(cut + 1, route.points.size)
+        } else {
+            done = emptyList()
+            ahead = route?.points.orEmpty()
+        }
+        val markers = JSONArray()
+        state.destination?.let { markers.put(marker(it.point, "destination")) }
+        state.waypoints.forEach { markers.put(marker(it.point, "stop")) }
+        if (route != null && state.phase == SessionPhase.PREVIEW) markers.put(marker(route.points.first(), "start"))
+        vehicle(state, position)?.let { markers.put(marker(it, "vehicle")) }
+        return mapOf(
+            MapStyle.ROUTE_SOURCE to lines(listOf(ahead)),
+            MapStyle.DONE_SOURCE to lines(listOf(done)),
+            MapStyle.ALTERNATE_SOURCE to lines(state.routes.filterIndexed { i, _ -> i != state.selected }.map { it.points }),
+            MapStyle.MARKER_SOURCE to collection(markers)
+        )
+    }
+
+    /** Where the vehicle is drawn: on the route while guided, else where GPS says. */
+    fun vehicle(state: SessionState, position: LocationFix?): GeoPoint? =
+        state.progress.takeIf { state.guiding }?.position ?: position?.point
+
+    private fun lines(all: List<List<GeoPoint>>): String {
+        val features = JSONArray()
+        for (points in all) {
+            if (points.size < 2) continue
+            val coordinates = JSONArray()
+            points.forEach { coordinates.put(JSONArray().put(it.lon).put(it.lat)) }
+            features.put(JSONObject().put("type", "Feature").put("properties", JSONObject())
+                .put("geometry", JSONObject().put("type", "LineString").put("coordinates", coordinates)))
+        }
+        return collection(features)
+    }
+
+    private fun marker(point: GeoPoint, kind: String) = JSONObject().put("type", "Feature")
+        .put("properties", JSONObject().put("kind", kind))
+        .put("geometry", JSONObject().put("type", "Point").put("coordinates", JSONArray().put(point.lon).put(point.lat)))
+
+    private fun collection(features: JSONArray) =
+        JSONObject().put("type", "FeatureCollection").put("features", features).toString()
+}

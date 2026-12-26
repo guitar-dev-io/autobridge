@@ -101,4 +101,10 @@
     <string name="route_forget">ไม่ต้องแล้ว</string>
     <string name="route_simulating">กำลังจำลองการขับ (ทดสอบ)</string>
     <string name="route_off_toast">เปิดการนำทางของ AutoBridge ที่ตั้งค่าบนโทรศัพท์ก่อน</string>
+    <string name="route_pick_hint">กดค้างตรงจุดที่ต้องการเพื่อเลือก</string>
+    <string name="route_recenter">ตำแหน่งของฉัน</string>
+    <string name="route_pick_on_map">เลือกจากแผนที่</string>
+    <string name="route_duo_map">แผนที่ใน Duo Screen</string>
+    <string name="route_duo_map_caption">แผนที่ในแผงนำทาง อัปเดตทุกไม่กี่วินาที ต้องเปิดแผนที่ด้านบน และเปิดแผง Duo Screen ในตั้งค่าวิดเจ็ต</string>
+    <string name="route_share_label">นำทางด้วย AutoBridge</string>
 </resources>
