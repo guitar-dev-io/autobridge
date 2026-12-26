@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoBridge LegacyLink Simulator</title>
+<style>
+  :root { color-scheme: dark; font: 13px/1.4 -apple-system, system-ui, sans-serif; }
+  body { margin: 0; display: grid; grid-template-columns: 300px 1fr; height: 100vh; background: #111; color: #ddd; }
+  aside { overflow-y: auto; padding: 12px; border-right: 1px solid #333; }
+  main { display: flex; flex-direction: column; min-width: 0; }
+  fieldset { border: 1px solid #333; border-radius: 6px; margin: 0 0 10px; }
+  label { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0; }
+  select, input, button { font: inherit; }
+  input[type=number] { width: 70px; }
+  #stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 12px; }
+  #screen { max-width: 100%; max-height: 100%; background: #000; touch-action: none; cursor: crosshair; outline: 1px solid #444; }
+  #status { padding: 6px 12px; border-top: 1px solid #333; }
+  pre { height: 180px; margin: 0; padding: 8px 12px; overflow: auto; border-top: 1px solid #333; font-size: 11px; }
+  .error { color: #ff8a80; }
+</style>
+</head>
+<body>
+<aside>
+  <h3>LegacyLink Simulator</h3>
+  <fieldset><legend>Device</legend>
+    <button id="launch">Open AutoBridge</button>
+    <button id="plug">Connect display</button>
+    <button id="unplug">Disconnect</button>
+  </fieldset>
+  <fieldset><legend>Display</legend>
+    <label>Size <select id="size">
+      <option>640x480</option><option selected>800x480</option><option>1024x600</option>
+      <option>1280x720</option><option>1920x720</option><option value="custom">Custom</option></select></label>
+    <label>Width <input id="width" type="number" value="800" min="240" max="4096"></label>
+    <label>Height <input id="height" type="number" value="480" min="240" max="4096"></label>
+    <label>Density <input id="dpi" type="number" value="140" min="80" max="640"></label>
+    <button id="rotate">Change orientation</button>
+  </fieldset>
+  <fieldset><legend>LegacyLink</legend>
+    <label>Profile <select data-set="profile">
+      <option>SIMULATOR</option><option>GENERIC_HDMI</option><option>GENERIC_HDMI_HID</option>
+      <option>HONDA_LEGACY</option><option>WIRELESS_DISPLAY</option></select></label>
+    <label>Scaling <select data-set="scaling"><option>FIT</option><option>FILL</option><option>STRETCH</option></select></label>
+    <label>Overscan % <input data-set="overscan" type="number" value="0" min="0" max="10"></label>
+    <label>Screen split <select data-set="panes">
+      <option>FULL</option><option>SIDE_50</option><option>SIDE_70</option><option>SIDE_30</option>
+      <option>STACK_50</option><option>STACK_70</option><option>STACK_30</option></select></label>
+    <label>Panel <select data-set="panel"><option>MEDIA</option><option>WEB</option></select></label>
+  </fieldset>
+  <fieldset><legend>Theme preview (changes the app's setting)</legend>
+    <label>Preset <select id="preset"></select></label>
+    <label>Mode <select id="themeMode"><option>DARK</option><option>LIGHT</option><option>AMOLED</option><option>SYSTEM</option><option>AUTO</option></select></label>
+  </fieldset>
+  <fieldset><legend>Capture</legend>
+    <button id="back">Back key</button>
+    <button id="shot">Save screenshot</button>
+    <button id="logs">Show app log</button>
+  </fieldset>
+  <p>Drag to swipe. Hold <b>Shift</b> for a second, mirrored finger (pinch).</p>
+</aside>
+<main>
+  <div id="stage"><canvas id="screen" width="800" height="480"></canvas></div>
+  <div id="status">Not connected</div>
+  <pre id="log"></pre>
+</main>
+<script>
+"use strict";
+const token = location.hash.slice(1);
+const $ = id => document.getElementById(id);
+const canvas = $("screen"), ctx = canvas.getContext("2d");
+
+function log(text, error) {
+  const line = document.createElement("div");
+  line.textContent = new Date().toLocaleTimeString() + "  " + text;
+  if (error) line.className = "error";
+  $("log").prepend(line);
+  while ($("log").childNodes.length > 300) $("log").lastChild.remove();
+}
+
+async function call(body) {
+  const response = await fetch("/", { method: "POST", headers: { "X-Token": token }, body: JSON.stringify(body) });
+  const result = await response.json();
+  if (!response.ok || result.error) throw new Error(result.error || response.status);
+  return result;
+}
+const app = request => call({ action: "app", request });
+const run = work => work().catch(e => log(e.message, true));
+const set = values => app({ t: "set", ...values });
+
+$("launch").onclick = () => run(async () => { await call({ action: "launch" }); log("AutoBridge opened"); });
+function plug() {
+  return run(async () => {
+    await set({ enabled: true, mode: "LEGACY_SIMULATOR", profile: document.querySelector("[data-set=profile]").value });
+    const r = await call({ action: "display", width: $("width").value, height: $("height").value, dpi: $("dpi").value });
+    log("display " + r.display);
+    await new Promise(done => setTimeout(done, 1500));
+    await app({ t: "connect" });
+  });
+}
+$("plug").onclick = plug;
+$("unplug").onclick = () => run(async () => { await call({ action: "unplug" }); log("display removed"); });
+$("size").onchange = () => {
+  if ($("size").value === "custom") return;
+  [$("width").value, $("height").value] = $("size").value.split("x");
+};
+$("rotate").onclick = () => {
+  [$("width").value, $("height").value] = [$("height").value, $("width").value];
+  $("size").value = "custom";
+  plug();
+};
+for (const field of document.querySelectorAll("[data-set]")) {
+  field.onchange = () => run(() => set({ [field.dataset.set]: field.type === "number" ? Number(field.value) : field.value }));
+}
+for (const id of ["preset", "themeMode"]) {
+  $(id).onchange = () => run(() => app({ t: "theme", preset: $("preset").value, mode: $("themeMode").value }));
+}
+$("back").onclick = () => run(() => app({ t: "key", code: "back" }));
+$("logs").onclick = () => run(async () => (await call({ action: "logs" })).lines.forEach(l => log(l)));
+$("shot").onclick = () => run(async () => {
+  const shot = await app({ t: "frame", png: true });
+  const link = document.createElement("a");
+  link.href = `data:${shot.type};base64,${shot.image}`;
+  link.download = `legacylink-${shot.width}x${shot.height}.png`;
+  link.click();
+});
+
+// Mouse to touch. Shift adds a second contact mirrored through the centre.
+let down = false, pending = null, sending = false, lastRoundTrip = 0, lastDispatch = 0;
+function contacts(event, isDown) {
+  const box = canvas.getBoundingClientRect();
+  const x = (event.clientX - box.left) / box.width, y = (event.clientY - box.top) / box.height;
+  const list = [{ id: 0, x, y, down: isDown }];
+  if (event.shiftKey) list.push({ id: 1, x: 1 - x, y: 1 - y, down: isDown });
+  return list;
+}
+// Moves are coalesced to the latest one while a request is in flight; downs and ups are not.
+const queue = [];
+function send(list, move) {
+  if (move && queue.length && queue[queue.length - 1].move) queue.pop();
+  queue.push({ list, move });
+  pump();
+}
+async function pump() {
+  if (sending) return;
+  sending = true;
+  while (queue.length) {
+    const { list, move } = queue.shift();
+    try {
+      const r = await call({ action: "touch", contacts: list });
+      lastRoundTrip = r.roundTripMs; lastDispatch = r.dispatchMs;
+      if (!move) log(`HID ${list.map(c => `#${c.id} ${c.down ? "down" : "up"} ${c.x.toFixed(2)},${c.y.toFixed(2)}`).join("  ")}  ${r.report}`);
+    } catch (e) { log(e.message, true); }
+  }
+  sending = false;
+}
+canvas.onpointerdown = e => { down = true; canvas.setPointerCapture(e.pointerId); send(contacts(e, true)); };
+canvas.onpointermove = e => { if (down) send(contacts(e, true), true); };
+canvas.onpointerup = canvas.onpointercancel = e => { if (down) { down = false; send(contacts(e, false)); } };
+
+// Preview and monitor.
+let frames = 0, fpsAt = performance.now(), previewFps = 0;
+async function preview() {
+  try {
+    const shot = await app({ t: "frame" });
+    const image = new Image();
+    image.src = `data:${shot.type};base64,${shot.image}`;
+    await image.decode();
+    if (canvas.width !== shot.width || canvas.height !== shot.height) { canvas.width = shot.width; canvas.height = shot.height; }
+    ctx.drawImage(image, 0, 0);
+    frames++;
+  } catch (e) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  const now = performance.now();
+  if (now - fpsAt >= 1000) { previewFps = frames * 1000 / (now - fpsAt); frames = 0; fpsAt = now; }
+  setTimeout(preview, 100);
+}
+let seenEvents = "";
+async function monitor() {
+  try {
+    const s = await app({ t: "state" });
+    if (!$("preset").options.length) {
+      for (const name of s.presets) $("preset").add(new Option(name, name));
+      $("preset").value = s.preset; $("themeMode").value = s.themeMode;
+    }
+    $("status").textContent = `${s.status} | window ${s.window || "-"} | app ${s.fps.toFixed(1)} fps, draw ${s.drawMs.toFixed(1)} ms (max ${s.maxDrawMs.toFixed(1)}) `
+      + `| preview ${previewFps.toFixed(1)} fps | input round trip ${lastRoundTrip.toFixed(0)} ms, dispatch ${(lastDispatch || 0).toFixed(1)} ms `
+      + `| CPU ${s.cpu.toFixed(0)}% PSS ${s.memoryMb} MB`;
+    const events = s.events.join("\n");
+    if (events !== seenEvents && s.events.length) log("app event: " + s.events[s.events.length - 1]);
+    seenEvents = events;
+  } catch (e) {
+    $("status").textContent = e.message;
+  }
+  setTimeout(monitor, 1000);
+}
+preview(); monitor();
+</script>
+</body>
+</html>

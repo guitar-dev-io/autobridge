@@ -489,30 +489,7 @@ class CarHomeDashboardScreen(
     )
 
     /** The session's current item as the card draws it. */
-    private fun sessionItem(): ContinueItem? {
-        val player = mediaPlayback.player ?: return null
-        val uri = sessionUri().orEmpty()
-        val title = mediaPlayback.currentTitle
-            ?: uri.takeIf { it.isNotBlank() }?.let { BridgeSource(it).displayHost }
-            ?: return null
-        val source = BridgeSource(uri, title)
-        // The station logo it was queued with counts too, so the radio shows its logo, not a globe.
-        val artworkUri = (player.mediaMetadata.artworkUri?.toString() ?: mediaPlayback.currentArtworkUri)
-            ?.takeIf { it.startsWith("http") }
-        val artwork = HomeDashboardSource.artwork(uri).let { if (artworkUri != null) it.copy(thumbnailUrl = artworkUri) else it }
-        val duration = player.duration.takeIf { it > 0L } ?: 0L
-        val position = player.currentPosition.coerceAtLeast(0L)
-        return ContinueItem(
-            source = source,
-            snapshot = BridgeStore.Snapshot(source, EngineKind.NATIVE, position, System.currentTimeMillis(), duration),
-            title = title,
-            sourceLabel = mediaPlayback.currentArtist
-                ?: if (sessionIsLiveAudio()) carContext.getString(R.string.car_iptv_radio) else HomeDashboardSource.label(carContext, uri),
-            artwork = artwork,
-            positionMs = position,
-            durationMs = duration
-        )
-    }
+    private fun sessionItem(): ContinueItem? = ContinueItem.of(carContext, mediaPlayback)
 
     /**
      * The card's taps while it shows the car browser's page: the buttons act on the page where it

@@ -2313,6 +2313,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     getString(R.string.rear_settings_caption)
                 ) { startActivity(dev.autobridge.rear.wifi.RearScreenSettingsActivity.intent(this)) },
                 dev.autobridge.ui.SettingsLink(
+                    R.drawable.ic_tile_mirror,
+                    getString(R.string.legacy_title),
+                    getString(R.string.legacy_settings_caption)
+                ) { startActivity(dev.autobridge.legacylink.LegacyLinkSettingsActivity.intent(this)) },
+                dev.autobridge.ui.SettingsLink(
                     R.drawable.ic_menu_backup,
                     getString(R.string.backup_title),
                     getString(R.string.backup_settings_caption)
