@@ -9,7 +9,7 @@
     <string name="nav_settings_access_off">Not allowed</string>
     <string name="nav_settings_provider">Navigation app</string>
     <string name="nav_settings_privacy_title">What is read</string>
-    <string name="nav_settings_privacy">Only the Google Maps navigation notification. It is processed on this phone and is not saved or sent anywhere. The widget shows turn information, not the map. If Android blocks the access switch for a sideloaded app, open the app info page and allow restricted settings first.</string>
+    <string name="nav_settings_privacy">Only the Google Maps navigation notification. It is processed on this phone and is not saved or sent anywhere. The widget shows turn information, not the map. If Android blocks the access switch for a sideloaded app, open the app info page and allow restricted settings first. If Google Maps is navigating but the widget keeps waiting, try turning off Live Updates for Maps in Android\'s notification settings.</string>
     <string name="nav_settings_group_layout">Where it appears</string>
     <string name="nav_settings_dashboard">Car Home</string>
     <string name="nav_settings_duo_position">Duo Screen</string>

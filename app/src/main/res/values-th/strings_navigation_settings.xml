@@ -9,7 +9,7 @@
     <string name="nav_settings_access_off">ยังไม่อนุญาต</string>
     <string name="nav_settings_provider">แอปนำทาง</string>
     <string name="nav_settings_privacy_title">อ่านข้อมูลอะไรบ้าง</string>
-    <string name="nav_settings_privacy">อ่านเฉพาะการแจ้งเตือนนำทางของ Google Maps ประมวลผลในโทรศัพท์เครื่องนี้ ไม่บันทึกและไม่ส่งออกไปที่ใด วิดเจ็ตแสดงข้อมูลการเลี้ยว ไม่ใช่แผนที่ หาก Android ปิดกั้นสวิตช์สำหรับแอปที่ติดตั้งเอง ให้เปิดหน้าข้อมูลแอปแล้วอนุญาตการตั้งค่าที่ถูกจำกัดก่อน</string>
+    <string name="nav_settings_privacy">อ่านเฉพาะการแจ้งเตือนนำทางของ Google Maps ประมวลผลในโทรศัพท์เครื่องนี้ ไม่บันทึกและไม่ส่งออกไปที่ใด วิดเจ็ตแสดงข้อมูลการเลี้ยว ไม่ใช่แผนที่ หาก Android ปิดกั้นสวิตช์สำหรับแอปที่ติดตั้งเอง ให้เปิดหน้าข้อมูลแอปแล้วอนุญาตการตั้งค่าที่ถูกจำกัดก่อน หาก Google Maps กำลังนำทางแต่วิดเจ็ตยังรออยู่ ให้ลองปิด Live Updates ของ Maps ในการตั้งค่าการแจ้งเตือนของ Android</string>
     <string name="nav_settings_group_layout">ตำแหน่งที่แสดง</string>
     <string name="nav_settings_dashboard">หน้าแรกบนจอรถ</string>
     <string name="nav_settings_duo_position">จอคู่</string>
