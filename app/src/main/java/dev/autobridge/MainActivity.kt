@@ -1160,6 +1160,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     ) {
                         startActivity(dev.autobridge.navigation.route.NativeNavigationActivity.intent(this@MainActivity))
                     })
+                    add(settingsEntry(
+                        getString(R.string.board_title),
+                        getString(R.string.board_caption),
+                        R.drawable.ic_tile_apps,
+                        accent = design.ACCENT
+                    ) {
+                        startActivity(dev.autobridge.board.WidgetBoardActivity.intent(this@MainActivity))
+                    })
                     addAll(desktopBrowserEntry())
                 }),
                 SettingsGroup(getString(R.string.settings_group_playback_web), listOf(

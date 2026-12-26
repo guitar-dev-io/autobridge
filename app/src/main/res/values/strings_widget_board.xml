@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Widget board and the board on the car screen. -->
+<resources>
+    <string name="board_title">Widget board</string>
+    <string name="board_caption">Arrange your own widgets for the car screen</string>
+    <string name="board_enable">Show the widget board in the car</string>
+    <string name="board_enable_caption">Adds “Widget board” to the car’s More menu. The other car screens stay as they are.</string>
+    <string name="board_help_title">Arranging</string>
+    <string name="board_help">Drag a widget to move it, or onto one of the same size to swap them. Drag the round handle of the selected widget to resize it. The preview uses sample figures.</string>
+    <string name="board_add">Add a widget</string>
+    <string name="board_remove">Remove</string>
+    <string name="board_select_first">Tap a widget first</string>
+    <string name="board_reset">Reset</string>
+    <string name="board_reset_confirm">Replace your arrangement with the starting one?</string>
+    <string name="board_screen">Preview screen size</string>
+    <string name="board_full">There is no room left. Remove or shrink a widget first.</string>
+    <string name="board_empty_car">No widgets yet. Add some on the phone: Settings &gt; Widget board.</string>
+    <string name="board_empty_phone">No widgets yet</string>
+    <string name="board_widget_clock">Clock</string>
+    <string name="board_widget_now_playing">Now Playing</string>
+    <string name="board_widget_navigation">Navigation</string>
+    <string name="board_widget_speed">Speed</string>
+    <string name="board_widget_gauge">Gauge</string>
+    <string name="board_widget_weather">Weather</string>
+    <string name="board_widget_trip">Trip</string>
+    <string name="board_widget_parking">Parking</string>
+    <string name="board_widget_fuel">Fuel economy</string>
+    <string name="board_widget_maintenance">Maintenance</string>
+    <string name="board_widget_system">Phone status</string>
+    <string name="board_widget_shortcut">Shortcut</string>
+    <string name="board_nothing_playing">Nothing playing</string>
+    <string name="board_weather_empty">Set a place on the phone</string>
+    <string name="board_trip_empty">No trip yet</string>
+    <string name="board_fuel_empty">No fill-ups yet</string>
+    <string name="board_navigation_off">Turn on the navigation widget on the phone</string>
+    <string name="board_gauge_unavailable">Not read by this car profile</string>
+    <string name="board_fill_ups">%1$d fill-ups</string>
+    <string name="board_km_per_litre">km/L</string>
+    <string name="board_km_per_kwh">km/kWh</string>
+    <string name="board_sample_title">Sample song</string>
+    <string name="board_sample_artist">Sample artist</string>
+    <string name="board_sample_parking">Level 3, B12</string>
+    <string name="board_sample_maintenance">Engine oil</string>
+    <string name="board_alerts">Warning bar</string>
+    <string name="board_alerts_caption">A bar over the board, only while something is wrong: a reading in the danger range, low fuel, or maintenance past due. Tap it for details.</string>
+</resources>
