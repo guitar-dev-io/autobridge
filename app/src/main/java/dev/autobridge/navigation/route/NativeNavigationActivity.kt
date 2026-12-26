@@ -155,7 +155,24 @@ class NativeNavigationActivity : Activity() {
         }
         note?.let { card(listOf(SettingsUi.captionRow(this, getString(R.string.route_failed), it))) }
         when (state.phase) {
-            SessionPhase.IDLE -> search(card, group)
+            SessionPhase.IDLE -> {
+                NativeNavigation.interrupted.value?.let { trip ->
+                    card(listOf(
+                        SettingsUi.captionRow(this, getString(R.string.route_interrupted), trip.destination.label),
+                        action(getString(R.string.route_resume)) {
+                            scope.launch {
+                                if (!NativeNavigation.resume()) note = getString(R.string.route_no_position)
+                                render()
+                            }
+                        },
+                        action(getString(R.string.route_forget)) {
+                            NativeNavigation.forgetInterrupted()
+                            render()
+                        }
+                    ))
+                }
+                search(card, group)
+            }
             SessionPhase.ROUTING -> card(listOf(
                 SettingsUi.captionRow(this, getString(R.string.route_routing), state.destination?.label.orEmpty()),
                 action(getString(R.string.route_cancel)) { NativeNavigation.stop() }

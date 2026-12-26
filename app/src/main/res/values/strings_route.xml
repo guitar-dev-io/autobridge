@@ -96,4 +96,9 @@
     <string name="route_turn_merge">Merge</string>
     <string name="route_turn_arrive">Arrive at your destination</string>
     <string name="route_turn_onto">%1$s onto %2$s</string>
+    <string name="route_resume">Resume</string>
+    <string name="route_interrupted">Unfinished trip</string>
+    <string name="route_forget">Forget it</string>
+    <string name="route_simulating">Simulated driving (test)</string>
+    <string name="route_off_toast">Turn on AutoBridge navigation in Settings on the phone</string>
 </resources>

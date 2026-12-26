@@ -303,3 +303,22 @@ class SearchAndStyleTest {
         }
     }
 }
+
+class SimulatorTest {
+    @Test
+    fun `a simulated drive stays on the route and arrives`() {
+        val route = route()
+        val drive = RouteSimulator(route)
+        val tracker = RouteProgressTracker(route)
+        var time = 0L
+        var last: RouteProgress? = null
+        while (true) {
+            val fix = drive.next(time) ?: break
+            last = tracker.update(fix)
+            assertFalse(last!!.offRoute)
+            time += 1_000L
+            assertTrue(time < 3_600_000L)
+        }
+        assertTrue(last!!.arrived)
+    }
+}

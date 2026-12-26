@@ -16,8 +16,6 @@ import androidx.car.app.SurfaceContainer
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.Template
-import androidx.car.app.navigation.NavigationManager
-import androidx.car.app.navigation.NavigationManagerCallback
 import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -52,7 +50,6 @@ import kotlinx.coroutines.launch
  */
 class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
     private val appManager = carContext.getCarService(AppManager::class.java)
-    private val navigationManager = carContext.getCarService(NavigationManager::class.java)
     private val texts = NativeTexts(carContext)
     private val scope = MainScope()
     private var watch: Job? = null
@@ -64,7 +61,6 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
     private var area: Rect? = null
     private var surfaceWidth = 0
     private var active = false
-    private var announced = false
 
     init {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -110,7 +106,6 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
             }
 
             override fun onDestroy(owner: LifecycleOwner) {
-                endAnnouncement()
                 scope.cancel()
             }
         })
@@ -120,11 +115,13 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
 
     override fun onGetTemplate(): Template {
         val state = NativeNavigation.session.state.value
-        announce(state.phase == SessionPhase.ACTIVE)
         val actions = ActionStrip.Builder()
             .addAction(icon(R.drawable.ic_car_home) { screenManager.popToRoot() })
         when (state.phase) {
             SessionPhase.IDLE -> if (RouteSettings.current().routingEnabled) {
+                if (NativeNavigation.interrupted.value != null) actions.addAction(titled(R.string.route_resume) {
+                    scope.launch { if (!NativeNavigation.resume()) toast(R.string.route_no_position) }
+                })
                 actions.addAction(titled(R.string.route_destinations) {
                     if (parked()) CarNavigation.open(screenManager, "CarDestinationsScreen") { CarDestinationsScreen(carContext) }
                     else toast(R.string.route_parked_only)
@@ -160,31 +157,6 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
         Action.Builder().setTitle(carContext.getString(res)).setOnClickListener(onClick).build()
 
     private fun toast(res: Int) = CarToast.makeText(carContext, carContext.getString(res), CarToast.LENGTH_LONG).show()
-
-    /** Tells the car this app is the one navigating, so another navigation app steps aside. */
-    private fun announce(guiding: Boolean) {
-        if (guiding == announced) return
-        if (!guiding) return endAnnouncement()
-        runCatching {
-            navigationManager.setNavigationManagerCallback(object : NavigationManagerCallback {
-                override fun onStopNavigation() {
-                    announced = false
-                    NativeNavigation.stop()
-                }
-            })
-            navigationManager.navigationStarted()
-            announced = true
-        }.onFailure { Log.w(TAG, "cannot announce navigation", it) }
-    }
-
-    private fun endAnnouncement() {
-        if (!announced) return
-        announced = false
-        runCatching {
-            navigationManager.navigationEnded()
-            navigationManager.clearNavigationManagerCallback()
-        }
-    }
 
     override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) {
         if (!active || !MirrorSurfaceOwnership.isOwner(this)) return

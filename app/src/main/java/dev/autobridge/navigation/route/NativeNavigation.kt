@@ -8,8 +8,12 @@ import android.util.Log
 import dev.autobridge.BuildConfig
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.navigation.Navigation
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -27,6 +31,18 @@ object NativeNavigation {
     private var voice: TextToSpeech? = null
     private var spoken: String? = null
     private var serviceRunning = false
+    private var simulation: Job? = null
+    private var wasGuiding = false
+
+    private val _autoDrive = MutableStateFlow(false)
+
+    /** Android Auto's test mode: positions are made up along the route, and the screens say so. */
+    val autoDrive: StateFlow<Boolean> = _autoDrive.asStateFlow()
+
+    private val _interrupted = MutableStateFlow<InterruptedTrip?>(null)
+
+    /** A trip that was still running when the app's process ended, offered again, never resumed by itself. */
+    val interrupted: StateFlow<InterruptedTrip?> = _interrupted.asStateFlow()
 
     lateinit var session: NavigationSession
         private set
@@ -50,10 +66,13 @@ object NativeNavigation {
             },
             clock = SystemClock::elapsedRealtime
         )
+        _interrupted.value = TripMemory.read(app)
         scope.launch { session.guidance.collect { Navigation.setNative(it) } }
         scope.launch {
             session.state.collect { state ->
                 followWithService(state.phase == SessionPhase.ACTIVE)
+                remember(state)
+                simulate(state.phase == SessionPhase.ACTIVE && _autoDrive.value)
                 speak(state, texts)
             }
         }
@@ -66,11 +85,65 @@ object NativeNavigation {
                 }
             }
         }
-        scope.launch { LocationFeed.fix.filterNotNull().collect { session.onLocation(it) } }
+        scope.launch { LocationFeed.fix.filterNotNull().collect { if (simulation == null) session.onLocation(it) } }
         scope.launch {
             // Turning the routing flag off ends a trip and gives the widgets back.
             RouteSettings.config.collect { if (!it.routingEnabled && session.state.value.phase != SessionPhase.IDLE) session.stop() }
         }
+    }
+
+    fun setAutoDrive(on: Boolean) {
+        _autoDrive.value = on
+        simulate(on && session.state.value.phase == SessionPhase.ACTIVE)
+    }
+
+    private fun simulate(wanted: Boolean) {
+        if (!wanted) {
+            simulation?.cancel()
+            simulation = null
+            return
+        }
+        if (simulation != null) return
+        simulation = scope.launch {
+            var followed: Route? = null
+            var drive: RouteSimulator? = null
+            while (true) {
+                val route = session.state.value.route ?: break
+                if (route !== followed) {
+                    followed = route
+                    drive = RouteSimulator(route)
+                }
+                drive?.next(SystemClock.elapsedRealtime())?.let(session::onLocation)
+                delay(1_000L)
+            }
+        }
+    }
+
+    /** Keeps the destination of a running trip, so it can be offered again after a restart. */
+    private fun remember(state: SessionState) {
+        if (state.phase == SessionPhase.ACTIVE) {
+            val destination = state.destination ?: return
+            wasGuiding = true
+            _interrupted.value = null
+            if (!_autoDrive.value) TripMemory.save(app, destination, state.remainingWaypoints)
+        } else if (wasGuiding) {
+            // Arrived or stopped on purpose: nothing to offer again.
+            wasGuiding = false
+            TripMemory.clear(app)
+        }
+    }
+
+    /** Plans the interrupted trip again, from here. */
+    suspend fun resume(): Boolean {
+        val trip = _interrupted.value ?: return false
+        val planned = plan(trip.destination, trip.waypoints)
+        if (planned) _interrupted.value = null
+        return planned
+    }
+
+    fun forgetInterrupted() {
+        _interrupted.value = null
+        TripMemory.clear(app)
     }
 
     fun search(): NominatimGeocoder {

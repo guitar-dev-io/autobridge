@@ -19,6 +19,8 @@ class AutoBridgeSession : Session(), CarScreenController.Host {
         const val TAG = "AutoBridgeCarSession"
     }
 
+    private var navigationLink: CarNavigationLink? = null
+
     init {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
@@ -49,6 +51,7 @@ class AutoBridgeSession : Session(), CarScreenController.Host {
                 runCatching { CarDtcAlerts.start(carContext) }
                 // A trip still in progress (the process may have been restarted) keeps its GPS count.
                 runCatching { dev.autobridge.trip.TripGpsTracker.ensure(carContext) }
+                runCatching { navigationLink = CarNavigationLink(carContext).also { it.start() } }
                 dev.autobridge.logging.StructuredLog.i(TAG, "car session connected")
                 ConnectionTimeline.record(ConnectionTimeline.Kind.SESSION_STARTED)
                 CarSessionHistory.markStarted(carContext)
@@ -60,6 +63,8 @@ class AutoBridgeSession : Session(), CarScreenController.Host {
             }
 
             override fun onDestroy(owner: LifecycleOwner) {
+                navigationLink?.stop()
+                navigationLink = null
                 dev.autobridge.breakreminder.BreakReminder.stop()
                 CarDtcAlerts.stop(carContext)
                 dev.autobridge.fuel.CarVehicleData.stop()
@@ -89,6 +94,8 @@ class AutoBridgeSession : Session(), CarScreenController.Host {
         // The combined home is content-bearing on connect (clock, now-playing, vehicle state) and
         // links to the grid launcher, media library and web surfaces, so the head unit is never a
         // blank screen. Back from any child returns here.
+        // "Navigate to ..." from the assistant or another app opens over the home screen.
+        navigateRequest(intent)?.let { query -> carContext.mainExecutor.execute { openNavigation(query) } }
         return try {
             CarHomeDashboardScreen(carContext)
         } catch (error: Throwable) {
@@ -96,6 +103,23 @@ class AutoBridgeSession : Session(), CarScreenController.Host {
             dev.autobridge.logging.StructuredLog.e(TAG, "CarHomeDashboardScreen failed: ${error.message}")
             throw error
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        navigateRequest(intent)?.let(::openNavigation)
+    }
+
+    private fun navigateRequest(intent: Intent): String? =
+        intent.takeIf { it.action == CarContext.ACTION_NAVIGATE }?.data?.toString()
+            ?.let(dev.autobridge.browser.MapsHandoff::destinationFromLink)
+
+    private fun openNavigation(query: String) {
+        if (!dev.autobridge.navigation.route.RouteSettings.current().routingEnabled) {
+            CarToast.makeText(carContext, carContext.getString(dev.autobridge.R.string.route_off_toast), CarToast.LENGTH_LONG).show()
+            return
+        }
+        CarNavigation.open(screens, "CarMapScreen") { CarMapScreen(carContext) }
+        screens.push(CarDestinationsScreen(carContext, query))
     }
 
     // --- CarScreenController.Host: navigation performed via the existing ScreenManager ---

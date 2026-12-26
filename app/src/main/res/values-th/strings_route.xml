@@ -96,4 +96,9 @@
     <string name="route_turn_merge">เข้าร่วมเลน</string>
     <string name="route_turn_arrive">ถึงจุดหมาย</string>
     <string name="route_turn_onto">%1$s เข้าสู่ %2$s</string>
+    <string name="route_resume">นำทางต่อ</string>
+    <string name="route_interrupted">การเดินทางที่ยังไม่จบ</string>
+    <string name="route_forget">ไม่ต้องแล้ว</string>
+    <string name="route_simulating">กำลังจำลองการขับ (ทดสอบ)</string>
+    <string name="route_off_toast">เปิดการนำทางของ AutoBridge ที่ตั้งค่าบนโทรศัพท์ก่อน</string>
 </resources>
