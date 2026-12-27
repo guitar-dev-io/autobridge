@@ -85,8 +85,9 @@ internal class MapPanelFeed(
         val key = "$width:$height:${frame.state.phase}:${System.identityHashCode(route)}:" +
             "%.4f:%.4f:${frame.config.perspective}:${HomeDashboardLook.current().palette.hashCode()}".format(at.lat, at.lon)
         if (key == drawn) return
+        val tiles = MapSource.of(at)
         val density = app.resources.displayMetrics.density
-        val style = JSONObject(MapStyle.build(HomeDashboardLook.current().palette, frame.config.tiles, frame.config.glyphs))
+        val style = JSONObject(MapStyle.build(HomeDashboardLook.current().palette, tiles.tiles, tiles.glyphs))
         val sources = style.getJSONObject("sources")
         RouteGeoJson.sources(frame.state, frame.fix).forEach { (id, data) -> sources.getJSONObject(id).put("data", JSONObject(data)) }
         val camera = CameraPosition.Builder().target(LatLng(at.lat, at.lon)).zoom(15.0)

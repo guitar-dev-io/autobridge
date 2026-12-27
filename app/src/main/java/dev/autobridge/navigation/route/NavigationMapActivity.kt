@@ -25,10 +25,13 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import dev.autobridge.BuildConfig
 import dev.autobridge.R
 import dev.autobridge.car.HomeDashboardLook
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.navigation.Navigation
+import dev.autobridge.navigation.offline.OfflineMapsActivity
+import dev.autobridge.navigation.offline.OfflineStatus
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.dp
 import dev.autobridge.ui.SystemBack
@@ -67,6 +70,7 @@ class NavigationMapActivity : Activity() {
     private var compass: MapGlyph? = null
     private var menu: AlertDialog? = null
     private var statusLine: TextView? = null
+    private var offlineLine: TextView? = null
     private lateinit var speed: TextView
 
     /** Undoes [SystemBack.register]. */
@@ -334,6 +338,7 @@ class NavigationMapActivity : Activity() {
             line.text = status
             line.visibility = if (status == null) View.GONE else View.VISIBLE
         }
+        offlineLine?.text = OfflineStatus.here(this, fix?.point)
         // Until a fix good enough to follow arrives, the whole route's figures stand in.
         val seconds = state.progress?.remainingSec ?: state.route?.durationSec
         val meters = state.progress?.remainingM ?: state.route?.distanceM
@@ -375,6 +380,7 @@ class NavigationMapActivity : Activity() {
     private fun fillSheet(state: SessionState) {
         sheet.removeAllViews()
         tripValues = emptyList()
+        offlineLine = null
         statusLine = line("", muted = true)
         sheet.addView(statusLine)
         state.error?.let { sheet.addView(line(RouteStatus.error(this, it))) }
@@ -387,6 +393,7 @@ class NavigationMapActivity : Activity() {
             }
             SessionPhase.PREVIEW -> {
                 sheet.addView(line(short(state.destination?.label.orEmpty()), title = true))
+                state.route?.let { OfflineStatus.source(this, it) }?.let { sheet.addView(line(it, muted = true)) }
                 add(LinearLayout(this).apply {
                     addView(AutoBridgeDesign.pill(context, getString(R.string.route_start), primary = true) {
                         NativeNavigation.start()
@@ -422,6 +429,11 @@ class NavigationMapActivity : Activity() {
                 found.forEach { place(it) }
             }
             else -> {
+                if (BuildConfig.OFFLINE_ROUTING) {
+                    offlineLine = AutoBridgeDesign.pill(this, "") { startActivity(OfflineMapsActivity.intent(this)) }
+                        .apply { minimumHeight = dp(40) } as TextView
+                    add(offlineLine!!)
+                }
                 NativeNavigation.interrupted.value?.let { trip ->
                     add(AutoBridgeDesign.pill(this, "${getString(R.string.route_resume)} · ${trip.destination.label}", primary = true) {
                         scope.launch {
@@ -603,7 +615,7 @@ class NavigationMapActivity : Activity() {
                 throw error
             } catch (error: RoutingException) {
                 results = null
-                note = RouteStatus.error(this@NavigationMapActivity, error.error)
+                note = RouteStatus.searchError(this@NavigationMapActivity, error.error)
             } finally {
                 searching = false
             }

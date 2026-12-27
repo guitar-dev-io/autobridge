@@ -5,9 +5,10 @@ class RerouteManager(private val minGapMs: Long = 15_000L, private val maxGapMs:
     private var lastMs: Long? = null
     private var failures = 0
 
-    fun mayRequest(now: Long): Boolean {
+    /** [local]: the phone calculates, so there is no server to spare. */
+    fun mayRequest(now: Long, local: Boolean = false): Boolean {
         val last = lastMs ?: return true
-        val gap = (minGapMs shl failures.coerceAtMost(4)).coerceAtMost(maxGapMs)
+        val gap = ((if (local) minGapMs / 3 else minGapMs) shl failures.coerceAtMost(4)).coerceAtMost(maxGapMs)
         return now - last >= gap
     }
 

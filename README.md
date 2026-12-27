@@ -650,6 +650,7 @@ wording and the Data safety answers live in [PLAY_DECLARATIONS.md](PLAY_DECLARAT
 | `BLUETOOTH_SCAN` (`neverForLocation`; `BLUETOOTH`/`BLUETOOTH_ADMIN` up to Android 11, where a scan also needs the location permission) | Settings › Gauges looks for the Bluetooth LE OBD2 adapter (vLinker and similar) so the user can pick it. It is asked when the user taps Connect or Change adapter, scans only while the picker is open, and never derives location / หน้า เกจวัด ค้นหาอะแดปเตอร์ OBD2 แบบ Bluetooth LE (เช่น vLinker) ให้ผู้ใช้เลือก ขอเมื่อกดเชื่อมต่อหรือเปลี่ยนอะแดปเตอร์ สแกนเฉพาะตอนเปิดหน้าเลือก และไม่ใช้หาตำแหน่ง | Tapping Connect / Change adapter in Gauges | Optional |
 | Notification access (`BIND_NOTIFICATION_LISTENER_SERVICE`, special) | The **Navigation widget** (off by default): reads the ongoing navigation notification of Google Maps and draws the next turn, distance, road and ETA on the car screens. Every other app's notification is ignored; nothing is stored, logged or sent off the phone / **วิดเจ็ตนำทาง** (ปิดเป็นค่าเริ่มต้น) อ่านเฉพาะการแจ้งเตือนนำทางของ Google Maps มาแสดงบนจอรถ การแจ้งเตือนของแอปอื่นถูกข้าม ไม่เก็บ ไม่บันทึก log และไม่ส่งออกจากเครื่อง | Settings › Navigation widget › Notification access | Optional |
 | `FOREGROUND_SERVICE_LOCATION` | **AutoBridge navigation** (off by default): keeps GPS running with the phone screen off while a route is being guided, with a notification that has a Stop button. It uses the location permission above and starts only for a trip. Route requests send your position and destination to the Valhalla server **you** set (none is preset); search sends the typed words to the search server; the map downloads tiles from the tile server / **ระบบนำทางของ AutoBridge** (ปิดเป็นค่าเริ่มต้น) ให้ GPS ทำงานต่อเมื่อปิดจอระหว่างนำทาง ตำแหน่งและจุดหมายส่งไปเฉพาะเซิร์ฟเวอร์ Valhalla ที่คุณตั้งเอง | Install time | Navigation only |
+| `FOREGROUND_SERVICE_DATA_SYNC` | **Offline maps**: keeps the download of a region the user pressed Download on running with the app in the background, with a notification that has a Pause button / ดาวน์โหลดแผนที่ออฟไลน์ที่ผู้ใช้กดเองต่อเนื่องเมื่อสลับแอป มีการแจ้งเตือนพร้อมปุ่มหยุดชั่วคราว | Install time | Offline maps only |
 | `BIND_ACCESSIBILITY_SERVICE` (special) | The input path back from the car screen: it performs the taps, swipes and Back/Home that are made on the car display, on the phone. Subscribes to `typeWindowStateChanged` only, reads no screen content, and nothing from it leaves the device. Shizuku is offered first where available; without either, mirroring is view-only / ทางส่งอินพุตกลับจากจอรถ — แตะ/ปัด/Back/Home ที่ทำบนจอรถ ให้ไปเกิดบนมือถือ รับเฉพาะ `typeWindowStateChanged` ไม่อ่านเนื้อหาบนหน้าจอ และไม่มีข้อมูลออกจากเครื่อง ถ้ามี Shizuku จะเสนอ Shizuku ก่อน ถ้าไม่ให้ทั้งคู่ การฉายจอจะเป็นแบบดูได้แต่กดไม่ได้ | Turning on touch control | Touch control only |
 | `WRITE_SETTINGS` (special) | The per-app force-landscape profile, which writes the rotation setting while a quick app is open / โปรไฟล์บังคับแนวนอนต่อแอป ซึ่งต้องเขียนค่าการหมุนจอตอนเปิดแอปนั้น | Turning that profile on | Optional |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Shows Android's "allow background activity" prompt from the car setup screen. Some OEM battery managers (MIUI/HyperOS and similar) kill the mirroring and playback services without it, even though both are declared and started correctly / เรียกกล่อง "อนุญาตให้ทำงานเบื้องหลัง" ของระบบจากหน้าตั้งค่ารถ เพราะตัวจัดการแบตของบางยี่ห้อ (MIUI/HyperOS ฯลฯ) ฆ่าเซอร์วิสฉายจอ/เล่นสื่อ แม้จะประกาศและเริ่มถูกต้องแล้ว | Optional step in car setup | Optional |
@@ -749,6 +750,17 @@ docker run -dt --name valhalla -p 8002:8002 -v "$PWD:/custom_files" ghcr.io/valh
 ```
 
 Then set `http://<computer-ip>:8002` in the app (phone on the same network), or put the server behind HTTPS to use it on the road.
+
+### Offline regions / แผนที่และเส้นทางออฟไลน์
+
+Settings › Map and navigation › Offline maps downloads regions to the phone: road tiles that
+[Valhalla Mobile](https://github.com/Rallista/valhalla-mobile) (MIT) routes on without a connection, and, separately, the
+drawn map. Where a region covers the trip the phone calculates the route; otherwise the server above does. The mode
+(Auto, Offline, Online) is a setting. Place search still needs a connection: offline, choose a saved place, coordinates or
+a point on the map.
+
+There is **no preset region server**. [`tools/offline-regions`](tools/offline-regions/README.md) builds the files from an
+OpenStreetMap extract for any static host. A build with `-Pautobridge.offlineRouting=false` leaves the engine out.
 
 ## Documentation
 

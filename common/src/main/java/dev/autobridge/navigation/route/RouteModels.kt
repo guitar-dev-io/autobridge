@@ -15,13 +15,22 @@ data class RouteManeuver(
     val distanceM: Double = 0.0
 )
 
+enum class RouteSource { ONLINE, OFFLINE }
+
+/** What is being driven, as Valhalla's costing models name it. */
+enum class RouteProfile(val costing: String) { CAR("auto"), MOTORCYCLE("motorcycle"), TRUCK("truck") }
+
 /** A calculated route, in the app's own terms: nothing here belongs to one routing engine. */
 data class Route(
     val points: List<GeoPoint>,
     val maneuvers: List<RouteManeuver>,
     val distanceM: Double,
     val durationSec: Double,
-    val hasToll: Boolean = false
+    val hasToll: Boolean = false,
+    /** What calculated it. A trip keeps asking the same one, see [HybridRoutingProvider]. */
+    val source: RouteSource = RouteSource.ONLINE,
+    /** True when [source] stood in for the one that should have answered. */
+    val fallback: Boolean = false
 ) {
     /** Distance from the start to each point. */
     val cumulativeM: DoubleArray by lazy {
@@ -40,10 +49,20 @@ data class RouteRequest(
     /** Extra routes wanted besides the best one. Ignored when there are [waypoints]. */
     val alternatives: Int = 0,
     /** Direction of travel at [origin], so a reroute does not start with a U-turn. */
-    val headingDeg: Int? = null
+    val headingDeg: Int? = null,
+    val profile: RouteProfile = RouteProfile.CAR,
+    /** What calculated the route being replaced; null for a new trip. */
+    val keep: RouteSource? = null
 )
 
-enum class RoutingError { NOT_CONFIGURED, NETWORK, NO_ROUTE, BAD_RESPONSE, RATE_LIMITED, SERVER }
+enum class RoutingError {
+    NOT_CONFIGURED, NETWORK, NO_ROUTE, BAD_RESPONSE, RATE_LIMITED, SERVER,
+    /** No installed road data covers the trip, and nothing online could answer instead. */
+    NO_OFFLINE_DATA,
+    /** The installed road data cannot be read. */
+    OFFLINE_DAMAGED,
+    TIMEOUT
+}
 
 class RoutingException(val error: RoutingError, message: String? = null) : Exception(message ?: error.name)
 

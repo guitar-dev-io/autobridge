@@ -31,7 +31,14 @@ data class RouteConfig(
     /** A small map over the home screens of the phone and the car while a trip runs. */
     val floatingMap: Boolean = false,
     /** The car home's navigation widget shows a live map under its turn card. */
-    val dashboardMap: Boolean = false
+    val dashboardMap: Boolean = false,
+    val routingMode: RoutingMode = RoutingMode.AUTO,
+    val profile: RouteProfile = RouteProfile.CAR,
+    /** The list of downloadable regions; empty until the user chooses a server, like [endpoint]. */
+    val catalogUrl: String = "",
+    val wifiOnly: Boolean = true,
+    /** Draw from a downloaded map where there is one. */
+    val offlineMap: Boolean = true
 ) {
     companion object {
         const val DEFAULT_GEOCODER = "https://nominatim.openstreetmap.org"
@@ -70,7 +77,12 @@ object RouteSettings {
             saveRecent = p.getBoolean("save_recent", d.saveRecent),
             duoMap = p.getBoolean("duo_map", d.duoMap),
             floatingMap = p.getBoolean("floating_map", d.floatingMap),
-            dashboardMap = p.getBoolean("dashboard_map", d.dashboardMap)
+            dashboardMap = p.getBoolean("dashboard_map", d.dashboardMap),
+            routingMode = RoutingMode.entries.firstOrNull { it.name == p.getString("routing_mode", null) } ?: d.routingMode,
+            profile = RouteProfile.entries.firstOrNull { it.name == p.getString("profile", null) } ?: d.profile,
+            catalogUrl = p.getString("offline_catalog", null) ?: d.catalogUrl,
+            wifiOnly = p.getBoolean("offline_wifi_only", d.wifiOnly),
+            offlineMap = p.getBoolean("offline_map", d.offlineMap)
         )
     }
 
@@ -95,6 +107,11 @@ object RouteSettings {
             putBoolean("duo_map", next.duoMap)
             putBoolean("floating_map", next.floatingMap)
             putBoolean("dashboard_map", next.dashboardMap)
+            putString("routing_mode", next.routingMode.name)
+            putString("profile", next.profile.name)
+            putString("offline_catalog", next.catalogUrl)
+            putBoolean("offline_wifi_only", next.wifiOnly)
+            putBoolean("offline_map", next.offlineMap)
         }
         _config.value = next
     }

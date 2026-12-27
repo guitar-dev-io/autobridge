@@ -1,0 +1,5 @@
+# The tiles must be readable by the Valhalla inside io.github.rallista:valhalla-mobile (3.9.x).
+# Raise the two together, and never build with a newer minor version than the app has.
+pyvalhalla==3.9.1
+osmium>=4.0
+shapely>=2.0

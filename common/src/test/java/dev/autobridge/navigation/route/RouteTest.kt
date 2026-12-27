@@ -60,7 +60,7 @@ private fun tripJson(): JSONObject = JSONObject()
 
 private val RESPONSE = JSONObject().put("trip", tripJson()).toString()
 
-private fun route() = ValhallaRoutingProvider("https://example.test", { _, _ -> 200 to RESPONSE }).parse(RESPONSE).first()
+private fun route() = ValhallaJson.routes(RESPONSE).first()
 
 private object Texts : NavTexts {
     override fun instruction(maneuver: RouteManeuver) = maneuver.kind.name
@@ -89,7 +89,7 @@ class ValhallaTest {
 
     @Test
     fun requestCarriesOptions() {
-        val body = JSONObject(provider.body(RouteRequest(START, END, listOf(CORNER), avoidTolls = true,
+        val body = JSONObject(ValhallaJson.request(RouteRequest(START, END, listOf(CORNER), avoidTolls = true,
             avoidHighways = true, alternatives = 2, headingDeg = 90)))
         assertEquals(3, body.getJSONArray("locations").length())
         assertEquals(90, body.getJSONArray("locations").getJSONObject(0).getInt("heading"))
@@ -97,13 +97,13 @@ class ValhallaTest {
         assertEquals(0, body.getJSONObject("costing_options").getJSONObject("auto").getInt("use_highways"))
         // Valhalla has no alternatives for a route with stops.
         assertFalse(body.has("alternates"))
-        assertEquals(2, JSONObject(provider.body(RouteRequest(START, END, alternatives = 2))).getInt("alternates"))
+        assertEquals(2, JSONObject(ValhallaJson.request(RouteRequest(START, END, alternatives = 2))).getInt("alternates"))
     }
 
     @Test
     fun parsesTripAndAlternates() {
         val both = JSONObject(RESPONSE).put("alternates", JSONArray().put(JSONObject().put("trip", tripJson())))
-        val routes = provider.parse(both.toString())
+        val routes = ValhallaJson.routes(both.toString())
         assertEquals(2, routes.size)
         val route = routes.first()
         assertEquals(2190.0, route.distanceM, 0.1)

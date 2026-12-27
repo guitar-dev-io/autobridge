@@ -37,6 +37,7 @@ class RouteMap(private val context: Context) {
     private var style: Style? = null
     private var styleKey: String? = null
     private var palette: ThemePalette? = null
+    private var source: MapSource? = null
     private val shown = HashMap<String, String>()
     private var framed: Any? = null
     private var session = SessionState()
@@ -110,6 +111,8 @@ class RouteMap(private val context: Context) {
                 listener(GeoPoint(at.latitude, at.longitude))
                 true
             }
+            // Into or out of a downloaded region: the same style over other tiles.
+            ready.addOnCameraIdleListener { palette?.let(::applyStyle) }
             palette?.let { applyStyle(it) }
         }
     }
@@ -117,8 +120,9 @@ class RouteMap(private val context: Context) {
     fun applyStyle(next: ThemePalette) {
         palette = next
         val ready = map ?: return
-        val config = RouteSettings.current()
-        val json = MapStyle.build(next, config.tiles, config.glyphs, threeD && !compact)
+        val from = centre(ready).let { source?.at(it) ?: MapSource.of(it) }
+        source = from
+        val json = MapStyle.build(next, from.tiles, from.glyphs, threeD && !compact)
         if (json == styleKey) return
         styleKey = json
         style = null
@@ -130,6 +134,12 @@ class RouteMap(private val context: Context) {
             framed = null
             render(session, fix)
         }
+    }
+
+    private fun centre(ready: MapLibreMap): GeoPoint {
+        // Before the first camera move the vehicle says better than the start position where the map will be.
+        if (style == null && following) RouteGeoJson.vehicle(session, fix)?.let { return it }
+        return ready.cameraPosition.target?.let { GeoPoint(it.latitude, it.longitude) } ?: GeoPoint(0.0, 0.0)
     }
 
     /** The vehicle as an arrow where its heading is known; the plain dot stays otherwise. */

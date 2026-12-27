@@ -13,15 +13,20 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
+import dev.autobridge.BuildConfig
 import dev.autobridge.R
 import dev.autobridge.browser.MapsHandoff
 import dev.autobridge.i18n.AppLocale
+import dev.autobridge.navigation.offline.OfflineMapsActivity
+import dev.autobridge.navigation.offline.OfflineRegions
+import dev.autobridge.navigation.offline.OfflineStatus
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.SettingsUi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
@@ -93,9 +98,10 @@ class NativeNavigationActivity : Activity() {
         super.onStart()
         watch = scope.launch {
             var shown = ""
-            NativeNavigation.session.state.collect { state ->
-                // Redrawn when the choices change, not as the trip counts down.
-                val key = "${state.phase}:${state.selected}:${state.routes.size}:${state.error}"
+            combine(NativeNavigation.session.state, LocationFeed.fix, OfflineRegions.state) { state, fix, offline ->
+                // Redrawn when the choices change, not as the trip counts down: that would end typing.
+                "${state.phase}:${state.selected}:${state.routes.size}:${state.error}:${fix == null}:${offline.installed.size}"
+            }.collect { key ->
                 if (key != shown) {
                     shown = key
                     render()
@@ -158,6 +164,9 @@ class NativeNavigationActivity : Activity() {
             trip(::card, ::group)
             places(::group)
         }
+        if (BuildConfig.OFFLINE_ROUTING) card(listOf(action(getString(R.string.offline_title), OfflineStatus.here(this, LocationFeed.fix.value?.point)) {
+            startActivity(OfflineMapsActivity.intent(this))
+        }))
         card(listOf(action(getString(R.string.route_settings), if (showSettings) "−" else "+") {
             showSettings = !showSettings
             render()
@@ -204,7 +213,8 @@ class NativeNavigationActivity : Activity() {
             ))
             SessionPhase.PREVIEW -> group(R.string.route_choose, state.routes.mapIndexed { index, route ->
                 val summary = "${texts.duration(route.durationSec)} · ${texts.distance(route.distanceM)}" +
-                    if (route.hasToll) " · ${getString(R.string.route_has_toll)}" else ""
+                    (if (route.hasToll) " · ${getString(R.string.route_has_toll)}" else "") +
+                    OfflineStatus.source(this, route)?.let { " · $it" }.orEmpty()
                 action(summary, if (index == state.selected) "●" else "○") {
                     NativeNavigation.session.select(index)
                 }
@@ -265,7 +275,7 @@ class NativeNavigationActivity : Activity() {
             } catch (error: CancellationException) {
                 throw error
             } catch (error: RoutingException) {
-                note = RouteStatus.error(this@NativeNavigationActivity, error.error)
+                note = RouteStatus.searchError(this@NativeNavigationActivity, error.error)
             }
             render()
         }
@@ -339,6 +349,11 @@ class NativeNavigationActivity : Activity() {
         ))
         card(listOf(SettingsUi.captionRow(this, getString(R.string.route_privacy_title), getString(R.string.route_privacy))))
         group(R.string.route_group_driving, listOf(
+            SettingsUi.segmentRow(this, getString(R.string.route_profile), listOf(
+                RouteProfile.CAR to getString(R.string.route_profile_car),
+                RouteProfile.MOTORCYCLE to getString(R.string.route_profile_motorcycle),
+                RouteProfile.TRUCK to getString(R.string.route_profile_truck)
+            ), config.profile) { chosen -> change { it.copy(profile = chosen) } },
             toggle(R.string.route_avoid_tolls, R.string.route_avoid_caption, config.avoidTolls) { it.copy(avoidTolls = !it.avoidTolls) },
             toggle(R.string.route_avoid_highways, R.string.route_avoid_caption, config.avoidHighways) { it.copy(avoidHighways = !it.avoidHighways) },
             toggle(R.string.route_auto_reroute, R.string.route_auto_reroute_caption, config.autoReroute) { it.copy(autoReroute = !it.autoReroute) },
@@ -360,7 +375,6 @@ class NativeNavigationActivity : Activity() {
                 org.maplibre.android.offline.OfflineManager.getInstance(applicationContext).clearAmbientCache(null)
                 Toast.makeText(this, R.string.route_cache_cleared, Toast.LENGTH_SHORT).show()
             },
-            SettingsUi.captionRow(this, getString(R.string.route_offline), getString(R.string.route_offline_caption)),
         ))
     }
 

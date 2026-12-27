@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!-- Native navigation keeps GPS running with the phone screen off, only while a trip is guided. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- Downloading an offline map region that the user asked for. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Dims the phone at once while the car shows the picture, without the accessibility service. -->
@@ -398,6 +400,9 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity-alias>
+        <activity android:name=".navigation.offline.OfflineMapsActivity" android:exported="false" />
+        <service android:name=".navigation.offline.OfflineDownloadService" android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <service android:name=".navigation.route.NativeNavigationService" android:exported="false"
             android:foregroundServiceType="location" />
 

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="route_title">Map and navigation</string>
-    <string name="route_settings_caption">OpenStreetMap on the car screen, routes from a Valhalla server</string>
+    <string name="route_settings_caption">OpenStreetMap on the car screen, routes from a Valhalla server or the phone itself</string>
     <string name="route_enable_map">Map on the car screen</string>
     <string name="route_enable_map_caption">Your position, with Google Maps turn cards if the navigation widget is on</string>
     <string name="route_enable_routing">AutoBridge navigation (Valhalla)</string>
-    <string name="route_enable_routing_caption">Search, route and turn-by-turn from this app. Needs a routing server.</string>
+    <string name="route_enable_routing_caption">Search, route and turn-by-turn from this app. Needs a routing server or a downloaded region.</string>
     <string name="route_need_location">Allow location to use the map</string>
     <string name="route_settings">Navigation settings</string>
     <string name="route_failed">Could not do that</string>
@@ -47,7 +47,7 @@
     <string name="route_geocoder">Place search server</string>
     <string name="route_tiles">Map tiles</string>
     <string name="route_privacy_title">What is sent where</string>
-    <string name="route_privacy">Route requests send your position and destination to the Valhalla server above. Search sends the words you type and the region you are in, to about ten kilometres, to the search server; the nearby buttons also send the area around you, to about a kilometre, and dropping a pin sends that spot to look up its address. The map downloads tiles for the area shown from the tile server. No track of where you drive is kept.</string>
+    <string name="route_privacy">A route calculated on the phone sends nothing. Other route requests send your position and destination to the Valhalla server above. Search sends the words you type and the region you are in, to about ten kilometres, to the search server; the nearby buttons also send the area around you, to about a kilometre, and dropping a pin sends that spot to look up its address. The map downloads tiles for the area shown from the tile server. No track of where you drive is kept.</string>
     <string name="route_group_driving">Route</string>
     <string name="route_avoid_tolls">Avoid tolls</string>
     <string name="route_avoid_highways">Avoid highways</string>
@@ -67,9 +67,7 @@
     <string name="route_save_recent_caption">Off also clears the list</string>
     <string name="route_clear_cache">Clear the map cache</string>
     <string name="route_cache_cleared">Map cache cleared</string>
-    <string name="route_offline">Offline maps</string>
-    <string name="route_offline_caption">Not available. Routing and search need a connection; only recently viewed map areas stay cached.</string>
-    <string name="route_error_not_configured">Set the routing server in navigation settings</string>
+    <string name="route_error_not_configured">Set a routing server, or download an offline region</string>
     <string name="route_error_network">No connection to the server</string>
     <string name="route_error_no_route">No route found</string>
     <string name="route_error_bad_response">The server’s answer could not be read</string>

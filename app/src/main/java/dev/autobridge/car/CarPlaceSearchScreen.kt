@@ -43,7 +43,7 @@ class CarPlaceSearchScreen(carContext: CarContext) : Screen(carContext) {
                 found = NativeNavigation.search().search(text, LocationFeed.fix.value?.point)
             } catch (error: RoutingException) {
                 found = emptyList()
-                failure = RouteStatus.error(carContext, error.error)
+                failure = RouteStatus.searchError(carContext, error.error)
             }
             running = null
             invalidate()

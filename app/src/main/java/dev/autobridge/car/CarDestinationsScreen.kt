@@ -51,7 +51,7 @@ class CarDestinationsScreen(
                 }
             } catch (error: RoutingException) {
                 found = emptyList()
-                failure = RouteStatus.error(carContext, error.error)
+                failure = RouteStatus.searchError(carContext, error.error)
             }
             invalidate()
         }

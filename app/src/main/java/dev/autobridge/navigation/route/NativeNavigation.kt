@@ -11,6 +11,7 @@ import dev.autobridge.BuildConfig
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.navigation.NavMap
 import dev.autobridge.navigation.Navigation
+import dev.autobridge.navigation.offline.OfflineRegions
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
@@ -29,7 +30,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 object NativeNavigation {
     private val scope = MainScope()
     private lateinit var app: Context
-    private lateinit var http: HttpClient
+    internal lateinit var http: HttpClient
+        private set
     private var geocoder: Pair<String, NominatimGeocoder>? = null
     private var voice: TextToSpeech? = null
     private var spoken: String? = null
@@ -53,6 +55,7 @@ object NativeNavigation {
     fun install(context: Context) {
         app = context.applicationContext
         RouteSettings.restore(app)
+        OfflineRegions.install(app)
         NavMap.open = { host -> MapPanelFeed(host) }
         // Identifies the app, as the OpenStreetMap services' usage policies require.
         http = UrlConnectionClient("AutoBridge/${BuildConfig.VERSION_NAME} (Android navigation)")
@@ -61,14 +64,16 @@ object NativeNavigation {
             scope,
             provider = {
                 val config = RouteSettings.current()
-                ValhallaRoutingProvider(if (config.routingEnabled) config.endpoint else "", http)
+                val server = ValhallaRoutingProvider(if (config.routingEnabled) config.endpoint else "", http)
+                HybridRoutingProvider(config.routingMode, OfflineRegions.router, server)
             },
             texts = texts,
             options = {
                 val c = RouteSettings.current()
-                RouteOptions(c.avoidTolls, c.avoidHighways, c.autoReroute)
+                RouteOptions(c.avoidTolls, c.avoidHighways, c.autoReroute, c.profile)
             },
-            clock = SystemClock::elapsedRealtime
+            clock = SystemClock::elapsedRealtime,
+            matcher = { OfflineRegions.router }
         )
         _interrupted.value = TripMemory.read(app)
         scope.launch { session.guidance.collect { Navigation.setNative(it) } }

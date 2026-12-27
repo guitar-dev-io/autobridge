@@ -54,7 +54,8 @@ interface NavTexts {
 }
 
 /** Options that may change between requests. */
-data class RouteOptions(val avoidTolls: Boolean = false, val avoidHighways: Boolean = false, val autoReroute: Boolean = true)
+data class RouteOptions(val avoidTolls: Boolean = false, val avoidHighways: Boolean = false, val autoReroute: Boolean = true,
+    val profile: RouteProfile = RouteProfile.CAR)
 
 /**
  * The one native navigation session: every surface reads [state] and [guidance]. Call it from the
@@ -65,7 +66,9 @@ class NavigationSession(
     private val provider: () -> RoutingProvider,
     private val texts: NavTexts,
     private val options: () -> RouteOptions,
-    private val clock: () -> Long
+    private val clock: () -> Long,
+    /** Puts a reroute's start on the road being driven; null leaves the raw position. */
+    private val matcher: () -> RoadMatcher? = { null }
 ) {
     private val _state = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -80,6 +83,7 @@ class NavigationSession(
     private var request: Job? = null
     private var lastFixMs: Long? = null
     private var lastFix: LocationFix? = null
+    private val trace = ArrayDeque<LocationFix>()
 
     /** Calculates routes and waits in preview; [start] begins guidance. */
     fun plan(origin: GeoPoint, destination: Destination, waypoints: List<Destination> = emptyList()) {
@@ -90,7 +94,7 @@ class NavigationSession(
             try {
                 val routes = provider().route(
                     RouteRequest(origin, destination.point, waypoints.map { it.point },
-                        chosen.avoidTolls, chosen.avoidHighways, alternatives = 2)
+                        chosen.avoidTolls, chosen.avoidHighways, alternatives = 2, profile = chosen.profile)
                 )
                 if (routes.isEmpty()) throw RoutingException(RoutingError.NO_ROUTE)
                 set(_state.value.copy(phase = SessionPhase.PREVIEW, routes = routes, selected = 0))
@@ -126,6 +130,7 @@ class NavigationSession(
         request = null
         tracker = null
         lastFixMs = null
+        trace.clear()
         set(SessionState())
     }
 
@@ -135,6 +140,8 @@ class NavigationSession(
         if (now.phase != SessionPhase.ACTIVE) return
         val progress = tracker?.update(fix) ?: return
         lastFixMs = fix.timeMs
+        trace.addLast(fix)
+        if (trace.size > TRACE_FIXES) trace.removeFirst()
         if (progress.arrived) {
             request?.cancel()
             set(now.copy(phase = SessionPhase.ARRIVED, progress = progress, rerouting = false, gpsLost = false))
@@ -145,7 +152,7 @@ class NavigationSession(
         if (now.rerouting && !progress.offRoute) request?.cancel()
         set(now.copy(progress = progress, gpsLost = false, rerouting = stillRerouting,
             error = if (progress.offRoute) now.error else null))
-        if (progress.offRoute && options().autoReroute && request?.isActive != true && reroute.mayRequest(fix.timeMs)) {
+        if (progress.offRoute && options().autoReroute && request?.isActive != true && reroute.mayRequest(fix.timeMs, now.route?.source == RouteSource.OFFLINE)) {
             recalculate(fix)
         }
     }
@@ -168,9 +175,10 @@ class NavigationSession(
         set(now.copy(rerouting = true, error = null))
         request = scope.launch {
             try {
+                val from = matcher()?.match(trace.toList(), chosen.profile) ?: fix
                 val routes = provider().route(
-                    RouteRequest(fix.point, destination.point, remaining.map { it.point }, chosen.avoidTolls,
-                        chosen.avoidHighways, headingDeg = fix.bearingDeg?.toInt())
+                    RouteRequest(from.point, destination.point, remaining.map { it.point }, chosen.avoidTolls,
+                        chosen.avoidHighways, headingDeg = fix.bearingDeg?.toInt(), profile = chosen.profile, keep = route.source)
                 )
                 val next = routes.firstOrNull() ?: throw RoutingException(RoutingError.NO_ROUTE)
                 reroute.onSuccess()
@@ -224,6 +232,7 @@ class NavigationSession(
 
     companion object {
         const val GPS_LOST_MS = 10_000L
+        private const val TRACE_FIXES = 10
 
         /** Steps a driver reads calmly, and fewer redraws: 10 m near, coarser far away. */
         fun rounded(meters: Double): Double {
