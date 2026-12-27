@@ -140,6 +140,9 @@ class NativeNavigationActivity : Activity() {
         fun card(rows: List<View>) = add(SettingsUi.card(this, rows))
         fun group(title: Int, rows: List<View>) = add(SettingsUi.group(this, getString(title), rows))
 
+        if (config.mapEnabled || config.routingEnabled) card(listOf(action(getString(R.string.route_open_map)) {
+            startActivity(NavigationMapActivity.intent(this))
+        }))
         card(listOf(
             toggle(R.string.route_enable_map, R.string.route_enable_map_caption, config.mapEnabled) { it.copy(mapEnabled = !it.mapEnabled) },
             toggle(R.string.route_enable_routing, R.string.route_enable_routing_caption, config.routingEnabled) { it.copy(routingEnabled = !it.routingEnabled) },
@@ -257,7 +260,7 @@ class NativeNavigationActivity : Activity() {
         note = null
         scope.launch {
             try {
-                results = NativeNavigation.search().search(text)
+                results = NativeNavigation.search().search(text, LocationFeed.fix.value?.point)
                 if (results.isEmpty()) note = getString(R.string.route_no_results)
             } catch (error: CancellationException) {
                 throw error
@@ -342,6 +345,8 @@ class NativeNavigationActivity : Activity() {
             toggle(R.string.route_voice, R.string.route_voice_caption, config.voice) { it.copy(voice = !it.voice) },
         ))
         group(R.string.route_group_map, listOf(
+            toggle(R.string.route_floating, R.string.route_floating_caption, config.floatingMap) { it.copy(floatingMap = !it.floatingMap) },
+            toggle(R.string.route_dashboard_map, R.string.route_dashboard_map_caption, config.dashboardMap) { it.copy(dashboardMap = !it.dashboardMap) },
             toggle(R.string.route_duo_map, R.string.route_duo_map_caption, config.duoMap) { it.copy(duoMap = !it.duoMap) },
             toggle(R.string.route_heading_up, R.string.route_heading_up_caption, config.headingUp) { it.copy(headingUp = !it.headingUp) },
             toggle(R.string.route_perspective, R.string.route_perspective_caption, config.perspective) { it.copy(perspective = !it.perspective) },

@@ -381,6 +381,13 @@
             </intent-filter>
         </activity>
         <activity android:name=".navigation.route.RouteMapPickerActivity" android:exported="false" />
+        <!-- The map-first screen. It keeps its one map across rotation and picture-in-picture. -->
+        <activity android:name=".navigation.route.NavigationMapActivity" android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.navmap"
+            android:supportsPictureInPicture="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="adjustNothing" />
         <!-- A place shared as text. Enabled only while routing is switched on. -->
         <activity-alias android:name=".navigation.route.NavigateShare" android:enabled="false" android:exported="true"
             android:label="@string/route_share_label"

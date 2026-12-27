@@ -193,7 +193,8 @@ internal class WidgetBoardRenderer(private val context: Context) {
         text.textSize = size
         text.color = color
         val wide = text.measureText(value)
-        if (wide > box.width && wide > 0f) text.textSize = size * (box.width / wide).coerceAtLeast(minShrink)
+        // Glyph widths do not scale exactly with the size: aim a little inside, or the last letters are cut.
+        if (wide > box.width && wide > 0f) text.textSize = size * (box.width * FIT_MARGIN / wide).coerceAtLeast(minShrink)
         val shown = TextUtils.ellipsize(value, text, box.width.coerceAtLeast(0f), TextUtils.TruncateAt.END).toString()
         val metrics = text.fontMetrics
         val baseline = top + size * 0.6f - (metrics.ascent + metrics.descent) / 2f
@@ -330,6 +331,7 @@ internal class WidgetBoardRenderer(private val context: Context) {
         const val MARGIN_DP = 6f
         private const val MIN_SHRINK = 0.7f
         private const val MIN_VALUE_SHRINK = 0.35f
+        private const val FIT_MARGIN = 0.96f
         private const val SHORT_CARD_DP = 72f
         private const val MILES_PER_KM = 0.621371f
 

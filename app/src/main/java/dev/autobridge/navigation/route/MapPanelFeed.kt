@@ -27,7 +27,11 @@ import kotlin.coroutines.resume
  * Pictures of the map for Duo Screen's panel, redrawn when the vehicle has moved and no more than
  * once every few seconds. It costs nothing while the Duo Screen map is switched off.
  */
-internal class MapPanelFeed(context: Context) : NavMap.Feed {
+internal class MapPanelFeed(
+    context: Context,
+    /** Which switch the picture's user is behind: Duo Screen's panel, or the floating map. */
+    private val enabled: (RouteConfig) -> Boolean = { it.mapEnabled && it.duoMap }
+) : NavMap.Feed {
     private val app = context.applicationContext
     private val scope = MainScope()
     private val size = MutableStateFlow(0 to 0)
@@ -45,7 +49,7 @@ internal class MapPanelFeed(context: Context) : NavMap.Feed {
                     wanted, config, state, fix, _ -> Frame(wanted, config, state, fix)
             // Conflated, not "latest": a position a second must not cancel a picture half drawn.
             }.conflate().collect { frame ->
-                val on = frame.config.mapEnabled && frame.config.duoMap && frame.size.first > 0
+                val on = enabled(frame.config) && frame.size.first > 0
                 locate(on)
                 if (!on) {
                     if (latest != null) publish(null)
@@ -79,7 +83,7 @@ internal class MapPanelFeed(context: Context) : NavMap.Feed {
         val route = frame.state.route
         // About ten metres: standing still draws nothing.
         val key = "$width:$height:${frame.state.phase}:${System.identityHashCode(route)}:" +
-            "%.4f:%.4f:${HomeDashboardLook.current().palette.hashCode()}".format(at.lat, at.lon)
+            "%.4f:%.4f:${frame.config.perspective}:${HomeDashboardLook.current().palette.hashCode()}".format(at.lat, at.lon)
         if (key == drawn) return
         val density = app.resources.displayMetrics.density
         val style = JSONObject(MapStyle.build(HomeDashboardLook.current().palette, frame.config.tiles, frame.config.glyphs))
@@ -88,6 +92,8 @@ internal class MapPanelFeed(context: Context) : NavMap.Feed {
         val camera = CameraPosition.Builder().target(LatLng(at.lat, at.lon)).zoom(15.0)
         val heading = frame.state.progress?.bearingDeg ?: frame.fix?.bearingDeg?.takeIf { (frame.fix.speedMps ?: 0f) >= 1.5f }
         camera.bearing(if (frame.config.headingUp) heading?.toDouble() ?: 0.0 else 0.0)
+        // Tilted like the main map; buildings stay flat, which a picture this small reads better.
+        camera.tilt(if (frame.config.perspective && frame.state.guiding) 45.0 else 0.0)
         val picture = runCatching {
             MapLibre.getInstance(app)
             val options = MapSnapshotter.Options((width / density).toInt().coerceAtLeast(1), (height / density).toInt().coerceAtLeast(1))

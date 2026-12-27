@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /** What the session puts on the map, as the contents of [MapStyle]'s sources. */
 internal object RouteGeoJson {
-    fun sources(state: SessionState, position: LocationFix?): Map<String, String> {
+    fun sources(state: SessionState, position: LocationFix?, pin: GeoPoint? = null): Map<String, String> {
         val route = state.route
         val progress = state.progress.takeIf { state.guiding }
         val ahead: List<GeoPoint>
@@ -20,9 +20,15 @@ internal object RouteGeoJson {
         }
         val markers = JSONArray()
         state.destination?.let { markers.put(marker(it.point, "destination")) }
+        // A place picked but not yet routed to.
+        pin?.takeIf { state.destination == null }?.let { markers.put(marker(it, "destination")) }
         state.waypoints.forEach { markers.put(marker(it.point, "stop")) }
         if (route != null && state.phase == SessionPhase.PREVIEW) markers.put(marker(route.points.first(), "start"))
-        vehicle(state, position)?.let { markers.put(marker(it, "vehicle")) }
+        vehicle(state, position)?.let { at ->
+            val vehicle = marker(at, "vehicle")
+            heading(state, position)?.let { vehicle.getJSONObject("properties").put("bearing", it.toDouble()) }
+            markers.put(vehicle)
+        }
         return mapOf(
             MapStyle.ROUTE_SOURCE to lines(listOf(ahead)),
             MapStyle.DONE_SOURCE to lines(listOf(done)),
@@ -30,6 +36,11 @@ internal object RouteGeoJson {
             MapStyle.MARKER_SOURCE to collection(markers)
         )
     }
+
+    /** Which way the vehicle points; null when standing still off a route, where GPS cannot say. */
+    fun heading(state: SessionState, position: LocationFix?): Float? =
+        state.progress.takeIf { state.guiding }?.bearingDeg
+            ?: position?.bearingDeg?.takeIf { (position.speedMps ?: 0f) >= 1.5f }
 
     /** Where the vehicle is drawn: on the route while guided, else where GPS says. */
     fun vehicle(state: SessionState, position: LocationFix?): GeoPoint? =

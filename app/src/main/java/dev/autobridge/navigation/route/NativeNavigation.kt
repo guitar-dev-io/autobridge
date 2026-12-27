@@ -89,7 +89,7 @@ object NativeNavigation {
                 }
             }
         }
-        scope.launch { LocationFeed.fix.filterNotNull().collect { if (simulation == null) session.onLocation(it) } }
+        scope.launch { LocationFeed.fix.filterNotNull().collect { if (simulation == null && !it.coarse) session.onLocation(it) } }
         scope.launch { RouteSettings.config.map { it.routingEnabled }.distinctUntilChanged().collect(::offerShare) }
         scope.launch {
             // Turning the routing flag off ends a trip and gives the widgets back.
@@ -169,12 +169,19 @@ object NativeNavigation {
         return NominatimGeocoder(endpoint, http, language).also { geocoder = endpoint to it }
     }
 
-    /** A current position, waiting briefly for GPS; null without permission or a fix. */
+    /**
+     * A current position, waiting briefly for GPS and settling for a close enough network one;
+     * null without permission or either.
+     */
     suspend fun currentPosition(): GeoPoint? {
-        LocationFeed.fix.value?.let { return it.point }
+        LocationFeed.fix.value?.takeIf { !it.coarse }?.let { return it.point }
         LocationFeed.acquire(app)
         return try {
-            withTimeoutOrNull(FIX_WAIT_MS) { LocationFeed.fix.filterNotNull().first().point }
+            val rough = LocationFeed.fix.value?.let(FixChooser::canStartFrom) == true
+            val gps = withTimeoutOrNull(if (rough) GPS_PREFERRED_MS else FIX_WAIT_MS) {
+                LocationFeed.fix.filterNotNull().first { !it.coarse }
+            }
+            (gps ?: LocationFeed.fix.value?.takeIf(FixChooser::canStartFrom))?.point
         } finally {
             LocationFeed.release(app)
         }
@@ -249,4 +256,5 @@ object NativeNavigation {
 
     private const val ARRIVED_FOR_MS = 30_000L
     private const val FIX_WAIT_MS = 10_000L
+    private const val GPS_PREFERRED_MS = 3_000L
 }

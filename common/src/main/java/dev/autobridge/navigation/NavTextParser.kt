@@ -67,7 +67,7 @@ object NavTextParser {
     }
 
     private val FILLER = Regex(
-        "\\b(eta|arrival|arrive|arriving|at|in|left|remaining|about|to go|drive)\\b|เวลาถึงโดยประมาณ|เวลาถึง|ถึงเวลา|ถึงเมื่อ|ถึง|ประมาณ|เหลืออีก|เหลือ|อีก|น\\.",
+        "\\b(eta|arrival|arrive|arriving|at|in|left|remaining|about|to go|drive)\\b|เวลาถึงโดยประมาณ|เวลาถึง|ถึงเวลา|ถึงเมื่อ|ไปถึง|ถึง|ประมาณ|เหลืออีก|เหลือ|อีก|น\\.",
         RegexOption.IGNORE_CASE
     )
 
@@ -90,14 +90,14 @@ object NavTextParser {
         "turn right|make a right|เลี้ยวขวา" to Maneuver.TURN_RIGHT,
         "take (?:the )?exit|take exit|ใช้ทางออก|ออกทางออก" to Maneuver.EXIT,
         "merge|เข้าร่วม|บรรจบ" to Maneuver.MERGE,
-        "continue straight|go straight|continue on|continue onto|ตรงไป|ตรงต่อไป|ขับต่อไป" to Maneuver.STRAIGHT,
+        "continue straight|go straight|continue on|continue onto|ตรงไป|ตรงต่อไป|ขับต่อไป|head toward|มุ่งหน้า|มุ่งสู่" to Maneuver.STRAIGHT,
         "destination|จุดหมาย|ปลายทาง" to Maneuver.DESTINATION
     ).map { Regex(it.first, RegexOption.IGNORE_CASE) to it.second }
 
     private val EXIT_NUMBER = Regex("(?:take the |the )?(\\d{1,2})(?:st|nd|rd|th) exit|ทางออกที่\\s?(\\d{1,2})", RegexOption.IGNORE_CASE)
 
     private val ROAD_AFTER = Regex(
-        "(?:\\bonto\\b|\\btowards?\\b|\\bcontinue on\\b|\\bstay on\\b|\\bon\\b(?! the (?:left|right))|เข้าสู่|เข้าถนน|ไปยัง|ไปทาง|มุ่งหน้าสู่|บน(?=\\s|ถนน|ทาง|ซอย))\\s*(.+)$",
+        "(?:\\bonto\\b|\\btowards?\\b|\\bcontinue on\\b|\\bstay on\\b|\\bon\\b(?! the (?:left|right))|เข้าสู่|เข้าถนน|ไปยัง|ไปทาง|มุ่งหน้าสู่|มุ่งสู่|บน(?=\\s|ถนน|ทาง|ซอย))\\s*(.+)$",
         RegexOption.IGNORE_CASE
     )
     private val ROAD_NAMED = Regex("(?:ถนน|ซอย|ซ\\.|ถ\\.|ทางหลวง|สะพาน|แยก)\\s?.+$")

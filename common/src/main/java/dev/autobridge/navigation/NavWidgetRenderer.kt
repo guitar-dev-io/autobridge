@@ -277,7 +277,8 @@ class NavWidgetRenderer(private val context: Context) {
      * The maneuver chip: the provider's own picture when there is one (it is what Maps itself
      * shows), else an arrow drawn for the maneuver read from the text, else a neutral dot.
      */
-    private fun drawArrow(canvas: Canvas, box: RectF, info: NavInfo, theme: NavWidgetTheme) {
+    /** The manoeuvre arrow on its chip, for screens that lay out the words themselves. */
+    fun drawArrow(canvas: Canvas, box: RectF, info: NavInfo, theme: NavWidgetTheme) {
         val p = theme.palette
         val (chip, ink) = when (theme.iconStyle) {
             IconStyle.ACCENT -> p.accent to p.onAccent

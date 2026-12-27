@@ -340,6 +340,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
         if (currentScreen == PhoneScreen.MIRROR_SETTINGS) showPhoneScreen(PhoneScreen.MIRROR_SETTINGS, force = true)
     }
 
+    private var floatingMap: dev.autobridge.navigation.route.FloatingMapView? = null
+
+    override fun onStart() {
+        super.onStart()
+        floatingMap = dev.autobridge.navigation.route.FloatingMapView.attach(this)
+    }
+
     override fun onPause() {
         statusHandler.removeCallbacks(refreshStatusRunnable)
         super.onPause()
@@ -348,6 +355,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
     override fun onStop() {
         // Going to the background mid-sentence releases the microphone.
         voiceSession.stop()
+        dev.autobridge.navigation.route.FloatingMapView.detach(floatingMap)
+        floatingMap = null
         super.onStop()
     }
 

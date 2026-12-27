@@ -12,23 +12,32 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The one GPS subscription for the map and the navigation session: registered while anything holds
- * it, removed when the last holder lets go. Main thread only.
+ * The one location subscription for the map and the navigation session: registered while anything
+ * holds it, removed when the last holder lets go. GPS, with the network's rough position until GPS
+ * answers or while it is silent. Main thread only.
  */
 object LocationFeed {
     private val _fix = MutableStateFlow<LocationFix?>(null)
     val fix: StateFlow<LocationFix?> = _fix.asStateFlow()
 
+    private val chooser = FixChooser()
     private var holders = 0
     private var listener: LocationListener? = null
 
     fun permitted(context: Context) =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** False when location is switched off for the whole phone. */
+    fun enabled(context: Context): Boolean {
+        val manager = context.applicationContext.getSystemService(LocationManager::class.java) ?: return true
+        return runCatching { LocationManagerCompat.isLocationEnabled(manager) }.getOrDefault(true)
+    }
 
     /** Every call must be paired with a [release]. */
     fun acquire(context: Context) {
@@ -49,6 +58,7 @@ object LocationFeed {
         listener = null
         // An old position must not be mistaken for the current one later.
         _fix.value = null
+        chooser.reset()
     }
 
     @SuppressLint("MissingPermission") // Checked by permitted().
@@ -57,7 +67,8 @@ object LocationFeed {
         val manager = context.getSystemService(LocationManager::class.java) ?: return
         val next = object : LocationListener {
             override fun onLocationChanged(location: Location) {
-                _fix.value = fixOf(location)
+                val next = fixOf(location)
+                if (chooser.accept(next)) _fix.value = next
             }
 
             @Deprecated("Deprecated in API 29, kept for older providers")
@@ -69,6 +80,10 @@ object LocationFeed {
             manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, next, Looper.getMainLooper())
             listener = next
         }.onFailure { Log.w("AutoBridgeRoute", "location updates refused", it) }
+        // Some phones and cars have no network provider; GPS alone is then enough.
+        if (listener != null) runCatching {
+            manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, NETWORK_EVERY_MS, 0f, next, Looper.getMainLooper())
+        }.onFailure { Log.i("AutoBridgeRoute", "no network position: ${it.message}") }
     }
 
     private fun fixOf(location: Location) = LocationFix(
@@ -76,6 +91,9 @@ object LocationFeed {
         accuracyM = location.accuracy.takeIf { location.hasAccuracy() },
         bearingDeg = location.bearing.takeIf { location.hasBearing() },
         speedMps = location.speed.takeIf { location.hasSpeed() },
-        timeMs = SystemClock.elapsedRealtime()
+        timeMs = SystemClock.elapsedRealtime(),
+        coarse = location.provider == LocationManager.NETWORK_PROVIDER
     )
+
+    private const val NETWORK_EVERY_MS = 5_000L
 }

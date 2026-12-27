@@ -12,7 +12,14 @@ import dev.autobridge.navigation.Navigation
 import dev.autobridge.navigation.NavigationAccess
 import dev.autobridge.navigation.NavigationWidget
 import kotlinx.coroutines.flow.combine
+import android.graphics.Paint
 import android.graphics.Rect
+import dev.autobridge.navigation.route.FloatingMap
+import dev.autobridge.navigation.route.MapPanelFeed
+import dev.autobridge.navigation.route.NativeNavigation
+import dev.autobridge.navigation.route.RouteSettings
+import dev.autobridge.safety.SafetyEnforcement
+import dev.autobridge.safety.ParkingStateStore
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -111,8 +118,15 @@ class CarHomeDashboardScreen(
     private var scroll = 0f
     /** The navigation widget's share of the screen while a trip runs; see [navSplit]. */
     private val navRenderer by lazy { NavWidgetRenderer(carContext) }
+    private val floatingMap by lazy { FloatingMap(carContext, "car") { renderMenu() } }
+    private var floatingFeed: MapPanelFeed? = null
+    private var widgetFeed: MapPanelFeed? = null
+    private var widgetWatch: Job? = null
+    /** Where the navigation widget was last drawn; a tap there opens the full map. */
+    private var widgetArea: NavRect? = null
     private var navArea: NavRect? = null
     private var navWatch: Job? = null
+    private var floatingWatch: Job? = null
     private var pressed: HomeHit? = null
     private var active = false
 
@@ -216,6 +230,14 @@ class CarHomeDashboardScreen(
                 navWatch = scope.launch {
                     combine(Navigation.state, NavSettings.config) { _, _ -> }.collect { renderMenu() }
                 }
+                val widget = MapPanelFeed(carContext) { it.mapEnabled && it.dashboardMap }
+                widgetFeed = widget
+                widgetWatch = scope.launch { widget.changes.collect { renderMenu() } }
+                val feed = MapPanelFeed(carContext) { it.mapEnabled && it.floatingMap }
+                floatingFeed = feed
+                floatingWatch = scope.launch {
+                    combine(feed.changes, RouteSettings.config, NativeNavigation.session.state) { _, _, _ -> }.collect { renderMenu() }
+                }
                 statusWatch = scope.launch {
                     while (isActive) {
                         delay(STATUS_REFRESH_MS)
@@ -248,6 +270,14 @@ class CarHomeDashboardScreen(
                 cardsWatch = null
                 navWatch?.cancel()
                 navWatch = null
+                floatingWatch?.cancel()
+                floatingWatch = null
+                floatingFeed?.close()
+                floatingFeed = null
+                widgetWatch?.cancel()
+                widgetWatch = null
+                widgetFeed?.close()
+                widgetFeed = null
                 statusWatch?.cancel()
                 statusWatch = null
                 vehicleWatch?.cancel()
@@ -346,6 +376,29 @@ class CarHomeDashboardScreen(
 
     override fun onClick(x: Float, y: Float) {
         if (!active || !MirrorSurfaceOwnership.isOwner(this) || pressed != null) return
+        // The floating map is on top, so it is asked first.
+        val floating = floatingMap.hit(x, y)
+        if (floating != FloatingMap.Hit.NONE) {
+            if (floating == FloatingMap.Hit.OPEN) {
+                releaseSurface()
+                CarNavigation.open(screenManager, "CarMapScreen") { CarMapScreen(carContext) }
+            } else {
+                // Moving and resizing wait for a parked car; closing and folding do not.
+                val adjusts = floating == FloatingMap.Hit.MOVE || floating == FloatingMap.Hit.SIZE
+                if (adjusts && !SafetyEnforcement.gateParked(ParkingStateStore.isParked)) {
+                    CarToast.makeText(carContext, carContext.getString(R.string.route_parked_only), CarToast.LENGTH_SHORT).show()
+                } else floatingMap.apply(floating)
+            }
+            return
+        }
+        val tapped = widgetArea
+        if (tapped != null && RouteSettings.current().mapEnabled &&
+            x >= tapped.left && x < tapped.right && y >= tapped.top && y < tapped.bottom
+        ) {
+            releaseSurface()
+            CarNavigation.open(screenManager, "CarMapScreen") { CarMapScreen(carContext) }
+            return
+        }
         val layout = dashboardLayout ?: return
         val hit = layout.hit(x, y, scroll) ?: return
         when (hit.region) {
@@ -853,12 +906,37 @@ class CarHomeDashboardScreen(
                 ),
                 thumbnails
             )
-            nav.widget?.let { rect ->
+            widgetArea = nav.widget
+            var mapInWidget = false
+            val rect = nav.widget
+            if (rect == null) widgetFeed?.picture(0, 0)
+            else {
+                val picture = widgetFeed?.picture(rect.width, rect.height)
+                var card: NavRect = rect
+                if (picture != null) {
+                    mapInWidget = true
+                    canvas.drawBitmap(picture, null, Rect(rect.left, rect.top, rect.right, rect.bottom), null)
+                    card = NavRect(rect.left, rect.top, rect.width, (rect.height * 0.45f).toInt())
+                    val credit = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = look.palette.text
+                        textSize = 9 * density
+                        setShadowLayer(2 * density, 0f, 0f, look.palette.background)
+                    }
+                    val room = rect.width - 8 * density
+                    credit.textSize *= minOf(1f, room / credit.measureText(widgetFeed?.attribution.orEmpty()))
+                    canvas.drawText(widgetFeed?.attribution.orEmpty(), rect.left + 4 * density, rect.bottom - 4 * density, credit)
+                }
                 navRenderer.draw(
-                    canvas, rect, Navigation.state.value, NavSettings.current(), NavigationWidget.theme(look),
+                    canvas, card, Navigation.state.value, NavSettings.current(), NavigationWidget.theme(look),
                     density, NavVariant.DUO
                 )
             }
+            val free = safeArea()
+            // One small map at a time.
+            if (!mapInWidget) floatingMap.draw(
+                canvas, Rect(free.left.toInt(), free.top.toInt(), free.right.toInt(), free.bottom.toInt()),
+                density, floatingFeed?.let { it::picture }
+            )
         }
     }
 

@@ -16,9 +16,13 @@ object RouteStatus {
         }
     )
 
-    fun line(context: Context, texts: NavTexts, state: SessionState, hasFix: Boolean): String? = when {
+    fun line(context: Context, texts: NavTexts, state: SessionState, fix: LocationFix?): String? = when {
         !LocationFeed.permitted(context) -> context.getString(R.string.route_need_location)
         NativeNavigation.autoDrive.value && state.phase == SessionPhase.ACTIVE -> context.getString(R.string.route_simulating)
+        !LocationFeed.enabled(context) -> context.getString(R.string.route_location_off)
+        // Never had GPS on this trip: it is being waited for, not lost.
+        state.gpsLost && state.progress == null ->
+            context.getString(if (fix == null) R.string.route_waiting_gps else R.string.route_approximate)
         state.gpsLost -> context.getString(R.string.route_gps_lost)
         state.error != null -> error(context, state.error!!)
         state.phase == SessionPhase.ROUTING -> context.getString(R.string.route_routing)
@@ -28,7 +32,8 @@ object RouteStatus {
         }
         state.rerouting -> context.getString(R.string.route_rerouting)
         state.progress?.offRoute == true -> context.getString(R.string.route_off_route)
-        !hasFix -> context.getString(R.string.route_waiting_gps)
+        fix == null -> context.getString(R.string.route_waiting_gps)
+        fix.coarse -> context.getString(R.string.route_approximate)
         else -> null
     }
 }

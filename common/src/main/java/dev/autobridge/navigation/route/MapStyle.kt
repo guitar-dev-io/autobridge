@@ -15,30 +15,41 @@ object MapStyle {
     const val MARKER_SOURCE = "ab-markers"
     const val ATTRIBUTION = "© OpenMapTiles © OpenStreetMap contributors · OpenFreeMap"
 
-    fun build(palette: ThemePalette, tilesUrl: String, glyphsUrl: String): String {
+    /** [buildings3d] raises buildings by the heights the tiles carry; otherwise they are flat footprints. */
+    fun build(palette: ThemePalette, tilesUrl: String, glyphsUrl: String, buildings3d: Boolean = false): String {
         val land = palette.background
-        val ground = mix(palette.background, palette.cardFill, 0.6f)
+        val ground = mix(palette.background, palette.cardFill, 0.9f)
+        val green = mix(palette.background, palette.good, 0.16f)
         val water = mix(palette.background, palette.accent, 0.22f)
-        val minor = mix(palette.background, palette.textSecondary, 0.28f)
-        val major = mix(palette.background, palette.textSecondary, 0.48f)
+        val minor = mix(palette.background, palette.textSecondary, 0.46f)
+        val major = mix(palette.background, palette.textSecondary, 0.70f)
         val highway = mix(palette.textSecondary, palette.accent, 0.35f)
 
         val layers = JSONArray()
         layers.put(JSONObject().put("id", "background").put("type", "background")
             .put("paint", JSONObject().put("background-color", css(land))))
         layers.put(fill("park", "landcover", ground))
+        layers.put(fill("park-area", "park", green))
         layers.put(fill("landuse", "landuse", ground))
         layers.put(fill("water", "water", water))
-        layers.put(road("road-minor", listOf("minor", "service", "track"), minor, 0.6, 7.0))
+        layers.put(road("road-minor", listOf("minor", "service", "track"), minor, 0.8, 8.0))
         layers.put(road("road-main", listOf("tertiary", "secondary", "primary", "trunk"), major, 1.2, 12.0))
         layers.put(road("road-highway", listOf("motorway"), highway, 1.6, 15.0))
+        // Under the route, so a tall block never hides the way.
+        layers.put(buildings(mix(palette.background, palette.textSecondary, 0.22f), buildings3d))
 
         layers.put(line("route-alternate", ALTERNATE_SOURCE, mix(palette.background, palette.accent, 0.45f), 5.0))
         layers.put(line("route-done", DONE_SOURCE, mix(palette.background, palette.textSecondary, 0.6f), 8.0))
-        layers.put(line("route-casing", ROUTE_SOURCE, palette.onAccent, 11.0))
+        // A soft glow round the way ahead, then its edge, then the line itself.
+        layers.put(line("route-glow", ROUTE_SOURCE, palette.accent, 22.0).also {
+            it.getJSONObject("paint").put("line-opacity", 0.35).put("line-blur", 8)
+        })
+        layers.put(line("route-casing", ROUTE_SOURCE, mix(palette.accent, palette.text, 0.55f), 12.0))
         layers.put(line("route", ROUTE_SOURCE, palette.accent, 8.0))
 
-        layers.put(label("road-label", "transportation_name", 12.0, palette.textSecondary, land, "line", 13.0))
+        layers.put(label("road-label", "transportation_name", 14.0, palette.text, land, "line", 13.0))
+        // Parks carry their own names, written in the green they are drawn with.
+        layers.put(label("park-label", "park", 12.0, mix(palette.good, palette.text, 0.35f), land, "point", 13.0))
         layers.put(label("place-label", "place", 14.0, palette.text, land, "point", 3.0))
 
         layers.put(JSONObject().put("id", "markers").put("type", "circle").put("source", MARKER_SOURCE)
@@ -62,6 +73,18 @@ object MapStyle {
     private fun fill(id: String, sourceLayer: String, color: Int) = JSONObject()
         .put("id", id).put("type", "fill").put("source", "openmaptiles").put("source-layer", sourceLayer)
         .put("paint", JSONObject().put("fill-color", css(color)))
+
+    private fun buildings(color: Int, raised: Boolean): JSONObject {
+        val layer = JSONObject().put("id", "buildings").put("source", "openmaptiles").put("source-layer", "building")
+        if (!raised) return layer.put("type", "fill").put("minzoom", 15)
+            .put("paint", JSONObject().put("fill-color", css(color)).put("fill-opacity", 0.6))
+        fun property(name: String) = JSONArray().put("coalesce").put(JSONArray().put("get").put(name)).put(0)
+        return layer.put("type", "fill-extrusion").put("minzoom", 14.5)
+            .put("filter", JSONArray().put("!=").put(JSONArray().put("get").put("hide_3d")).put(true))
+            .put("paint", JSONObject().put("fill-extrusion-color", css(color)).put("fill-extrusion-opacity", 0.8)
+                .put("fill-extrusion-height", property("render_height"))
+                .put("fill-extrusion-base", property("render_min_height")))
+    }
 
     private fun zoomWidth(near: Double, far: Double) = JSONArray().put("interpolate")
         .put(JSONArray().put("exponential").put(1.4)).put(JSONArray().put("zoom"))

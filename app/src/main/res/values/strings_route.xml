@@ -33,7 +33,9 @@
     <string name="route_saved_places">Saved places</string>
     <string name="route_destinations">Places</string>
     <string name="route_no_places">Save places on the phone first</string>
-    <string name="route_no_position">No GPS position yet. Check location permission on the phone.</string>
+    <string name="route_no_position">No position yet. Check location on the phone, or move to open sky.</string>
+    <string name="route_location_off">Location is off on the phone</string>
+    <string name="route_approximate">Approximate position, waiting for GPS</string>
     <string name="route_parked_only">Available when parked</string>
     <string name="route_map_failed">The map could not be shown on this car screen</string>
     <string name="route_group_server">Servers</string>
@@ -45,7 +47,7 @@
     <string name="route_geocoder">Place search server</string>
     <string name="route_tiles">Map tiles</string>
     <string name="route_privacy_title">What is sent where</string>
-    <string name="route_privacy">Route requests send your position and destination to the Valhalla server above. Search sends the words you type to the search server. The map downloads tiles for the area shown from the tile server. No track of where you drive is kept.</string>
+    <string name="route_privacy">Route requests send your position and destination to the Valhalla server above. Search sends the words you type and the region you are in, to about ten kilometres, to the search server; the nearby buttons also send the area around you, to about a kilometre, and dropping a pin sends that spot to look up its address. The map downloads tiles for the area shown from the tile server. No track of where you drive is kept.</string>
     <string name="route_group_driving">Route</string>
     <string name="route_avoid_tolls">Avoid tolls</string>
     <string name="route_avoid_highways">Avoid highways</string>
@@ -107,4 +109,27 @@
     <string name="route_duo_map">Map in Duo Screen</string>
     <string name="route_duo_map_caption">A map that refreshes every few seconds in the navigation panel. Needs the map above and the Duo Screen panel in the widget settings</string>
     <string name="route_share_label">Navigate with AutoBridge</string>
+    <string name="route_open_map">Open the map</string>
+    <string name="route_arrives">arrive %1$s</string>
+    <string name="route_then">Then: %1$s</string>
+    <string name="route_speed_kmh">%1$d km/h</string>
+    <string name="route_searching">Searching…</string>
+    <string name="route_overview">Overview</string>
+    <string name="route_layers">Layers</string>
+    <string name="route_pip">Floating</string>
+    <string name="route_floating">Floating map</string>
+    <string name="route_floating_caption">A small map over the home screens of the phone and the car during a trip</string>
+    <string name="route_dashboard_map">Map on the car home</string>
+    <string name="route_dashboard_map_caption">A live map under the turn card of the home screen\'s navigation widget</string>
+    <string name="route_end">End</string>
+    <string name="route_near_fuel">Fuel</string>
+    <string name="route_near_charging">EV charging</string>
+    <string name="route_near_parking">Parking</string>
+    <string name="route_near_food">Food</string>
+    <string name="route_near_cafe">Coffee</string>
+    <string name="route_search_places">Search for a place</string>
+    <string name="route_search_short">Search</string>
+    <string name="route_search_press">Type a name or address, then press Search</string>
+    <string name="route_dropped_pin">Dropped pin</string>
+    <string name="route_next_option">Other route</string>
 </resources>

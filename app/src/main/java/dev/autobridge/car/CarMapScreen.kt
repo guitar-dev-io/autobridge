@@ -1,5 +1,6 @@
 package dev.autobridge.car
 
+import androidx.car.app.versioning.CarAppApiLevels
 import android.app.Presentation
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
@@ -20,8 +21,10 @@ import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import dev.autobridge.R
+import dev.autobridge.display.CarSurfaceCanvas
 import dev.autobridge.mirror.MirrorSurfaceOwnership
 import dev.autobridge.navigation.NavRect
+import dev.autobridge.navigation.route.Destination
 import dev.autobridge.navigation.NavSettings
 import dev.autobridge.navigation.Navigation
 import dev.autobridge.navigation.route.LocationFeed
@@ -90,6 +93,9 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
                         while (true) {
                             delay(2_000L)
                             NativeNavigation.session.tick()
+                            // Location switched off or on sends no position to redraw by.
+                            val line = RouteStatus.line(carContext, texts, NativeNavigation.session.state.value, LocationFeed.fix.value)
+                            if (overlay != null && line != overlay?.status) refresh()
                         }
                     }
                 }
@@ -122,20 +128,21 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
                 if (NativeNavigation.interrupted.value != null) actions.addAction(titled(R.string.route_resume) {
                     scope.launch { if (!NativeNavigation.resume()) toast(R.string.route_no_position) }
                 })
-                actions.addAction(titled(R.string.route_destinations) {
+                actions.addAction(titled(R.string.route_search_short) {
                     if (parked()) CarNavigation.open(screenManager, "CarDestinationsScreen") { CarDestinationsScreen(carContext) }
                     else toast(R.string.route_parked_only)
                 })
             }
             SessionPhase.PREVIEW -> {
                 actions.addAction(titled(R.string.route_start) { NativeNavigation.start() })
-                if (state.routes.size > 1) actions.addAction(icon(R.drawable.ic_menu_navigation) {
+                if (state.routes.size > 1) actions.addAction(titled(R.string.route_next_option) {
                     if (parked()) {
                         NativeNavigation.session.select((state.selected + 1) % state.routes.size)
                         invalidate()
                     } else toast(R.string.route_parked_only)
                 })
-                actions.addAction(icon(R.drawable.ic_browser_close) { NativeNavigation.stop() })
+                // Kept on screen with the others, or Start would move under the finger when it came back.
+                actions.addAction(icon(R.drawable.ic_browser_close, keep = true) { NativeNavigation.stop() })
             }
             else -> actions.addAction(titled(R.string.route_stop) { NativeNavigation.stop() })
         }
@@ -143,18 +150,30 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
             .addAction(Action.PAN)
             .addAction(icon(R.drawable.ic_browser_add) { map?.zoomBy(1.0) })
             .addAction(icon(R.drawable.ic_browser_remove) { map?.zoomBy(-1.0) })
-            .addAction(icon(R.drawable.ic_menu_navigation) { map?.recenter() })
+            .addAction(icon(R.drawable.ic_menu_navigation) {
+                map?.let {
+                    if (it.following && NativeNavigation.session.state.value.phase == SessionPhase.ACTIVE) it.overview()
+                    else it.recenter()
+                }
+            })
         return NavigationTemplate.Builder()
             .setActionStrip(actions.build())
             .setMapActionStrip(mapActions.build())
             .build()
     }
 
-    private fun icon(res: Int, onClick: () -> Unit) =
-        Action.Builder().setIcon(CarIcons.of(carContext, res)).setOnClickListener(onClick).build()
+    private fun icon(res: Int, keep: Boolean = false, onClick: () -> Unit) =
+        Action.Builder().setIcon(CarIcons.of(carContext, res)).setOnClickListener(onClick)
+            .apply { if (keep) persist() }.build()
 
+    /** What to do next stays on screen: the host fades the rest of the strip away after a while. */
     private fun titled(res: Int, onClick: () -> Unit) =
-        Action.Builder().setTitle(carContext.getString(res)).setOnClickListener(onClick).build()
+        Action.Builder().setTitle(carContext.getString(res)).setOnClickListener(onClick)
+            .apply { persist() }.build()
+
+    private fun Action.Builder.persist() {
+        if (carContext.carAppApiLevel >= CarAppApiLevels.LEVEL_5) setFlags(Action.FLAG_IS_PERSISTENT)
+    }
 
     private fun toast(res: Int) = CarToast.makeText(carContext, carContext.getString(res), CarToast.LENGTH_LONG).show()
 
@@ -167,6 +186,7 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
 
     private fun show(surface: Surface, width: Int, height: Int, dpi: Int) {
         if (width <= 0 || height <= 0 || !surface.isValid) return
+        CarSurfaceCanvas.cancelDeferred()
         runCatching {
             val virtual = carContext.getSystemService(DisplayManager::class.java).createVirtualDisplay(
                 "AutoBridgeMap", width, height, if (dpi > 0) dpi else 160, surface,
@@ -201,7 +221,15 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
         val visible = area
         val safe = visible?.let { NavRect(it.left, it.top, it.width(), it.height()) }
         over.safeArea = safe
-        over.status = RouteStatus.line(carContext, texts, state, fix != null)
+        over.status = RouteStatus.line(carContext, texts, state, fix)
+        over.then = state.progress?.takeIf { state.phase == SessionPhase.ACTIVE && !state.gpsLost && !it.offRoute }
+            ?.then?.let { carContext.getString(R.string.route_then, texts.instruction(it)) }
+        over.waiting = state.route?.takeIf { state.phase == SessionPhase.ACTIVE && state.gpsLost }?.let {
+            // What was left when GPS went quiet, or the whole route when it never came.
+            val seconds = state.progress?.remainingSec ?: it.durationSec
+            val metres = state.progress?.remainingM ?: it.distanceM
+            state.destination?.label.orEmpty().substringBefore(", ") to "${texts.duration(seconds)} \u00b7 ${texts.distance(metres)}"
+        }
         over.invalidate()
         routeMap.applyStyle(HomeDashboardLook.current().palette)
         val card = over.cardWidth(surfaceWidth)
@@ -215,7 +243,10 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
         overlay = null
         runCatching { presentation?.dismiss() }
         presentation = null
-        runCatching { display?.release() }
+        display?.let {
+            runCatching { it.release() }
+            CarSurfaceCanvas.producerReleased()
+        }
         display = null
     }
 
@@ -227,6 +258,19 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
         if (!active || !MirrorSurfaceOwnership.isOwner(this)) return
         area = Rect(visibleArea)
         refresh()
+    }
+
+    /** A tap picks the route under it, or with no route offers to go to that spot. */
+    override fun onClick(x: Float, y: Float) {
+        val phase = NativeNavigation.session.state.value.phase
+        if (phase == SessionPhase.PREVIEW && parked()) map?.pickRouteAt(x, y)
+        if (phase != SessionPhase.IDLE) return
+        if (!RouteSettings.current().routingEnabled) return
+        if (!parked()) return toast(R.string.route_parked_only)
+        val point = map?.pointAt(x, y) ?: return
+        val name = carContext.getString(R.string.route_dropped_pin)
+        val label = "$name, %.5f, %.5f".format(java.util.Locale.US, point.lat, point.lon)
+        screenManager.push(CarPlaceScreen(carContext, Destination(point, label), lookUp = true))
     }
 
     override fun onScroll(distanceX: Float, distanceY: Float) {

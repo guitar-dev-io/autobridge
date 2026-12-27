@@ -30,6 +30,21 @@ class NavTextParserTest {
         assertEquals("17:45 น.", info.etaText)
     }
 
+    @Test fun thaiArrivalAsMapsPostsIt() {
+        val info = parse("เลี้ยวขวา เข้าสู่ ซ. ลาดพร้าว 126", "ไปถึง 02:03 น.")!!
+        assertEquals("02:03 น.", info.etaText)
+    }
+
+    // The first step of a trip has a road and an arrival time, but no turn or distance yet.
+    @Test fun headTowardStepIsShownAsStraightAhead() {
+        for (title in listOf("Head toward ซ. ลาดพร้าว 126", "มุ่งหน้าไปยัง ซ. ลาดพร้าว 126", "มุ่งสู่ ซ. ลาดพร้าว 126")) {
+            val info = parse(title, "ไปถึง 02:08 น.")!!
+            assertEquals(title, Maneuver.STRAIGHT, info.maneuver)
+            assertEquals(title, "ซ. ลาดพร้าว 126", info.roadName)
+            assertEquals(title, "02:08 น.", info.etaText)
+        }
+    }
+
     @Test fun maneuvers() {
         mapOf(
             "Continue straight" to Maneuver.STRAIGHT, "ตรงไป" to Maneuver.STRAIGHT,

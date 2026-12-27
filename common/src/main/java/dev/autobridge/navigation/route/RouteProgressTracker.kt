@@ -39,7 +39,9 @@ data class RouteProgress(
     val distanceToNextM: Double,
     val bearingDeg: Float,
     val offRoute: Boolean,
-    val arrived: Boolean
+    val arrived: Boolean,
+    /** The instruction after [next], for a "then" line. */
+    val then: RouteManeuver? = null
 )
 
 /** Turns location fixes into progress along one [route]. Not thread safe. */
@@ -80,7 +82,8 @@ class RouteProgressTracker(val route: Route, private val matcher: MapMatchingPro
         return RouteProgress(
             position = if (onRoute) match.point else fix.point,
             segment = segment, traveledM = along, remainingM = remaining, remainingSec = seconds,
-            next = next, distanceToNextM = toNext, bearingDeg = heading, offRoute = offRoute, arrived = arrived
+            next = next, distanceToNextM = toNext, bearingDeg = heading, offRoute = offRoute, arrived = arrived,
+            then = if (nextIndex >= 0) route.maneuvers.getOrNull(nextIndex + 1) else null
         )
     }
 

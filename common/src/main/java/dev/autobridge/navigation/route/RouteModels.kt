@@ -71,5 +71,7 @@ data class LocationFix(
     val accuracyM: Float? = null,
     val bearingDeg: Float? = null,
     val speedMps: Float? = null,
-    val timeMs: Long = 0L
+    val timeMs: Long = 0L,
+    /** From cell towers and Wi-Fi, not GPS: good enough to show where one is, not to guide by. */
+    val coarse: Boolean = false
 )

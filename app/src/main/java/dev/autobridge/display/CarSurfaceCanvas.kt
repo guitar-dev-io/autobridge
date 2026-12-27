@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Surface
 import androidx.core.content.edit
 import dev.autobridge.logging.StructuredLog
@@ -76,12 +77,47 @@ object CarSurfaceCanvas {
     private val main = Handler(Looper.getMainLooper())
 
     /**
+     * How long a released virtual display may still be connected to the host surface. It is let go
+     * by SurfaceFlinger after `release()` has returned (about 20ms later on a Xiaomi 17), and a
+     * hardware frame drawn in between aborts the process with `getFrame() called on a context with
+     * no surface`.
+     */
+    private const val HANDOVER_MS = 300L
+
+    private var releasedAt = -HANDOVER_MS
+    private var deferred: Runnable? = null
+
+    /** Call on the main thread after releasing a virtual display that rendered into the host surface. */
+    fun producerReleased() {
+        releasedAt = SystemClock.uptimeMillis()
+    }
+
+    /** Call before connecting another producer, so that a waiting frame does not land on top of it. */
+    fun cancelDeferred() {
+        deferred?.let(main::removeCallbacks)
+        deferred = null
+    }
+
+    /**
      * Draws one frame onto [surface] and posts it.
+     *
+     * Just after [producerReleased] the frame is drawn a moment later, and a newer call replaces it.
      *
      * @return false when no canvas could be locked at all, which is the normal outcome when the
      *   host has taken the surface back; the caller simply skips the frame.
      */
     fun draw(context: Context, surface: Surface, block: (Canvas) -> Unit): Boolean {
+        cancelDeferred()
+        val wait = releasedAt + HANDOVER_MS - SystemClock.uptimeMillis()
+        if (wait > 0) {
+            val later = Runnable {
+                deferred = null
+                if (surface.isValid) draw(context, surface, block)
+            }
+            deferred = later
+            main.postDelayed(later, wait)
+            return true
+        }
         val mode = mode(context)
         // Which branch produced the canvas, recorded here rather than read back from
         // Canvas.isHardwareAccelerated: the canary has to key off what was actually called.

@@ -275,6 +275,7 @@ class SearchAndStyleTest {
         val geocoder = NominatimGeocoder("", { _, _ -> error("no request expected") }, "th")
         assertEquals(GeoPoint(13.7563, 100.5018), geocoder.search(" 13.7563, 100.5018 ").single().point)
         assertNull(NominatimGeocoder.coordinates("95, 100"))
+        assertEquals(GeoPoint(13.7466, 100.5347), NominatimGeocoder.coordinates("13.7466,100.5347(Siam)"))
     }
 
     @Test
@@ -320,5 +321,87 @@ class SimulatorTest {
             assertTrue(time < 3_600_000L)
         }
         assertTrue(last!!.arrived)
+    }
+}
+
+class FixChooserTest {
+    private fun fix(at: Long, coarse: Boolean, accuracy: Float? = 30f) =
+        LocationFix(GeoPoint(13.7, 100.5), accuracy, null, null, at, coarse)
+
+    @Test fun networkPositionIsUsedOnlyWhileGpsIsSilent() {
+        val chooser = FixChooser()
+        assertTrue(chooser.accept(fix(0, coarse = true)))
+        assertTrue(chooser.accept(fix(1_000, coarse = false)))
+        assertFalse(chooser.accept(fix(5_000, coarse = true)))
+        assertTrue(chooser.accept(fix(1_000 + NavigationSession.GPS_LOST_MS, coarse = true)))
+    }
+
+    @Test fun routeStartsFromANetworkPositionOnlyWhenItIsClose() {
+        assertTrue(FixChooser.canStartFrom(fix(0, coarse = true, accuracy = 40f)))
+        assertFalse(FixChooser.canStartFrom(fix(0, coarse = true, accuracy = 800f)))
+        assertFalse(FixChooser.canStartFrom(fix(0, coarse = true, accuracy = null)))
+        assertTrue(FixChooser.canStartFrom(fix(0, coarse = false, accuracy = null)))
+    }
+}
+
+class FloatingWindowTest {
+    private val area = FloatingWindow.Box(0, 50, 1000, 600)
+
+    @Test fun staysInsideTheFreeAreaInEveryCornerAndSize() {
+        for (corner in FloatingState.Corner.entries) for (large in listOf(false, true)) for (mini in listOf(false, true)) {
+            val box = FloatingWindow.place(area, FloatingState(corner, large, mini), margin = 10, minimizedSide = 64)
+            assertTrue(box.left >= area.left && box.right <= area.right)
+            assertTrue(box.top >= area.top && box.bottom <= area.bottom)
+        }
+    }
+
+    @Test fun snapsToTheNearestCornerAndRemembersIt() {
+        assertEquals(FloatingState.Corner.TOP_START, FloatingWindow.snap(area, 100f, 100f))
+        assertEquals(FloatingState.Corner.BOTTOM_END, FloatingWindow.snap(area, 900f, 600f))
+        val state = FloatingState(FloatingState.Corner.TOP_END, large = true)
+        assertEquals(state, FloatingState.decode(state.encode()))
+        assertEquals(FloatingState(), FloatingState.decode("nonsense"))
+    }
+}
+
+class RoutePickTest {
+    private fun route(vararg points: GeoPoint) = Route(points.toList(), emptyList(), 0.0, 0.0, false)
+
+    @Test fun tapChoosesTheNearestRouteOrNone() {
+        val west = route(GeoPoint(13.70, 100.50), GeoPoint(13.80, 100.50))
+        val east = route(GeoPoint(13.70, 100.52), GeoPoint(13.80, 100.52))
+        assertEquals(1, RoutePick.nearest(listOf(west, east), GeoPoint(13.75, 100.5195), 200.0))
+        assertNull(RoutePick.nearest(listOf(west, east), GeoPoint(13.75, 100.51), 200.0))
+    }
+
+    @Test fun nearbySearchSendsOnlyTheRoughArea() {
+        var asked = ""
+        val geocoder = NominatimGeocoder("https://geo.test", { url, _ -> asked = url; 200 to "[]" }, "th")
+        kotlinx.coroutines.runBlocking { geocoder.nearby("fuel", GeoPoint(13.816234, 100.560178)) }
+        assertTrue(asked, asked.contains("viewbox=100.51,13.87,100.61,13.77") && asked.contains("bounded=1"))
+        assertTrue(!asked.contains("13.816"))
+    }
+
+    @Test fun reverseLookupReadsOneObjectAndNothing() {
+        val answer = """{"lat":"13.81","lon":"100.56","display_name":"Some Road, Bangkok"}"""
+        val found = NominatimGeocoder("https://geo.test", { _, _ -> 200 to answer }, "th")
+        val nothing = NominatimGeocoder("https://geo.test", { _, _ -> 200 to """{"error":"Unable to geocode"}""" }, "th")
+        kotlinx.coroutines.runBlocking {
+            assertEquals("Some Road, Bangkok", found.reverse(GeoPoint(13.81, 100.56))?.label)
+            assertNull(nothing.reverse(GeoPoint(0.0, 0.0)))
+        }
+    }
+
+    @Test fun typedSearchPrefersTheRegionAndSendsOnlyThat() {
+        val asked = mutableListOf<String>()
+        val geocoder = NominatimGeocoder("https://geo.test", { url, _ ->
+            asked += url
+            200 to if ("bounded=1" in url) """[{"lat":"13.74","lon":"100.53","display_name":"Siam, Bangkok"}]"""
+            else """[{"lat":"14.8","lon":"100.8","display_name":"Thailand"}]"""
+        }, "th")
+        val found = kotlinx.coroutines.runBlocking { geocoder.search("siam", GeoPoint(13.816234, 100.560178)) }
+        assertEquals(listOf("Siam, Bangkok", "Thailand"), found.map { it.label })
+        assertEquals(2, asked.size)
+        asked.forEach { assertTrue(it, "viewbox=100.10,14.30,101.10,13.30" in it && "816" !in it) }
     }
 }

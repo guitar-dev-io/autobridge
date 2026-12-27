@@ -34,10 +34,32 @@ class MapOverlayView(context: Context) : View(context) {
     var status: String? = null
         set(value) { if (field != value) { field = value; invalidate() } }
 
+    /** "Then: turn left", under the guidance card; null when there is no turn after the next. */
+    var then: String? = null
+        set(value) { if (field != value) { field = value; invalidate() } }
+
+    /**
+     * Where a started route goes and how long it is, while there is no GPS to guide by. Shown small
+     * in place of the guidance card, which would be a large box with nothing to say.
+     */
+    var waiting: Pair<String, String>? = null
+        set(value) { if (field != value) { field = value; invalidate() } }
+
     /** Width of the guidance card for a view this wide; zero while there is no trip to show. */
     fun cardWidth(viewWidth: Int): Int =
-        if (Navigation.widgetsOn(NavSettings.current()) && Navigation.state.value.showsTrip) (viewWidth * CARD_SHARE).toInt()
+        if (waiting != null) 0
+        else if (Navigation.widgetsOn(NavSettings.current()) && Navigation.state.value.showsTrip) (viewWidth * cardShare(viewWidth)).toInt()
         else 0
+
+    /** A narrow screen gives the card more of itself, an ultrawide one less, so the text stays readable. */
+    private fun cardShare(viewWidth: Int): Float {
+        val density = resources.displayMetrics.density
+        return when {
+            height > 0 && viewWidth > height * 2.2f -> 0.26f
+            viewWidth / density < 900 -> 0.40f
+            else -> CARD_SHARE
+        }
+    }
 
     override fun onDraw(canvas: Canvas) {
         val look = HomeDashboardLook.current()
@@ -45,10 +67,25 @@ class MapOverlayView(context: Context) : View(context) {
         val density = resources.displayMetrics.density
         val area = safeArea ?: NavRect(0, 0, width, height)
         val card = cardWidth(width)
+        val following = then?.takeIf { card > 0 }
+        val chip = if (following != null) (44 * density * look.textScale).toInt() else 0
         if (card > 0) {
-            renderer.draw(canvas, NavRect(area.left, area.top, card, area.height), Navigation.state.value,
+            renderer.draw(canvas, NavRect(area.left, area.top, card, area.height - chip), Navigation.state.value,
                 NavSettings.current(), NavigationWidget.theme(look), density, NavVariant.COCKPIT, NavigationWidget.speedKmh())
         }
+        if (following != null) {
+            fill.color = palette.background
+            canvas.drawRect(area.left.toFloat(), (area.bottom - chip).toFloat(), (area.left + card).toFloat(), area.bottom.toFloat(), fill)
+            fill.color = palette.cardFill
+            val box = RectF(area.left + 6 * density, area.bottom - chip.toFloat(), area.left + card - 6 * density, area.bottom - 6 * density)
+            canvas.drawRoundRect(box, 12 * density, 12 * density, fill)
+            text.typeface = NavigationWidget.theme(look).regular
+            text.textSize = 16f * density * look.textScale
+            text.color = palette.textSecondary
+            val shown = TextUtils.ellipsize(following, text, box.width() - 20 * density, TextUtils.TruncateAt.END).toString()
+            canvas.drawText(shown, box.left + 10 * density, box.centerY() - (text.ascent() + text.descent()) / 2, text)
+        }
+        waiting?.let { (place, trip) -> drawWaiting(canvas, area, place, trip) }
         val pad = 6f * density
         text.typeface = NavigationWidget.theme(look).regular
         status?.let { line ->
@@ -70,6 +107,31 @@ class MapOverlayView(context: Context) : View(context) {
         canvas.drawRect(area.right - w - 2 * pad, area.bottom - text.textSize - pad, area.right.toFloat(), area.bottom.toFloat(), fill)
         text.color = palette.textSecondary
         canvas.drawText(MapStyle.ATTRIBUTION, area.right - w - pad, area.bottom - pad / 2 - 1, text)
+    }
+
+    private fun drawWaiting(canvas: Canvas, area: NavRect, place: String, trip: String) {
+        val look = HomeDashboardLook.current()
+        val theme = NavigationWidget.theme(look)
+        val density = resources.displayMetrics.density
+        val scale = density * look.textScale
+        val pad = 14f * density
+        val room = area.width * 0.4f
+        text.typeface = theme.regular
+        text.textSize = 18f * scale
+        val name = TextUtils.ellipsize(place, text, room, TextUtils.TruncateAt.END).toString()
+        val nameWidth = text.measureText(name)
+        text.textSize = 24f * scale
+        val figures = TextUtils.ellipsize(trip, text, room, TextUtils.TruncateAt.END).toString()
+        val left = area.left + 8f * density
+        val top = area.top + 8f * density
+        val box = RectF(left, top, left + maxOf(nameWidth, text.measureText(figures)) + 2 * pad, top + 58f * scale + 2 * pad)
+        fill.color = look.palette.cardFill
+        canvas.drawRoundRect(box, 16 * density, 16 * density, fill)
+        text.color = look.palette.text
+        canvas.drawText(figures, box.left + pad, box.top + pad + 22f * scale, text)
+        text.textSize = 18f * scale
+        text.color = look.palette.textSecondary
+        canvas.drawText(name, box.left + pad, box.bottom - pad - 5f * scale, text)
     }
 
     private companion object {

@@ -66,7 +66,7 @@ class NativeNavigationService : Service() {
             PendingIntent.FLAG_IMMUTABLE
         )
         val open = PendingIntent.getActivity(
-            this, 0, Intent(this, NativeNavigationActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+            this, 0, NavigationMapActivity.intent(this), PendingIntent.FLAG_IMMUTABLE
         )
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_menu_navigation)

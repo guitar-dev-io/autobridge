@@ -27,7 +27,11 @@ data class RouteConfig(
     val voice: Boolean = false,
     val saveRecent: Boolean = false,
     /** A map in Duo Screen's navigation panel. */
-    val duoMap: Boolean = false
+    val duoMap: Boolean = false,
+    /** A small map over the home screens of the phone and the car while a trip runs. */
+    val floatingMap: Boolean = false,
+    /** The car home's navigation widget shows a live map under its turn card. */
+    val dashboardMap: Boolean = false
 ) {
     companion object {
         const val DEFAULT_GEOCODER = "https://nominatim.openstreetmap.org"
@@ -64,7 +68,9 @@ object RouteSettings {
             autoZoom = p.getBoolean("auto_zoom", d.autoZoom),
             voice = p.getBoolean("voice", d.voice),
             saveRecent = p.getBoolean("save_recent", d.saveRecent),
-            duoMap = p.getBoolean("duo_map", d.duoMap)
+            duoMap = p.getBoolean("duo_map", d.duoMap),
+            floatingMap = p.getBoolean("floating_map", d.floatingMap),
+            dashboardMap = p.getBoolean("dashboard_map", d.dashboardMap)
         )
     }
 
@@ -87,6 +93,8 @@ object RouteSettings {
             putBoolean("voice", next.voice)
             putBoolean("save_recent", next.saveRecent)
             putBoolean("duo_map", next.duoMap)
+            putBoolean("floating_map", next.floatingMap)
+            putBoolean("dashboard_map", next.dashboardMap)
         }
         _config.value = next
     }
