@@ -126,25 +126,25 @@ internal class DuoScreenNavPanel(private val context: Context) {
         val variant = if (config.showSpeed && kmh != null) NavVariant.COCKPIT else NavVariant.DUO
         // Asking for no size while the panel has no place for it keeps the map unused.
         val feed = map.takeIf { Navigation.widgetsOn(config) }
-        // Only the part below the card, so that the vehicle is in the middle of what shows.
-        val (card, below) = NavSlot.overMap(NavRect(0, 0, panel.width, panel.height), CARD_SHARE)
-        val picture = feed?.picture(below.width, below.height)
+        // Only the part the card leaves, so that the vehicle is in the middle of what shows.
+        val (card, open) = NavSlot.withMap(NavRect(0, 0, panel.width, panel.height), CARD_SHARE)
+        val picture = feed?.picture(open.width, open.height)
         val credit = feed?.attribution.orEmpty()
         return { canvas ->
             if (picture == null) {
                 renderer.draw(canvas, NavRect(0, 0, panel.width, panel.height), state, config, theme, density, variant, kmh)
             } else {
-                // The card, the map under it, and the data credit at the map's foot.
-                canvas.drawBitmap(picture, null, Rect(below.left, below.top, below.right, below.bottom), Paint(Paint.FILTER_BITMAP_FLAG))
+                // The card, the map under or beside it, and the data credit at the map's foot.
+                canvas.drawBitmap(picture, null, Rect(open.left, open.top, open.right, open.bottom), Paint(Paint.FILTER_BITMAP_FLAG))
                 renderer.draw(canvas, card, state, config, theme, density, variant, kmh)
                 val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = look.palette.text
                     textSize = CREDIT_DP * density
                     setShadowLayer(2 * density, 0f, 0f, look.palette.background)
                 }
-                val fit = panel.width / (text.measureText(credit) + 8 * density)
+                val fit = open.width / (text.measureText(credit) + 8 * density)
                 if (fit < 1f) text.textSize *= fit
-                canvas.drawText(credit, 4 * density, panel.height - 4 * density, text)
+                canvas.drawText(credit, open.left + 4 * density, open.bottom - 4 * density, text)
             }
         }
     }

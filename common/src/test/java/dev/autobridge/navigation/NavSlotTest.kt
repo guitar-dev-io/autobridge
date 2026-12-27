@@ -35,11 +35,21 @@ class NavSlotTest {
 
     @Test fun theMapGetsWhatTheCardLeaves() {
         val panel = NavRect(10, 20, 301, 501)
-        val (card, map) = NavSlot.overMap(panel, 0.45f)
+        val (card, map) = NavSlot.withMap(panel, 0.45f)
         assertEquals(panel.top, card.top)
         assertEquals(card.bottom, map.top)
         assertEquals(panel.bottom, map.bottom)
         assertEquals(listOf(panel.left, panel.width), listOf(map.left, map.width))
         assertEquals(225, card.height)
+    }
+
+    @Test fun inABandTheMapIsBesideTheCard() {
+        val panel = NavRect(8, 92, 1176, 223)
+        val (card, map) = NavSlot.withMap(panel, 0.4f)
+        assertEquals(panel.height, card.height)
+        assertEquals(panel.height, map.height)
+        assertEquals(card.right, map.left)
+        assertEquals(panel.right, map.right)
+        assertEquals(588, card.width)
     }
 }

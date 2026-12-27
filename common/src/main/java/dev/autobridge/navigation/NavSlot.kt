@@ -18,6 +18,10 @@ object NavSlot {
     /** A band along the top or bottom is shallower than a side column is wide. */
     private const val BAND_SCALE = 0.72f
 
+    /** Past this many times wider than tall, a card over a map would be too shallow to read. */
+    private const val BAND_SHAPE = 2f
+    private const val BAND_CARD_SHARE = 0.5f
+
     fun split(area: NavRect, position: NavPosition, size: NavSize): NavSplit {
         if (position == NavPosition.OFF || area.width <= 0 || area.height <= 0) return NavSplit(null, area)
         if (size == NavSize.FULL) return NavSplit(area, NavRect(area.left, area.top, 0, 0))
@@ -46,8 +50,16 @@ object NavSlot {
         }
     }
 
-    /** The card over the top [share] of [panel], and the part under it that is left for a map. */
-    fun overMap(panel: NavRect, share: Float): Pair<NavRect, NavRect> {
+    /**
+     * The card and the map that share [panel]: the card over the top [share] of a column with the
+     * map under it, or the two side by side in a band.
+     */
+    fun withMap(panel: NavRect, share: Float): Pair<NavRect, NavRect> {
+        if (panel.width > panel.height * BAND_SHAPE) {
+            val width = (panel.width * BAND_CARD_SHARE).toInt()
+            return NavRect(panel.left, panel.top, width, panel.height) to
+                NavRect(panel.left + width, panel.top, panel.width - width, panel.height)
+        }
         val height = (panel.height * share).toInt()
         return NavRect(panel.left, panel.top, panel.width, height) to
             NavRect(panel.left, panel.top + height, panel.width, panel.height - height)

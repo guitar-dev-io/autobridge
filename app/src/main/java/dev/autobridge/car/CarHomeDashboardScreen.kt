@@ -979,22 +979,22 @@ class CarHomeDashboardScreen(
             val rect = nav.widget
             if (rect == null) widgetFeed?.picture(0, 0)
             else {
-                // Only the part below the card is asked for, so that the vehicle is in the middle of what shows.
-                val (over, below) = NavSlot.overMap(rect, 0.45f)
-                val picture = if (ownMaps) widgetFeed?.picture(below.width, below.height) else null
+                // Only the part the card leaves is asked for, so that the vehicle is in the middle of what shows.
+                val (over, open) = NavSlot.withMap(rect, 0.45f)
+                val picture = if (ownMaps) widgetFeed?.picture(open.width, open.height) else null
                 var card: NavRect = rect
                 if (picture != null) {
                     mapInWidget = true
-                    canvas.drawBitmap(picture, null, Rect(below.left, below.top, below.right, below.bottom), null)
+                    canvas.drawBitmap(picture, null, Rect(open.left, open.top, open.right, open.bottom), null)
                     card = over
                     val credit = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         color = look.palette.text
                         textSize = 9 * density
                         setShadowLayer(2 * density, 0f, 0f, look.palette.background)
                     }
-                    val room = rect.width - 8 * density
+                    val room = open.width - 8 * density
                     credit.textSize *= minOf(1f, room / credit.measureText(widgetFeed?.attribution.orEmpty()))
-                    canvas.drawText(widgetFeed?.attribution.orEmpty(), rect.left + 4 * density, rect.bottom - 4 * density, credit)
+                    canvas.drawText(widgetFeed?.attribution.orEmpty(), open.left + 4 * density, open.bottom - 4 * density, credit)
                 }
                 navRenderer.draw(
                     canvas, card, Navigation.state.value, NavSettings.current(), NavigationWidget.theme(look),
