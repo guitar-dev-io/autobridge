@@ -11,7 +11,10 @@ enum class LiveMapError {
     DISPLAY_FAILED,
 
     /** "Entire screen" was picked, or AutoBridge itself: it would film its own picture of itself. */
-    WRONG_CONTENT
+    WRONG_CONTENT,
+
+    /** Android stopped serving a capture it still calls running; only a new consent helps. */
+    CAPTURE_LOST
 }
 
 /**
@@ -83,6 +86,89 @@ object LiveMapLoopGuard {
         if (!ownFullscreenInFront || !contentVisible || !picturesArriving) return false
         if (contentWidth <= 0 || contentHeight <= 0) return false
         return contentWidth >= screenWidth && contentHeight >= screenHeight
+    }
+}
+
+/**
+ * Notices a capture Android no longer serves. Another capture of the phone's screen starting while
+ * the map is hidden breaks ours for good: the picture freezes or turns white, and the map still
+ * counts as visible. Two things give it away:
+ * - a working capture reports its content's size within moments of every change to its display,
+ *   hidden or not, and a broken one does not;
+ * - the other capture makes Android repeat the same size to us when nothing of ours changed. That
+ *   alone may be harmless, so it is only a reason to make a change and see whether it is answered.
+ *
+ * A missing answer is asked for once more, since giving up costs the user a new consent.
+ */
+class LiveMapWatchdog {
+    enum class Verdict { WAIT, FINE, ASK_AGAIN, LOST }
+
+    /** The change still without an answer. */
+    private var openMs: Long? = null
+    private var lastChangeMs: Long? = null
+    private var lastReportMs: Long? = null
+    private var asked = false
+
+    /** The change was made only to see it answered. */
+    private var testing = false
+
+    /** A late report ended a test and another was asked for. */
+    private var retested = false
+
+    /** The display was resized or pointed at another Surface. */
+    fun changed(nowMs: Long) {
+        openMs = nowMs
+        lastChangeMs = nowMs
+    }
+
+    /** As [changed], for a change with no other purpose. */
+    fun test(nowMs: Long) {
+        testing = true
+        changed(nowMs)
+    }
+
+    /** Android reported the content's size. True when that is suspect and calls for a [test]. */
+    fun reported(nowMs: Long, sameSize: Boolean): Boolean {
+        // Android sends two or three at once; the first of them is judged for all.
+        val repeated = openMs == null && (lastReportMs?.let { nowMs - it <= PROMPT_MS } ?: false)
+        lastReportMs = nowMs
+        if (repeated) return false
+        val prompt = lastChangeMs?.let { nowMs - it <= PROMPT_MS } ?: false
+        // A late one during a test may be the other capture again, or a slow phone: test once more.
+        val lateAnswer = testing && openMs != null
+        val suspect = sameSize && !prompt && !(lateAnswer && retested)
+        retested = suspect && lateAnswer
+        openMs = null
+        asked = false
+        testing = false
+        return suspect
+    }
+
+    fun reset() {
+        openMs = null
+        lastChangeMs = null
+        lastReportMs = null
+        asked = false
+        testing = false
+        retested = false
+    }
+
+    fun check(nowMs: Long): Verdict {
+        val since = openMs ?: return Verdict.FINE
+        if (nowMs - since < ANSWER_MS) return Verdict.WAIT
+        if (asked) return Verdict.LOST
+        asked = true
+        return Verdict.ASK_AGAIN
+    }
+
+    companion object {
+        const val ANSWER_MS = 2_500L
+
+        /** Answers take 0.1 to 0.35 s; a later report probably has another cause. */
+        const val PROMPT_MS = 600L
+
+        /** From a suspect report to the test. Another capture ending brings a second one. */
+        const val TEST_AFTER_MS = 4_000L
     }
 }
 

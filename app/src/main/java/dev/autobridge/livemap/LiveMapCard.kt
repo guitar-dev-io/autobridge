@@ -37,6 +37,7 @@ internal object LiveMapText {
         LiveMapState.PAUSED -> R.string.live_map_paused_text
         LiveMapState.ERROR -> when (status.error) {
             LiveMapError.WRONG_CONTENT -> R.string.live_map_error_wrong_content
+            LiveMapError.CAPTURE_LOST -> R.string.live_map_error_lost
             LiveMapError.DISPLAY_FAILED -> R.string.live_map_error_display
             LiveMapError.START_FAILED, null -> R.string.live_map_error_start
         }

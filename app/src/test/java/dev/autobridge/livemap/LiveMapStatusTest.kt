@@ -77,6 +77,65 @@ class LiveMapLoopGuardTest {
     @Test fun `an unknown size is not judged`() = assertFalse(films(w = 0, h = 0))
 }
 
+class LiveMapWatchdogTest {
+    private val dog = LiveMapWatchdog()
+    private val wait = LiveMapWatchdog.ANSWER_MS
+
+    @Test fun `an answered change is fine`() {
+        assertEquals(LiveMapWatchdog.Verdict.FINE, dog.check(0))
+        dog.changed(0)
+        assertEquals(LiveMapWatchdog.Verdict.WAIT, dog.check(wait - 1))
+        assertFalse(dog.reported(200, sameSize = true))
+        assertFalse("Android repeats itself after a change", dog.reported(300, sameSize = true))
+        assertEquals(LiveMapWatchdog.Verdict.FINE, dog.check(wait))
+    }
+
+    @Test fun `a silent capture is asked once more and then given up`() {
+        dog.changed(0)
+        assertEquals(LiveMapWatchdog.Verdict.ASK_AGAIN, dog.check(wait))
+        dog.changed(wait)
+        assertEquals(LiveMapWatchdog.Verdict.WAIT, dog.check(2 * wait - 1))
+        assertEquals(LiveMapWatchdog.Verdict.LOST, dog.check(2 * wait))
+    }
+
+    @Test fun `an answer to the second question starts afresh`() {
+        dog.changed(0)
+        dog.check(wait)
+        dog.changed(wait)
+        dog.reported(wait + 100, sameSize = true)
+        dog.changed(9 * wait)
+        assertEquals(LiveMapWatchdog.Verdict.ASK_AGAIN, dog.check(10 * wait))
+    }
+
+    // Seen on Android 15 when another program captures the phone's screen.
+    @Test fun `a report nobody asked for is suspect, a turned phone is not`() {
+        assertTrue(dog.reported(5_000, sameSize = true))
+        assertFalse("the rest of the same burst", dog.reported(5_010, sameSize = true))
+        assertFalse(dog.reported(5_900, sameSize = false))
+        dog.changed(6_000)
+        assertTrue(dog.reported(6_000 + LiveMapWatchdog.PROMPT_MS + 1, sameSize = true))
+    }
+
+    // Seen on Android 15: the other capture restarted 0.75 s into the test of a broken one.
+    @Test fun `a late report during a test calls for one more, not for ever`() {
+        val late = LiveMapWatchdog.PROMPT_MS + 1
+        assertTrue(dog.reported(0, sameSize = true))
+        dog.test(4_000)
+        assertTrue(dog.reported(4_000 + late, sameSize = true))
+        dog.test(9_000)
+        assertFalse(dog.reported(9_000 + late, sameSize = true))
+        assertFalse("the rest of the same burst", dog.reported(9_000 + late + 10, sameSize = true))
+        assertEquals(LiveMapWatchdog.Verdict.FINE, dog.check(9_000 + wait))
+    }
+
+    @Test fun `a broken capture is caught by the second test`() {
+        dog.test(0)
+        assertTrue(dog.reported(LiveMapWatchdog.PROMPT_MS + 1, sameSize = true))
+        dog.test(5_000)
+        assertEquals(LiveMapWatchdog.Verdict.ASK_AGAIN, dog.check(5_000 + wait))
+    }
+}
+
 class LiveMapOutputsTest {
     private data class Out(val name: String, val priority: Int)
 

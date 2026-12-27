@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 object LiveMapSession {
     private const val TAG = "LiveMap"
     private const val WATCH_MS = 2_000L
+    private const val REATTACH_MS = 100L
 
     /** A screen that can show the map. */
     interface Output {
@@ -75,6 +76,55 @@ object LiveMapSession {
         }
     }
 
+    private val watchdog = LiveMapWatchdog()
+    private var onLost: () -> Unit = {}
+    private val checkAnswer = Runnable { checkAnswer() }
+    private val testCapture = Runnable { testCapture() }
+
+    /** The display was changed: Android should say so, and [checkAnswer] sees whether it did. */
+    private fun expectAnswer() {
+        // Before the first report there is nothing to compare with: Android may not send any.
+        if (_status.value.contentWidth <= 0) return
+        watchdog.changed(SystemClock.elapsedRealtime())
+        main.removeCallbacks(checkAnswer)
+        main.postDelayed(checkAnswer, LiveMapWatchdog.ANSWER_MS)
+    }
+
+    private fun checkAnswer() {
+        when (watchdog.check(SystemClock.elapsedRealtime())) {
+            LiveMapWatchdog.Verdict.ASK_AGAIN -> {
+                StructuredLog.w(TAG, "no answer to a display change; asking again")
+                watchdog.changed(SystemClock.elapsedRealtime())
+                reattach()
+            }
+            LiveMapWatchdog.Verdict.LOST -> {
+                failed(LiveMapError.CAPTURE_LOST)
+                onLost()
+            }
+            else -> Unit
+        }
+    }
+
+    /** A suspect report came: sees whether the capture still answers, unless pictures say so. */
+    private fun testCapture() {
+        if (display?.surface == null || shownOn == null || quietMs < LiveMapWatchdog.ANSWER_MS) return
+        StructuredLog.i(TAG, "testing the capture")
+        watchdog.test(SystemClock.elapsedRealtime())
+        reattach()
+    }
+
+    /** Takes the Surface away and gives it back, which a working capture answers. */
+    private fun reattach() {
+        val live = display ?: return
+        val surface = live.surface
+        runCatching { live.surface = null }
+        main.postDelayed({
+            if (display === live && live.surface == null && shownOn != null) runCatching { live.surface = surface }
+        }, REATTACH_MS)
+        main.removeCallbacks(checkAnswer)
+        main.postDelayed(checkAnswer, LiveMapWatchdog.ANSWER_MS)
+    }
+
     /** An output drew a new picture. Any thread. */
     fun pictureArrived() {
         lastPictureMs = SystemClock.elapsedRealtime()
@@ -89,14 +139,24 @@ object LiveMapSession {
         _status.value = _status.value.failed(error)
     }
 
-    /** Starts on a fresh [mediaProjection]; false when Android gives it no display. */
-    internal fun begin(context: Context, mediaProjection: MediaProjection): Boolean {
+    /**
+     * Starts on a fresh [mediaProjection]; false when Android gives it no display. [onLost] is told
+     * when Android stops serving it, so that its owner ends it.
+     */
+    internal fun begin(context: Context, mediaProjection: MediaProjection, onLost: () -> Unit): Boolean {
         release()
+        this.onLost = onLost
         val metrics = context.resources.displayMetrics
         mediaProjection.registerCallback(object : MediaProjection.Callback() {
             override fun onCapturedContentResize(width: Int, height: Int) {
                 if (projection !== mediaProjection) return
                 StructuredLog.i(TAG, "content ${width}x$height")
+                val before = _status.value
+                val same = before.contentWidth == width && before.contentHeight == height
+                if (watchdog.reported(SystemClock.elapsedRealtime(), same)) {
+                    main.removeCallbacks(testCapture)
+                    main.postDelayed(testCapture, LiveMapWatchdog.TEST_AFTER_MS)
+                }
                 _status.value = _status.value.resized(width, height)
                 route()
             }
@@ -131,6 +191,10 @@ object LiveMapSession {
 
     /** Lets go of the display; the projection itself belongs to [LiveMapService]. */
     internal fun release() {
+        main.removeCallbacks(checkAnswer)
+        main.removeCallbacks(testCapture)
+        watchdog.reset()
+        onLost = {}
         show(null)
         runCatching { display?.release() }
         display = null
@@ -166,6 +230,8 @@ object LiveMapSession {
         val status = _status.value
         if (output == null) {
             runCatching { live.surface = null }
+            main.removeCallbacks(checkAnswer)
+            watchdog.reset()
             show(null)
             return
         }
@@ -174,6 +240,7 @@ object LiveMapSession {
         } else size.first to size.second
         val surface = output.surface(width, height)
         val next = Triple(width, height, output.dpi)
+        val changed = surface != null && (next != size || live.surface !== surface)
         runCatching {
             if (next != size) {
                 live.resize(width, height, output.dpi)
@@ -181,6 +248,7 @@ object LiveMapSession {
             }
             if (live.surface !== surface) live.surface = surface
         }.onFailure { StructuredLog.w(TAG, "display update failed: $it") }
+        if (changed) expectAnswer()
         show(output.takeIf { surface != null })
     }
 
