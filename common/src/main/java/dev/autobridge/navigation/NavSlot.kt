@@ -45,4 +45,11 @@ object NavSlot {
             }
         }
     }
+
+    /** The card over the top [share] of [panel], and the part under it that is left for a map. */
+    fun overMap(panel: NavRect, share: Float): Pair<NavRect, NavRect> {
+        val height = (panel.height * share).toInt()
+        return NavRect(panel.left, panel.top, panel.width, height) to
+            NavRect(panel.left, panel.top + height, panel.width, panel.height - height)
+    }
 }

@@ -32,4 +32,14 @@ class NavSlotTest {
     @Test fun fullTakesEverything() {
         assertEquals(wide, NavSlot.split(wide, NavPosition.RIGHT, NavSize.FULL).widget)
     }
+
+    @Test fun theMapGetsWhatTheCardLeaves() {
+        val panel = NavRect(10, 20, 301, 501)
+        val (card, map) = NavSlot.overMap(panel, 0.45f)
+        assertEquals(panel.top, card.top)
+        assertEquals(card.bottom, map.top)
+        assertEquals(panel.bottom, map.bottom)
+        assertEquals(listOf(panel.left, panel.width), listOf(map.left, map.width))
+        assertEquals(225, card.height)
+    }
 }

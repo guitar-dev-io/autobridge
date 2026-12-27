@@ -911,12 +911,14 @@ class CarHomeDashboardScreen(
             val rect = nav.widget
             if (rect == null) widgetFeed?.picture(0, 0)
             else {
-                val picture = widgetFeed?.picture(rect.width, rect.height)
+                // Only the part below the card is asked for, so that the vehicle is in the middle of what shows.
+                val (over, below) = NavSlot.overMap(rect, 0.45f)
+                val picture = widgetFeed?.picture(below.width, below.height)
                 var card: NavRect = rect
                 if (picture != null) {
                     mapInWidget = true
-                    canvas.drawBitmap(picture, null, Rect(rect.left, rect.top, rect.right, rect.bottom), null)
-                    card = NavRect(rect.left, rect.top, rect.width, (rect.height * 0.45f).toInt())
+                    canvas.drawBitmap(picture, null, Rect(below.left, below.top, below.right, below.bottom), null)
+                    card = over
                     val credit = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         color = look.palette.text
                         textSize = 9 * density

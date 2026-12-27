@@ -126,15 +126,17 @@ internal class DuoScreenNavPanel(private val context: Context) {
         val variant = if (config.showSpeed && kmh != null) NavVariant.COCKPIT else NavVariant.DUO
         // Asking for no size while the panel has no place for it keeps the map unused.
         val feed = map.takeIf { Navigation.widgetsOn(config) }
-        val picture = feed?.picture(panel.width, panel.height)
+        // Only the part below the card, so that the vehicle is in the middle of what shows.
+        val (card, below) = NavSlot.overMap(NavRect(0, 0, panel.width, panel.height), CARD_SHARE)
+        val picture = feed?.picture(below.width, below.height)
         val credit = feed?.attribution.orEmpty()
         return { canvas ->
             if (picture == null) {
                 renderer.draw(canvas, NavRect(0, 0, panel.width, panel.height), state, config, theme, density, variant, kmh)
             } else {
-                // The map fills the panel, with the card over its top and the data credit at its foot.
-                canvas.drawBitmap(picture, null, Rect(0, 0, panel.width, panel.height), Paint(Paint.FILTER_BITMAP_FLAG))
-                renderer.draw(canvas, NavRect(0, 0, panel.width, (panel.height * CARD_SHARE).toInt()), state, config, theme, density, variant, kmh)
+                // The card, the map under it, and the data credit at the map's foot.
+                canvas.drawBitmap(picture, null, Rect(below.left, below.top, below.right, below.bottom), Paint(Paint.FILTER_BITMAP_FLAG))
+                renderer.draw(canvas, card, state, config, theme, density, variant, kmh)
                 val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = look.palette.text
                     textSize = CREDIT_DP * density
