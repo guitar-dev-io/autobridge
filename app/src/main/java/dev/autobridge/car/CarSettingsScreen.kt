@@ -24,6 +24,8 @@ import dev.autobridge.display.SurfaceProfile
 import dev.autobridge.input.AccessibilityInputBackend
 import dev.autobridge.input.ShizukuInputBackend
 import dev.autobridge.input.TouchRouter
+import dev.autobridge.livemap.LiveMapFeature
+import dev.autobridge.livemap.LiveMapService
 import dev.autobridge.mirror.MirrorCoordinator
 import dev.autobridge.mirror.ProjectionService
 import dev.autobridge.settings.MirrorSettings
@@ -265,8 +267,26 @@ class CarSettingsScreen(
             .build()
 
     /** Troubleshooting, then what this phone and car can do: read-only, so last. */
+    /** The experimental Google Maps pane on the home; says why when the phone is too old for it. */
+    private fun liveMapRow(): Row {
+        val row = Row.Builder().setTitle(carContext.getString(R.string.live_map_switch))
+        if (!LiveMapFeature.isSupported) {
+            return row.addText(carContext.getString(R.string.live_map_unsupported_text)).setEnabled(false).build()
+        }
+        return row
+            .addText(carContext.getString(R.string.live_map_subtitle))
+            .setToggle(
+                Toggle.Builder { checked ->
+                    LiveMapFeature.setEnabled(carContext, checked)
+                    if (!checked) LiveMapService.stop(carContext)
+                }.setChecked(LiveMapFeature.isEnabled(carContext)).build()
+            )
+            .build()
+    }
+
     private fun advancedList(): ItemList =
         ItemList.Builder()
+            .addItem(liveMapRow())
             .addItem(
                 Row.Builder()
                     .setTitle(carContext.getString(R.string.car_settings_diagnostics))

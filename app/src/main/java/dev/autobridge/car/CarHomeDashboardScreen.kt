@@ -33,6 +33,9 @@ import dev.autobridge.core.state.VehicleStateSession
 import dev.autobridge.logging.StructuredLog
 import dev.autobridge.settings.AppearanceStore
 import dev.autobridge.library.HomeSection
+import dev.autobridge.livemap.LiveMapCarActions
+import dev.autobridge.livemap.LiveMapFeature
+import dev.autobridge.livemap.LiveMapSession
 import dev.autobridge.radio.RadioQueue
 import dev.autobridge.radio.RadioRepository
 import dev.autobridge.mirror.MirrorSurfaceOwnership
@@ -99,6 +102,10 @@ class CarHomeDashboardScreen(
     private var scroll = 0f
     private var pressed: HomeHit? = null
     private var active = false
+
+    /** The experimental Google Maps pane; null while the feature is off, and then nothing differs. */
+    private var liveMap: LiveMapHomeWidget? = null
+    private var liveMapWatch: Job? = null
 
     /**
      * What the car browser's page is playing, read once a second while the home is on screen.
@@ -196,6 +203,10 @@ class CarHomeDashboardScreen(
                         renderMenu()
                     }
                 }
+                liveMapWatch = scope.launch {
+                    launch { LiveMapFeature.changes.drop(1).collect { restartSurface() } }
+                    LiveMapSession.status.collect { if (liveMap != null) renderMenu() }
+                }
                 statusWatch = scope.launch {
                     while (isActive) {
                         delay(STATUS_REFRESH_MS)
@@ -226,6 +237,8 @@ class CarHomeDashboardScreen(
                 appearanceWatch = null
                 cardsWatch?.cancel()
                 cardsWatch = null
+                liveMapWatch?.cancel()
+                liveMapWatch = null
                 statusWatch?.cancel()
                 statusWatch = null
                 vehicleWatch?.cancel()
@@ -296,6 +309,40 @@ class CarHomeDashboardScreen(
         dashboardLayout = null
         StructuredLog.i(TAG, "surface ${surfaceWidth}x$surfaceHeight dpi=$surfaceDpi")
         CarDisplayInfo.record(surfaceWidth, surfaceHeight, surfaceDpi, source = "home")
+        attachLiveMap(next)
+        renderMenu()
+    }
+
+    /** Hands the surface to the live map's compositor when the feature is on; see [LiveMapHomeWidget]. */
+    private fun attachLiveMap(target: Surface) {
+        if (liveMap != null || !LiveMapFeature.isEnabled(carContext) || surfaceWidth <= 0 || surfaceHeight <= 0) return
+        val widget = LiveMapHomeWidget(carContext)
+        if (widget.attach(target, surfaceWidth, surfaceHeight, surfaceDpi, safeArea(), density())) liveMap = widget
+    }
+
+    /**
+     * The feature was switched while the home is up. The surface has to change hands between two
+     * kinds of drawing, so it is given back and asked for again, as when another screen returns it.
+     */
+    private fun restartSurface() {
+        if (!active || !MirrorSurfaceOwnership.isOwner(this)) return
+        releaseSurface()
+        dashboardLayout = null
+        appManager.setSurfaceCallback(this)
+    }
+
+    /** A tap on the live map: its controls, or a word on why the picture itself does nothing. */
+    private fun onLiveMapTap(tap: LiveMapHomeWidget.Tap) {
+        val action = tap.action
+        val message = when {
+            action == null -> R.string.live_map_toast_read_only.takeIf { LiveMapSession.status.value.isLive }
+            liveMap?.resize(action) == true -> {
+                dashboardLayout = null
+                null
+            }
+            else -> LiveMapCarActions.run(carContext, action)
+        }
+        message?.let { CarToast.makeText(carContext, carContext.getString(it), CarToast.LENGTH_LONG).show() }
         renderMenu()
     }
 
@@ -324,6 +371,7 @@ class CarHomeDashboardScreen(
 
     override fun onClick(x: Float, y: Float) {
         if (!active || !MirrorSurfaceOwnership.isOwner(this) || pressed != null) return
+        liveMap?.tap(x, y)?.let { return onLiveMapTap(it) }
         val layout = dashboardLayout ?: return
         val hit = layout.hit(x, y, scroll) ?: return
         when (hit.region) {
@@ -737,17 +785,21 @@ class CarHomeDashboardScreen(
         return MenuBox(inset.left.toFloat(), inset.top.toFloat(), inset.right.toFloat(), inset.bottom.toFloat())
     }
 
+    /** The head unit's own density, never the phone's: it decides every dp on this screen. */
+    private fun density(): Float = (if (surfaceDpi > 0) surfaceDpi else BASELINE_DPI) / BASELINE_DPI.toFloat()
+
     private fun renderMenu() {
         val target = surface ?: return
         if (!active || !MirrorSurfaceOwnership.isOwner(this) || !target.isValid) return
         if (surfaceWidth <= 0 || surfaceHeight <= 0) return
-        // The head unit's dpi, never the phone's: it decides every dp on this screen.
-        val density = (if (surfaceDpi > 0) surfaceDpi else BASELINE_DPI) / BASELINE_DPI.toFloat()
+        val density = density()
         val shown = shownContent()
         val look = HomeDashboardLook.current()
         if (dashboardLayout?.look != look) dashboardLayout = null
+        // With the live map on, the home is laid out in what the map leaves of the same area.
+        val home = liveMap?.place(safeArea(), density)?.let { it.home ?: it.map } ?: safeArea()
         val layout = dashboardLayout ?: HomeDashboardLayout.compute(
-            safeArea(), density, menuItems.map { it.title(carContext) }, shown,
+            home, density, menuItems.map { it.title(carContext) }, shown,
             dashboardRenderer::measureLabel,
             recentTitle = carContext.getString(R.string.car_home_recent_from_phone),
             queueLabel = dashboardRenderer.queueLink(content.queueTotal),
@@ -766,7 +818,7 @@ class CarHomeDashboardScreen(
         }
         // Not lockHardwareCanvas directly: on some devices it takes the process down a frame
         // later, uncatchably. See [dev.autobridge.display.CarSurfaceCanvas].
-        dev.autobridge.display.CarSurfaceCanvas.draw(carContext, target) { canvas ->
+        val paint: (android.graphics.Canvas) -> Unit = { canvas ->
             val focused = menuItems.indexOfFirst { it.section != null && it.section == focusedSection }
             val webNow = webPlaying()
             val live = webNow == null && content.continueWatching?.let { isLive(it) } == true
@@ -794,10 +846,13 @@ class CarHomeDashboardScreen(
                 thumbnails
             )
         }
+        liveMap?.draw(density, look, paint) ?: dev.autobridge.display.CarSurfaceCanvas.draw(carContext, target, paint)
     }
 
     /** Drops our producer connection to the surface; the host still owns the surface itself. */
     private fun releaseSurface() {
+        liveMap?.release()
+        liveMap = null
         surface?.let { runCatching { it.release() } }
         surface = null
     }

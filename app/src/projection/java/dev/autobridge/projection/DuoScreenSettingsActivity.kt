@@ -23,6 +23,7 @@ import dev.autobridge.duoscreen.R
 import dev.autobridge.duoscreen.layout.DuoScreenLayout
 import dev.autobridge.duoscreen.layout.DuoScreenPreset
 import dev.autobridge.duoscreen.layout.DuoScreenStore
+import dev.autobridge.duoscreen.source.DuoPaneSources
 import dev.autobridge.duoscreen.system.DuoScreenBackend
 import dev.autobridge.duoscreen.system.DuoScreenOps
 import dev.autobridge.duoscreen.system.DuoScreenProtectedApps
@@ -948,7 +949,8 @@ class DuoScreenSettingsActivity : Activity() {
         } else {
             emptyList()
         }
-        return listOf(PaneApp(getString(R.string.duo_screen_clear_app), null)) + desktop +
+        val sources = DuoPaneSources.available().map { PaneApp(it.label(), it.id) }
+        return listOf(PaneApp(getString(R.string.duo_screen_clear_app), null)) + sources + desktop +
             launchable.map { PaneApp(paneLabel(it), it) }
     }
 
@@ -1010,6 +1012,7 @@ class DuoScreenSettingsActivity : Activity() {
 
         /** An app uninstalled between opening this sheet and scrolling to it has no icon. */
         private fun iconFor(packageName: String): Drawable? = icons[packageName]
+            ?: DuoPaneSources.find(packageName)?.icon()?.also { icons[packageName] = it }
             ?: runCatching { packageManager.getApplicationIcon(packageName) }.getOrNull()
                 ?.also { icons[packageName] = it }
     }
@@ -1028,7 +1031,9 @@ class DuoScreenSettingsActivity : Activity() {
             appLabel(packageName)
         }
 
-    private fun appLabel(packageName: String): String = runCatching {
+    private fun appLabel(packageName: String): String = if (DuoPaneSources.isSource(packageName)) {
+        DuoPaneSources.find(packageName)?.label() ?: getString(R.string.duo_screen_pane_empty)
+    } else runCatching {
         packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
     }.getOrDefault(packageName)
 }
