@@ -53,6 +53,8 @@ class AutoBridgeApplication : Application() {
         // The phone's "connected to the car" state follows Android Auto itself, not only the one
         // car screen session that used to set it; see CarConnectionMonitor.
         dev.autobridge.car.CarConnectionMonitor.install(this)
+        // Registers nothing unless the user switched LegacyLink on; see legacylink.LegacyLink.
+        dev.autobridge.legacylink.LegacyLink.install(this)
         // Channel checks and playback failures are remembered past StreamPing's five minutes, from
         // whichever surface ran them; see IptvHealthStore.
         dev.autobridge.iptv.IptvHealthStore.install(this)
@@ -62,16 +64,7 @@ class AutoBridgeApplication : Application() {
         dev.autobridge.radio.RadioRepository.init(this)
         // Sideload builds: the desktop browsers open on the car browser's start page.
         dev.autobridge.car.CarExtensions.install(this)
-        // Offline voice is parked: free the space a downloaded Whisper model still takes.
-        dev.autobridge.voice.VoiceRuntime.removeParkedModels(this)
-    }
-
-    /**
-     * A loaded Whisper model is the largest thing this process holds that it can rebuild on demand,
-     * so it is the first thing given back under memory pressure; see [dev.autobridge.voice.VoiceRuntime].
-     */
-    override fun onTrimMemory(level: Int) {
-        super.onTrimMemory(level)
-        dev.autobridge.voice.VoiceRuntime.onTrimMemory(level)
+        // Free the space a model downloaded for the removed offline voice still takes.
+        dev.autobridge.voice.ParkedModels.remove(this)
     }
 }

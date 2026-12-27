@@ -147,6 +147,11 @@ class FloatingMap(context: Context, private val surface: String, private val onC
         }
     }
 
+    /** Not on screen now, so it takes no taps. */
+    fun hide() {
+        box = null
+    }
+
     fun hit(x: Float, y: Float): Hit {
         if (box?.contains(x, y) != true) return Hit.NONE
         return buttons.firstOrNull { it.second.contains(x, y) }?.first ?: Hit.OPEN

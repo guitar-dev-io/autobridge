@@ -307,7 +307,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     /**
-     * The Home microphone with offline Whisper ([dev.autobridge.voice.PhoneVoiceSession]). Its
+     * The Home microphone's transcript handler ([dev.autobridge.voice.PhoneVoiceSession]). Its
      * commands land on the same entry points the screens use: the browser, Home, Back, and the
      * Agent parser for anything outside the voice grammar.
      */
@@ -353,23 +353,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     override fun onStop() {
-        // Going to the background mid-sentence releases the microphone.
+        // A transcript dialog does not outlive the screen.
         voiceSession.stop()
         dev.autobridge.navigation.route.FloatingMapView.detach(floatingMap)
         floatingMap = null
         super.onStop()
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        voiceSession.onPermissionResult(
-            requestCode,
-            grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
-        )
-    }
-
     override fun onDestroy() {
-        voiceSession.destroy()
         Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
         homeMiniPlayer?.stop()
         mediaPlayback.disconnect()
@@ -825,15 +816,10 @@ class MainActivity : androidx.activity.ComponentActivity() {
     /**
      * Header microphone: dictate a command or search. The phone's own speech service listens and
      * the phrase goes to [voiceSession], which parses it with
-     * [dev.autobridge.voice.VoiceCommandParser]. Offline Whisper takes over only while
-     * [dev.autobridge.voice.VoiceSettings.OFFLINE_WHISPER] is on. Falls back to the browser's own
+     * [dev.autobridge.voice.VoiceCommandParser]. Falls back to the browser's own
      * search entry when the device has no speech recognizer.
      */
     private fun homeVoiceSearch() {
-        if (dev.autobridge.voice.VoiceSettings.enabled(this) && dev.autobridge.voice.VoiceRuntime.isSupported(this)) {
-            voiceSession.start()
-            return
-        }
         val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(
                 android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
@@ -1227,10 +1213,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     },
                     settingsEntry(
                         getString(R.string.voice_settings_title),
-                        getString(
-                            if (dev.autobridge.voice.VoiceSettings.OFFLINE_WHISPER) R.string.voice_settings_caption
-                            else R.string.voice_settings_caption_system
-                        ),
+                        getString(R.string.voice_settings_caption_system),
                         R.drawable.ic_car_mic
                     ) {
                         startActivity(dev.autobridge.voice.VoiceSettingsActivity.intent(this))
@@ -2009,6 +1992,25 @@ class MainActivity : androidx.activity.ComponentActivity() {
             top = 4
         )
 
+        // Experimental: one app (Google Maps) instead of the whole phone. See LiveMapFeature.
+        val liveMap = dev.autobridge.livemap.LiveMapFeature
+        addCard(
+            content,
+            settingRow(
+                getString(R.string.live_map_title),
+                getString(R.string.live_map_subtitle),
+                getString(
+                    when {
+                        !liveMap.isSupported -> R.string.live_map_unsupported
+                        liveMap.isEnabled(this) -> R.string.live_map_row_on
+                        else -> R.string.live_map_row_off
+                    }
+                ),
+                onClick = { startActivity(dev.autobridge.livemap.LiveMapActivity.intent(this)) }
+            ),
+            top = 8
+        )
+
         content.addView(sectionLabel(getString(R.string.mirror_section_display)))
         addCard(
             content,
@@ -2345,6 +2347,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     getString(R.string.rear_settings_title),
                     getString(R.string.rear_settings_caption)
                 ) { startActivity(dev.autobridge.rear.wifi.RearScreenSettingsActivity.intent(this)) },
+                dev.autobridge.ui.SettingsLink(
+                    R.drawable.ic_tile_mirror,
+                    getString(R.string.legacy_title),
+                    getString(R.string.legacy_settings_caption)
+                ) { startActivity(dev.autobridge.legacylink.LegacyLinkSettingsActivity.intent(this)) },
                 dev.autobridge.ui.SettingsLink(
                     R.drawable.ic_menu_backup,
                     getString(R.string.backup_title),

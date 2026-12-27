@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import android.os.Build
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
@@ -18,6 +19,7 @@ import androidx.car.app.model.Template
 import androidx.core.graphics.drawable.IconCompat
 import dev.autobridge.duoscreen.R
 import dev.autobridge.duoscreen.layout.DuoScreenStore
+import dev.autobridge.duoscreen.source.DuoPaneSources
 import dev.autobridge.duoscreen.system.DuoScreenProtectedApps
 import dev.autobridge.duoscreen.system.DuoScreenSelfPane
 import dev.autobridge.logging.StructuredLog
@@ -55,7 +57,22 @@ class DuoScreenAppPickerScreen(
         val ordered = apps.sortedBy { if (it.packageName == current) 0 else 1 }.take(limit)
         val own = carContext.packageName
         val desktopRow = DuoScreenSelfPane.desktopAvailable()
-        if (ordered.isEmpty() && !desktopRow) list.setNoItemsMessage(carContext.getString(R.string.duo_pick_empty))
+        val sources = DuoPaneSources.available()
+        if (ordered.isEmpty() && sources.isEmpty() && !desktopRow) list.setNoItemsMessage(carContext.getString(R.string.duo_pick_empty))
+        sources.forEach { source ->
+            list.addItem(
+                Row.Builder()
+                    .setTitle(source.label())
+                    .apply { if (source.id == current) addText(carContext.getString(R.string.duo_pick_current)) }
+                    .apply { source.icon()?.let { setImage(iconOf(it)) } }
+                    .setOnClickListener {
+                        DuoScreenStore.setPackage(carContext, paneId, source.id)
+                        StructuredLog.i(TAG, "Pane $paneId -> ${source.id}")
+                        screenManager.pop()
+                    }
+                    .build()
+            )
+        }
         if (desktopRow) {
             val selected = current == own && paneId in DuoScreenStore.desktopPanes(carContext)
             list.addItem(
@@ -71,7 +88,7 @@ class DuoScreenAppPickerScreen(
                     .build()
             )
         }
-        ordered.take((limit - if (desktopRow) 1 else 0).coerceAtLeast(0)).forEach { app ->
+        ordered.take((limit - sources.size - if (desktopRow) 1 else 0).coerceAtLeast(0)).forEach { app ->
             list.addItem(
                 Row.Builder()
                     .setTitle(app.label)
@@ -118,15 +135,16 @@ class DuoScreenAppPickerScreen(
                 App(
                     packageName = info.packageName,
                     label = info.loadLabel(pm).toString(),
-                    icon = runCatching {
-                        val drawable = info.loadIcon(pm)
-                        val bitmap = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
-                        drawable.setBounds(0, 0, ICON_PX, ICON_PX)
-                        drawable.draw(Canvas(bitmap))
-                        CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).build()
-                    }.getOrNull()
+                    icon = runCatching { iconOf(info.loadIcon(pm)) }.getOrNull()
                 )
             }
             .sortedBy { it.label.lowercase() }
+    }
+
+    private fun iconOf(drawable: Drawable): CarIcon {
+        val bitmap = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
+        drawable.setBounds(0, 0, ICON_PX, ICON_PX)
+        drawable.draw(Canvas(bitmap))
+        return CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).build()
     }
 }

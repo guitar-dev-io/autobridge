@@ -186,5 +186,10 @@
             </intent-filter>
         </service>
 
+        <!-- The existing Duo Screen session on a LegacyLink display. -->
+        <activity android:name="dev.autobridge.legacylink.LegacyDuoScreenActivity" android:exported="false"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|density|uiMode|fontScale|touchscreen" />
+
     </application>
 </manifest>

@@ -1,6 +1,9 @@
 package dev.autobridge.car
 
 import android.content.Context
+import dev.autobridge.R
+import dev.autobridge.bridge.EngineKind
+import dev.autobridge.media.MediaPlaybackClient
 import dev.autobridge.browser.BrowserPlayQueue
 import dev.autobridge.bridge.BridgeSource
 import dev.autobridge.bridge.BridgeStore
@@ -93,6 +96,34 @@ internal data class ContinueItem(
             positionMs = snapshot.positionMs,
             durationMs = snapshot.durationMs
         )
+
+        /** What the shared media session has loaded, as the card draws it; null when nothing. */
+        fun of(context: Context, playback: MediaPlaybackClient): ContinueItem? {
+            val player = playback.player ?: return null
+            val uri = playback.currentIndex?.let { playback.currentQueueUris().getOrNull(it) }.orEmpty()
+            val title = playback.currentTitle
+                ?: uri.takeIf { it.isNotBlank() }?.let { BridgeSource(it).displayHost }
+                ?: return null
+            val source = BridgeSource(uri, title)
+            // The station logo it was queued with counts too, so the radio shows its logo, not a globe.
+            val artworkUri = (player.mediaMetadata.artworkUri?.toString() ?: playback.currentArtworkUri)
+                ?.takeIf { it.startsWith("http") }
+            val artwork = HomeDashboardSource.artwork(uri).let { if (artworkUri != null) it.copy(thumbnailUrl = artworkUri) else it }
+            val duration = player.duration.takeIf { it > 0L } ?: 0L
+            val position = player.currentPosition.coerceAtLeast(0L)
+            // A live stream (no length) with no picture is the radio, as far as the card is concerned.
+            val liveAudio = !playback.hasVideo && (player.isCurrentMediaItemLive || player.duration <= 0L)
+            return ContinueItem(
+                source = source,
+                snapshot = BridgeStore.Snapshot(source, EngineKind.NATIVE, position, System.currentTimeMillis(), duration),
+                title = title,
+                sourceLabel = playback.currentArtist
+                    ?: if (liveAudio) context.getString(R.string.car_iptv_radio) else HomeDashboardSource.label(context, uri),
+                artwork = artwork,
+                positionMs = position,
+                durationMs = duration
+            )
+        }
     }
 }
 

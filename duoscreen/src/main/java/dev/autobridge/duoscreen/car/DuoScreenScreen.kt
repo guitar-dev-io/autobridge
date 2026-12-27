@@ -84,6 +84,10 @@ class DuoScreenScreen(
                 screenManager.push(DuoScreenAppPickerScreen(carContext, paneId))
             }
 
+            override fun onMessage(text: String) {
+                CarToast.makeText(carContext, text, CarToast.LENGTH_LONG).show()
+            }
+
             override fun onKeyboardRequested(paneId: Int) {
                 screenManager.push(DuoScreenKeyboardScreen(carContext, paneId) { text ->
                     controller.typeText(paneId, text)

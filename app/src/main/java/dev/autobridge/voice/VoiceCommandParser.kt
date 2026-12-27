@@ -53,10 +53,10 @@ data class VoiceCommand(
 )
 
 /**
- * Turns a Whisper transcript (Thai, English, or both in one sentence) into a [VoiceCommand], by
+ * Turns a speech transcript (Thai, English, or both in one sentence) into a [VoiceCommand], by
  * rule - no cloud model, no network, and the same answer every time for the same words.
  *
- * Built for what Whisper actually writes, which is not what a keyboard writes: brand names come
+ * Built for what speech recognition actually writes, which is not what a keyboard writes: brand names come
  * back in either script ("YouTube" or "ยูทูบ"/"ยูทูป"), spaced or not ("YouTube Music",
  * "ยูทูบมิวสิก"), with punctuation and polite particles ("ครับ") attached. Polite particles and
  * spoken "dot" are handled by the Agent parser's [AgentCommandParser.normalizeSpeech], shared so the
@@ -78,14 +78,6 @@ data class VoiceCommand(
  * meaning what it meant.
  */
 object VoiceCommandParser {
-
-    /**
-     * Prompt given to Whisper with every recognition. Whisper continues the style of its prompt, so
-     * naming the services in their usual Latin spelling inside a Thai sentence makes it write
-     * "เปิด YouTube" rather than transliterating the name - which is what the user expects to read
-     * back - and nudges it towards the words commands are made of.
-     */
-    const val RECOGNITION_PROMPT = "เปิด YouTube, YouTube Music, TikTok, iQIYI, Google ค้นหา เล่นเพลง"
 
     private val TARGET_ALIASES: List<Pair<VoiceTarget, String>> = listOf(
         VoiceTarget.YOUTUBE_MUSIC to "youtube music",
@@ -129,7 +121,7 @@ object VoiceCommandParser {
     private val TARGET_PATTERNS: List<Pair<VoiceTarget, Regex>> = TARGET_ALIASES.map { (target, alias) ->
         val body = alias.split(' ').joinToString("\\s*") { Regex.escape(it) }
         // An English alias must not be part of a longer Latin word ("youtube" is not in "youtuber"),
-        // but Thai may touch it directly: Whisper often writes "เปิดYouTube" without a space.
+        // but Thai may touch it directly: speech recognition often writes "เปิดYouTube" without a space.
         val pattern = if (alias.first().code < 128) "(?<![A-Za-z0-9])$body(?![A-Za-z0-9])" else body
         target to Regex(pattern, RegexOption.IGNORE_CASE)
     }
