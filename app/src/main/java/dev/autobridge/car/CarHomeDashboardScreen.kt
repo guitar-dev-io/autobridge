@@ -136,6 +136,7 @@ class CarHomeDashboardScreen(
     /** The experimental Google Maps pane; null while the feature is off, and then nothing differs. */
     private var liveMap: LiveMapHomeWidget? = null
     private var liveMapWatch: Job? = null
+    private var liveMapRetry: Runnable? = null
 
     /**
      * What the car browser's page is playing, read once a second while the home is on screen.
@@ -365,11 +366,32 @@ class CarHomeDashboardScreen(
         renderMenu()
     }
 
-    /** Hands the surface to the live map's compositor when the feature is on; see [LiveMapHomeWidget]. */
-    private fun attachLiveMap(target: Surface) {
+    /**
+     * Hands the surface to the live map's compositor when the feature is on; see [LiveMapHomeWidget].
+     *
+     * Coming back from a screen that drew through a virtual display, the system lets go of the
+     * surface a moment after that display was released, and until then nobody else can connect to
+     * it. So a refusal is tried again shortly, and nothing is painted meanwhile: a frame of the
+     * plain home would take the connection for itself.
+     */
+    private fun attachLiveMap(target: Surface, triesLeft: Int = LIVE_MAP_RETRIES) {
         if (liveMap != null || !LiveMapFeature.isEnabled(carContext) || surfaceWidth <= 0 || surfaceHeight <= 0) return
+        dev.autobridge.display.CarSurfaceCanvas.cancelDeferred()
         val widget = LiveMapHomeWidget(carContext)
-        if (widget.attach(target, surfaceWidth, surfaceHeight, surfaceDpi, safeArea(), density())) liveMap = widget
+        if (widget.attach(target, surfaceWidth, surfaceHeight, surfaceDpi, safeArea(), density())) {
+            liveMap = widget
+            return
+        }
+        if (triesLeft <= 0) return
+        val again = Runnable {
+            liveMapRetry = null
+            if (surface !== target || !active || !MirrorSurfaceOwnership.isOwner(this)) return@Runnable
+            attachLiveMap(target, triesLeft - 1)
+            dashboardLayout = null
+            renderMenu()
+        }
+        liveMapRetry = again
+        handler.postDelayed(again, LIVE_MAP_RETRY_MS)
     }
 
     /**
@@ -884,6 +906,7 @@ class CarHomeDashboardScreen(
 
     private fun renderMenu() {
         val target = surface ?: return
+        if (liveMapRetry != null) return
         if (!active || !MirrorSurfaceOwnership.isOwner(this) || !target.isValid) return
         if (surfaceWidth <= 0 || surfaceHeight <= 0) return
         val density = density()
@@ -991,6 +1014,8 @@ class CarHomeDashboardScreen(
 
     /** Drops our producer connection to the surface; the host still owns the surface itself. */
     private fun releaseSurface() {
+        liveMapRetry?.let(handler::removeCallbacks)
+        liveMapRetry = null
         liveMap?.release()
         liveMap = null
         surface?.let { runCatching { it.release() } }
@@ -1153,6 +1178,8 @@ class CarHomeDashboardScreen(
         const val TAG = "CarHome"
         const val SESSION_TICK_MS = 1_000L
         const val BASELINE_DPI = 160
+        const val LIVE_MAP_RETRIES = 5
+        const val LIVE_MAP_RETRY_MS = 100L
 
         /** Session states in which the Now Playing buttons can act on the engine directly. */
         val LIVE_STATES = setOf(BridgePlaybackState.LOADING, BridgePlaybackState.PLAYING, BridgePlaybackState.PAUSED)
