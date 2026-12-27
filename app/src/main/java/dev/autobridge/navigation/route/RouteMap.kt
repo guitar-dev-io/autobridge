@@ -85,6 +85,14 @@ class RouteMap(private val context: Context) {
     private var insetTop = 0
     private var insetBottom = 0
 
+    /** The column of buttons at the right, which a framed route stays clear of. */
+    var insetRight = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            framed = null
+        }
+
     init {
         MapLibre.getInstance(context.applicationContext)
         // A texture composes with the overlay drawn above it inside a virtual display.
@@ -287,13 +295,15 @@ class RouteMap(private val context: Context) {
         val bounds = LatLngBounds.Builder()
         val all = if (session.phase == SessionPhase.PREVIEW) session.routes else listOf(route)
         all.forEach { each -> each.points.forEach { bounds.include(LatLng(it.lat, it.lon)) } }
+        // The place itself can stand off the road the route ends on.
+        session.destination?.let { bounds.include(LatLng(it.point.lat, it.point.lon)) }
         val pad = minOf(view.width, view.height) / 12
         @Suppress("DEPRECATION")
         ready.setPadding(0, 0, 0, 0)
         runCatching {
             // Asked flat: fitting a tilted or turned camera zooms far too wide.
             val camera = ready.getCameraForLatLngBounds(
-                bounds.build(), intArrayOf(insetLeft + pad, insetTop + pad, pad, insetBottom + pad), 0.0, 0.0
+                bounds.build(), intArrayOf(insetLeft + pad, insetTop + pad, insetRight + pad, insetBottom + pad), 0.0, 0.0
             )
             if (camera != null) ready.easeCamera(CameraUpdateFactory.newCameraPosition(camera), EASE_MS)
         }.onFailure { Log.w("AutoBridgeRoute", "cannot frame the route", it) }

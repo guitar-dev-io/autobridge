@@ -202,6 +202,7 @@ class NavigationMapActivity : Activity() {
             at.marginStart = start
             speed.post { speed.requestLayout() }
         }
+        map?.insetRight = dp(72)
         if (landscape) map?.setInsets(holder.right, 0)
         else map?.setInsets(0, top.bottom, (holder.parent as View).height - holder.top)
     }
@@ -300,6 +301,7 @@ class NavigationMapActivity : Activity() {
         (top.parent as FrameLayout).addView(small, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         small.bind(null, texts)
         routeMap.compact = true
+        routeMap.insetRight = 0
         routeMap.setInsets(0, dp(34))
         routeMap.recenter()
     }
@@ -325,7 +327,8 @@ class NavigationMapActivity : Activity() {
         turn.invalidate()
 
         val key = "${state.phase}:${state.selected}:${state.routes.size}:${state.error}:${results?.hashCode()}:$searching:" +
-            "${picked?.point}:$note:${search.hasFocus()}:${NativeNavigation.interrupted.value != null}:${RouteSettings.current()}"
+            // The whole place, not its point: a dropped pin gets its address after it is shown.
+            "$picked:${fix != null}:$note:${search.hasFocus()}:${NativeNavigation.interrupted.value != null}:${RouteSettings.current()}"
         if (key != sheetKey) {
             sheetKey = key
             TransitionManager.beginDelayedTransition(sheetScroll.parent.parent as FrameLayout)
@@ -393,6 +396,7 @@ class NavigationMapActivity : Activity() {
             }
             SessionPhase.PREVIEW -> {
                 sheet.addView(line(short(state.destination?.label.orEmpty()), title = true))
+                state.routes.singleOrNull()?.let { sheet.addView(line(summary(it))) }
                 state.route?.let { OfflineStatus.source(this, it) }?.let { sheet.addView(line(it, muted = true)) }
                 add(LinearLayout(this).apply {
                     addView(AutoBridgeDesign.pill(context, getString(R.string.route_start), primary = true) {
@@ -402,12 +406,11 @@ class NavigationMapActivity : Activity() {
                     addView(AutoBridgeDesign.pill(context, getString(R.string.route_cancel)) { NativeNavigation.stop() }
                         .apply { minimumHeight = dp(48) }, LinearLayout.LayoutParams(0, -2, 1f))
                 })
-                state.routes.forEachIndexed { index, route ->
-                    val summary = "${texts.duration(route.durationSec)} · ${texts.distance(route.distanceM)}" +
-                        if (route.hasToll) " · ${getString(R.string.route_has_toll)}" else ""
-                    add(AutoBridgeDesign.pill(this, summary, primary = index == state.selected) {
-                        NativeNavigation.session.select(index)
-                    })
+                // Start is the one filled button here; the chosen route is ticked.
+                if (state.routes.size > 1) state.routes.forEachIndexed { index, route ->
+                    val tick = if (index == state.selected) "\u2713  " else ""
+                    add(AutoBridgeDesign.pill(this, tick + summary(route)) { NativeNavigation.session.select(index) }
+                        .apply { isSelected = index == state.selected })
                 }
             }
             SessionPhase.ACTIVE, SessionPhase.ARRIVED -> {
@@ -415,6 +418,9 @@ class NavigationMapActivity : Activity() {
             }
         }
     }
+
+    private fun summary(route: Route) = "${texts.duration(route.durationSec)} · ${texts.distance(route.distanceM)}" +
+        if (route.hasToll) " · ${getString(R.string.route_has_toll)}" else ""
 
     private fun idle() {
         val chosen = picked
@@ -435,7 +441,7 @@ class NavigationMapActivity : Activity() {
                     add(offlineLine!!)
                 }
                 NativeNavigation.interrupted.value?.let { trip ->
-                    add(AutoBridgeDesign.pill(this, "${getString(R.string.route_resume)} · ${trip.destination.label}", primary = true) {
+                    add(AutoBridgeDesign.pill(this, "${getString(R.string.route_resume)} · ${trip.destination.label.substringBefore(", ")}", primary = true) {
                         scope.launch {
                             if (!NativeNavigation.resume()) note = getString(R.string.route_no_position)
                             render()
