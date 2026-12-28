@@ -12,7 +12,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -53,8 +55,12 @@ object LegacyLink {
     private val _status = MutableStateFlow<LinkStatus>(LinkStatus.Off)
     val status: StateFlow<LinkStatus> = _status.asStateFlow()
 
-    var config = LegacyLinkConfig()
-        private set
+    private val _configs = MutableStateFlow(LegacyLinkConfig())
+    val configs: StateFlow<LegacyLinkConfig> = _configs.asStateFlow()
+    val config: LegacyLinkConfig get() = _configs.value
+
+    /** Samsung has DeX, which has its own rules for windows and sound on a connected screen. */
+    val isSamsung: Boolean = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
 
     /** The window that input goes to. */
     val topWindow: Activity? get() = windows.asReversed().firstNotNullOfOrNull { it.get()?.takeUnless(Activity::isFinishing) }
@@ -99,7 +105,7 @@ object LegacyLink {
     /** From the Application. */
     fun install(application: Application) {
         app = application
-        config = LegacyLinkSettings.read(application)
+        _configs.value = LegacyLinkSettings.read(application)
         // Debug builds only: the simulator has to be able to switch LegacyLink on.
         SimulatorTransport.start(application)
         applyListening()
@@ -108,7 +114,7 @@ object LegacyLink {
     /** Saves [next] and brings the session in line with it. */
     fun update(context: Context, next: LegacyLinkConfig) {
         val before = config
-        config = next
+        _configs.value = next
         LegacyLinkSettings.write(context, next)
         if (next.preferredDisplay != before.preferredDisplay) closeWindows()
         applyListening()
@@ -176,7 +182,11 @@ object LegacyLink {
             return false
         }
         return runCatching {
-            context.startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(target.id).toBundle())
+            val options = ActivityOptions.makeBasic().setLaunchDisplayId(target.id)
+            // DeX opens a window in the middle of its desktop; Samsung documents empty bounds as
+            // "full screen". The manifest asks the same for the screens opened from the home.
+            if (isSamsung) options.setLaunchBounds(Rect())
+            context.startActivity(intent, options.toBundle())
         }.onFailure { StructuredLog.w(TAG, "launch on display ${target.id} failed: $it") }.isSuccess
     }
 

@@ -542,6 +542,9 @@ class MediaPlaybackService : MediaLibraryService() {
         }.build()
     }
 
+    /** Sends the player's sound to a LegacyLink screen. */
+    private var legacyAudio: dev.autobridge.legacylink.LegacyAudio? = null
+
     private fun enforceVideoParking() {
         val currentPlayer = player ?: return
         currentPlayer.trackSelectionParameters = currentPlayer.trackSelectionParameters
@@ -611,6 +614,8 @@ class MediaPlaybackService : MediaLibraryService() {
                 val exo = buildExoPlayer()
                 exoPlayer = exo
                 player = exo
+                legacyAudio = dev.autobridge.legacylink.LegacyAudio(this) { exo.setPreferredAudioDevice(it) }
+                    .also { it.start() }
             }
             VideoEngine.VLC -> {
                 // No ExoPlayer handle: every ExoPlayer-only path (output geometry, GL effects,
@@ -695,6 +700,8 @@ class MediaPlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        legacyAudio?.stop()
+        legacyAudio = null
         ParkingStateStore.removeListener(parkingListener)
         VideoOutputGeometry.removeListener(geometryListener)
         VideoSettings.removeListener(videoSettingsListener)

@@ -79,7 +79,7 @@ python3 tools/legacylink-simulator/simulator.py --hid ble
 Pair "LegacyLink Touch" (or the Mac's name) from the phone's Bluetooth settings. The status changes
 to *connected* when the phone subscribes.
 
-**On the phone:** open LegacyLink settings → Bluetooth input and leave that screen in front, then
+**On the phone:** open LegacyLink settings → Touch → Start touch (shown once the device is paired) and leave that screen in front, then
 touch the preview. Record which display Android sends the touches to; that is its decision.
 
 Without a car screen, a second display can be the overlay display (needs adb) or a USB-C/HDMI
@@ -104,7 +104,7 @@ documents about macOS's limits; no code from it is included.
 | Screenshot | Save screenshot, or `--screenshot` |
 | Debug log | Show app log |
 | Theme preview | Theme group (writes the app's appearance setting) |
-| DuoScreen preview | LegacyLink split from the page; Duo Screen from the phone's LegacyLink settings |
+| DuoScreen preview | LegacyLink split from the page; Duo Screen from the phone's LegacyLink settings, More options |
 
 ## What it does not prove
 

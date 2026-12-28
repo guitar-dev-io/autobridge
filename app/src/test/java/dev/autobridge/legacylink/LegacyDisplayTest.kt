@@ -116,4 +116,17 @@ class LegacyDisplayTest {
             }
         }
     }
+
+    @Test
+    fun everyOfferedSplitExists() {
+        LegacyPaneLayout.SHARES.forEach { share ->
+            listOf(true, false).forEach { stacked ->
+                val panes = LegacyPaneLayout.of(stacked, share)
+                assertEquals(share, panes.mainPercent)
+                assertEquals(stacked, panes.stacked)
+            }
+        }
+        assertEquals(LegacyPaneLayout.entries.toSet() - LegacyPaneLayout.FULL,
+            LegacyPaneLayout.SHARES.flatMap { listOf(LegacyPaneLayout.of(true, it), LegacyPaneLayout.of(false, it)) }.toSet())
+    }
 }

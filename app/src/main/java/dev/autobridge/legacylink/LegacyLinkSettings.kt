@@ -20,6 +20,8 @@ data class LegacyLinkConfig(
     val scaling: LegacyScaling = LegacyScaling.FIT,
     val overscanPercent: Int = 0,
     val autoConnect: Boolean = true,
+    /** AutoBridge's own player sounds on the screen even where the phone would keep it (Samsung DeX). */
+    val soundOnDisplay: Boolean = true,
     /** Display name; ids change on every replug. */
     val preferredDisplay: String? = null,
     val calibration: TouchCalibration = TouchCalibration.IDENTITY,
@@ -53,6 +55,7 @@ object LegacyLinkSettings {
             scaling = p.enum("scaling", d.scaling),
             overscanPercent = p.getInt("overscan", d.overscanPercent).coerceIn(0, LegacyViewport.MAX_OVERSCAN_PERCENT),
             autoConnect = p.getBoolean("autoConnect", d.autoConnect),
+            soundOnDisplay = p.getBoolean("soundOnDisplay", d.soundOnDisplay),
             preferredDisplay = p.getString("display", null),
             calibration = TouchCalibration.decode(p.getString("calibration", null)),
             panes = p.enum("panes", d.panes),
@@ -70,6 +73,7 @@ object LegacyLinkSettings {
         putString("scaling", c.scaling.name)
         putInt("overscan", c.overscanPercent)
         putBoolean("autoConnect", c.autoConnect)
+        putBoolean("soundOnDisplay", c.soundOnDisplay)
         putString("display", c.preferredDisplay)
         putString("calibration", c.calibration.encode())
         putString("panes", c.panes.name)

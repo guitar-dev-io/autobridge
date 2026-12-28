@@ -1,6 +1,12 @@
 # LegacyLink compatibility
 
-**No phone, head unit or car has been verified.** Nothing below is a support claim.
+**No head unit or car has been verified.** Nothing below is a support claim.
+
+Seen so far (2026-12-28): the picture on a simulated display of a Xiaomi 12 (Android 15), and one
+user report of a Samsung phone showing it on a car screen, models not recorded. There DeX started
+first with AutoBridge over it, and the sound stayed on the phone. AutoBridge now asks DeX for full
+screen and sends its own player's sound to the screen; neither has been tried on a Samsung yet. Web
+pages cannot choose an output, so their sound follows the phone's setting.
 
 ## Hardware matrix
 
@@ -59,14 +65,14 @@ Record phone model, Android version, adapter, head unit model and year for each 
 the parking brake on.
 
 - [ ] Plug in: status shows **Display detected**, then the home appears (or the notification does)
-- [ ] Picture fills the panel; note any cropped edge → set Overscan
+- [ ] Picture fills the panel; note any cropped edge → set the margin
 - [ ] Reported resolution and refresh rate in Diagnostics match the panel
-- [ ] Each profile/resolution: text legible, nothing cut off, Thai renders
+- [ ] Each picture size: text legible, nothing cut off, Thai renders
 - [ ] Unplug and replug five times: reconnects, no crash, no window left on the phone
 - [ ] Lock the phone; rotate the phone; take a call
 - [ ] Audio comes from the car speakers (HDMI or Bluetooth)
 - [ ] Pair HID: the device is listed under Touch input, with its kind
-- [ ] Input bridge: tap, long press, swipe, drag land where touched
+- [ ] Start touch: tap, long press, swipe, drag land where touched
 - [ ] Calibration: three crosses, then re-check corners
 - [ ] Multi-touch (if the panel reports it); Back key (if it sends one)
 - [ ] Bluetooth off/on: input returns without restarting the app
