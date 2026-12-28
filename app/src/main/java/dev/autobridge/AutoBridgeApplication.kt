@@ -33,9 +33,13 @@ class AutoBridgeApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashReportStore.install(this)
+        // Before anything it may have to leave out.
+        dev.autobridge.diagnostics.FeatureGuard.install(this)
         // Appearance before anything draws: the design tokens and the font scale read it.
         dev.autobridge.settings.AppearanceStore.restore(this)
         dev.autobridge.ui.AppFonts.init(this)
+        dev.autobridge.navigation.NavigationWidget.install(this)
+        dev.autobridge.navigation.route.NativeNavigation.install(this)
         // Light/dark and accent on every activity's theme, so menus and dialogs match the pages.
         registerActivityLifecycleCallbacks(dev.autobridge.settings.AppTheming)
         // Load the persisted safety-bypass flag before any screen or policy read, and start the

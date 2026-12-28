@@ -2308,6 +2308,7 @@
     <string name="live_map_error">แสดงแผนที่ไม่ได้</string>
     <string name="live_map_error_start">โทรศัพท์เริ่มแชร์ไม่สำเร็จ ลองอีกครั้ง</string>
     <string name="live_map_error_display">โทรศัพท์ไม่ได้ส่งภาพมาแสดง ลองอีกครั้ง</string>
+    <string name="live_map_error_lost">Android หยุดส่งภาพ Google Maps แล้ว ให้เริ่มแชร์ใหม่บนโทรศัพท์</string>
     <string name="live_map_error_wrong_content">มีการแชร์ทั้งหน้าจอหรือแชร์ AutoBridge ซึ่งจะทำให้ภาพซ้อนตัวเอง ให้เลือก “แอปเดียว” แล้วเลือก Google Maps</string>
     <string name="live_map_prompt_channel">Google Maps สด</string>
     <string name="live_map_prompt_start_title">แสดง Google Maps บนรถ</string>

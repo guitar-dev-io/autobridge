@@ -235,7 +235,8 @@ object ObdConnection {
         return { id ->
             val now = SystemClock.elapsedRealtime()
             if (now - readAt > 2_000) {
-                shown = (GaugePages.phone(ObdSettings.pages(context))).map { it.id }.toSet()
+                shown = (GaugePages.phone(ObdSettings.pages(context))).map { it.id }.toSet() +
+                    dev.autobridge.board.BoardStore.gauges(context)
                 readAt = now
             }
             id in shown

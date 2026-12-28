@@ -1,0 +1,6 @@
+venv/
+work/
+public/
+*.osm.pbf
+*.jar
+__pycache__/

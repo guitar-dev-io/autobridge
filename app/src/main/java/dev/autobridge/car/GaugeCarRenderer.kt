@@ -90,6 +90,19 @@ internal class GaugeCarRenderer(private val labelOf: (Gauge) -> String) {
         frame.notice?.let { drawNotice(canvas, area, area.top + layout.headerHeight + NOTICE_GAP_DP * frame.density, it, frame) }
     }
 
+    /** One gauge on its own, with no header or background: for a widget that holds a single reading. */
+    fun drawCell(canvas: Canvas, cell: GaugeCell, frame: Frame) {
+        faces.update(frame.look.font, frame.look.thai)
+        label.typeface = faces.regular
+        value.typeface = faces.bold
+        val reading = frame.telemetry.value(cell.gauge, frame.nowMs)
+        when {
+            cell.kind == CellKind.TILE -> drawTile(canvas, cell, reading, frame)
+            cell.gauge == Gauge.COMPASS -> drawCompass(canvas, cell, reading, frame)
+            else -> drawDial(canvas, cell, reading, frame)
+        }
+    }
+
     // --- Colours -------------------------------------------------------------------------------
 
     private fun danger(look: HomeDashboardLook) = look.hue(ZoneColors.DANGER)

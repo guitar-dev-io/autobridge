@@ -340,6 +340,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
         if (currentScreen == PhoneScreen.MIRROR_SETTINGS) showPhoneScreen(PhoneScreen.MIRROR_SETTINGS, force = true)
     }
 
+    private var floatingMap: dev.autobridge.navigation.route.FloatingMapView? = null
+
+    override fun onStart() {
+        super.onStart()
+        floatingMap = dev.autobridge.navigation.route.FloatingMapView.attach(this)
+    }
+
     override fun onPause() {
         statusHandler.removeCallbacks(refreshStatusRunnable)
         super.onPause()
@@ -348,6 +355,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
     override fun onStop() {
         // A transcript dialog does not outlive the screen.
         voiceSession.stop()
+        dev.autobridge.navigation.route.FloatingMapView.detach(floatingMap)
+        floatingMap = null
         super.onStop()
     }
 
@@ -1130,6 +1139,30 @@ class MainActivity : androidx.activity.ComponentActivity() {
                         showPhoneScreen(PhoneScreen.INPUT_TOUCH)
                     })
                     addAll(duoScreenEntry())
+                    add(settingsEntry(
+                        getString(R.string.nav_settings_title),
+                        getString(R.string.nav_settings_caption),
+                        R.drawable.ic_menu_navigation,
+                        accent = design.ACCENT
+                    ) {
+                        startActivity(dev.autobridge.navigation.NavigationSettingsActivity.intent(this@MainActivity))
+                    })
+                    add(settingsEntry(
+                        getString(R.string.route_title),
+                        getString(R.string.route_settings_caption),
+                        R.drawable.ic_menu_navigation,
+                        accent = design.ACCENT
+                    ) {
+                        startActivity(dev.autobridge.navigation.route.NativeNavigationActivity.intent(this@MainActivity))
+                    })
+                    add(settingsEntry(
+                        getString(R.string.board_title),
+                        getString(R.string.board_caption),
+                        R.drawable.ic_tile_apps,
+                        accent = design.ACCENT
+                    ) {
+                        startActivity(dev.autobridge.board.WidgetBoardActivity.intent(this@MainActivity))
+                    })
                     addAll(desktopBrowserEntry())
                 }),
                 SettingsGroup(getString(R.string.settings_group_playback_web), listOf(

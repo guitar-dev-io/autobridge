@@ -1,26 +1,47 @@
 package dev.autobridge.speed
 
+import android.os.SystemClock
+import dev.autobridge.obd.Gauge
+import dev.autobridge.obd.ObdConnection
+import dev.autobridge.obd.Telemetry
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
 /**
- * Optional OBD-II speed source. Stub for now: no adapter integration is wired, so it reports
- * unavailable and never emits. It exists so [SpeedManager] can include OBD in its fallback order
- * once a real Bluetooth/Wi-Fi ELM327 pipeline is added, without changing the manager or callers.
- *
- * To enable later: connect to the adapter, poll PID 0x0D (vehicle speed, km/h), and call
- * onSample(SpeedSample(kmh, SpeedOrigin.OBD, valid = true)) from the read loop.
+ * Speed from the OBD-II adapter the user has set up, read off the gauges' own connection: it never
+ * connects by itself. The demo car's made-up speed is left out.
  */
 class ObdSpeedSource : SpeedSource {
     override val origin: SpeedOrigin = SpeedOrigin.OBD
 
-    @Volatile
-    private var connected = false
+    private var job: Job? = null
 
-    override fun isAvailable(): Boolean = connected
+    /** Always: the adapter may well connect after the first screen that shows a speed has opened. */
+    override fun isAvailable(): Boolean = true
 
     override fun start(onSample: (SpeedSample) -> Unit) {
-        // No-op until an OBD adapter pipeline is implemented.
+        stop()
+        job = MainScope().launch {
+            var lastMs = 0L
+            combine(ObdConnection.telemetry, ObdConnection.state) { telemetry, state -> reading(telemetry, state.demo) }
+                .collect { reading ->
+                    // Every gauge's update comes through here; only a new speed is passed on.
+                    if (reading == null || reading.atMs == lastMs) return@collect
+                    lastMs = reading.atMs
+                    onSample(SpeedSample(reading.value, SpeedOrigin.OBD, valid = true, timestampMs = reading.atMs))
+                }
+        }
     }
 
     override fun stop() {
-        // No-op.
+        job?.cancel()
+        job = null
+    }
+
+    internal companion object {
+        fun reading(telemetry: Telemetry, demo: Boolean, nowMs: Long = SystemClock.elapsedRealtime()) =
+            telemetry.readings[Gauge.SPEED]?.takeIf { !demo && it.value in 0f..400f && nowMs - it.atMs <= Telemetry.STALE_MS }
     }
 }

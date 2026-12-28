@@ -8,6 +8,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- Native navigation keeps GPS running with the phone screen off, only while a trip is guided. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- Downloading an offline map region that the user asked for. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Dims the phone at once while the car shows the picture, without the accessibility service. -->
@@ -72,6 +76,8 @@
              missing; without these Android 11+ reports both as absent even when installed. -->
         <package android:name="com.google.android.projection.gearhead" />
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- The navigation widget says when Google Maps is missing. -->
+        <package android:name="com.google.android.apps.maps" />
         <!-- Package visibility for SpeechRecognizer.isRecognitionAvailable and TextToSpeech on
              Android 11+; without these both report no service even when one is installed. -->
         <intent>
@@ -331,6 +337,19 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density" />
         <service android:name=".obd.ObdService" android:exported="false" android:foregroundServiceType="connectedDevice" />
 
+        <!-- Reads the navigation app's ongoing notification for the navigation widget. Bound by the
+             system only, and only once the user grants Notification access; it ignores every app
+             but the supported navigation ones, and does nothing while the widget is off. -->
+        <service android:name=".navigation.NavigationListenerService" android:exported="true"
+            android:label="@string/nav_settings_title"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <activity android:name=".navigation.NavigationSettingsActivity" android:exported="false" />
+        <activity android:name=".board.WidgetBoardActivity" android:exported="false" />
+
         <!-- Exported so Android Auto / system media controllers can bind, per Media3's own
              MediaSessionService pattern. Access control is enforced per-controller inside
              MediaSession (see MediaPlaybackService), not by a manifest permission — a custom
@@ -368,10 +387,52 @@
 
         <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:enabled="true" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
+        <!-- Native navigation: the phone page (also the target of a shared location) and the
+             service that keeps GPS running during a trip. -->
+        <activity android:name=".navigation.route.NativeNavigationActivity" android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="geo" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".navigation.route.RouteMapPickerActivity" android:exported="false" />
+        <!-- The map-first screen. It keeps its one map across rotation and picture-in-picture. -->
+        <activity android:name=".navigation.route.NavigationMapActivity" android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.navmap"
+            android:supportsPictureInPicture="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="adjustNothing" />
+        <!-- A place shared as text. Enabled only while routing is switched on. -->
+        <activity-alias android:name=".navigation.route.NavigateShare" android:enabled="false" android:exported="true"
+            android:label="@string/route_share_label"
+            android:targetActivity=".navigation.route.NativeNavigationActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+        <activity android:name=".navigation.offline.OfflineMapsActivity" android:exported="false" />
+        <service android:name=".navigation.offline.OfflineDownloadService" android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <service android:name=".navigation.route.NativeNavigationService" android:exported="false"
+            android:foregroundServiceType="location" />
+
         <service android:name=".car.AutoBridgeCarAppService" android:exported="true">
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
                 <category android:name="androidx.car.app.category.NAVIGATION" />
+            </intent-filter>
+            <!-- "Navigate to ..." from the assistant or another app, as navigation apps take it. -->
+            <intent-filter>
+                <action android:name="androidx.car.app.action.NAVIGATE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="geo" />
             </intent-filter>
         </service>
 

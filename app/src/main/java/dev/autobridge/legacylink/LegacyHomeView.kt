@@ -227,7 +227,8 @@ internal class LegacyHomeView(
             HomeRegion.LAST_STATION -> playLastStation()
             HomeRegion.RECENT_ITEM -> content.recentlySent.getOrNull(hit.index)?.let { open(BridgeSource(it.url, it.title)) }
             HomeRegion.RECENT_HEADER, HomeRegion.QUEUE_HEADER -> notAvailable()
-            HomeRegion.SCROLL_UP, HomeRegion.SCROLL_DOWN -> Unit
+            // MENU_MORE belongs to the map home, which only the Android Auto screen has.
+            HomeRegion.SCROLL_UP, HomeRegion.SCROLL_DOWN, HomeRegion.MENU_MORE -> Unit
         }
     }
 

@@ -83,6 +83,19 @@ val vlcEngineEnabled: Boolean = run {
         )
 }
 
+// Routes calculated on the phone by Valhalla Mobile, beside the Valhalla server the navigation
+// already speaks to. Like VLC its whole cost is one native library per ABI, so it can be left out:
+// that drops the artifact, the source set that imports com.valhalla, and the offline settings.
+//
+//   ./gradlew assembleSafeRelease -Pautobridge.offlineRouting=false
+val offlineRoutingEnabled: Boolean = run {
+    val raw = (providers.gradleProperty("autobridge.offlineRouting").orNull
+        ?: System.getenv("AUTOBRIDGE_OFFLINE_ROUTING")
+        ?: "true").trim()
+    raw.toBooleanStrictOrNull()
+        ?: throw GradleException("autobridge.offlineRouting must be true or false, not \"$raw\".")
+}
+
 // `./gradlew -q :app:printVersion` -> "0.4.12 26". The release workflow and scripts ask Gradle
 // rather than re-parsing the properties file, so there is one definition of what the build used.
 tasks.register("printVersion") {
@@ -101,6 +114,9 @@ val hasReleaseSigning = releaseSigningProperties.getProperty("storeFile") != nul
 android {
     namespace = "dev.autobridge"
     compileSdk = 36
+    // Valhalla Mobile ships its library with debug symbols, 130 MB of it. Stripping needs an NDK,
+    // and without one AGP packs the file as it is with no more than a warning.
+    if (offlineRoutingEnabled) ndkVersion = "29.0.13113456"
 
     signingConfigs {
         if (hasReleaseSigning) {
@@ -133,6 +149,7 @@ android {
         // Read by VideoSettings.videoEngine() so a pref left on "VLC" by an earlier build cannot
         // ask for an engine that is not here, and by the Settings screen that offers the choice.
         buildConfigField("boolean", "VLC_ENGINE", vlcEngineEnabled.toString())
+        buildConfigField("boolean", "OFFLINE_ROUTING", offlineRoutingEnabled.toString())
         // Arm only. Nothing this app runs on is x86: a phone driving a head unit is arm64, and
         // armeabi-v7a is kept for the older 32-bit ones. The weight is in the translation engines
         // (ML Kit Translate + ONNX Runtime, behind autobridge.subtitleTranslation above), which
@@ -290,6 +307,7 @@ android.sourceSets {
     getByName("main") {
         java.srcDir(if (subtitleTranslationEnabled) "src/translate/java" else "src/notranslate/java")
         java.srcDir(if (vlcEngineEnabled) "src/vlc/java" else "src/novlc/java")
+        java.srcDir(if (offlineRoutingEnabled) "src/valhalla/java" else "src/novalhalla/java")
     }
     if (vlcEngineEnabled) {
         getByName("test") {
@@ -359,6 +377,9 @@ dependencies {
     implementation("androidx.browser:browser:1.8.0")
     // On-device QR for the support card and the car support screen.
     implementation("com.google.zxing:core:3.5.3")
+    // The map for native navigation: OpenStreetMap vector tiles, BSD-2-Clause.
+    implementation("org.maplibre.gl:android-sdk-opengl:13.8.1")
+    testImplementation("org.json:json:20250517")
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("androidx.media3:media3-exoplayer:1.11.1")
@@ -394,6 +415,12 @@ dependencies {
     // .so. abiFilters above drops the x86/x86_64 variants it ships, same as ML Kit / ONNX.
     if (vlcEngineEnabled) {
         implementation("org.videolan.android:libvlc-all:3.7.7")
+    }
+    // The routing engine for offline navigation, behind -Pautobridge.offlineRouting. Valhalla 3.9
+    // with a JNI wrapper, MIT. The tiles it reads must come from a compatible valhalla_build_tiles:
+    // see tools/offline-regions.
+    if (offlineRoutingEnabled) {
+        implementation("io.github.rallista:valhalla-mobile:0.6.6")
     }
     // Renders the generated third-party license list in OssLicensesMenuActivity, which the
     // Settings "Open-source licenses" row opens. The oss-licenses-plugin collects the notices from

@@ -198,6 +198,19 @@ internal object HomeDashboardTheme {
         const val COMPACT_STRIP_ART = 52f
         const val COMPACT_STRIP_PLAY = 60f
 
+        // Beside the map of the map home.
+        const val BESIDE_EDGE = 12f
+        const val BESIDE_GAP = 12f
+        /** An icon of the feature row, and the least it is however far the column scales down. */
+        const val BESIDE_TILE = 72f
+        const val BESIDE_TILE_MIN = 60f
+        const val BESIDE_LABEL = 15f
+        /** A smaller name than this is not read at a glance. */
+        const val BESIDE_LABEL_MIN = 12f
+        const val BESIDE_LABEL_GAP = 4f
+        /** What the host's two buttons take of the band above the column. */
+        const val BESIDE_HOST_BUTTONS = 176f
+
         /** Widest the column gets; an ultra-wide head unit centres it instead of stretching it. */
         const val MAX_CONTENT_WIDTH = 1400f
     }
@@ -252,6 +265,9 @@ internal object HomeDashboardTheme {
         iconLabelGap = 12f, label = 21f, heroStackedHeight = 274f, heroPadding = 18f, heroArt = 84f,
         heroTitle = 21f, heroInnerGap = 14f, control = 72f, controlPrimary = 84f
     )
+
+    /** The Now Playing card where even [COMPACT]'s is too tall: beside the map on a short unit. */
+    val SMALL_HERO = COMPACT.copy(heroPadding = 12f, heroArt = 60f, heroTitle = 18f, heroInnerGap = 12f, control = 56f, controlPrimary = 64f)
 
     /**
      * How far the whole column may scale to fill the free height. Below [MIN_SCALE] the touch

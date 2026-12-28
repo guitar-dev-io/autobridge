@@ -2342,6 +2342,7 @@
     <string name="live_map_error">The map could not be shown</string>
     <string name="live_map_error_start">The phone did not start sharing. Try again.</string>
     <string name="live_map_error_display">The phone gave no picture to show. Try again.</string>
+    <string name="live_map_error_lost">Android stopped sending the picture of Google Maps. Start sharing again on the phone.</string>
     <string name="live_map_error_wrong_content">The whole screen or AutoBridge was shared, which would show the car inside itself. Choose “A single app”, then Google Maps.</string>
     <string name="live_map_prompt_channel">Google Maps live</string>
     <string name="live_map_prompt_start_title">Show Google Maps on the car</string>

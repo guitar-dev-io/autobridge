@@ -19,7 +19,7 @@ internal data class MenuBox(val left: Float, val top: Float, val right: Float, v
 /** Everything on the dashboard a tap can land on. */
 internal enum class HomeRegion {
     CONTINUE, CONTROL_PREVIOUS, CONTROL_PLAY, CONTROL_NEXT, QUICK_ACCESS,
-    RECENT_HEADER, RECENT_ITEM, QUEUE_HEADER, VEHICLE, LAST_STATION, SCROLL_UP, SCROLL_DOWN
+    RECENT_HEADER, RECENT_ITEM, QUEUE_HEADER, VEHICLE, LAST_STATION, SCROLL_UP, SCROLL_DOWN, MENU_MORE
 }
 
 /** A resolved tap: which region, and which item of it when the region is a list. */
@@ -138,7 +138,15 @@ internal class HomeDashboardLayout private constructor(
     /** The Now Playing slot offering the last radio station; the whole card is one tap target. */
     val station: HeroBoxes? = null,
     /** The same on the compact home's strip. */
-    val stationStrip: StripBoxes? = null
+    val stationStrip: StripBoxes? = null,
+    /** Whether the wordmark and the system line are drawn; a short column beside the map has no room. */
+    val header: Boolean = true,
+    /** Where the header line ends; the host's own buttons may take the rest of it. */
+    val headerRight: Float = viewport.right,
+    /** The last tile of the row beside the map, for the cards that did not fit; see [placeBesideMap]. */
+    val moreCard: MenuBox? = null,
+    /** Beside the map: the icons have room for their names. */
+    val besideLabels: Boolean = false
 ) {
     val scrollable: Boolean get() = maxScroll > 0f
 
@@ -180,6 +188,7 @@ internal class HomeDashboardLayout private constructor(
         cards.forEachIndexed { index, box ->
             if (box.offset(-scroll).contains(x, y)) return HomeHit(HomeRegion.QUICK_ACCESS, index)
         }
+        if (moreCard?.offset(-scroll)?.contains(x, y) == true) return HomeHit(HomeRegion.MENU_MORE)
         recentHeader?.offset(-scroll)?.let { if (it.contains(x, y)) return HomeHit(HomeRegion.RECENT_HEADER) }
         queueHeader?.offset(-scroll)?.let { if (it.contains(x, y)) return HomeHit(HomeRegion.QUEUE_HEADER) }
         recentRows.forEachIndexed { index, box ->
@@ -227,6 +236,8 @@ internal class HomeDashboardLayout private constructor(
          * @param look the appearance to lay out for: which home, and the text scale.
          * @param showVehicle an adapter is set up, so the car's readings get a place. It depends on
          *   the setting and not on the link, so a dropped connection moves nothing.
+         * @param besideMap [safe] is what the map home's map leaves: see [placeBesideMap].
+         * @param surfaceTop the surface's own top edge; the band down to [safe] can hold the map home's header.
          */
         fun compute(
             safe: MenuBox,
@@ -237,8 +248,11 @@ internal class HomeDashboardLayout private constructor(
             recentTitle: String = "",
             queueLabel: String = "",
             look: HomeDashboardLook = HomeDashboardLook.DEFAULT,
-            showVehicle: Boolean = false
-        ): HomeDashboardLayout = when (look.homeLayout) {
+            showVehicle: Boolean = false,
+            besideMap: Boolean = false,
+            surfaceTop: Float = safe.top
+        ): HomeDashboardLayout = if (besideMap) placeBesideMap(look, safe, density, labels, content, measure, showVehicle, surfaceTop)
+        else when (look.homeLayout) {
             HomeLayout.CLASSIC -> placeClassic(look, safe, density, labels, measure, showVehicle)
             HomeLayout.COMPACT -> placeCompact(look, safe, density, labels, content, measure, showVehicle)
             HomeLayout.DASHBOARD -> {
@@ -708,6 +722,155 @@ internal class HomeDashboardLayout private constructor(
                 vehicleHeader = if (showVehicle) headerVehicle(frame.logo, look.text(frame.profile.title) * u, frame.right, u, measure) else null
             )
         }
+
+        /**
+         * The column beside the map of the map home ([MapHomeLayout]): the Now Playing card, as
+         * large as the height allows, over one row of the feature cards as icons. The row holds
+         * what fits at a size a driver can hit; the rest are behind its last tile ([moreCard]).
+         *
+         * The card gives way in steps as the column gets shorter: artwork across the card with the
+         * title under it, then the Dashboard's card (artwork beside the title), then the Compact
+         * home's strip. The column never scrolls.
+         *
+         * The header goes in the band the host keeps for its buttons, beside them, so the column is
+         * as tall as the map. Without a band it takes its own line, unless that costs the card.
+         */
+        private fun placeBesideMap(
+            look: HomeDashboardLook,
+            safe: MenuBox,
+            density: Float,
+            labels: List<String>,
+            content: HomeDashboardContent,
+            measure: (String, Float) -> Float,
+            showVehicle: Boolean,
+            surfaceTop: Float
+        ): HomeDashboardLayout {
+            val u = density * min(safe.width / (BESIDE_WIDTH * density), safe.height / (BESIDE_HEIGHT * density))
+                .coerceIn(HomeDashboardTheme.MIN_SCALE, HomeDashboardTheme.MAX_SCALE)
+            val count = labels.size
+            val profile = HomeDashboardTheme.COMPACT
+            // The map's own margin, whatever the scale, so the two sides start and end level.
+            val edge = Dp.BESIDE_EDGE * density
+            val gap = Dp.BESIDE_GAP * u
+            val left = safe.left + edge
+            val right = safe.right - edge
+            val width = max(1f, right - left)
+            val bottom = safe.bottom - edge
+
+            // --- the row of icons
+            // Never under the touch size, however small the scale.
+            val tileMin = max(Dp.BESIDE_TILE * u, Dp.BESIDE_TILE_MIN * density)
+            // Taller where the card can spare it.
+            val tileHeight = if (safe.height / u >= BESIDE_TALL) tileMin * 1.2f else tileMin
+            val slots = max(1, ((width + gap) / (tileMin + gap)).toInt())
+            val overflow = count > slots
+            val across = if (overflow) slots else max(1, count)
+            val tileWidth = min((width - gap * (across - 1)) / across, tileMin * 1.6f)
+            val rowLeft = left + (width - tileWidth * across - gap * (across - 1)) / 2f
+            val row = (0 until across).map { i ->
+                val l = rowLeft + i * (tileWidth + gap)
+                MenuBox(l, bottom - tileHeight, l + tileWidth, bottom)
+            }
+            val cards = if (overflow) row.dropLast(1) else row.take(count)
+
+            // Names only when every one is whole: a row of cut words says less than the icons do.
+            val fullLabel = look.text(Dp.BESIDE_LABEL) * u
+            val widest = labels.take(cards.size).maxOfOrNull { measure(it, fullLabel) } ?: 0f
+            val labelSize = fullLabel * min(1f, (tileWidth - Dp.BESIDE_LABEL_GAP * u * 2) / max(1f, widest))
+            val named = tileHeight >= Dp.BESIDE_TILE * density && labelSize >= Dp.BESIDE_LABEL_MIN * density
+
+            // --- the card
+            val headerHeight = (profile.header + profile.headerGap) * u
+            val cardBottom = bottom - tileHeight - gap
+            val inBand = safe.top - surfaceTop >= (profile.logo * u + edge)
+            val top = if (inBand) safe.top else safe.top + edge
+            val header = inBand || cardBottom - top - headerHeight >= BESIDE_CARD_WITH_HEADER * u
+            val logoSize = profile.logo * u
+            val logoCenter = if (inBand) (surfaceTop + safe.top) / 2f else top + profile.header * u / 2f
+            val logo = MenuBox(left, logoCenter - logoSize / 2f, left + logoSize, logoCenter + logoSize / 2f)
+            val cardTop = if (header && !inBand) top + headerHeight else top
+            var free = cardBottom - cardTop
+            val stripNeeds = Dp.VEHICLE_STRIP * u + gap
+            val hasVehicle = showVehicle && free - stripNeeds >= profile.heroStackedHeight * u
+            if (hasVehicle) free -= stripNeeds
+            val vehicle = if (hasVehicle) MenuBox(left, cardBottom - Dp.VEHICLE_STRIP * u, right, cardBottom) else null
+
+            val card = MenuBox(left, cardTop, right, cardTop + max(1f, free))
+            val asStrip = free < heroHeight(HomeDashboardTheme.SMALL_HERO, look) * u
+            val inCard = when {
+                free >= heroHeight(HomeDashboardTheme.COMPACT, look) * u -> HomeDashboardTheme.COMPACT
+                else -> HomeDashboardTheme.SMALL_HERO
+            }
+            // Same height as the Compact home's, in the middle of what there is.
+            val stripHeight = min(card.height, max(Dp.COMPACT_STRIP * u, (look.text(Dp.COMPACT_TITLE) + look.text(Dp.COMPACT_META)) * LINE_RATIO * u + 16f * u))
+            val stripBox = card.copy(top = card.centerY - stripHeight / 2f, bottom = card.centerY + stripHeight / 2f)
+            fun hero(title: String): HeroBoxes {
+                val room = width - profile.heroPadding * u * 2
+                val lines = if (measure(title, look.text(profile.heroTitle) * u) <= room) 1 else 2
+                return coverBoxes(card, u, profile, look, lines) ?: heroBoxes(card, u, inCard, look)
+            }
+            val playing = content.hasContinueWatching
+            val offers = content.offersStation
+            // The empty card's icon and two lines of advice need this much; the strip says it in one.
+            val emptyFits = free >= BESIDE_EMPTY * u
+            return HomeDashboardLayout(
+                look = look, kind = HomeLayout.CLASSIC, profile = if (asStrip) profile else inCard, density = density, unit = u,
+                logo = logo, titleX = logo.right + Dp.LOGO_TO_TITLE * u, titleSize = look.text(profile.title) * u,
+                viewport = MenuBox(left, top, right, bottom),
+                hero = if (playing && !asStrip) hero(content.continueWatching?.title.orEmpty()) else null,
+                emptyHero = if (!playing && !offers && emptyFits) card else null,
+                cards = cards,
+                strip = if (playing && asStrip) stripBoxes(stripBox, u) else null,
+                emptyStrip = if (!playing && !offers && !emptyFits) stripBox else null,
+                sectionTitle = null, recentHeader = null, queueHeader = null, queueEmpty = null,
+                recentRows = emptyList(), emptyRecent = null, maxScroll = 0f, scrollUp = null, scrollDown = null,
+                labelSize = labelSize, columns = across,
+                chipSize = min(tileHeight, tileWidth) * if (named) 0.56f else 0.76f,
+                vehicleStrip = vehicle,
+                station = if (offers && !asStrip) hero(content.lastStation?.title.orEmpty()) else null,
+                stationStrip = if (offers && asStrip) stripBoxes(stripBox, u) else null,
+                header = header,
+                headerRight = if (inBand) right - Dp.BESIDE_HOST_BUTTONS * density else right,
+                moreCard = if (overflow) row.last() else null,
+                besideLabels = named
+            )
+        }
+
+        /** What [heroBoxes] stacks in a card of [profile], in dp: anything shorter would overlap. */
+        private fun heroHeight(profile: HomeDashboardTheme.Profile, look: HomeDashboardLook): Float =
+            profile.heroPadding * 2 + max(profile.heroArt, heroTextHeight(profile, look)) + Dp.HERO_CONTROLS_GAP * 2 +
+                Dp.HERO_PROGRESS * 2 + look.text(Dp.HERO_TIME) * LINE_RATIO + profile.controlPrimary
+
+        /** The caption and a title of two lines. */
+        private fun heroTextHeight(profile: HomeDashboardTheme.Profile, look: HomeDashboardLook): Float =
+            coverTextHeight(profile, look, 2)
+
+        private fun coverTextHeight(profile: HomeDashboardTheme.Profile, look: HomeDashboardLook, lines: Int): Float =
+            look.text(Dp.HERO_CAPTION) * LINE_RATIO + 4f + look.text(profile.heroTitle) * LINE_RATIO * 1.05f * lines
+
+        /**
+         * [heroBoxes] with the artwork across the top of the card and the title under it, or null
+         * when the artwork would be left smaller than it is beside the title.
+         */
+        private fun coverBoxes(card: MenuBox, u: Float, profile: HomeDashboardTheme.Profile, look: HomeDashboardLook, lines: Int): HeroBoxes? {
+            val base = heroBoxes(card, u, profile, look)
+            val gap = Dp.HERO_CONTROLS_GAP * u
+            val textBottom = base.progress.top - gap
+            val textTop = textBottom - coverTextHeight(profile, look, lines) * u
+            val art = MenuBox(base.times.left, base.art.top, base.times.right, textTop - gap)
+            if (art.height < BESIDE_COVER_MIN * u) return null
+            return base.copy(art = art, text = MenuBox(art.left, textTop, art.right, textBottom))
+        }
+
+        /** The column the map home's side is drawn for: 40% of a 1280 x 720 unit. */
+        private const val BESIDE_WIDTH = 440f
+        private const val BESIDE_HEIGHT = 600f
+        /** A column this tall, in its own dp, has room for a taller row of icons. */
+        private const val BESIDE_TALL = 460f
+        /** The header is drawn only while the card keeps this much. */
+        private const val BESIDE_CARD_WITH_HEADER = 300f
+        private const val BESIDE_COVER_MIN = 110f
+        private const val BESIDE_EMPTY = 230f
 
         private fun stripBoxes(card: MenuBox, u: Float): StripBoxes {
             val art = Dp.COMPACT_STRIP_ART * u

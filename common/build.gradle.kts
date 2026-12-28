@@ -39,5 +39,11 @@ dependencies {
     // api, not implementation: ShizukuGrant is about Shizuku's own state and both consumers talk
     // to the Shizuku API directly as well.
     api("dev.rikka.shizuku:api:13.1.5")
+    // The navigation session's StateFlow, read by :app and :duoscreen; same version :app ships.
+    api("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation("androidx.core:core-ktx:1.18.0")
     testImplementation("junit:junit:4.13.2")
+    // android.jar only stubs org.json; the route and map-style tests need the real classes.
+    testImplementation("org.json:json:20250517")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
 }

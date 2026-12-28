@@ -114,7 +114,7 @@ class LiveMapService : Service() {
         letGo()
         projection = next
         next.registerCallback(callback, Handler(Looper.getMainLooper()))
-        if (!LiveMapSession.begin(this, next)) {
+        if (!LiveMapSession.begin(this, next, onLost = ::stopSelf)) {
             LiveMapSession.failed(LiveMapError.DISPLAY_FAILED)
             return false
         }

@@ -637,6 +637,9 @@ wording and the Data safety answers live in [PLAY_DECLARATIONS.md](PLAY_DECLARAT
 | `READ_MEDIA_AUDIO` / `_VIDEO` / `_IMAGES` (`READ_EXTERNAL_STORAGE` on Android 12L and older) | Read-only listing for the Folders, Playlists and Gallery sections / อ่านรายการไฟล์สำหรับหัวข้อ โฟลเดอร์, เพลย์ลิสต์ และแกลเลอรี (อ่านเท่านั้น) | Opening one of those sections | Optional |
 | `BLUETOOTH_CONNECT` | Two uses: Android delivers the `ACL_CONNECTED` broadcast with it, which is what the "start media when the car connects" option listens for; and the Gauges screen opens the OBD2 adapter the user picked (see `BLUETOOTH_SCAN`) / มีไว้ให้ระบบส่ง broadcast `ACL_CONNECTED` มาเท่านั้น ซึ่งเป็นตัวจุดออปชัน "เริ่มเล่นสื่อเมื่อต่อรถ" ไม่อ่านข้อมูลอุปกรณ์และไม่สแกนหาอะไร | Enabling Bluetooth media auto-start, or connecting an OBD2 adapter | Optional |
 | `BLUETOOTH_SCAN` (`neverForLocation`; `BLUETOOTH`/`BLUETOOTH_ADMIN` up to Android 11, where a scan also needs the location permission) | Settings › Gauges looks for the Bluetooth LE OBD2 adapter (vLinker and similar) so the user can pick it. It is asked when the user taps Connect or Change adapter, scans only while the picker is open, and never derives location / หน้า เกจวัด ค้นหาอะแดปเตอร์ OBD2 แบบ Bluetooth LE (เช่น vLinker) ให้ผู้ใช้เลือก ขอเมื่อกดเชื่อมต่อหรือเปลี่ยนอะแดปเตอร์ สแกนเฉพาะตอนเปิดหน้าเลือก และไม่ใช้หาตำแหน่ง | Tapping Connect / Change adapter in Gauges | Optional |
+| Notification access (`BIND_NOTIFICATION_LISTENER_SERVICE`, special) | The **Navigation widget** (off by default): reads the ongoing navigation notification of Google Maps and draws the next turn, distance, road and ETA on the car screens. Every other app's notification is ignored; nothing is stored, logged or sent off the phone / **วิดเจ็ตนำทาง** (ปิดเป็นค่าเริ่มต้น) อ่านเฉพาะการแจ้งเตือนนำทางของ Google Maps มาแสดงบนจอรถ การแจ้งเตือนของแอปอื่นถูกข้าม ไม่เก็บ ไม่บันทึก log และไม่ส่งออกจากเครื่อง | Settings › Navigation widget › Notification access | Optional |
+| `FOREGROUND_SERVICE_LOCATION` | **AutoBridge navigation** (off by default): keeps GPS running with the phone screen off while a route is being guided, with a notification that has a Stop button. It uses the location permission above and starts only for a trip. Route requests send your position and destination to the Valhalla server **you** set (none is preset); search sends the typed words to the search server; the map downloads tiles from the tile server / **ระบบนำทางของ AutoBridge** (ปิดเป็นค่าเริ่มต้น) ให้ GPS ทำงานต่อเมื่อปิดจอระหว่างนำทาง ตำแหน่งและจุดหมายส่งไปเฉพาะเซิร์ฟเวอร์ Valhalla ที่คุณตั้งเอง | Install time | Navigation only |
+| `FOREGROUND_SERVICE_DATA_SYNC` | **Offline maps**: keeps the download of a region the user pressed Download on running with the app in the background, with a notification that has a Pause button / ดาวน์โหลดแผนที่ออฟไลน์ที่ผู้ใช้กดเองต่อเนื่องเมื่อสลับแอป มีการแจ้งเตือนพร้อมปุ่มหยุดชั่วคราว | Install time | Offline maps only |
 | `BIND_ACCESSIBILITY_SERVICE` (special) | The input path back from the car screen: it performs the taps, swipes and Back/Home that are made on the car display, on the phone. Subscribes to `typeWindowStateChanged` only, reads no screen content, and nothing from it leaves the device. Shizuku is offered first where available; without either, mirroring is view-only / ทางส่งอินพุตกลับจากจอรถ — แตะ/ปัด/Back/Home ที่ทำบนจอรถ ให้ไปเกิดบนมือถือ รับเฉพาะ `typeWindowStateChanged` ไม่อ่านเนื้อหาบนหน้าจอ และไม่มีข้อมูลออกจากเครื่อง ถ้ามี Shizuku จะเสนอ Shizuku ก่อน ถ้าไม่ให้ทั้งคู่ การฉายจอจะเป็นแบบดูได้แต่กดไม่ได้ | Turning on touch control | Touch control only |
 | `WRITE_SETTINGS` (special) | The per-app force-landscape profile, which writes the rotation setting while a quick app is open / โปรไฟล์บังคับแนวนอนต่อแอป ซึ่งต้องเขียนค่าการหมุนจอตอนเปิดแอปนั้น | Turning that profile on | Optional |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Shows Android's "allow background activity" prompt from the car setup screen. Some OEM battery managers (MIUI/HyperOS and similar) kill the mirroring and playback services without it, even though both are declared and started correctly / เรียกกล่อง "อนุญาตให้ทำงานเบื้องหลัง" ของระบบจากหน้าตั้งค่ารถ เพราะตัวจัดการแบตของบางยี่ห้อ (MIUI/HyperOS ฯลฯ) ฆ่าเซอร์วิสฉายจอ/เล่นสื่อ แม้จะประกาศและเริ่มถูกต้องแล้ว | Optional step in car setup | Optional |
@@ -717,6 +720,37 @@ own log screen show the same ring — or with `adb logcat -s YOUTUBE:I`. What th
 ความหมายของแต่ละบรรทัดอยู่ในตารางด้านบน: `armed` คือหน้าเว็บรับสคริปต์แล้ว, `updated` คืออาร์มไว้ก่อนแล้ว,
 `no segments` คือฐานข้อมูลไม่มีข้อมูลของคลิปนี้ (ไม่ใช่บั๊ก) และ `lookup failed` คือปัญหาที่เน็ต ไม่ใช่ที่หน้าเว็บ
 
+## Map and navigation servers / เซิร์ฟเวอร์แผนที่และเส้นทาง
+
+Settings › Map and navigation. Both switches are off until you turn them on.
+
+| Service | Default | Notes |
+|---|---|---|
+| Map tiles | [OpenFreeMap](https://openfreemap.org) | OpenMapTiles schema; style is generated from the app theme. Attribution is drawn on the map. No SLA. |
+| Routing | **none** | A [Valhalla](https://github.com/valhalla/valhalla) server (MIT). `https://`, or `http://` on your own network. The FOSSGIS public server can be chosen for trying out, under its fair-use limits. |
+| Place search | OpenStreetMap Nominatim | Only when Search is pressed, at most one request a second, per its [usage policy](https://operations.osmfoundation.org/policies/nominatim/). Point it at your own server for heavier use. |
+
+To run a routing server with Docker, using a regional extract from Geofabrik (the first start builds the tiles, which takes a while):
+
+```bash
+mkdir -p valhalla && cd valhalla
+curl -LO https://download.geofabrik.de/asia/thailand-latest.osm.pbf
+docker run -dt --name valhalla -p 8002:8002 -v "$PWD:/custom_files" ghcr.io/valhalla/valhalla-scripted:latest
+```
+
+Then set `http://<computer-ip>:8002` in the app (phone on the same network), or put the server behind HTTPS to use it on the road.
+
+### Offline regions / แผนที่และเส้นทางออฟไลน์
+
+Settings › Map and navigation › Offline maps downloads regions to the phone: road tiles that
+[Valhalla Mobile](https://github.com/Rallista/valhalla-mobile) (MIT) routes on without a connection, and, separately, the
+drawn map. Where a region covers the trip the phone calculates the route; otherwise the server above does. The mode
+(Auto, Offline, Online) is a setting. Place search still needs a connection: offline, choose a saved place, coordinates or
+a point on the map.
+
+There is **no preset region server**. [`tools/offline-regions`](tools/offline-regions/README.md) builds the files from an
+OpenStreetMap extract for any static host. A build with `-Pautobridge.offlineRouting=false` leaves the engine out.
+
 ## Documentation
 
 - [`ROADMAP.md`](ROADMAP.md) — implemented scope and remaining work
@@ -770,6 +804,8 @@ AutoBridge เป็น implementation อิสระภายใต้แพ�
 - **[ScreenOnAuto](https://github.com/slzn/ScreenOnAuto-releases)** — touch UX, Quick Apps, force-landscape, optional privileged input, MediaSession, and screen-off ideas, credited as a behavioural/documentation reference. / แนวคิดเรื่อง touch UX, Quick Apps, บังคับแนวนอน, อินพุตแบบ privileged (ทางเลือก), MediaSession และ screen-off โดยอ้างเป็นแหล่งอ้างอิงเชิงพฤติกรรม/เอกสาร
 - **[Fermata-Xtream](https://github.com/malebuffy/Fermata-Xtream)** (GPL-3.0) — the home section set and ordering (TV, Radio, Web, YouTube family, Folders, Favorites, Playlists, Gallery) and the Xtream Codes account flow. No upstream source or assets were copied into this MIT tree. / ชุดและลำดับ section หน้าหลัก (TV, Radio, เว็บ, กลุ่ม YouTube, โฟลเดอร์, Favorites, เพลย์ลิสต์, แกลเลอรี) และ flow บัญชี Xtream Codes (ไม่มีการคัดลอกซอร์สหรือ asset เข้ามาในทรี MIT นี้)
 - **[Ford OBD2 Smart Gauge](https://github.com/kotchasaan/Ford_OBD2_Smart_Gauge)** (Kotchasaan) — the Ranger gauge ranges and colour zones, the Ford PID formulas (gearbox oil, battery, fuel rail) and the list of about 700 trouble-code descriptions shipped as `app/src/main/assets/dtc/ford_dtc_codes.csv`. The repository carries no licence file; the list and the ranges are used with the maintainer's permission, given to the AutoBridge maintainer, which is why this entry exists: unlike the projects above, the list was copied, not only learned from. / ช่วงค่าและโซนสีของเกจ สูตร PID เฉพาะ Ford (น้ำมันเกียร์ แบตเตอรี่ รางหัวฉีด) และรายการคำอธิบายรหัสปัญหากว่า 700 รหัสที่อยู่ใน `app/src/main/assets/dtc/ford_dtc_codes.csv` repository นั้นไม่มีไฟล์ license ผู้ดูแล AutoBridge แจ้งว่าได้รับอนุญาตจากเจ้าของให้ใช้รายการและช่วงค่าเหล่านี้ จึงมีรายการนี้ไว้ระบุที่มา
+- **[GMapsParser](https://github.com/3v1n0/GMapsParser)** (LGPL-3.0), **[Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge)** (AGPL-3.0), **[TbTKTM](https://github.com/nakturk/TbTKTM)** (README says MIT, no licence file) and **[AARE](https://github.com/prototux/AARE)** (GPL-3.0) — the idea of reading turn-by-turn guidance from a navigation notification. The Navigation widget is written from scratch; no code, asset or string was copied from any of them. / แนวคิดการอ่านข้อมูลนำทางจากการแจ้งเตือน วิดเจ็ตนำทางเขียนใหม่ทั้งหมด ไม่ได้คัดลอกโค้ดหรือไฟล์จากโปรเจกต์เหล่านี้
+- **[google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches)** (GPL-3.0) — ideas for the map: even motion, position recovery, dead reckoning in tunnels, a safe mode, offline voices and sending places to the car. Written from scratch on AutoBridge's own map; no code or asset was copied and no Google Maps package is modified. / แนวคิดเรื่องแผนที่ลื่นไหล ตำแหน่งในอุโมงค์ Safe Mode เสียงออฟไลน์ และการส่งปลายทางไปที่รถ เขียนใหม่ทั้งหมด ไม่ได้คัดลอกโค้ดหรือไฟล์ และไม่ดัดแปลง Google Maps
 - **[OBD2 Reader](https://github.com/zakwakian/obd2-reader)** (zakwakian, MIT) — the names and urgency of about 2,860 standard trouble codes shipped as `app/src/main/assets/dtc/generic_dtc_codes.csv`, the maker-specific codes in `maker_dtc_codes.txt`, the list of makes, models, years and engines in `app/src/main/assets/obd/vehicles.txt`, the VIN prefix table, and the extra standard PIDs in the generic vehicle profile. Data and tables were copied; its licence notice ships beside the list. / ชื่อและระดับความเร่งด่วนของรหัสปัญหามาตรฐานราว 2,860 รหัสใน `app/src/main/assets/dtc/generic_dtc_codes.csv` รหัสเฉพาะผู้ผลิตใน `maker_dtc_codes.txt` รายการยี่ห้อ รุ่น ปี และเครื่องยนต์ใน `app/src/main/assets/obd/vehicles.txt` ตารางรหัสนำหน้า VIN และ PID มาตรฐานที่เพิ่มในโปรไฟล์รถทั่วไป ส่วนนี้คัดลอกข้อมูลมาโดยแนบประกาศไลเซนส์ไว้ข้างไฟล์
 
 ## License

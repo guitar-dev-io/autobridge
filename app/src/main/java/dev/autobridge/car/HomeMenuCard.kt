@@ -55,6 +55,10 @@ internal data class HomeMenuItem(
     /** The tile's label, from the shared [HomeSection] so the two launchers cannot drift apart. */
     fun title(context: Context): String = section?.let { HomeCards.title(context, it) } ?: extension?.title.orEmpty()
 
+    /** For the small icons beside the map, where "Web browser" would leave every name out. */
+    fun shortTitle(context: Context): String =
+        if (section == HomeSection.WEB) context.getString(R.string.car_home_web_short) else title(context)
+
     companion object {
         /**
          * The six destinations a home starts with ([HomeCards] is what the user made of them), in reading order (3 columns × 2 rows). Streaming leads: it is
@@ -169,14 +173,14 @@ internal class HomeMenuCard(private val context: Context) {
                 drawLabel(canvas, title, tile.left, tile.bottom + gap - metrics.ascent, bounds.width - padding * 2)
             }
             HomeLayout.CLASSIC -> {
-                val labelled = look.showTileLabels
-                val gap = if (labelled) layout.dp(HomeDashboardTheme.Dp.CLASSIC_LABEL_GAP) else 0f
+                val labelled = look.showTileLabels || layout.besideLabels
+                val gap = if (layout.besideLabels) layout.dp(HomeDashboardTheme.Dp.BESIDE_LABEL_GAP) else if (labelled) layout.dp(HomeDashboardTheme.Dp.CLASSIC_LABEL_GAP) else 0f
                 val block = icon + if (labelled) gap + lineHeight else 0f
                 val top = bounds.centerY - block / 2f
                 val tile = MenuBox(bounds.centerX - icon / 2f, top, bounds.centerX + icon / 2f, top + icon)
                 drawIconTile(canvas, tile, item.glyph, chip, chipRadius, d)
                 if (labelled) {
-                    val maxWidth = bounds.width - layout.dp(HomeDashboardTheme.Dp.CLASSIC_PADDING) * 2
+                    val maxWidth = bounds.width - layout.dp(if (layout.besideLabels) HomeDashboardTheme.Dp.BESIDE_LABEL_GAP else HomeDashboardTheme.Dp.CLASSIC_PADDING) * 2
                     val text = TextUtils.ellipsize(title, label, maxWidth, TextUtils.TruncateAt.END)
                     val width = label.measureText(text, 0, text.length)
                     canvas.drawText(text, 0, text.length, bounds.centerX - width / 2f, tile.bottom + gap - metrics.ascent, label)

@@ -57,6 +57,9 @@ internal data class HomeDashboardLook(
     /** Which part of an image or photo the car shows. */
     val wallpaperCrop: WallpaperCrop = WallpaperCrop.FULL
 ) {
+    /** The same look for the column beside the map home's map, whose feature cards are icons alone. */
+    fun besideMap() = copy(homeLayout = HomeLayout.CLASSIC, showTileLabels = false)
+
     /** The wallpaper as one value, which is what the shared painter takes. */
     val wallpaperLook: WallpaperLook
         get() = WallpaperLook(wallpaper, wallpaperDim, wallpaperBlur, wallpaperAngle, WallpaperCrop.FULL, wallpaperCrop)
