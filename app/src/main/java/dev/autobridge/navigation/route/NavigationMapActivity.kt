@@ -27,6 +27,8 @@ import androidx.core.view.WindowInsetsCompat
 import dev.autobridge.BuildConfig
 import dev.autobridge.R
 import dev.autobridge.car.HomeDashboardLook
+import dev.autobridge.core.state.RuntimeContextStore
+import dev.autobridge.diagnostics.FeatureGuard
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.navigation.Navigation
 import dev.autobridge.navigation.offline.OfflineMapsActivity
@@ -89,6 +91,13 @@ class NavigationMapActivity : Activity() {
     private lateinit var speed: TextView
     private lateinit var limit: View
     private lateinit var speedRow: LinearLayout
+    private var energyLine: TextView? = null
+
+    /** Off once the map has been moved by hand: looking around wants the map, not the search box. */
+    private var searchOpen = true
+
+    /** The layout [build] was made for. */
+    private var driverRight = false
 
     /** Undoes [SystemBack.register]. */
     private var releaseBack: () -> Unit = {}
@@ -101,21 +110,35 @@ class NavigationMapActivity : Activity() {
         dev.autobridge.settings.AppearanceStore.refreshPalette(this)
         super.onCreate(savedInstanceState)
         dev.autobridge.settings.ScreenAppearance.applyWindow(this)
-        val routeMap = runCatching { RouteMap(this, texture = false) }.getOrElse {
-            Toast.makeText(this, R.string.route_map_failed, Toast.LENGTH_LONG).show()
+        val routeMap = FeatureGuard.run(FeatureGuard.Feature.MAP) { RouteMap(this, texture = false) }
+        if (routeMap == null) {
+            // The page without a map still searches, routes and guides, and offers to turn the map on again.
+            Toast.makeText(this, R.string.route_map_failed_phone, Toast.LENGTH_LONG).show()
+            startActivity(NativeNavigationActivity.intent(this))
             return finish()
         }
         map = routeMap
         routeMap.onLongPress = ::dropPin
+        routeMap.onPlace = ::openPlace
         routeMap.onResult = { index -> results?.getOrNull(index)?.let(::pick) }
         // The button that brings the vehicle back appears at once, not at the next position.
         routeMap.onLookAway = { search.post(::render) }
+        // The search box folds into a button until asked for.
+        routeMap.onMoved = {
+            if (searchOpen && !typing && search.text.isEmpty() && picked == null && results == null) {
+                searchOpen = false
+                render()
+            }
+        }
         build(routeMap)
         releaseBack = SystemBack.register(this) { goBack() }
     }
 
     private fun build(routeMap: RouteMap) {
         (routeMap.view.parent as? FrameLayout)?.removeView(routeMap.view)
+        driverRight = RouteSettings.current().driverRight
+        val side = if (driverRight) Gravity.END else Gravity.START
+        val otherSide = if (driverRight) Gravity.START else Gravity.END
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val root = FrameLayout(this).apply { setBackgroundColor(AutoBridgeDesign.INK) }
         root.addView(routeMap.view, FrameLayout.LayoutParams(-1, -1))
@@ -194,9 +217,9 @@ class NavigationMapActivity : Activity() {
             addView(searchBar, LinearLayout.LayoutParams(-1, -2))
             addView(kinds, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
             addView(offersCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-            addView(turn, LinearLayout.LayoutParams(-2, -2))
+            addView(turn, LinearLayout.LayoutParams(-2, -2).apply { gravity = side })
         }
-        root.addView(top, FrameLayout.LayoutParams(column, -2, Gravity.TOP or Gravity.START))
+        root.addView(top, FrameLayout.LayoutParams(column, -2, Gravity.TOP or side))
 
         sheet = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -212,13 +235,16 @@ class NavigationMapActivity : Activity() {
             override fun onMeasure(width: Int, height: Int) =
                 super.onMeasure(width, MeasureSpec.makeMeasureSpec(half, MeasureSpec.AT_MOST))
         }.apply { addView(sheetScroll, FrameLayout.LayoutParams(-1, -2)) },
-            FrameLayout.LayoutParams(column, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(8), 0, dp(8), dp(8)) })
+            FrameLayout.LayoutParams(column, -2, Gravity.BOTTOM or side).apply { setMargins(dp(8), 0, dp(8), dp(8)) })
 
         tools = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.END
+            gravity = otherSide
         }
-        root.addView(tools, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.BOTTOM).apply { marginEnd = dp(12) })
+        root.addView(tools, FrameLayout.LayoutParams(-2, -2, otherSide or Gravity.BOTTOM).apply {
+            marginStart = dp(12)
+            marginEnd = dp(12)
+        })
         root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> place(landscape) }
         (sheetScroll.parent as View).addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> place(landscape) }
 
@@ -258,10 +284,10 @@ class NavigationMapActivity : Activity() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             offersCard.requestLayout()
-            top.setPadding(bars.left + dp(12), bars.top + dp(8), dp(12), 0)
+            top.setPadding(bars.left + dp(12), bars.top + dp(8), bars.right + dp(12), 0)
             val holder = sheetScroll.parent as View
             (attribution.layoutParams as FrameLayout.LayoutParams).bottomMargin = maxOf(bars.bottom, keyboard) + dp(2)
-            (holder.layoutParams as FrameLayout.LayoutParams).setMargins(bars.left + dp(8), 0, dp(8), maxOf(bars.bottom, keyboard) + dp(20))
+            (holder.layoutParams as FrameLayout.LayoutParams).setMargins(bars.left + dp(8), 0, bars.right + dp(8), maxOf(bars.bottom, keyboard) + dp(20))
             holder.requestLayout()
             insets
         }
@@ -285,9 +311,17 @@ class NavigationMapActivity : Activity() {
         // Moved, not laid out again: this runs inside a layout pass.
         tools.translationY = -above.toFloat()
         speedRow.translationY = -above.toFloat()
-        speedRow.translationX = (if (landscape) holder.right + dp(8) else top.paddingLeft).toFloat()
-        map?.insetRight = dp(72)
-        if (landscape) map?.setInsets(holder.right, 0)
+        // On the side the buttons leave free.
+        val wide = (holder.parent as View).width
+        speedRow.translationX = when {
+            driverRight -> ((if (landscape) holder.left - dp(8) else wide - top.paddingRight) - speedRow.width).coerceAtLeast(0)
+            landscape -> holder.right + dp(8)
+            else -> top.paddingLeft
+        }.toFloat()
+        map?.insetRight = if (driverRight) 0 else dp(72)
+        map?.toolsLeft = if (driverRight) dp(72) else 0
+        if (landscape && driverRight) map?.setInsets(0, 0, right = wide - holder.left)
+        else if (landscape) map?.setInsets(holder.right, 0)
         else map?.setInsets(0, top.bottom, height - holder.top)
         // Framed once the card and the keyboard have come to rest, so no pin ends up under either.
         if (toFrame != null) {
@@ -391,6 +425,7 @@ class NavigationMapActivity : Activity() {
         small.bind(null, texts)
         routeMap.compact = true
         routeMap.insetRight = 0
+        routeMap.toolsLeft = 0
         routeMap.setInsets(0, dp(34))
         routeMap.recenter()
     }
@@ -410,13 +445,14 @@ class NavigationMapActivity : Activity() {
             strip?.bind(null, texts)
             return
         }
+        if (driverRight != RouteSettings.current().driverRight) return build(routeMap)
         val active = state.phase == SessionPhase.ACTIVE || state.phase == SessionPhase.ARRIVED
         val idle = state.phase == SessionPhase.IDLE
-        searchBar.visibility = if (idle) View.VISIBLE else View.GONE
+        searchBar.visibility = if (idle && searchOpen) View.VISIBLE else View.GONE
         if (!idle) typing = false
         // Nothing typed yet: a kind of place is the quicker way to start.
         val start = if (typing) search.text.isBlank() else picked == null && results == null && !searching
-        kinds.visibility = if (idle && start && RouteSettings.current().routingEnabled) View.VISIBLE else View.GONE
+        kinds.visibility = if (idle && start && searchOpen && RouteSettings.current().routingEnabled) View.VISIBLE else View.GONE
         offersCard.visibility = if (typing) View.VISIBLE else View.GONE
         (sheetScroll.parent as View).visibility = if (typing) View.INVISIBLE else View.VISIBLE
         tools.visibility = if (typing) View.INVISIBLE else View.VISIBLE
@@ -425,7 +461,7 @@ class NavigationMapActivity : Activity() {
         turn.visibility = if (active && Navigation.state.value.showsTrip) View.VISIBLE else View.GONE
         turn.invalidate()
 
-        val key = "${state.phase}:${state.selected}:${state.routes.size}:${state.error}:${results?.hashCode()}:$searching:" +
+        val key = "$searchOpen:${state.phase}:${state.selected}:${state.routes.size}:${state.error}:${results?.hashCode()}:$searching:" +
             // The whole place, not its point: a dropped pin gets its address after it is shown.
             "$picked:${fix != null}:${routeMap.following}:${turned(routeMap)}:$note:${NativeNavigation.interrupted.value != null}:${RouteSettings.current()}"
         if (key != sheetKey) {
@@ -468,6 +504,11 @@ class NavigationMapActivity : Activity() {
             speed.text = getString(R.string.route_speed_kmh, (it * 3.6f).toInt()).replaceFirst(" ", "\n")
             speed.setTextColor(if (posted != null && it * 3.6f > posted + 3) AutoBridgeDesign.DANGER else AutoBridgeDesign.TEXT)
         }
+        energyLine?.let { line ->
+            val words = FeatureGuard.run(FeatureGuard.Feature.ENERGY) { TripEnergy.line(this, state) }
+            line.text = words
+            line.visibility = if (words == null) View.GONE else View.VISIBLE
+        }
         compass?.bearing = routeMap.bearing
     }
 
@@ -492,12 +533,15 @@ class NavigationMapActivity : Activity() {
             // Not the filled button: ending the trip is the last thing to press by accident.
             .apply { (this as TextView).setTextColor(AutoBridgeDesign.DANGER); minimumHeight = dp(48); minimumWidth = dp(80) })
         sheet.addView(bar)
+        energyLine = line("", muted = true)
+        sheet.addView(energyLine)
     }
 
     private fun fillSheet(state: SessionState) {
         sheet.removeAllViews()
         tripValues = emptyList()
         offlineLine = null
+        energyLine = null
         statusLine = line("", muted = true)
         sheet.addView(statusLine)
         state.error?.let { sheet.addView(line(RouteStatus.error(this, it))) }
@@ -515,6 +559,7 @@ class NavigationMapActivity : Activity() {
                 }.apply { minimumHeight = dp(56); (this as TextView).textSize = 16f })
             }
             SessionPhase.ACTIVE, SessionPhase.ARRIVED -> {
+                picked?.takeIf { state.phase == SessionPhase.ACTIVE }?.let(::stopCard)
                 tripBar()
             }
         }
@@ -621,24 +666,47 @@ class NavigationMapActivity : Activity() {
     }
 
     /** Name, how far and where; then one large way to go, and the lesser choices side by side. */
-    private fun placeCard(place: Destination) {
+    /** A place looked at on the way, above the trip it could be added to. */
+    private fun stopCard(place: Destination) {
+        placeLines(place) {
+            picked = null
+            render()
+        }
+        add(AutoBridgeDesign.pill(this, getString(R.string.route_stop_here), primary = true) { stopAt(place) }
+            .apply { minimumHeight = dp(56); (this as TextView).textSize = 16f })
+    }
+
+    private fun placeLines(place: Destination, onClose: () -> Unit) {
         val parts = place.label.split(", ")
-        header(parts.first()) {
+        header(parts.first(), onClose)
+        LocationFeed.fix.value?.point?.let {
+            sheet.addView(line(texts.distance(Geo.distance(it, place.point))).apply { setTextColor(AutoBridgeDesign.ACCENT) })
+        }
+        parts.drop(1).joinToString(", ").takeIf { it.isNotBlank() }?.let { sheet.addView(line(it, muted = true)) }
+    }
+
+    private fun placeCard(place: Destination) {
+        placeLines(place) {
             picked = null
             // Back among the others it was one of.
             frameResults()
             render()
         }
-        LocationFeed.fix.value?.point?.let {
-            sheet.addView(line(texts.distance(Geo.distance(it, place.point))).apply { setTextColor(AutoBridgeDesign.ACCENT) })
-        }
-        parts.drop(1).joinToString(", ").takeIf { it.isNotBlank() }?.let { sheet.addView(line(it, muted = true)) }
         add(LinearLayout(this).apply {
             addView(AutoBridgeDesign.pill(context, getString(R.string.route_go), primary = true) { go(place) }
                 .apply { minimumHeight = dp(56); (this as TextView).textSize = 16f }, LinearLayout.LayoutParams(0, -2, 2f).apply { marginEnd = dp(8) })
             addView(AutoBridgeDesign.pill(context, getString(R.string.route_save)) { save(place) }
                 .apply { minimumHeight = dp(56) }, LinearLayout.LayoutParams(0, -2, 1f))
         })
+        // With the car connected its map shows whatever is planned here; before that, the place can wait for it.
+        if (!RuntimeContextStore.context.value.connected) add(AutoBridgeDesign.pill(this, getString(R.string.route_send_to_car)) {
+            scope.launch {
+                NativeNavigation.sendToCar(place, connected = false)
+                Toast.makeText(this@NavigationMapActivity, R.string.route_send_waiting, Toast.LENGTH_LONG).show()
+                picked = null
+                render()
+            }
+        }.apply { minimumHeight = dp(48) })
     }
 
     private fun save(place: Destination) {
@@ -844,6 +912,12 @@ class NavigationMapActivity : Activity() {
             button.setOnClickListener { onClick() }
             tools.addView(button, LinearLayout.LayoutParams(side, side).apply { topMargin = dp(10) })
         }
+        if (!searchOpen && state.phase == SessionPhase.IDLE) round(MapGlyph(this, MapGlyph.Kind.SEARCH), R.string.route_search) {
+            searchOpen = true
+            render()
+            search.requestFocus()
+            getSystemService(InputMethodManager::class.java).showSoftInput(search, 0)
+        }
         if (turned(routeMap) && !(driving && routeMap.following)) {
             val needle = MapGlyph(this, MapGlyph.Kind.COMPASS)
             round(needle, R.string.route_heading_up) {
@@ -865,7 +939,11 @@ class NavigationMapActivity : Activity() {
                 }.apply { minimumHeight = dp(52); elevation = dp(3).toFloat() },
                 LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10) })
             !driving && state.phase != SessionPhase.PREVIEW ->
-                round(MapGlyph(this, MapGlyph.Kind.LOCATE), R.string.route_recenter) { map?.recenter(); render() }
+                round(MapGlyph(this, MapGlyph.Kind.LOCATE), R.string.route_recenter) {
+                    map?.recenter()
+                    searchOpen = true
+                    render()
+                }
         }
     }
 
@@ -974,6 +1052,36 @@ class NavigationMapActivity : Activity() {
                 picked = named
                 render()
             }
+        }
+    }
+
+    /** A place on the map: what the map knows at once, its address when the server answers. */
+    private fun openPlace(tapped: TappedPlace) {
+        val phase = NativeNavigation.session.state.value.phase
+        if (phase != SessionPhase.IDLE && phase != SessionPhase.ACTIVE) return
+        val place = tapped.destination(this)
+        if (phase == SessionPhase.IDLE) pick(place) else {
+            // On the way the map stays with the vehicle.
+            picked = place
+            render()
+        }
+        scope.launch {
+            val found = runCatching { NativeNavigation.search().reverse(tapped.point) }.getOrNull() ?: return@launch
+            if (picked == place) {
+                picked = TappedPlace.withAddress(place, found)
+                render()
+            }
+        }
+    }
+
+    /** The trip again by way of [place], shown as any route is before it is started. */
+    private fun stopAt(place: Destination) {
+        val state = NativeNavigation.session.state.value
+        val destination = state.destination ?: return
+        scope.launch {
+            if (NativeNavigation.plan(destination, listOf(place) + state.remainingWaypoints)) picked = null
+            else note = getString(R.string.route_no_position)
+            render()
         }
     }
 

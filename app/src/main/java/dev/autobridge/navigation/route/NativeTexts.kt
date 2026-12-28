@@ -1,17 +1,32 @@
 package dev.autobridge.navigation.route
 
 import android.content.Context
+import android.content.res.Configuration
 import android.text.format.DateFormat
 import dev.autobridge.R
 import dev.autobridge.common.R as CommonR
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.navigation.Maneuver
 import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Guidance wording from the app's own strings, so it follows the app language. */
-class NativeTexts(private val base: Context) : NavTexts {
-    private val context: Context get() = AppLocale.rebase(base)
+class NativeTexts(private val base: Context, private val wanted: Locale? = null) : NavTexts {
+    /** In [wanted] when one is given, for a voice that speaks another language than the screen. */
+    private val context: Context
+        get() = if (wanted == null) AppLocale.rebase(base)
+        else base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(wanted) })
+
+    /** The words for a voice: units in full, since "300 m" is read out letter by letter. */
+    fun spoken(maneuver: RouteManeuver, inMeters: Double?): String {
+        val what = instruction(maneuver)
+        return when {
+            inMeters == null -> what
+            inMeters < 1000 -> context.getString(R.string.route_say_in_m, inMeters.roundToInt(), what)
+            else -> context.getString(R.string.route_say_in_km, "%.1f".format(Locale.US, inMeters / 1000), what)
+        }
+    }
 
     override fun instruction(maneuver: RouteManeuver): String {
         val exit = maneuver.roundaboutExit

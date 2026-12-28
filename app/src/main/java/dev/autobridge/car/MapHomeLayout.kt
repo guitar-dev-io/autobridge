@@ -19,7 +19,23 @@ internal data class MapHomeLayout(val map: MenuBox, val home: MenuBox, val pictu
     /** Boxes over the map: the turn card at the top, the trip and the speed in the bottom corners. */
     data class Overlay(val turn: MenuBox, val chipTop: Float, val chipWidth: Float, val tripWidth: Float, val bottom: Float,
         /** The map's own two buttons, at the right above the credit line. */
-        val tilt: MenuBox, val whole: MenuBox)
+        val tilt: MenuBox, val whole: MenuBox,
+        /** Where the trip and the speed start; under the turn, except on an upright screen. */
+        val low: Float = turn.left) {
+
+        /**
+         * For an upright screen [width] wide: the host's buttons stand in its lower corners only, so the
+         * turn goes across the top, and just the cards at the bottom keep to [area]. With [right] the
+         * caller mirrors the result, so it is laid out from the other edge.
+         */
+        fun upright(width: Float, area: MenuBox, density: Float, right: Boolean): Overlay {
+            val pad = PAD * density
+            val wide = min(width - 2 * pad, BANNER_WIDTH * density)
+            val left = (width - wide) / 2f
+            return copy(turn = turn.copy(left = left, right = left + wide), chipWidth = wide,
+                low = pad + if (right) width - area.right else area.left)
+        }
+    }
 
     /** [textScale] is the look's: larger text gets larger cards, up to what the map can spare. */
     fun overlay(density: Float, textScale: Float): Overlay {
@@ -47,6 +63,7 @@ internal data class MapHomeLayout(val map: MenuBox, val home: MenuBox, val pictu
 
         private const val PAD = 10f
         private const val TURN_WIDTH = 340f
+        private const val BANNER_WIDTH = 620f
         private const val TURN_HEIGHT = 112f
         private const val TURN_MAX_SHARE = 0.36f
         private const val TRIP_MAX_SHARE = 0.6f

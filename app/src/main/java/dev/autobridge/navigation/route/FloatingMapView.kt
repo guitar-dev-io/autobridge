@@ -54,8 +54,11 @@ class FloatingMapView private constructor(private val activity: Activity) : View
         return Rect(bars?.left ?: 0, (bars?.top ?: 0) + bar, width - (bars?.right ?: 0), height - (bars?.bottom ?: 0) - bar)
     }
 
+    /** Somebody is typing: the little that is left of the page is theirs. */
+    private fun typing() = ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+
     override fun onDraw(canvas: Canvas) {
-        if (NavigationMapActivity.pip.value) return
+        if (NavigationMapActivity.pip.value || typing()) return floating.hide()
         floating.draw(canvas, area(), resources.displayMetrics.density, feed?.let { f -> f::picture }, dragged)
     }
 

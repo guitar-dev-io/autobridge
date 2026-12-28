@@ -41,10 +41,24 @@ class MapOverlayView(context: Context) : View(context) {
     var waiting: Pair<String, String>? = null
         set(value) { if (field != value) { field = value; invalidate() } }
 
-    /** How far the vehicle is kept from the left, so that the cards do not lie on the road ahead; zero with no trip. */
+    /** What the battery or tank will hold on arrival; null where unknown. */
+    var energy: String? = null
+        set(value) { if (field != value) { field = value; invalidate() } }
+
+    /** The cards on the right, for a driver who sits there. */
+    var cardRight = false
+        set(value) { if (field != value) { field = value; invalidate() } }
+
+    /**
+     * How far the vehicle is kept from the cards' side, so that they do not lie on the road ahead; zero with
+     * no trip, and on an upright screen, where the cards are above and below the vehicle instead.
+     */
     fun aside(viewWidth: Int): Int =
-        if (waiting == null && Navigation.widgetsOn(NavSettings.current()) && Navigation.state.value.showsTrip) (viewWidth * ASIDE).toInt()
+        if (!upright && waiting == null && Navigation.widgetsOn(NavSettings.current()) && Navigation.state.value.showsTrip) (viewWidth * ASIDE).toInt()
         else 0
+
+    /** Taller than wide: the car's buttons are in the lower corners then, and the top is free across. */
+    val upright get() = height > width
 
     override fun onDraw(canvas: Canvas) {
         val look = HomeDashboardLook.current()
@@ -53,7 +67,8 @@ class MapOverlayView(context: Context) : View(context) {
         val area = safeArea ?: NavRect(0, 0, width, height)
         if (waiting == null) {
             cards.drawOver(canvas, MenuBox(area.left.toFloat(), area.top.toFloat(), area.right.toFloat(), area.bottom.toFloat()),
-                look, density * CARD_SCALE, status)
+                look, density * CARD_SCALE, listOfNotNull(status, energy), cardRight,
+                width.toFloat().takeIf { upright })
         }
         waiting?.let { (place, trip) -> drawWaiting(canvas, area, place, trip) }
         val pad = 6f * density
@@ -93,9 +108,10 @@ class MapOverlayView(context: Context) : View(context) {
         val nameWidth = text.measureText(name)
         text.textSize = 24f * scale
         val figures = TextUtils.ellipsize(trip, text, room, TextUtils.TruncateAt.END).toString()
-        val left = area.left + 8f * density
+        val wide = maxOf(nameWidth, text.measureText(figures)) + 2 * pad
+        val left = if (upright) (width - wide) / 2f else if (cardRight) area.right - 8f * density - wide else area.left + 8f * density
         val top = area.top + 8f * density
-        val box = RectF(left, top, left + maxOf(nameWidth, text.measureText(figures)) + 2 * pad, top + 58f * scale + 2 * pad)
+        val box = RectF(left, top, left + wide, top + 58f * scale + 2 * pad)
         fill.color = look.palette.cardFill
         canvas.drawRoundRect(box, 16 * density, 16 * density, fill)
         text.color = look.palette.text

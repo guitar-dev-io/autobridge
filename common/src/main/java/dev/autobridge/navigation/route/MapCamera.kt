@@ -72,4 +72,11 @@ object MapCamera {
     private fun mercator(lat: Double) = 0.5 - ln(tan(PI / 4 + Math.toRadians(lat) / 2)) / (2 * PI)
 
     private const val WORLD_DP = 512.0
+
+    /** Where something heading for [bearing] points on the screen, clockwise from up, seen from a camera turned and tilted so. */
+    fun onScreen(bearing: Double, camera: Double, tilt: Double): Double {
+        val turn = Math.toRadians(bearing - camera)
+        // The way ahead looks shorter the more the map is tilted; the way across does not.
+        return Geo.wrap(Math.toDegrees(kotlin.math.atan2(kotlin.math.sin(turn), kotlin.math.cos(turn) * kotlin.math.cos(Math.toRadians(tilt)))))
+    }
 }

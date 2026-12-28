@@ -21,20 +21,21 @@ import dev.autobridge.navigation.route.NativeNavigation
 import dev.autobridge.navigation.route.NativeTexts
 import dev.autobridge.navigation.route.RoutingException
 import dev.autobridge.navigation.route.SavedPlaces
+import dev.autobridge.navigation.route.TappedPlace
 import kotlinx.coroutines.launch
 
 /**
  * One place: its name, where it is and how far, with Navigate as the obvious next step. For a pin
- * dropped on the map ([lookUp]) the address is fetched once the screen is up.
+ * dropped on the map ([lookUp]) the address is fetched once the screen is up; a [named] place keeps its name.
  */
-class CarPlaceScreen(carContext: CarContext, private var place: Destination, lookUp: Boolean = false) :
+class CarPlaceScreen(carContext: CarContext, private var place: Destination, lookUp: Boolean = false, named: Boolean = false) :
     Screen(carContext) {
     init {
         holdLocation()
         if (lookUp) lifecycleScope.launch {
             try {
                 NativeNavigation.search().reverse(place.point)?.let {
-                    place = it
+                    place = if (named) TappedPlace.withAddress(place, it) else it
                     invalidate()
                 }
             } catch (error: RoutingException) {

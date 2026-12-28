@@ -158,7 +158,7 @@ class NavigationSession(
         set(now.copy(progress = progress, gpsLost = false, rerouting = stillRerouting,
             error = if (progress.offRoute) now.error else null))
         now.route?.takeIf { !progress.offRoute && options().speedLimits }?.let { askLimits(it, progress.segment) }
-        if (progress.offRoute && options().autoReroute && request?.isActive != true && reroute.mayRequest(fix.timeMs, now.route?.source == RouteSource.OFFLINE)) {
+        if (progress.offRoute && !fix.estimated && options().autoReroute && request?.isActive != true && reroute.mayRequest(fix.timeMs, now.route?.source == RouteSource.OFFLINE)) {
             recalculate(fix)
         }
     }

@@ -42,6 +42,7 @@ object RouteStatus {
         state.gpsLost && state.progress == null ->
             context.getString(if (fix == null) R.string.route_waiting_gps else R.string.route_approximate)
         state.gpsLost -> context.getString(R.string.route_gps_lost)
+        state.phase == SessionPhase.ACTIVE && state.progress?.estimated == true -> context.getString(R.string.route_estimated)
         state.error != null -> error(context, state.error!!)
         state.phase == SessionPhase.ROUTING -> context.getString(R.string.route_routing)
         state.phase == SessionPhase.PREVIEW -> state.route?.let {
@@ -55,6 +56,7 @@ object RouteStatus {
         state.phase == SessionPhase.ACTIVE && state.route?.fallback == true && (state.progress?.traveledM ?: 0.0) < 300 ->
             OfflineStatus.source(context, state.route!!)
         fix == null -> context.getString(R.string.route_waiting_gps)
+        fix.estimated -> context.getString(R.string.route_estimated)
         fix.coarse -> context.getString(R.string.route_approximate)
         else -> null
     }

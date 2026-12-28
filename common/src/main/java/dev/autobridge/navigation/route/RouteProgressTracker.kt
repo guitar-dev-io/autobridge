@@ -2,6 +2,11 @@ package dev.autobridge.navigation.route
 
 /** Map matching by snapping to the route's own line; no extra request. */
 object RouteSnapper : MapMatchingProvider {
+    /** Metres a segment that runs another way than the car counts as farther off. */
+    private const val WRONG_WAY_M = 30.0
+    private const val WRONG_WAY_DEG = 100.0
+    private const val HEADING_MPS = 3f
+
     /** How far ahead of the last match the nearby search looks, in segments. */
     private const val WINDOW = 60
 
@@ -16,10 +21,17 @@ object RouteSnapper : MapMatchingProvider {
 
     private fun best(fix: LocationFix, route: Route, from: Int, to: Int): MapMatchingProvider.Match {
         var found: MapMatchingProvider.Match? = null
+        var least = 0.0
+        // Where a route comes back along itself, or beside itself, the heading tells the two apart.
+        val heading = fix.bearingDeg?.toDouble()?.takeIf { (fix.speedMps ?: 0f) >= HEADING_MPS }
         for (i in from until to) {
             val (point, t) = Geo.project(fix.point, route.points[i], route.points[i + 1])
             val offset = Geo.distance(fix.point, point)
-            if (found == null || offset < found.offsetM) {
+            if (found != null && offset >= least) continue
+            val against = heading != null && kotlin.math.abs(Geo.turn(heading, Geo.bearing(route.points[i], route.points[i + 1]))) > WRONG_WAY_DEG
+            val cost = if (against) offset + WRONG_WAY_M else offset
+            if (found == null || cost < least) {
+                least = cost
                 val along = route.cumulativeM[i] + (route.cumulativeM[i + 1] - route.cumulativeM[i]) * t
                 found = MapMatchingProvider.Match(point, i, offset, along)
             }
@@ -41,7 +53,12 @@ data class RouteProgress(
     val offRoute: Boolean,
     val arrived: Boolean,
     /** The instruction after [next], for a "then" line. */
-    val then: RouteManeuver? = null
+    val then: RouteManeuver? = null,
+    /** When and how fast, from the position this is about. */
+    val timeMs: Long = 0L,
+    val speedMps: Float = 0f,
+    /** The position was reckoned, not measured. */
+    val estimated: Boolean = false
 )
 
 /** Turns location fixes into progress along one [route]. Not thread safe. */
@@ -76,14 +93,16 @@ class RouteProgressTracker(val route: Route, private val matcher: MapMatchingPro
         }
         for (i in current + 1 until route.maneuvers.size) seconds += route.maneuvers[i].durationSec
 
-        val arrived = onRoute && remaining <= ARRIVE_M && Geo.distance(fix.point, route.points.last()) <= ARRIVE_M * 2
+        // Arriving ends the trip, so it takes a measured position.
+        val arrived = onRoute && !fix.estimated && remaining <= ARRIVE_M && Geo.distance(fix.point, route.points.last()) <= ARRIVE_M * 2
         val heading = fix.bearingDeg?.takeIf { (fix.speedMps ?: 0f) >= MOVING_MPS }
             ?: Geo.bearing(route.points[match.segment], route.points[match.segment + 1]).toFloat()
         return RouteProgress(
             position = if (onRoute) match.point else fix.point,
             segment = segment, traveledM = along, remainingM = remaining, remainingSec = seconds,
             next = next, distanceToNextM = toNext, bearingDeg = heading, offRoute = offRoute, arrived = arrived,
-            then = if (nextIndex >= 0) route.maneuvers.getOrNull(nextIndex + 1) else null
+            then = if (nextIndex >= 0) route.maneuvers.getOrNull(nextIndex + 1) else null,
+            timeMs = fix.timeMs, speedMps = fix.speedMps ?: 0f, estimated = fix.estimated
         )
     }
 

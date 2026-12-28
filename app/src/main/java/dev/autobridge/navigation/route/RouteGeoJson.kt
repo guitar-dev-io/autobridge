@@ -5,10 +5,15 @@ import org.json.JSONObject
 
 /** What the session puts on the map, as the contents of [MapStyle]'s sources. */
 internal object RouteGeoJson {
-    /** [passed] is where the driven part ends, when that is not yet where [state] has the vehicle. */
-    fun sources(state: SessionState, position: LocationFix?, pin: GeoPoint? = null, passed: RouteProgress? = state.progress): Map<String, String> {
+    fun sources(state: SessionState, pin: GeoPoint? = null): Map<String, String> =
+        parts(state, state.progress.takeIf { state.guiding }) + mapOf(
+            MapStyle.ALTERNATE_SOURCE to kept("others", state) { lines(state.routes.filterIndexed { i, _ -> i != state.selected }.map { it.points }) },
+            MapStyle.MARKER_SOURCE to markers(state, pin)
+        )
+
+    /** The followed route in four parts, so that only what is near the vehicle is written out again as it moves. */
+    private fun parts(state: SessionState, progress: RouteProgress?): Map<String, String> {
         val route = state.route
-        val progress = passed.takeIf { state.guiding }
         val points = route?.points.orEmpty()
         val none = ""
         var far: String? = null
@@ -29,17 +34,24 @@ internal object RouteGeoJson {
             MapStyle.ROUTE_SOURCE to (far ?: line("all", state) { points }),
             MapStyle.NEAR_SOURCE to near.ifEmpty { empty },
             MapStyle.DONE_SOURCE to done.ifEmpty { empty },
-            MapStyle.DONE_NEAR_SOURCE to doneNear.ifEmpty { empty },
-            MapStyle.ALTERNATE_SOURCE to kept("others", state) { lines(state.routes.filterIndexed { i, _ -> i != state.selected }.map { it.points }) },
-            MapStyle.MARKER_SOURCE to markers(state, pin, vehicle(state, position), heading(state, position))
+            MapStyle.DONE_NEAR_SOURCE to doneNear.ifEmpty { empty }
         )
+    }
+
+    /** The route alone, driven as far as [alongM]: between two positions the vehicle is further on than [state] has it. */
+    fun route(state: SessionState, alongM: Double): Map<String, String> {
+        val route = state.route ?: return emptyMap()
+        val progress = state.progress?.takeIf { state.guiding && !it.offRoute } ?: return emptyMap()
+        val found = route.cumulativeM.binarySearch(alongM)
+        val segment = (if (found >= 0) found else -found - 2).coerceIn(0, route.points.size - 2)
+        return parts(state, progress.copy(position = route.at(alongM), segment = segment))
     }
 
     /**
      * The same for one still picture, which is written out in full each time: only what lies near
      * [around], or the whole way in [WHOLE_POINTS] points when it is null.
      */
-    fun picture(state: SessionState, position: LocationFix?, around: GeoPoint?): Map<String, String> {
+    fun picture(state: SessionState, position: LocationFix?, around: GeoPoint?, camera: Double = 0.0, tilt: Double = 0.0): Map<String, String> {
         val points = state.route?.points.orEmpty()
         val progress = state.progress.takeIf { state.guiding && it?.offRoute == false && points.size > 1 }
         val cut = progress?.segment?.coerceIn(0, points.size - 2)
@@ -50,7 +62,8 @@ internal object RouteGeoJson {
             MapStyle.ROUTE_SOURCE to lines(trim(ahead)),
             MapStyle.DONE_SOURCE to lines(trim(done)),
             MapStyle.ALTERNATE_SOURCE to lines(state.routes.filterIndexed { i, _ -> i != state.selected }.flatMap { trim(it.points) }),
-            MapStyle.MARKER_SOURCE to markers(state, null, vehicle(state, position), heading(state, position))
+            MapStyle.MARKER_SOURCE to markers(state, null),
+            MapStyle.VEHICLE_SOURCE to vehicle(pose(state, position), camera, tilt)
         )
     }
 
@@ -98,21 +111,33 @@ internal object RouteGeoJson {
         return written.getOrPut(part, write)
     }
 
-    /** The marks alone, with the vehicle at [at], which may be between two positions. */
-    fun markers(state: SessionState, pin: GeoPoint?, at: GeoPoint?, heading: Float?): String {
+    private fun markers(state: SessionState, pin: GeoPoint?): String {
         val route = state.route
         val markers = JSONArray()
         state.destination?.let { markers.put(marker(it.point, "destination")) }
         // A place picked but not yet routed to.
-        pin?.takeIf { state.destination == null }?.let { markers.put(marker(it, "destination")) }
+        pin?.let { markers.put(marker(it, if (state.destination == null) "destination" else "stop")) }
         state.waypoints.forEach { markers.put(marker(it.point, "stop")) }
         if (route != null && state.phase == SessionPhase.PREVIEW) markers.put(marker(route.points.first(), "start"))
-        at?.let {
-            val vehicle = marker(it, "vehicle")
-            heading?.let { degrees -> vehicle.getJSONObject("properties").put("bearing", degrees.toDouble()) }
-            markers.put(vehicle)
-        }
         return collection(markers)
+    }
+
+    /** The vehicle by itself: [RouteMap] moves it many times a second. */
+    fun vehicle(pose: VehiclePose?, camera: Double = 0.0, tilt: Double = 0.0): String {
+        val features = JSONArray()
+        if (pose != null) features.put(marker(pose.point, "vehicle").apply {
+            getJSONObject("properties").put("estimated", pose.estimated)
+            pose.bearingDeg?.let {
+                // To a tenth of a degree: less is not seen, and an unchanged picture is not sent again.
+                val turn = Math.round(MapCamera.onScreen(it.toDouble(), camera, tilt) * 10) / 10.0
+                getJSONObject("properties").put("bearing", it.toDouble()).put("turn", turn)
+            }
+        })
+        return collection(features)
+    }
+
+    fun pose(state: SessionState, position: LocationFix?): VehiclePose? = vehicle(state, position)?.let { at ->
+        VehiclePose(at, heading(state, position), state.progress?.takeIf { state.guiding }?.estimated ?: (position?.estimated == true))
     }
 
     /** Which way the vehicle points; null when standing still off a route, where GPS cannot say. */

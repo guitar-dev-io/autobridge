@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
 import dev.autobridge.car.HomeDashboardLook
+import dev.autobridge.diagnostics.FeatureGuard
 import dev.autobridge.navigation.NavMap
 import dev.autobridge.settings.AppearanceStore
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +75,7 @@ internal class MapPanelFeed(
                 frame.copy(overview = frame.state.phase == SessionPhase.PREVIEW || whole && frame.state.guiding)
             // Conflated, not "latest": a position a second must not cancel a picture half drawn.
             }.conflate().collect { frame ->
-                val on = enabled(frame.config) && frame.size.first > 0
+                val on = enabled(frame.config) && frame.size.first > 0 && FeatureGuard.on(FeatureGuard.Feature.MAP)
                 locate(on)
                 if (!on) {
                     if (latest != null) publish(null)
@@ -127,25 +128,26 @@ internal class MapPanelFeed(
         val palette = HomeDashboardLook.current().palette
         // About ten metres: standing still draws nothing.
         val key = "$width:$height:${frame.state.phase}:${frame.state.selected}:${System.identityHashCode(route)}:$whole:${insets.toList()}:" +
-            "%.4f:%.4f:$zoom:${frame.config.perspective}:${palette.hashCode()}".format(at.lat, at.lon)
+            "%.4f:%.4f:$zoom:${frame.config.perspective}:${frame.config.marker}:${palette.hashCode()}".format(at.lat, at.lon)
         if (key == drawn) return
         val tiles = MapSource.of(framed?.centre ?: at)
         val raised = large && !whole && frame.config.perspective && frame.state.guiding && !lowRam
+        val bearing = if (whole || !frame.config.headingUp) 0f else RouteGeoJson.heading(frame.state, frame.fix) ?: 0f
+        // Less than the main map: a still picture cannot show what is over the horizon as it nears.
+        val tilt = if (!whole && frame.config.perspective && frame.state.guiding) 45.0 else 0.0
         // Written and read back for every picture, so away from the thread that draws the screens.
         val style = withContext(Dispatchers.Default) {
             val style = JSONObject(MapStyle.build(palette, tiles.tiles, tiles.glyphs, raised, arrow = true,
+                standing = RouteSettings.current().marker != VehicleMarker.ARROW,
                 places = if (large) MapPlace.wanted(frame.state, speed) else emptySet()))
             val sources = style.getJSONObject("sources")
-            RouteGeoJson.picture(frame.state, frame.fix, at.takeIf { !whole })
+            RouteGeoJson.picture(frame.state, frame.fix, at.takeIf { !whole }, bearing.toDouble(), tilt)
                 .forEach { (id, data) -> sources.getJSONObject(id).put("data", JSONObject(data)) }
             style.toString()
         }
         val camera = CameraPosition.Builder().target((framed?.centre ?: at).let { LatLng(it.lat, it.lon) }).zoom(zoom)
-        val heading = RouteGeoJson.heading(frame.state, frame.fix)
-        val bearing = if (whole || !frame.config.headingUp) 0f else heading ?: 0f
         camera.bearing(bearing.toDouble())
-        // Less than the main map: a still picture cannot show what is over the horizon as it nears.
-        camera.tilt(if (!whole && frame.config.perspective && frame.state.guiding) 45.0 else 0.0)
+        camera.tilt(tilt)
         val picture = runCatching {
             MapLibre.getInstance(app)
             val options = MapSnapshotter.Options((width / density).toInt().coerceAtLeast(1), (height / density).toInt().coerceAtLeast(1))

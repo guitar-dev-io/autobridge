@@ -38,6 +38,13 @@ object MapStyle {
     const val MARKER_SOURCE = "ab-markers"
     const val ARROW = "ab-arrow"
     const val PLACE_PREFIX = "ab-place-"
+    /** The pictures of the pins: destination, stop, start and [PIN_RESULT]; the drawer supplies them. */
+    const val PIN_PREFIX = "ab-pin-"
+    const val PIN_RESULT = PIN_PREFIX + "result"
+    private const val WHITE = 0xFFFFFFFF.toInt()
+
+    /** The vehicle alone, since it moves far more often than anything else. */
+    const val VEHICLE_SOURCE = "ab-position"
     const val ATTRIBUTION = "© OpenMapTiles © OpenStreetMap contributors · OpenFreeMap"
 
     /** [buildings3d] raises buildings by the heights the tiles carry; otherwise they are flat footprints. */
@@ -45,6 +52,8 @@ object MapStyle {
         palette: ThemePalette, tilesUrl: String, glyphsUrl: String, buildings3d: Boolean = false,
         /** The vehicle as an arrow where its heading is known; the drawer supplies [ARROW]. */
         arrow: Boolean = false,
+        /** The vehicle is a small car and not an arrow. */
+        standing: Boolean = false,
         /** Places worth a stop, by [MapPlace]; the drawer supplies their pictures. */
         places: Set<MapPlace> = emptySet()
     ): String {
@@ -81,7 +90,7 @@ object MapStyle {
         // Under the route, so a tall block never hides the way.
         layers.put(buildings(if (light) mix(land, palette.textSecondary, 0.10f) else mix(palette.background, palette.textSecondary, 0.22f), buildings3d))
 
-        layers.put(line("route-alternate", ALTERNATE_SOURCE, mix(palette.background, palette.accent, 0.45f), 3.5, 9.0))
+        layers.put(line("route-alternate", ALTERNATE_SOURCE, if (light) mix(palette.textSecondary, palette.accent, 0.3f) else mix(palette.background, palette.accent, 0.45f), 3.5, 9.0))
         for ((suffix, source) in listOf("" to DONE_SOURCE, "-near" to DONE_NEAR_SOURCE)) {
             layers.put(line("route-done$suffix", source, mix(palette.background, palette.textSecondary, 0.6f), 5.0, 14.0))
         }
@@ -107,28 +116,43 @@ object MapStyle {
 
         if (places.isNotEmpty()) layers.put(places(places))
 
-        val markers = JSONObject().put("id", "markers").put("type", "circle").put("source", MARKER_SOURCE)
-            .put("paint", JSONObject()
-                .put("circle-radius", 8)
-                .put("circle-color", JSONArray().put("match").put(JSONArray().put("get").put("kind"))
-                    .put("destination").put(css(palette.danger)).put("stop").put(css(palette.warn))
-                    .put("start").put(css(palette.good)).put(css(palette.accent)))
-                .put("circle-stroke-width", 3)
-                .put("circle-stroke-color", css(palette.text)))
+        // Pins standing on their point; where a trip starts is a ring round it, since nobody goes there.
+        val markers = JSONObject().put("id", "markers").put("type", "symbol").put("source", MARKER_SOURCE)
+            .put("layout", JSONObject()
+                .put("icon-image", JSONArray().put("concat").put(PIN_PREFIX).put(get("kind")))
+                .put("icon-anchor", JSONArray().put("match").put(get("kind")).put("start").put("center").put("bottom"))
+                .put("icon-allow-overlap", true).put("icon-ignore-placement", true))
         layers.put(markers)
+
+        // Paler where the position is only reckoned.
+        fun shade(pale: Double) = JSONArray().put("case").put(JSONArray().put("to-boolean").put(get("estimated"))).put(pale).put(1)
+        val dot = JSONObject().put("id", "position").put("type", "circle").put("source", VEHICLE_SOURCE)
+            .put("paint", JSONObject().put("circle-radius", 8).put("circle-color", css(palette.accent))
+                .put("circle-stroke-width", 3).put("circle-stroke-color", css(WHITE)).put("circle-opacity", shade(0.45)))
+        // A soft ring of its own colour, so that a small dot is found at once on a pale map.
+        val glow = JSONObject().put("id", "position-glow").put("type", "circle").put("source", VEHICLE_SOURCE)
+            .put("paint", JSONObject().put("circle-radius", 22).put("circle-color", css(palette.accent)).put("circle-opacity", 0.2))
+        layers.put(glow)
+        layers.put(dot)
         if (arrow) {
-            markers.put("filter", JSONArray().put("!").put(HEADED))
-            layers.put(JSONObject().put("id", "vehicle").put("type", "symbol").put("source", MARKER_SOURCE)
-                .put("filter", HEADED)
-                .put("layout", JSONObject().put("icon-image", ARROW).put("icon-rotate", get("bearing"))
-                    .put("icon-rotation-alignment", "map").put("icon-allow-overlap", true).put("icon-ignore-placement", true)))
+            val headed = JSONArray().put("has").put("bearing")
+            dot.put("filter", JSONArray().put("!").put(headed))
+            glow.put("filter", JSONArray().put("!").put(headed))
+            layers.put(JSONObject().put("id", "vehicle").put("type", "symbol").put("source", VEHICLE_SOURCE)
+                .put("filter", headed)
+                .put("layout", JSONObject().put("icon-image", ARROW).put("icon-rotate", get(if (standing) "turn" else "bearing"))
+                    // A car lying flat on a tilted map is too short to be told from another. Upright, the map
+                    // would turn it by an angle taken from its own slanted grid; see MapCamera.onScreen.
+                    .put("icon-pitch-alignment", if (standing) "viewport" else "map")
+                    .put("icon-rotation-alignment", if (standing) "viewport" else "map").put("icon-allow-overlap", true).put("icon-ignore-placement", true))
+                .put("paint", JSONObject().put("icon-opacity", shade(0.55))))
         }
 
         val empty = JSONObject().put("type", "geojson")
             .put("data", JSONObject().put("type", "FeatureCollection").put("features", JSONArray()))
         val sources = JSONObject()
             .put(TILES, JSONObject().put("type", "vector").put("url", tilesUrl).put("attribution", ATTRIBUTION))
-        listOf(ROUTE_SOURCE, NEAR_SOURCE, ALTERNATE_SOURCE, DONE_SOURCE, DONE_NEAR_SOURCE, MARKER_SOURCE).forEach { sources.put(it, JSONObject(empty.toString())) }
+        listOf(ROUTE_SOURCE, NEAR_SOURCE, ALTERNATE_SOURCE, DONE_SOURCE, DONE_NEAR_SOURCE, MARKER_SOURCE, VEHICLE_SOURCE).forEach { sources.put(it, JSONObject(empty.toString())) }
 
         return JSONObject().put("version", 8).put("glyphs", glyphsUrl).put("sources", sources).put("layers", layers).toString()
     }
@@ -142,9 +166,6 @@ object MapStyle {
         JSONArray().put("in").put(get(name)).put(JSONArray().put("literal").put(JSONArray(values)))
 
     private fun get(name: String) = JSONArray().put("get").put(name)
-
-    private val HEADED = JSONArray().put("all")
-        .put(JSONArray().put("==").put(get("kind")).put("vehicle")).put(JSONArray().put("has").put("bearing"))
 
     private fun places(wanted: Set<MapPlace>) = JSONObject()
         .put("id", "places").put("type", "symbol").put("source", TILES).put("source-layer", "poi").put("minzoom", 13)

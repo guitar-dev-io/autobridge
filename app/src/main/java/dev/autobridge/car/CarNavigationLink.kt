@@ -14,12 +14,14 @@ import androidx.car.app.navigation.model.TravelEstimate
 import androidx.car.app.navigation.model.Trip
 import androidx.core.graphics.drawable.IconCompat
 import dev.autobridge.navigation.ManeuverIcon
+import dev.autobridge.navigation.route.LocationFeed
 import dev.autobridge.navigation.route.NativeNavigation
 import dev.autobridge.navigation.route.NativeTexts
 import dev.autobridge.navigation.route.NavigationSession
 import dev.autobridge.navigation.route.RouteManeuver
 import dev.autobridge.navigation.route.SessionPhase
 import dev.autobridge.navigation.route.SessionState
+import dev.autobridge.speed.CarSpeedSource
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -41,6 +43,20 @@ internal class CarNavigationLink(private val carContext: CarContext) {
     private val texts = NativeTexts(carContext)
 
     fun start() {
+        // The car's own speed carries the position through tunnels; read only while something follows it.
+        scope.launch {
+            var source: CarSpeedSource? = null
+            try {
+                LocationFeed.held.collect { held ->
+                    source?.stop()
+                    source = if (!held) null else CarSpeedSource(carContext).also { car ->
+                        car.start { if (it.valid) LocationFeed.onCarSpeed(it.kmh / 3.6f) }
+                    }
+                }
+            } finally {
+                source?.stop()
+            }
+        }
         val navigation = runCatching { carContext.getCarService(NavigationManager::class.java) }.getOrNull() ?: return
         manager = navigation
         runCatching {

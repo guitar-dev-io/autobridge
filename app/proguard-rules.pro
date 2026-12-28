@@ -82,3 +82,7 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 -dontwarn javax.naming.**
+
+# FeatureGuard tells which optional feature crashed by the class names in the stack trace.
+-keepnames class dev.autobridge.navigation.route.** { *; }
+-keepnames class org.maplibre.** { *; }

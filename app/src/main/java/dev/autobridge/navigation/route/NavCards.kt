@@ -112,7 +112,7 @@ internal class TurnCard(context: Context, private val small: Boolean = false) : 
 /** The glyphs of the three round buttons, drawn so they take the theme's colours. */
 @SuppressLint("ViewConstructor")
 internal class MapGlyph(context: Context, private val kind: Kind) : View(context) {
-    enum class Kind { LOCATE, COMPASS, LAYERS, OVERVIEW, PIP }
+    enum class Kind { LOCATE, COMPASS, LAYERS, OVERVIEW, PIP, SEARCH }
 
     /** The map's bearing, which the compass needle turns against. */
     var bearing = 0f
@@ -164,6 +164,10 @@ internal class MapGlyph(context: Context, private val kind: Kind) : View(context
                 paint.style = Paint.Style.FILL
                 canvas.drawCircle(x - r * 0.8f, y + r * 0.8f, r * 0.3f, paint)
                 canvas.drawCircle(x + r * 0.8f, y - r * 0.8f, r * 0.3f, paint)
+            }
+            Kind.SEARCH -> {
+                canvas.drawCircle(x - r * 0.2f, y - r * 0.2f, r * 0.75f, paint)
+                canvas.drawLine(x + r * 0.35f, y + r * 0.35f, x + r, y + r, paint)
             }
             Kind.PIP -> {
                 canvas.drawRoundRect(x - r * 1.15f, y - r * 0.85f, x + r * 1.15f, y + r * 0.85f, r * 0.2f, r * 0.2f, paint)

@@ -11,6 +11,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.content.edit
 import dev.autobridge.car.HomeDashboardLook
+import dev.autobridge.diagnostics.FeatureGuard
 import dev.autobridge.navigation.NavigationWidget
 
 /**
@@ -37,9 +38,15 @@ class FloatingMap(context: Context, private val surface: String, private val onC
 
     /** Closed for this trip only; the next one shows it again. */
     private var closed = false
+    private var grown = false
     var box: FloatingWindow.Box? = null
         private set
     private var buttons = emptyList<Pair<Hit, RectF>>()
+
+    private companion object {
+        const val LEAST_DP = 180
+        const val GROW_M = 250.0
+    }
 
     private fun key() = "floating_$surface"
 
@@ -48,18 +55,25 @@ class FloatingMap(context: Context, private val surface: String, private val onC
         val phase = NativeNavigation.session.state.value.phase
         if (phase == SessionPhase.IDLE) closed = false
         val config = RouteSettings.current()
-        return !closed && config.mapEnabled && config.floatingMap && phase == SessionPhase.ACTIVE
+        return !closed && config.mapEnabled && config.floatingMap && phase == SessionPhase.ACTIVE &&
+            FeatureGuard.on(FeatureGuard.Feature.FLOATING)
     }
 
     /** Draws inside [area]; [at] overrides the stored corner while a finger is dragging. */
     fun draw(canvas: Canvas, area: Rect, density: Float, feed: ((Int, Int) -> Bitmap?)?, at: FloatingWindow.Box? = null) {
-        if (!wanted()) {
+        // In a space this small it would cover all there is, as when the car keeps most of the screen for itself.
+        if (!wanted() || area.height() < LEAST_DP * density || area.width() < LEAST_DP * density) {
             box = null
             feed?.invoke(0, 0)
             return
         }
+        val progress = NativeNavigation.session.state.value.progress
+        val next = progress?.next
+        // Grown while a turn is near; what the user chose is kept and comes back after it.
+        val near = progress != null && !progress.offRoute && progress.distanceToNextM < if (grown) GROW_M + 50 else GROW_M
+        grown = near && RouteSettings.current().floatingGrows && !state.minimized
         val placed = at ?: FloatingWindow.place(
-            FloatingWindow.Box(area.left, area.top, area.width(), area.height()), state,
+            FloatingWindow.Box(area.left, area.top, area.width(), area.height()), if (grown) state.copy(large = true) else state,
             (10 * density).toInt(), (64 * density).toInt()
         )
         box = placed
@@ -67,8 +81,6 @@ class FloatingMap(context: Context, private val surface: String, private val onC
         val palette = look.palette
         val rect = RectF(placed.left.toFloat(), placed.top.toFloat(), placed.right.toFloat(), placed.bottom.toFloat())
         val radius = palette.corners.card * density
-        val progress = NativeNavigation.session.state.value.progress
-        val next = progress?.next
         val line = if (progress != null && next != null)
             "${texts.distance(NavigationSession.rounded(progress.distanceToNextM))} · ${texts.instruction(next)}"
         else app.getString(dev.autobridge.R.string.route_running)
@@ -85,7 +97,18 @@ class FloatingMap(context: Context, private val surface: String, private val onC
             text.typeface = NavigationWidget.theme(look).regular
             text.textSize = 14 * density * look.textScale.coerceIn(0.9f, 1.2f)
             text.color = palette.text
-            val shown = TextUtils.ellipsize(line, text, rect.width() - 16 * density, TextUtils.TruncateAt.END).toString()
+            // The arrival time at the end, where the strip has room for both.
+            val arrival = progress?.let { app.getString(dev.autobridge.R.string.route_arrive_at, texts.arrivalTime(it.remainingSec)) }
+                ?.takeIf { text.measureText(it) < rect.width() * 0.4f }
+            var space = rect.width() - 16 * density
+            if (arrival != null) {
+                text.color = palette.textSecondary
+                val wide = text.measureText(arrival)
+                canvas.drawText(arrival, rect.right - 8 * density - wide, rect.bottom - strip / 2 - (text.ascent() + text.descent()) / 2, text)
+                text.color = palette.text
+                space -= wide + 8 * density
+            }
+            val shown = TextUtils.ellipsize(line, text, space, TextUtils.TruncateAt.END).toString()
             canvas.drawText(shown, rect.left + 8 * density, rect.bottom - strip / 2 - (text.ascent() + text.descent()) / 2, text)
             // Required by the map data licences.
             text.textSize = 8 * density
