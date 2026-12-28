@@ -28,6 +28,7 @@ import dev.autobridge.R
  */
 object ImageLoader {
     private const val MAX_DIMENSION = 256
+    private const val MAX_REDIRECTS = 5
     private const val CONNECT_TIMEOUT_MS = 8_000
     private const val READ_TIMEOUT_MS = 12_000
     private const val MAX_BYTES = 4 * 1024 * 1024
@@ -123,14 +124,20 @@ object ImageLoader {
         return bitmap
     }
 
-    private fun download(url: String): ByteArray? {
+    private fun download(url: String, redirectsLeft: Int = MAX_REDIRECTS): ByteArray? {
         val connection = (URL(url).openConnection() as? HttpURLConnection) ?: return null
         connection.connectTimeout = CONNECT_TIMEOUT_MS
         connection.readTimeout = READ_TIMEOUT_MS
-        connection.instanceFollowRedirects = true
+        // Followed by hand below: the built-in follow stops at a switch between http and https.
+        connection.instanceFollowRedirects = false
         connection.setRequestProperty("User-Agent", "AutoBridge/1.0 (Android)")
         try {
-            if (connection.responseCode !in 200..299) return null
+            val code = connection.responseCode
+            if (code in 300..399) {
+                val next = connection.getHeaderField("Location") ?: return null
+                return if (redirectsLeft > 0) download(URL(URL(url), next).toString(), redirectsLeft - 1) else null
+            }
+            if (code !in 200..299) return null
             val buffer = java.io.ByteArrayOutputStream()
             connection.inputStream.use { stream ->
                 val chunk = ByteArray(16 * 1024)
