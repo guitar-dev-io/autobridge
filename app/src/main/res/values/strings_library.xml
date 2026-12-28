@@ -188,4 +188,14 @@
     <string name="car_touch_accessibility">Tap and swipe work; pinch is simulated</string>
     <string name="car_touch_shizuku">Tap and swipe work; pinch needs Accessibility</string>
     <string name="car_touch_off">Off. Turn on Accessibility or Shizuku on the phone</string>
+    <string name="radio_alarm">Radio alarm</string>
+    <string name="radio_alarm_set_station">Wake me with this station…</string>
+    <string name="radio_alarm_cancel">Cancel the %1$s alarm (%2$s)</string>
+    <string name="radio_alarm_once">Once</string>
+    <string name="radio_alarm_daily">Every day</string>
+    <string name="radio_alarm_set">Waking you at %1$s with %2$s</string>
+    <string name="radio_alarm_permission">Allow alarms for AutoBridge, then set it again</string>
+    <string name="radio_alarm_failed">%1$s could not be played. Tap to stop.</string>
+    <string name="radio_widget_description">Play the last radio station</string>
+    <string name="radio_widget_empty">Open AutoBridge and pick a station</string>
 </resources>

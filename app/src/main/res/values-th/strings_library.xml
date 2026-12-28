@@ -183,4 +183,14 @@
     <string name="car_touch_accessibility">แตะและปัดได้ ถ่างนิ้วเป็นแบบจำลอง</string>
     <string name="car_touch_shizuku">แตะและปัดได้ ถ่างนิ้วต้องเปิด Accessibility</string>
     <string name="car_touch_off">ปิดอยู่ เปิด Accessibility หรือ Shizuku บนมือถือ</string>
+    <string name="radio_alarm">ปลุกด้วยวิทยุ</string>
+    <string name="radio_alarm_set_station">ปลุกด้วยสถานีนี้…</string>
+    <string name="radio_alarm_cancel">ยกเลิกปลุก %1$s (%2$s)</string>
+    <string name="radio_alarm_once">ครั้งเดียว</string>
+    <string name="radio_alarm_daily">ทุกวัน</string>
+    <string name="radio_alarm_set">จะปลุกเวลา %1$s ด้วย %2$s</string>
+    <string name="radio_alarm_permission">อนุญาตการตั้งปลุกให้ AutoBridge แล้วตั้งอีกครั้ง</string>
+    <string name="radio_alarm_failed">เปิด %1$s ไม่ได้ แตะเพื่อหยุดเสียง</string>
+    <string name="radio_widget_description">เล่นสถานีวิทยุล่าสุด</string>
+    <string name="radio_widget_empty">เปิด AutoBridge แล้วเลือกสถานี</string>
 </resources>

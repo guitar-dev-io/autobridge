@@ -119,7 +119,9 @@ class MiniPlayer(
 
     private fun showPlaying(playing: Boolean) {
         toggle.text = if (playing) PAUSE else PLAY
-        toggle.contentDescription = if (playing) "Pause" else "Play"
+        toggle.contentDescription = context.getString(
+            if (playing) dev.autobridge.R.string.player_pause else dev.autobridge.R.string.player_play
+        )
     }
 
     private val ticker = Handler(Looper.getMainLooper())
@@ -146,17 +148,16 @@ class MiniPlayer(
         text.addView(subtitle)
         row.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
         nextButton = AutoBridgeDesign.glyphButton(context, "⏭", 15f) { playback.next() }
-        row.addView(nextButton, LinearLayout.LayoutParams(context.dp(38), context.dp(38)))
-        row.addView(toggle, LinearLayout.LayoutParams(context.dp(40), context.dp(40)))
-        // The same round 38 dp as the close button beside it, not the tall pill it was.
-        row.addView(favorite, LinearLayout.LayoutParams(context.dp(38), context.dp(38)))
+        row.addView(nextButton, buttonParams())
+        row.addView(toggle, buttonParams())
+        row.addView(favorite, buttonParams())
         // Pausing leaves the channel loaded and this bar up; closing unloads it, and the bar hides.
         row.addView(
             AutoBridgeDesign.glyphButton(context, "✕", 15f) {
                 playback.close()
                 render()
             }.apply { contentDescription = context.getString(dev.autobridge.R.string.player_close) },
-            LinearLayout.LayoutParams(context.dp(38), context.dp(38))
+            buttonParams()
         )
         applyStyle()
     }
@@ -178,8 +179,8 @@ class MiniPlayer(
             stationLine.visibility = View.VISIBLE
             nextButton.visibility = View.GONE
             favorite.visibility = View.VISIBLE
-            toggle.layoutParams = LinearLayout.LayoutParams(context.dp(56), context.dp(56))
-            toggle.background = AutoBridgeDesign.surface(context, WARM_TEXT, 28, android.graphics.Color.TRANSPARENT)
+            toggle.layoutParams = buttonParams()
+            toggle.background = AutoBridgeDesign.surface(context, WARM_TEXT, BUTTON_DP / 2, android.graphics.Color.TRANSPARENT)
             toggle.setTextColor(ON_AMBER)
         } else {
             row.background = AutoBridgeDesign.surface(context, AutoBridgeDesign.SURFACE_RAISED, cardRadius(), AutoBridgeDesign.HAIRLINE, exact = true)
@@ -197,11 +198,14 @@ class MiniPlayer(
             stationLine.visibility = View.GONE
             nextButton.visibility = View.VISIBLE
             favorite.visibility = View.GONE
-            toggle.layoutParams = LinearLayout.LayoutParams(context.dp(48), context.dp(48))
-            toggle.background = AutoBridgeDesign.surface(context, palette.accent, 24, android.graphics.Color.TRANSPARENT)
+            toggle.layoutParams = buttonParams()
+            toggle.background = AutoBridgeDesign.surface(context, palette.accent, BUTTON_DP / 2, android.graphics.Color.TRANSPARENT)
             toggle.setTextColor(palette.onAccent)
         }
     }
+
+    /** Every button on the bar is this size; play stands out by its fill alone. */
+    private fun buttonParams() = LinearLayout.LayoutParams(context.dp(BUTTON_DP), context.dp(BUTTON_DP))
 
     private val palette get() = dev.autobridge.design.ThemeHolder.palette
 
@@ -248,28 +252,33 @@ class MiniPlayer(
             return
         }
         view.visibility = View.VISIBLE
+        // Behind the artwork: what shows for a station with no logo, as on its grid card.
+        val station = playback.currentItemTitle ?: name
+        if (radioStyle) {
+            glyph.text = dev.autobridge.car.CarStationTile.label(station)
+            glyph.setTextColor(android.graphics.Color.WHITE)
+            glyph.setBackgroundColor(dev.autobridge.car.CarStationTile.colorFor(station))
+        } else {
+            glyph.text = "♪"
+            glyph.setTextColor(AutoBridgeDesign.ACCENT_SOFT)
+            glyph.background = null
+        }
         // A radio stream that names its song shows the song, with the artist and the station
         // under it; anything else reads exactly as before (its title, then its artist).
         val now = dev.autobridge.radio.RadioNowPlaying.of(playback.currentItemTitle, name, playback.currentArtist)
         if (radioStyle) {
             stationName.text = now.station ?: playback.currentItemTitle ?: name
             title.text = now.song ?: name
-            subtitle.text = now.artist ?: when {
-                playback.isPlaying -> "Playing"
-                playback.isPlayRequested -> "Loading…"
-                else -> "Paused"
-            }
+            // With no song to show, both lines would be the station's name: one is enough.
+            stationLine.visibility = if (stationName.text.toString() == title.text.toString()) View.GONE else View.VISIBLE
+            subtitle.text = now.artist ?: statusText()
             val fav = playback.currentUri?.let { dev.autobridge.iptv.IptvHistoryStore.isFavorite(context, it) } == true
             favorite.text = if (fav) "★" else "☆"
         } else title.text = now.song ?: name
         if (!radioStyle) subtitle.text = listOfNotNull(
             now.artist,
             now.station.takeIf { now.song != null },
-            when {
-                playback.isPlaying -> "Playing"
-                playback.isPlayRequested -> "Loading…"
-                else -> "Paused"
-            }
+            statusText()
         ).joinToString(" • ")
         showPlaying(playback.isPlayRequested)
 
@@ -308,6 +317,14 @@ class MiniPlayer(
         glyph.visibility = View.VISIBLE
     }
 
+    private fun statusText(): String = context.getString(
+        when {
+            playback.isPlaying -> dev.autobridge.R.string.radio_status_playing
+            playback.isPlayRequested -> dev.autobridge.R.string.radio_status_connecting
+            else -> dev.autobridge.R.string.radio_status_paused
+        }
+    )
+
     /** The artwork address last asked of [ImageLoader], so the one-second tick does not refetch it. */
     private var loadedArtwork: String? = null
 
@@ -315,6 +332,7 @@ class MiniPlayer(
         /** The radio section's hue, as Home's icon chips carry it. */
         val AMBER: Int get() = PhoneHomeLayout.Item.RADIO.hue(dev.autobridge.design.ThemeHolder.palette.isLight)
         const val PLAY = "▶"
+        const val BUTTON_DP = 44
         const val PAUSE = "❚❚"
         // The radio bar's controls follow the theme's accent; only the bars and the artwork chip keep
         // the radio section's hue (AMBER). The names stay from the old warm design.

@@ -236,6 +236,8 @@ object RadioRepository {
         fun recordPlayback(context: Context, station: RadioStation) {
             val (source, entry) = synthForStore(station)
             IptvHistoryStore.recordPlayback(context, source, entry)
+            // The home-screen widget names the station played last.
+            RadioWidget.update(context)
         }
     }
 }
