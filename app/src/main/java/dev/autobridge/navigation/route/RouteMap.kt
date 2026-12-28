@@ -2,13 +2,12 @@ package dev.autobridge.navigation.route
 
 import android.app.ActivityManager
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Path
 import android.os.SystemClock
 import android.util.Log
+import android.view.Choreographer
+import dev.autobridge.car.HomeDashboardLook
 import dev.autobridge.design.ThemePalette
+import dev.autobridge.diagnostics.FeatureGuard
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -26,6 +25,8 @@ import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.abs
+import kotlin.math.exp
 
 /**
  * One MapLibre view that shows the session: route, driven part, alternatives, markers and the
@@ -49,6 +50,27 @@ class RouteMap(private val context: Context) {
         private set
 
     private var zoomOffset = 0.0
+
+    // The vehicle and the following camera move together, a frame at a time; see [frame].
+    private val smoother = MotionSmoother()
+    private val pace = FramePace()
+    private var ticking = false
+    private val onFrame = Choreographer.FrameCallback { nanos ->
+        ticking = false
+        step(nanos)
+    }
+
+    /** Where the camera is; null while it is somewhere the user put it. */
+    private var camera: Camera? = null
+    /** From where, and since when, the camera glides back to the vehicle. */
+    private var glide: Pair<Camera, Long>? = null
+    private var padding = IntArray(4)
+    private var styleCheckedAt = 0L
+
+    private data class Camera(val lat: Double, val lon: Double, val zoom: Double, val bearing: Double, val tilt: Double)
+
+    /** Off after repeated failures: the vehicle then moves once per position, as it did before. */
+    private val smooth get() = FeatureGuard.on(FeatureGuard.Feature.MOTION)
     private val texts by lazy { NativeTexts(context) }
     private var lookedAwayAt = 0L
     private val lowRam = context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
@@ -58,7 +80,7 @@ class RouteMap(private val context: Context) {
         set(value) {
             if (field == value) return
             field = value
-            view.setMaximumFps(if (value) 20 else 30)
+            view.setMaximumFps(if (value) 30 else 40)
             palette?.let(::applyStyle)
         }
 
@@ -84,6 +106,7 @@ class RouteMap(private val context: Context) {
     private var insetLeft = 0
     private var insetTop = 0
     private var insetBottom = 0
+    private var insetCards = 0
 
     /** The column of buttons at the right, which a framed route stays clear of. */
     var insetRight = 0
@@ -93,22 +116,40 @@ class RouteMap(private val context: Context) {
             framed = null
         }
 
+    /** The same column at the left instead. */
+    var toolsLeft = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            framed = null
+        }
+
+    /** The user moved the map by hand. */
+    var onMoved: (() -> Unit)? = null
+
     init {
         MapLibre.getInstance(context.applicationContext)
         // A texture composes with the overlay drawn above it inside a virtual display.
         view = MapView(context, MapLibreMapOptions.createFromAttributes(context)
+            // The theme's own ground until the style is there, not a bright flash at night.
+            .foregroundLoadColor(HomeDashboardLook.current().palette.background)
             .textureMode(true).compassEnabled(false).logoEnabled(false).attributionEnabled(false)
             .camera(CameraPosition.Builder().target(LatLng(13.7563, 100.5018)).zoom(10.0).build()))
         view.onCreate(null)
         view.onStart()
         view.onResume()
-        view.setMaximumFps(30)
+        // A little above our own pace, which would otherwise fight with it over every frame.
+        view.setMaximumFps(40)
+        FeatureGuard.mapAlive(context, true)
         view.getMapAsync { ready ->
             if (destroyed) return@getMapAsync
             map = ready
             // A finger on the map stops the camera following, until recenter.
             ready.addOnCameraMoveStartedListener { reason ->
-                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) lookAway()
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                    lookAway()
+                    onMoved?.invoke()
+                }
             }
             ready.addOnMapClickListener { at ->
                 pickRoute(ready, at)
@@ -120,7 +161,13 @@ class RouteMap(private val context: Context) {
                 true
             }
             // Into or out of a downloaded region: the same style over other tiles.
-            ready.addOnCameraIdleListener { palette?.let(::applyStyle) }
+            ready.addOnCameraIdleListener {
+                // Every frame of the following camera ends here too.
+                val now = SystemClock.elapsedRealtime()
+                if (following && now - styleCheckedAt < STYLE_CHECK_MS) return@addOnCameraIdleListener
+                styleCheckedAt = now
+                palette?.let(::applyStyle)
+            }
             palette?.let { applyStyle(it) }
         }
     }
@@ -131,8 +178,9 @@ class RouteMap(private val context: Context) {
         val from = centre(ready).let { source?.at(it) ?: MapSource.of(it) }
         source = from
         val json = MapStyle.build(next, from.tiles, from.glyphs, threeD && !compact)
-        if (json == styleKey) return
-        styleKey = json
+        val key = json + RouteSettings.current().marker
+        if (key == styleKey) return
+        styleKey = key
         style = null
         shown.clear()
         ready.setStyle(Style.Builder().fromJson(json)) { loaded ->
@@ -150,42 +198,25 @@ class RouteMap(private val context: Context) {
         return ready.cameraPosition.target?.let { GeoPoint(it.latitude, it.longitude) } ?: GeoPoint(0.0, 0.0)
     }
 
-    /** The vehicle as an arrow where its heading is known; the plain dot stays otherwise. */
+    /** The vehicle's picture where its heading is known; the plain dot stays otherwise. */
     private fun addArrow(loaded: Style, colors: ThemePalette) {
-        val size = ((if (compact) 30 else 44) * context.resources.displayMetrics.density).toInt()
-        val arrow = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val s = size.toFloat()
-        val path = Path().apply {
-            moveTo(s * 0.5f, s * 0.06f)
-            lineTo(s * 0.88f, s * 0.92f)
-            lineTo(s * 0.5f, s * 0.72f)
-            lineTo(s * 0.12f, s * 0.92f)
-            close()
-        }
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.accent }
-        Canvas(arrow).apply {
-            drawPath(path, paint)
-            paint.style = Paint.Style.STROKE
-            paint.strokeJoin = Paint.Join.ROUND
-            paint.strokeWidth = s * 0.08f
-            paint.color = 0xFFFFFFFF.toInt()
-            drawPath(path, paint)
-        }
-        loaded.addImage("ab-arrow", arrow)
-        (loaded.getLayer("markers") as? CircleLayer)?.setFilter(
-            Expression.not(Expression.all(
-                Expression.eq(Expression.get("kind"), Expression.literal("vehicle")), Expression.has("bearing")
-            ))
-        )
-        loaded.addLayer(SymbolLayer("ab-vehicle", MapStyle.MARKER_SOURCE).withProperties(
+        val marker = RouteSettings.current().marker
+        // A car seen from above needs more room than an arrow to be told from another.
+        val dp = (if (compact) 30 else 44) + if (marker == VehicleMarker.ARROW) 0 else 14
+        loaded.addImage("ab-arrow", VehicleMarkerIcon.draw(marker, (dp * context.resources.displayMetrics.density).toInt(), colors))
+        (loaded.getLayer("position") as? CircleLayer)?.setFilter(Expression.not(Expression.has("bearing")))
+        loaded.addLayer(SymbolLayer("ab-vehicle", MapStyle.VEHICLE_SOURCE).withProperties(
             PropertyFactory.iconImage("ab-arrow"),
             PropertyFactory.iconRotate(Expression.get("bearing")),
             PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+            // A car lying flat on a tilted map is too short to be told from another.
+            PropertyFactory.iconPitchAlignment(if (marker == VehicleMarker.ARROW) Property.ICON_PITCH_ALIGNMENT_MAP else Property.ICON_PITCH_ALIGNMENT_VIEWPORT),
             PropertyFactory.iconAllowOverlap(true),
-            PropertyFactory.iconIgnorePlacement(true)
-        ).withFilter(Expression.all(
-            Expression.eq(Expression.get("kind"), Expression.literal("vehicle")), Expression.has("bearing")
-        )))
+            PropertyFactory.iconIgnorePlacement(true),
+            // Paler while the position is only reckoned.
+            PropertyFactory.iconOpacity(Expression.switchCase(Expression.toBool(Expression.get("estimated")),
+                Expression.literal(0.55f), Expression.literal(1f)))
+        ).withFilter(Expression.has("bearing")))
     }
 
     /** Each offered route's time, written on it. */
@@ -229,12 +260,14 @@ class RouteMap(private val context: Context) {
 
     private fun lookAway() {
         following = false
+        camera = null
         lookedAwayAt = SystemClock.elapsedRealtime()
     }
 
-    fun setInsets(left: Int, top: Int, bottom: Int = 0) {
-        if (left == insetLeft && top == insetTop && bottom == insetBottom) return
+    fun setInsets(left: Int, top: Int, bottom: Int = 0, right: Int = 0) {
+        if (left == insetLeft && top == insetTop && bottom == insetBottom && right == insetCards) return
         insetLeft = left
+        insetCards = right
         insetTop = top
         insetBottom = bottom
         framed = null
@@ -245,48 +278,98 @@ class RouteMap(private val context: Context) {
         session = state
         fix = position
         val loaded = style ?: return
-        RouteGeoJson.sources(state, position, pin).forEach { (id, json) -> set(loaded, id, json) }
+        RouteGeoJson.sources(state, position, pin).forEach { (id, json) ->
+            if (!smooth || id != MapStyle.VEHICLE_SOURCE) set(loaded, id, json)
+        }
         showTimes(loaded, state)
-        camera(state, RouteGeoJson.vehicle(state, position), position, state.progress.takeIf { state.guiding })
-    }
-
-    private fun camera(state: SessionState, vehicle: GeoPoint?, position: LocationFix?, progress: RouteProgress?) {
-        val ready = map ?: return
         if (state.phase == SessionPhase.PREVIEW) {
             // Frame the choice once, then leave the map to the user.
-            val key = state.route ?: return
-            if (framed === key || view.width == 0) return
-            framed = key
-            frame(key)
-            return
+            val key = state.route
+            if (key != null && framed !== key && view.width != 0) {
+                framed = key
+                camera = null
+                frame(key)
+            }
+        } else {
+            framed = null
+            // While guiding, a map left alone comes back to the vehicle by itself.
+            if (!following && state.phase == SessionPhase.ACTIVE && SystemClock.elapsedRealtime() - lookedAwayAt > RECENTER_AFTER_MS) {
+                following = true
+            }
         }
-        framed = null
-        // While guiding, a map left alone comes back to the vehicle by itself.
-        if (!following && state.phase == SessionPhase.ACTIVE && SystemClock.elapsedRealtime() - lookedAwayAt > RECENTER_AFTER_MS) {
-            following = true
+        if (smooth) {
+            smoother.aim(state, position, SystemClock.elapsedRealtime())
+            wake()
+        } else {
+            val at = RouteGeoJson.vehicle(state, position)
+            if (at != null) follow(VehiclePose(at, RouteGeoJson.heading(state, position), false), 1.0, SystemClock.elapsedRealtime())
         }
-        if (!following || vehicle == null) return
+    }
+
+    private fun wake() {
+        if (ticking || destroyed || style == null) return
+        ticking = true
+        Choreographer.getInstance().postFrameCallback(onFrame)
+    }
+
+    /**
+     * One frame: the vehicle and the camera, moved by the same step. Frames are taken from every
+     * second (or third) refresh of the screen and not by a clock, so each stays up equally long.
+     */
+    private fun step(nanos: Long) {
+        val loaded = style ?: return
+        if (destroyed) return
+        val refresh = runCatching { view.display?.refreshRate }.getOrNull() ?: 60f
+        if (!pace.due(nanos, refresh, if (compact || lowRam) 15 else 30)) return wake()
+        // The screen's clock stops while the phone sleeps, the positions' does not.
+        val now = (nanos + SystemClock.elapsedRealtimeNanos() - System.nanoTime()) / 1_000_000
+        FeatureGuard.run(FeatureGuard.Feature.MOTION) {
+            val pose = smoother.frame(now)
+            set(loaded, MapStyle.VEHICLE_SOURCE, RouteGeoJson.vehicle(pose))
+            val arrived = pose == null || follow(pose, pace.seconds, now)
+            if (!smoother.settled || !arrived) wake() else pace.rest()
+        }
+    }
+
+    /** Moves the following camera towards [pose]; true once it is where it should be. */
+    private fun follow(pose: VehiclePose, seconds: Double, now: Long): Boolean {
+        val ready = map ?: return true
+        if (!following || session.phase == SessionPhase.PREVIEW || view.width == 0) return true
         val config = RouteSettings.current()
-        val speed = position?.speedMps ?: 0f
-        val nearTurn = progress != null && progress.distanceToNextM < 200
-        val auto = when {
-            !config.autoZoom -> 16.0
-            nearTurn -> 17.0
-            // A rough position is shown with more of the surroundings.
-            !state.guiding && position?.coarse == true -> 15.0
-            speed > 22 -> 14.0
-            speed > 12 -> 15.0
-            else -> 16.5
+        val progress = session.progress.takeIf { session.guiding }
+        val speed = (progress?.speedMps ?: fix?.speedMps ?: 0f).toDouble()
+        val toNext = progress?.takeIf { !it.offRoute }?.distanceToNextM
+        val zoom = zoomOffset + if (!config.autoZoom) 16.0 else CameraPlan.zoom(speed, toNext, progress == null && fix?.coarse == true)
+        val tilt = when {
+            !threeD -> 0.0
+            config.autoZoom -> CameraPlan.tilt(session.guiding, speed, toNext)
+            else -> if (session.guiding) 60.0 else 45.0
         }
-        val heading = progress?.bearingDeg ?: position?.bearingDeg?.takeIf { speed >= 1.5f }
-        val camera = CameraPosition.Builder()
-            .target(LatLng(vehicle.lat, vehicle.lon))
-            .zoom(auto + zoomOffset)
-            .tilt(if (!threeD) 0.0 else if (state.guiding) 60.0 else 45.0)
-        if (!config.headingUp) camera.bearing(0.0) else heading?.let { camera.bearing(it.toDouble()) }
-        @Suppress("DEPRECATION")
-        ready.setPadding(insetLeft, insetTop + if (config.headingUp) view.height / 4 else 0, 0, insetBottom)
-        ready.easeCamera(CameraUpdateFactory.newCameraPosition(camera.build()), EASE_MS)
+        val last = camera ?: ready.cameraPosition.let {
+            // Coming back from somewhere else: glide there instead of jumping.
+            Camera(it.target?.latitude ?: pose.point.lat, it.target?.longitude ?: pose.point.lon, it.zoom, it.bearing, it.tilt)
+                .also { from -> glide = from to now }
+        }
+        val bearing = if (config.headingUp) pose.bearingDeg?.toDouble() ?: last.bearing else 0.0
+        val ease = 1 - exp(-seconds / ZOOM_S)
+        val goal = Camera(pose.point.lat, pose.point.lon, last.zoom + (zoom - last.zoom) * ease, bearing, last.tilt + (tilt - last.tilt) * ease)
+        val next = glide?.let { (from, since) ->
+            val t = ((now - since) / EASE_MS.toDouble()).coerceIn(0.0, 1.0)
+            if (t >= 1) glide = null
+            val part = t * t * (3 - 2 * t)
+            fun mix(a: Double, b: Double) = a + (b - a) * part
+            Camera(mix(from.lat, goal.lat), mix(from.lon, goal.lon), mix(from.zoom, zoom),
+                Geo.wrap(from.bearing + Geo.turn(from.bearing, goal.bearing) * part), mix(from.tilt, tilt))
+        } ?: goal
+        val pad = intArrayOf(insetLeft, insetTop + if (config.headingUp) view.height / 4 else 0, insetCards, insetBottom)
+        if (!pad.contentEquals(padding) || next != last || camera == null) {
+            padding = pad
+            ready.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
+                .target(LatLng(next.lat, next.lon)).zoom(next.zoom).bearing(next.bearing).tilt(next.tilt)
+                .padding(pad.map { it.toDouble() }.toDoubleArray()).build()))
+        }
+        camera = next
+        return glide == null && abs(next.zoom - zoom) < 0.01 && abs(next.tilt - tilt) < 0.2
     }
 
     /** Every offered route (or the one followed), flat and north up, clear of the cards. */
@@ -303,7 +386,7 @@ class RouteMap(private val context: Context) {
         runCatching {
             // Asked flat: fitting a tilted or turned camera zooms far too wide.
             val camera = ready.getCameraForLatLngBounds(
-                bounds.build(), intArrayOf(insetLeft + pad, insetTop + pad, insetRight + pad, insetBottom + pad), 0.0, 0.0
+                bounds.build(), intArrayOf(maxOf(insetLeft, toolsLeft) + pad, insetTop + pad, maxOf(insetRight, insetCards) + pad, insetBottom + pad), 0.0, 0.0
             )
             if (camera != null) ready.easeCamera(CameraUpdateFactory.newCameraPosition(camera), EASE_MS)
         }.onFailure { Log.w("AutoBridgeRoute", "cannot frame the route", it) }
@@ -319,6 +402,7 @@ class RouteMap(private val context: Context) {
     /** Looks at a chosen place, leaving the vehicle until [recenter]. */
     fun show(point: GeoPoint) {
         following = false
+        camera = null
         map?.easeCamera(CameraUpdateFactory.newLatLngZoom(LatLng(point.lat, point.lon), 15.0), EASE_MS)
     }
 
@@ -348,6 +432,9 @@ class RouteMap(private val context: Context) {
     fun destroy() {
         if (destroyed) return
         destroyed = true
+        Choreographer.getInstance().removeFrameCallback(onFrame)
+        FeatureGuard.mapAlive(context, false)
+        pace.report()
         map = null
         style = null
         view.onPause()
@@ -366,5 +453,7 @@ class RouteMap(private val context: Context) {
         const val EASE_MS = 900
         const val TIMES = "ab-times"
         const val RECENTER_AFTER_MS = 10_000L
+        const val STYLE_CHECK_MS = 2_000L
+        const val ZOOM_S = 0.6
     }
 }

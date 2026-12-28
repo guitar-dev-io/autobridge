@@ -12,6 +12,7 @@ import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.lifecycle.lifecycleScope
 import dev.autobridge.R
+import dev.autobridge.fuel.CarVehicleData
 import dev.autobridge.navigation.route.Destination
 import dev.autobridge.navigation.route.LocationFeed
 import dev.autobridge.navigation.route.NativeNavigation
@@ -79,7 +80,22 @@ class CarDestinationsScreen(
                 .setOnClickListener { screenManager.push(CarPlaceSearchScreen(carContext)) }.build())
             room--
         }
-        if (!searches) NEARBY.forEach { (kind, label) ->
+        // Sent from the phone and still waiting: what the driver came here for.
+        NativeNavigation.interrupted.value?.takeIf { !searches && it.sent }?.let { sent ->
+            list.addItem(placeRow(carContext, carContext.getString(R.string.route_sent, sent.destination.label.substringBefore(',')), sent.destination) {
+                lifecycleScope.launch {
+                    if (NativeNavigation.resume()) screenManager.popToMap()
+                    else CarToast.makeText(carContext, carContext.getString(R.string.route_no_position), CarToast.LENGTH_LONG).show()
+                }
+            })
+            room--
+        }
+        // Fuel for a car that says it burns some, a charger for one that says it has a battery; both while it says nothing.
+        val fuel = CarVehicleData.fuelPercent != null
+        val battery = CarVehicleData.batteryPercent != null
+        if (!searches) NEARBY.filterKeys {
+            !(it == "fuel" && battery && !fuel) && !(it == "charging_station" && fuel && !battery)
+        }.forEach { (kind, label) ->
             list.addItem(Row.Builder().setTitle(carContext.getString(label)).setBrowsable(true)
                 .setOnClickListener { screenManager.push(CarDestinationsScreen(carContext, nearby = kind)) }.build())
             room--
@@ -103,6 +119,7 @@ class CarDestinationsScreen(
     private companion object {
         val NEARBY = linkedMapOf(
             "fuel" to R.string.route_near_fuel,
+            "charging_station" to R.string.route_near_charging,
             "parking" to R.string.route_near_parking,
             "cafe" to R.string.route_near_cafe
         )

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
 import dev.autobridge.car.HomeDashboardLook
+import dev.autobridge.diagnostics.FeatureGuard
 import dev.autobridge.navigation.NavMap
 import dev.autobridge.settings.AppearanceStore
 import kotlinx.coroutines.MainScope
@@ -55,7 +56,7 @@ internal class MapPanelFeed(
                     wanted, config, state, fix, _ -> Frame(wanted, config, state, fix)
             // Conflated, not "latest": a position a second must not cancel a picture half drawn.
             }.conflate().collect { frame ->
-                val on = enabled(frame.config) && frame.size.first > 0
+                val on = enabled(frame.config) && frame.size.first > 0 && FeatureGuard.on(FeatureGuard.Feature.MAP)
                 locate(on)
                 if (!on) {
                     if (latest != null) publish(null)

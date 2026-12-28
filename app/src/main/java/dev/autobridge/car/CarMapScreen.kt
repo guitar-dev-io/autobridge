@@ -21,6 +21,7 @@ import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import dev.autobridge.R
+import dev.autobridge.diagnostics.FeatureGuard
 import dev.autobridge.display.CarSurfaceCanvas
 import dev.autobridge.mirror.MirrorSurfaceOwnership
 import dev.autobridge.navigation.NavRect
@@ -35,6 +36,7 @@ import dev.autobridge.navigation.route.RouteMap
 import dev.autobridge.navigation.route.RouteSettings
 import dev.autobridge.navigation.route.RouteStatus
 import dev.autobridge.navigation.route.SessionPhase
+import dev.autobridge.navigation.route.TripEnergy
 import dev.autobridge.safety.ParkingStateStore
 import dev.autobridge.safety.SafetyEnforcement
 import dev.autobridge.settings.AppearanceStore
@@ -62,6 +64,7 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
     private var map: RouteMap? = null
     private var overlay: MapOverlayView? = null
     private var area: Rect? = null
+    private var stable: Rect? = null
     private var surfaceWidth = 0
     private var active = false
 
@@ -80,13 +83,16 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
                             AppearanceStore.spec, RouteSettings.config) { state, _, _, _, _ -> state }
                             .collect { state ->
                                 refresh()
-                                val next = "${state.phase}:${state.routes.size}"
+                                val next = "${state.phase}:${state.routes.size}:${RouteSettings.current().hideZoom}:" +
+                                    NativeNavigation.interrupted.value.hashCode()
                                 if (next != template) {
                                     template = next
                                     invalidate()
                                 }
                             }
                     }
+                    // A place sent from the phone while this screen is up.
+                    launch { NativeNavigation.interrupted.collect { invalidate() } }
                     launch { SpeedManager.speed.collect { overlay?.invalidate() } }
                     // A GPS gone quiet sends nothing; the service also does this while it runs.
                     launch {
@@ -125,7 +131,9 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
             .addAction(icon(R.drawable.ic_car_home) { screenManager.popToRoot() })
         when (state.phase) {
             SessionPhase.IDLE -> if (RouteSettings.current().routingEnabled) {
-                if (NativeNavigation.interrupted.value != null) actions.addAction(titled(R.string.route_resume) {
+                if (NativeNavigation.interrupted.value != null) actions.addAction(titled(
+                    if (NativeNavigation.interrupted.value?.sent == true) R.string.route_go_sent else R.string.route_resume
+                ) {
                     scope.launch { if (!NativeNavigation.resume()) toast(R.string.route_no_position) }
                 })
                 actions.addAction(titled(R.string.route_search_short) {
@@ -148,8 +156,11 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
         }
         val mapActions = ActionStrip.Builder()
             .addAction(Action.PAN)
-            .addAction(icon(R.drawable.ic_browser_add) { map?.zoomBy(1.0) })
-            .addAction(icon(R.drawable.ic_browser_remove) { map?.zoomBy(-1.0) })
+            .apply {
+                if (RouteSettings.current().hideZoom) return@apply
+                addAction(icon(R.drawable.ic_browser_add) { map?.zoomBy(1.0) })
+                addAction(icon(R.drawable.ic_browser_remove) { map?.zoomBy(-1.0) })
+            }
             .addAction(icon(R.drawable.ic_menu_navigation) {
                 map?.let {
                     if (it.following && NativeNavigation.session.state.value.phase == SessionPhase.ACTIVE) it.overview()
@@ -195,10 +206,12 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
             display = virtual
             surfaceWidth = width
             val window = Presentation(carContext, virtual.display)
-            val routeMap = RouteMap(window.context)
+            // Without the map the turns are still shown: guidance does not depend on the picture.
+            val routeMap = FeatureGuard.run(FeatureGuard.Feature.MAP) { RouteMap(window.context) }
             val over = MapOverlayView(window.context)
             window.setContentView(FrameLayout(window.context).apply {
-                addView(routeMap.view, FrameLayout.LayoutParams(-1, -1))
+                setBackgroundColor(HomeDashboardLook.current().palette.background)
+                routeMap?.let { addView(it.view, FrameLayout.LayoutParams(-1, -1)) }
                 addView(over, FrameLayout.LayoutParams(-1, -1))
             })
             window.show()
@@ -206,6 +219,7 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
             map = routeMap
             overlay = over
             refresh()
+            if (routeMap == null) toast(R.string.route_map_failed)
         }.onFailure {
             Log.w(TAG, "cannot show the map", it)
             release()
@@ -214,11 +228,12 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
     }
 
     private fun refresh() {
-        val routeMap = map ?: return
         val over = overlay ?: return
         val state = NativeNavigation.session.state.value
         val fix = LocationFeed.fix.value
-        val visible = area
+        val right = RouteSettings.current().driverRight
+        // On the right the card has to stay clear of the car's own buttons, not only of its bars.
+        val visible = if (right) stable ?: area else area
         val safe = visible?.let { NavRect(it.left, it.top, it.width(), it.height()) }
         over.safeArea = safe
         over.status = RouteStatus.line(carContext, texts, state, fix)
@@ -230,10 +245,15 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
             val metres = state.progress?.remainingM ?: it.distanceM
             state.destination?.label.orEmpty().substringBefore(", ") to "${texts.duration(seconds)} \u00b7 ${texts.distance(metres)}"
         }
+        over.cardRight = right
+        over.limit = state.speedLimit
+        over.energy = FeatureGuard.run(FeatureGuard.Feature.ENERGY) { TripEnergy.line(carContext, state) }
         over.invalidate()
+        val routeMap = map ?: return
         routeMap.applyStyle(HomeDashboardLook.current().palette)
         val card = over.cardWidth(surfaceWidth)
-        routeMap.setInsets((safe?.left ?: 0) + card, safe?.top ?: 0)
+        if (right) routeMap.setInsets(safe?.left ?: 0, safe?.top ?: 0, right = card + (surfaceWidth - (safe?.right ?: surfaceWidth)).coerceAtLeast(0))
+        else routeMap.setInsets((safe?.left ?: 0) + card, safe?.top ?: 0)
         routeMap.render(state, fix)
     }
 
@@ -258,6 +278,12 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
         if (!active || !MirrorSurfaceOwnership.isOwner(this)) return
         area = Rect(visibleArea)
         refresh()
+    }
+
+    override fun onStableAreaChanged(stableArea: Rect) {
+        if (!active || !MirrorSurfaceOwnership.isOwner(this)) return
+        stable = Rect(stableArea).takeIf { it.width() > 0 && it.height() > 0 }
+        if (RouteSettings.current().driverRight) refresh()
     }
 
     /** A tap picks the route under it, or with no route offers to go to that spot. */

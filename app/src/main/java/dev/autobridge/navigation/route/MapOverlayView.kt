@@ -45,6 +45,16 @@ class MapOverlayView(context: Context) : View(context) {
     var waiting: Pair<String, String>? = null
         set(value) { if (field != value) { field = value; invalidate() } }
 
+    /** The signed limit in km/h, and what the battery or tank will hold on arrival; null where unknown. */
+    var limit: Int? = null
+        set(value) { if (field != value) { field = value; invalidate() } }
+    var energy: String? = null
+        set(value) { if (field != value) { field = value; invalidate() } }
+
+    /** The guidance card on the right, for a driver who sits there. */
+    var cardRight = false
+        set(value) { if (field != value) { field = value; invalidate() } }
+
     /** Width of the guidance card for a view this wide; zero while there is no trip to show. */
     fun cardWidth(viewWidth: Int): Int =
         if (waiting != null) 0
@@ -67,17 +77,21 @@ class MapOverlayView(context: Context) : View(context) {
         val density = resources.displayMetrics.density
         val area = safeArea ?: NavRect(0, 0, width, height)
         val card = cardWidth(width)
+        val cardLeft = if (cardRight) area.right - card else area.left
+        // What the card leaves of the map.
+        val mapLeft = if (cardRight) area.left else area.left + card
+        val mapRight = if (cardRight) area.right - card else area.right
         val following = then?.takeIf { card > 0 }
         val chip = if (following != null) (44 * density * look.textScale).toInt() else 0
         if (card > 0) {
-            renderer.draw(canvas, NavRect(area.left, area.top, card, area.height - chip), Navigation.state.value,
+            renderer.draw(canvas, NavRect(cardLeft, area.top, card, area.height - chip), Navigation.state.value,
                 NavSettings.current(), NavigationWidget.theme(look), density, NavVariant.COCKPIT, NavigationWidget.speedKmh())
         }
         if (following != null) {
             fill.color = palette.background
-            canvas.drawRect(area.left.toFloat(), (area.bottom - chip).toFloat(), (area.left + card).toFloat(), area.bottom.toFloat(), fill)
+            canvas.drawRect(cardLeft.toFloat(), (area.bottom - chip).toFloat(), (cardLeft + card).toFloat(), area.bottom.toFloat(), fill)
             fill.color = palette.cardFill
-            val box = RectF(area.left + 6 * density, area.bottom - chip.toFloat(), area.left + card - 6 * density, area.bottom - 6 * density)
+            val box = RectF(cardLeft + 6 * density, area.bottom - chip.toFloat(), cardLeft + card - 6 * density, area.bottom - 6 * density)
             canvas.drawRoundRect(box, 12 * density, 12 * density, fill)
             text.typeface = NavigationWidget.theme(look).regular
             text.textSize = 16f * density * look.textScale
@@ -87,13 +101,14 @@ class MapOverlayView(context: Context) : View(context) {
         }
         waiting?.let { (place, trip) -> drawWaiting(canvas, area, place, trip) }
         val pad = 6f * density
+        drawTripChips(canvas, mapLeft + pad, area.bottom - 30f * density - if (status == null) 0f else 34f * density * look.textScale)
         text.typeface = NavigationWidget.theme(look).regular
         status?.let { line ->
             text.textSize = 16f * density * look.textScale
             val room = area.width - card - 4 * pad
             val shown = TextUtils.ellipsize(line, text, room, TextUtils.TruncateAt.END).toString()
             val w = text.measureText(shown)
-            val left = area.left + card + (area.width - card - w) / 2f - pad
+            val left = mapLeft + (area.width - card - w) / 2f - pad
             val bottom = area.bottom - 30f * density
             fill.color = palette.cardFill
             canvas.drawRoundRect(RectF(left, bottom - text.textSize - 2 * pad, left + w + 2 * pad, bottom), pad * 2, pad * 2, fill)
@@ -104,9 +119,32 @@ class MapOverlayView(context: Context) : View(context) {
         text.textSize = 10f * density
         val w = text.measureText(MapStyle.ATTRIBUTION)
         fill.color = palette.background
-        canvas.drawRect(area.right - w - 2 * pad, area.bottom - text.textSize - pad, area.right.toFloat(), area.bottom.toFloat(), fill)
+        canvas.drawRect(mapRight - w - 2 * pad, area.bottom - text.textSize - pad, mapRight.toFloat(), area.bottom.toFloat(), fill)
         text.color = palette.textSecondary
-        canvas.drawText(MapStyle.ATTRIBUTION, area.right - w - pad, area.bottom - pad / 2 - 1, text)
+        canvas.drawText(MapStyle.ATTRIBUTION, mapRight - w - pad, area.bottom - pad / 2 - 1, text)
+    }
+
+    /** The speed limit sign, with the arrival forecast beside it, from [left] and up from [bottom]. */
+    private fun drawTripChips(canvas: Canvas, left: Float, bottom: Float) {
+        val look = HomeDashboardLook.current()
+        val density = resources.displayMetrics.density * look.textScale
+        var x = left
+        limit?.let { kmh ->
+            val radius = 28 * density
+            val over = (NavigationWidget.speedKmh() ?: 0f) > kmh + OVER_KMH
+            SpeedSign.draw(canvas, x + radius, bottom - radius, radius, kmh, over, look.palette, NavigationWidget.theme(look).bold)
+            x += 2 * radius + 8 * density
+        }
+        energy?.let { line ->
+            val pad = 8 * density
+            text.typeface = NavigationWidget.theme(look).regular
+            text.textSize = 16f * density
+            val shown = TextUtils.ellipsize(line, text, width * 0.4f, TextUtils.TruncateAt.END).toString()
+            fill.color = look.palette.cardFill
+            canvas.drawRoundRect(RectF(x, bottom - text.textSize - 2 * pad, x + text.measureText(shown) + 2 * pad, bottom), 2 * pad, 2 * pad, fill)
+            text.color = look.palette.text
+            canvas.drawText(shown, x + pad, bottom - pad - text.descent() / 2, text)
+        }
     }
 
     private fun drawWaiting(canvas: Canvas, area: NavRect, place: String, trip: String) {
@@ -122,9 +160,10 @@ class MapOverlayView(context: Context) : View(context) {
         val nameWidth = text.measureText(name)
         text.textSize = 24f * scale
         val figures = TextUtils.ellipsize(trip, text, room, TextUtils.TruncateAt.END).toString()
-        val left = area.left + 8f * density
+        val wide = maxOf(nameWidth, text.measureText(figures)) + 2 * pad
+        val left = if (cardRight) area.right - 8f * density - wide else area.left + 8f * density
         val top = area.top + 8f * density
-        val box = RectF(left, top, left + maxOf(nameWidth, text.measureText(figures)) + 2 * pad, top + 58f * scale + 2 * pad)
+        val box = RectF(left, top, left + wide, top + 58f * scale + 2 * pad)
         fill.color = look.palette.cardFill
         canvas.drawRoundRect(box, 16 * density, 16 * density, fill)
         text.color = look.palette.text
@@ -136,5 +175,7 @@ class MapOverlayView(context: Context) : View(context) {
 
     private companion object {
         const val CARD_SHARE = 0.34f
+        /** Speedometers and GPS differ by a little; the sign turns red only beyond it. */
+        const val OVER_KMH = 4
     }
 }

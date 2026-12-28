@@ -13,6 +13,8 @@ object MapStyle {
     const val ALTERNATE_SOURCE = "ab-alternates"
     const val DONE_SOURCE = "ab-done"
     const val MARKER_SOURCE = "ab-markers"
+    /** The vehicle alone, since it moves far more often than anything else. */
+    const val VEHICLE_SOURCE = "ab-position"
     const val ATTRIBUTION = "© OpenMapTiles © OpenStreetMap contributors · OpenFreeMap"
 
     /** [buildings3d] raises buildings by the heights the tiles carry; otherwise they are flat footprints. */
@@ -61,11 +63,17 @@ object MapStyle {
                 .put("circle-stroke-width", 3)
                 .put("circle-stroke-color", css(palette.text))))
 
+        layers.put(JSONObject().put("id", "position").put("type", "circle").put("source", VEHICLE_SOURCE)
+            .put("paint", JSONObject().put("circle-radius", 8).put("circle-color", css(palette.accent))
+                .put("circle-stroke-width", 3).put("circle-stroke-color", css(palette.text))
+                // Paler where the position is only reckoned.
+                .put("circle-opacity", JSONArray().put("case").put(JSONArray().put("to-boolean").put(JSONArray().put("get").put("estimated"))).put(0.45).put(1))))
+
         val empty = JSONObject().put("type", "geojson")
             .put("data", JSONObject().put("type", "FeatureCollection").put("features", JSONArray()))
         val sources = JSONObject()
             .put("openmaptiles", JSONObject().put("type", "vector").put("url", tilesUrl).put("attribution", ATTRIBUTION))
-        listOf(ROUTE_SOURCE, ALTERNATE_SOURCE, DONE_SOURCE, MARKER_SOURCE).forEach { sources.put(it, JSONObject(empty.toString())) }
+        listOf(ROUTE_SOURCE, ALTERNATE_SOURCE, DONE_SOURCE, MARKER_SOURCE, VEHICLE_SOURCE).forEach { sources.put(it, JSONObject(empty.toString())) }
 
         return JSONObject().put("version", 8).put("glyphs", glyphsUrl).put("sources", sources).put("layers", layers).toString()
     }

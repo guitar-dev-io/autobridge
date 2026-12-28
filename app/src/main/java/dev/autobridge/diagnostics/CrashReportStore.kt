@@ -67,6 +67,7 @@ object CrashReportStore {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching { writeCrash(appContext, thread, error) }
+            runCatching { FeatureGuard.crashed(appContext, error) }
             // Always hand back to the platform. Swallowing this would leave the process in a
             // half-dead state rather than crashing, which is worse than the crash.
             previous?.uncaughtException(thread, error)
@@ -150,6 +151,7 @@ object CrashReportStore {
                 appendLine("${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}")
                 appendLine()
             }
+            appendLine(FeatureGuard.summary())
             appendLine("--- session log ---")
             append(session.ifEmpty { "(empty)" })
         }

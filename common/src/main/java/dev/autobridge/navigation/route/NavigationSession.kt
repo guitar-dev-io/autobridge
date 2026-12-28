@@ -28,9 +28,14 @@ data class SessionState(
     val progress: RouteProgress? = null,
     val rerouting: Boolean = false,
     val gpsLost: Boolean = false,
-    val error: RoutingError? = null
+    val error: RoutingError? = null,
+    /** Along [route], once known; null while unknown or not asked for. */
+    val limits: SpeedLimits? = null
 ) {
     val route: Route? get() = routes.getOrNull(selected)
+
+    /** The signed limit where the vehicle is, in km/h. */
+    val speedLimit: Int? get() = progress?.takeIf { phase == SessionPhase.ACTIVE && !it.offRoute && !gpsLost }?.let { limits?.at(it.traveledM) }
 
     /** The stops not yet driven past. */
     val remainingWaypoints: List<Destination>
@@ -55,7 +60,7 @@ interface NavTexts {
 
 /** Options that may change between requests. */
 data class RouteOptions(val avoidTolls: Boolean = false, val avoidHighways: Boolean = false, val autoReroute: Boolean = true,
-    val profile: RouteProfile = RouteProfile.CAR)
+    val profile: RouteProfile = RouteProfile.CAR, val speedLimits: Boolean = false)
 
 /**
  * The one native navigation session: every surface reads [state] and [guidance]. Call it from the
@@ -81,6 +86,7 @@ class NavigationSession(
     private var tracker: RouteProgressTracker? = null
     private val reroute = RerouteManager()
     private var request: Job? = null
+    private var limitsRequest: Job? = null
     private var lastFixMs: Long? = null
     private var lastFix: LocationFix? = null
     private val trace = ArrayDeque<LocationFix>()
@@ -122,12 +128,32 @@ class NavigationSession(
         lastFixMs = clock()
         set(now.copy(phase = SessionPhase.ACTIVE, routes = listOf(route), selected = 0, progress = null))
         lastFix?.let { onLocation(it.copy(timeMs = clock())) }
+        findLimits(route)
+    }
+
+    /** Asked for after guidance has begun, which never waits for it nor fails with it. */
+    private fun findLimits(route: Route) {
+        limitsRequest?.cancel()
+        val chosen = options()
+        if (!chosen.speedLimits) return
+        limitsRequest = scope.launch {
+            val found = try {
+                provider().limits(route, chosen.profile)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                null
+            }
+            if (found != null && _state.value.route === route) set(_state.value.copy(limits = found))
+        }
     }
 
     /** Ends or cancels everything, including a request in flight. */
     fun stop() {
         request?.cancel()
         request = null
+        limitsRequest?.cancel()
+        limitsRequest = null
         tracker = null
         lastFixMs = null
         trace.clear()
@@ -152,7 +178,7 @@ class NavigationSession(
         if (now.rerouting && !progress.offRoute) request?.cancel()
         set(now.copy(progress = progress, gpsLost = false, rerouting = stillRerouting,
             error = if (progress.offRoute) now.error else null))
-        if (progress.offRoute && options().autoReroute && request?.isActive != true && reroute.mayRequest(fix.timeMs, now.route?.source == RouteSource.OFFLINE)) {
+        if (progress.offRoute && !fix.estimated && options().autoReroute && request?.isActive != true && reroute.mayRequest(fix.timeMs, now.route?.source == RouteSource.OFFLINE)) {
             recalculate(fix)
         }
     }
@@ -184,8 +210,9 @@ class NavigationSession(
                 reroute.onSuccess()
                 tracker = RouteProgressTracker(next)
                 set(_state.value.copy(routes = listOf(next), selected = 0, waypoints = remaining,
-                    progress = null, rerouting = false, error = null))
+                    progress = null, rerouting = false, error = null, limits = null))
                 lastFix?.let { onLocation(it) }
+                findLimits(next)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {

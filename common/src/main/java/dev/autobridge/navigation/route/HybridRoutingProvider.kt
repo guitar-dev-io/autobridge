@@ -22,6 +22,10 @@ class HybridRoutingProvider(
     override val name = online.name
     override val destinationHost: String? = if (mode == RoutingMode.OFFLINE_ONLY) null else online.destinationHost
 
+    /** From whatever calculated the route: another engine's map would not follow the same line. */
+    override suspend fun limits(route: Route, profile: RouteProfile): SpeedLimits? =
+        if (route.source == RouteSource.OFFLINE) offline?.limits(route, profile) else online.limits(route, profile)
+
     override suspend fun route(request: RouteRequest): List<Route> {
         if (mode == RoutingMode.ONLINE_ONLY) return online.route(request)
         val local = offline ?: if (mode == RoutingMode.OFFLINE_ONLY) throw RoutingException(RoutingError.NO_OFFLINE_DATA) else return online.route(request)

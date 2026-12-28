@@ -40,7 +40,22 @@ data class RouteConfig(
     val catalogUrl: String = "",
     val wifiOnly: Boolean = true,
     /** Draw from a downloaded map where there is one. */
-    val offlineMap: Boolean = true
+    val offlineMap: Boolean = true,
+    /** Go on from the last position while GPS is silent, see [DeadReckoner]. */
+    val deadReckoning: Boolean = true,
+    val marker: VehicleMarker = VehicleMarker.ARROW,
+    /** Asks the server that made the route for its speed limits as well. */
+    val speedLimits: Boolean = false,
+    /** No + and - on the car's map; pinching still works. */
+    val hideZoom: Boolean = false,
+    /** The driver sits on the right: cards to the right, map tools to the left. */
+    val driverRight: Boolean = false,
+    /** The small map grows while a turn is near. */
+    val floatingGrows: Boolean = true,
+    val voiceLanguage: VoiceLanguage = VoiceLanguage.AUTO,
+    /** Percent of the car's or phone's own guidance volume. */
+    val voiceVolume: Int = 100,
+    val arrivalEnergy: Boolean = true
 ) {
     companion object {
         const val DEFAULT_GEOCODER = "https://nominatim.openstreetmap.org"
@@ -85,7 +100,16 @@ object RouteSettings {
             profile = RouteProfile.entries.firstOrNull { it.name == p.getString("profile", null) } ?: d.profile,
             catalogUrl = p.getString("offline_catalog", null) ?: d.catalogUrl,
             wifiOnly = p.getBoolean("offline_wifi_only", d.wifiOnly),
-            offlineMap = p.getBoolean("offline_map", d.offlineMap)
+            offlineMap = p.getBoolean("offline_map", d.offlineMap),
+            deadReckoning = p.getBoolean("dead_reckoning", d.deadReckoning),
+            marker = VehicleMarker.entries.firstOrNull { it.name == p.getString("marker", null) } ?: d.marker,
+            speedLimits = p.getBoolean("speed_limits", d.speedLimits),
+            hideZoom = p.getBoolean("hide_zoom", d.hideZoom),
+            driverRight = p.getBoolean("driver_right", d.driverRight),
+            floatingGrows = p.getBoolean("floating_grows", d.floatingGrows),
+            voiceLanguage = VoiceLanguage.entries.firstOrNull { it.name == p.getString("voice_language", null) } ?: d.voiceLanguage,
+            voiceVolume = p.getInt("voice_volume", d.voiceVolume).coerceIn(10, 100),
+            arrivalEnergy = p.getBoolean("arrival_energy", d.arrivalEnergy)
         )
     }
 
@@ -116,6 +140,15 @@ object RouteSettings {
             putString("offline_catalog", next.catalogUrl)
             putBoolean("offline_wifi_only", next.wifiOnly)
             putBoolean("offline_map", next.offlineMap)
+            putBoolean("dead_reckoning", next.deadReckoning)
+            putString("marker", next.marker.name)
+            putBoolean("speed_limits", next.speedLimits)
+            putBoolean("hide_zoom", next.hideZoom)
+            putBoolean("driver_right", next.driverRight)
+            putBoolean("floating_grows", next.floatingGrows)
+            putString("voice_language", next.voiceLanguage.name)
+            putInt("voice_volume", next.voiceVolume)
+            putBoolean("arrival_energy", next.arrivalEnergy)
         }
         _config.value = next
     }

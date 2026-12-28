@@ -38,6 +38,37 @@ data class Route(
         for (i in 1 until points.size) out[i] = out[i - 1] + Geo.distance(points[i - 1], points[i])
         out
     }
+
+    /** The segment that [alongM] metres from the start falls in. */
+    fun segmentAt(alongM: Double): Int {
+        val found = java.util.Arrays.binarySearch(cumulativeM, alongM)
+        return (if (found >= 0) found else -found - 2).coerceIn(0, points.size - 2)
+    }
+
+    /** The place [alongM] metres from the start. */
+    fun at(alongM: Double): GeoPoint {
+        val i = segmentAt(alongM)
+        val length = cumulativeM[i + 1] - cumulativeM[i]
+        val t = if (length > 0) ((alongM - cumulativeM[i]) / length).coerceIn(0.0, 1.0) else 0.0
+        val a = points[i]
+        val b = points[i + 1]
+        return GeoPoint(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t)
+    }
+
+    /** The way the road runs there, taken over a car's length or two so that bends are round. */
+    fun bearingAt(alongM: Double): Double {
+        val from = (alongM - BEND_M).coerceAtLeast(0.0)
+        val to = (alongM + BEND_M).coerceAtMost(cumulativeM.last())
+        val a = at(from)
+        val b = at(to)
+        if (Geo.distance(a, b) > 1) return Geo.bearing(a, b)
+        val i = segmentAt(alongM)
+        return Geo.bearing(points[i], points[i + 1])
+    }
+
+    private companion object {
+        const val BEND_M = 8.0
+    }
 }
 
 data class RouteRequest(
@@ -75,6 +106,9 @@ interface RoutingProvider {
 
     /** The best route first. */
     suspend fun route(request: RouteRequest): List<Route>
+
+    /** The speed limits along a [route] it calculated, or null when it cannot say. */
+    suspend fun limits(route: Route, profile: RouteProfile): SpeedLimits? = null
 }
 
 /** Places a raw position on a road. */
@@ -92,5 +126,7 @@ data class LocationFix(
     val speedMps: Float? = null,
     val timeMs: Long = 0L,
     /** From cell towers and Wi-Fi, not GPS: good enough to show where one is, not to guide by. */
-    val coarse: Boolean = false
+    val coarse: Boolean = false,
+    /** Worked out by [DeadReckoner] while GPS was silent, not measured. */
+    val estimated: Boolean = false
 )

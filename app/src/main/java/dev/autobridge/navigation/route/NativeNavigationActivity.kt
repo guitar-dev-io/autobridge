@@ -15,7 +15,8 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import dev.autobridge.BuildConfig
 import dev.autobridge.R
-import dev.autobridge.browser.MapsHandoff
+import dev.autobridge.core.state.RuntimeContextStore
+import dev.autobridge.diagnostics.FeatureGuard
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.navigation.offline.OfflineMapsActivity
 import dev.autobridge.navigation.offline.OfflineRegions
@@ -39,7 +40,6 @@ class NativeNavigationActivity : Activity() {
         fun intent(context: Context): Intent = Intent(context, NativeNavigationActivity::class.java)
         private const val REQUEST_LOCATION = 41
         private const val REQUEST_PICK = 42
-        private val LINK = Regex("""(https?|geo|google\.navigation):\S+""")
     }
 
     private val scope = MainScope()
@@ -66,22 +66,22 @@ class NativeNavigationActivity : Activity() {
         receive(intent)
     }
 
-    /** A shared location is only filled into the search; nothing is sent until the user says so. */
+    /** A shared location is only filled into the search; nothing is planned until the user says so. */
     private fun receive(intent: Intent?) {
-        val destination = when (intent?.action) {
-            Intent.ACTION_VIEW -> intent.data?.toString()?.let(MapsHandoff::destinationFromLink)
-            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let(::sharedPlace)
-            else -> null
-        } ?: return
-        query = destination
-        NominatimGeocoder.coordinates(destination)?.let { results = listOf(Destination(it, destination)) }
+        val text = when (intent?.action) {
+            Intent.ACTION_VIEW -> return intent.data?.toString()?.let(SharedPlace::place)?.let(::fill) ?: Unit
+            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+            else -> return
+        }
+        scope.launch {
+            SharedPlace.find(text)?.let(::fill)
+            render()
+        }
     }
 
-    /** A full map link names the place; a short one does not, so the text shared with it is searched. */
-    private fun sharedPlace(text: String): String? {
-        val link = LINK.find(text)?.value
-        link?.let { MapsHandoff.destinationFromLink(it) ?: MapsHandoff.destinationFromPage(it) }?.let { return it }
-        return text.lineSequence().map { LINK.replace(it, "").trim() }.firstOrNull { it.isNotEmpty() }
+    private fun fill(place: String) {
+        query = place
+        results = NominatimGeocoder.coordinates(place)?.let { listOf(Destination(it, place)) }.orEmpty()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -98,9 +98,9 @@ class NativeNavigationActivity : Activity() {
         super.onStart()
         watch = scope.launch {
             var shown = ""
-            combine(NativeNavigation.session.state, LocationFeed.fix, OfflineRegions.state) { state, fix, offline ->
+            combine(NativeNavigation.session.state, LocationFeed.fix, OfflineRegions.state, FeatureGuard.paused) { state, fix, offline, paused ->
                 // Redrawn when the choices change, not as the trip counts down: that would end typing.
-                "${state.phase}:${state.selected}:${state.routes.size}:${state.error}:${fix == null}:${offline.installed.size}"
+                "${state.phase}:${state.selected}:${state.routes.size}:${state.error}:${fix == null}:${offline.installed.size}:$paused"
             }.collect { key ->
                 if (key != shown) {
                     shown = key
@@ -146,6 +146,14 @@ class NativeNavigationActivity : Activity() {
         fun card(rows: List<View>) = add(SettingsUi.card(this, rows))
         fun group(title: Int, rows: List<View>) = add(SettingsUi.group(this, getString(title), rows))
 
+        val paused = FeatureGuard.paused.value
+        if (paused.isNotEmpty()) card(listOf(SettingsUi.captionRow(this, getString(R.string.guard_title), getString(R.string.guard_caption))) +
+            paused.map { feature ->
+                action(getString(feature.label), getString(R.string.guard_resume)) {
+                    FeatureGuard.resume(this, feature)
+                    render()
+                }
+            })
         if (config.mapEnabled || config.routingEnabled) card(listOf(action(getString(R.string.route_open_map)) {
             startActivity(NavigationMapActivity.intent(this))
         }))
@@ -192,8 +200,8 @@ class NativeNavigationActivity : Activity() {
             SessionPhase.IDLE -> {
                 NativeNavigation.interrupted.value?.let { trip ->
                     card(listOf(
-                        SettingsUi.captionRow(this, getString(R.string.route_interrupted), trip.destination.label),
-                        action(getString(R.string.route_resume)) {
+                        SettingsUi.captionRow(this, getString(if (trip.sent) R.string.route_send_waiting else R.string.route_interrupted), trip.destination.label),
+                        action(getString(if (trip.sent) R.string.route_go_sent else R.string.route_resume)) {
                             scope.launch {
                                 if (!NativeNavigation.resume()) note = getString(R.string.route_no_position)
                                 render()
@@ -242,6 +250,8 @@ class NativeNavigationActivity : Activity() {
             }
             doAfterChange { query = it }
         }
+        card(listOf(SettingsUi.captionRow(this, getString(R.string.route_car),
+            getString(if (RuntimeContextStore.context.value.connected) R.string.route_car_connected else R.string.route_car_waiting))))
         card(listOf(input, action(getString(R.string.route_search)) { run(input.text.toString()) },
             action(getString(R.string.route_pick_on_map)) {
                 startActivityForResult(Intent(this, RouteMapPickerActivity::class.java), REQUEST_PICK)
@@ -283,7 +293,7 @@ class NativeNavigationActivity : Activity() {
 
     private fun choose(place: Destination) {
         val options = listOf(
-            R.string.route_go, R.string.route_add_stop, R.string.route_save_favorite,
+            R.string.route_go, R.string.route_send_to_car, R.string.route_add_stop, R.string.route_save_favorite,
             R.string.route_save_home, R.string.route_save_work
         )
         AlertDialog.Builder(this)
@@ -291,6 +301,7 @@ class NativeNavigationActivity : Activity() {
             .setItems(options.map { getString(it) }.toTypedArray()) { _, which ->
                 when (options[which]) {
                     R.string.route_go -> go(place)
+                    R.string.route_send_to_car -> send(place)
                     R.string.route_add_stop -> stops = stops + place
                     R.string.route_save_favorite -> SavedPlaces.addFavorite(this, place)
                     R.string.route_save_home -> SavedPlaces.setHome(this, place)
@@ -308,6 +319,17 @@ class NativeNavigationActivity : Activity() {
                 note = getString(R.string.route_no_position)
                 render()
             }
+        }
+    }
+
+    private fun send(place: Destination) {
+        val connected = RuntimeContextStore.context.value.connected
+        scope.launch {
+            val sent = NativeNavigation.sendToCar(place, stops, connected)
+            note = if (sent) null else getString(R.string.route_no_position)
+            if (sent) Toast.makeText(this@NativeNavigationActivity,
+                if (connected) R.string.route_send_done else R.string.route_send_waiting, Toast.LENGTH_LONG).show()
+            render()
         }
     }
 
@@ -357,10 +379,37 @@ class NativeNavigationActivity : Activity() {
             toggle(R.string.route_avoid_tolls, R.string.route_avoid_caption, config.avoidTolls) { it.copy(avoidTolls = !it.avoidTolls) },
             toggle(R.string.route_avoid_highways, R.string.route_avoid_caption, config.avoidHighways) { it.copy(avoidHighways = !it.avoidHighways) },
             toggle(R.string.route_auto_reroute, R.string.route_auto_reroute_caption, config.autoReroute) { it.copy(autoReroute = !it.autoReroute) },
+            toggle(R.string.route_estimate, R.string.route_estimate_caption, config.deadReckoning) { it.copy(deadReckoning = !it.deadReckoning) },
+            toggle(R.string.route_limits, R.string.route_limits_caption, config.speedLimits) { it.copy(speedLimits = !it.speedLimits) },
+            toggle(R.string.route_energy, R.string.route_energy_caption, config.arrivalEnergy) {
+                if (it.arrivalEnergy) TripEnergy.forget(this)
+                it.copy(arrivalEnergy = !it.arrivalEnergy)
+            },
+        ) + listOfNotNull(FeatureGuard.run(FeatureGuard.Feature.ENERGY) { TripEnergy.ranges(this) }
+            ?.let { SettingsUi.captionRow(this, getString(R.string.energy_range_title), it) }))
+        group(R.string.route_voice, listOf(
             toggle(R.string.route_voice, R.string.route_voice_caption, config.voice) { it.copy(voice = !it.voice) },
+        ) + if (!config.voice) emptyList() else listOf(
+            SettingsUi.segmentRow(this, getString(R.string.route_voice_language), listOf(
+                VoiceLanguage.AUTO to getString(R.string.route_voice_auto),
+                VoiceLanguage.THAI to getString(R.string.route_voice_thai),
+                VoiceLanguage.ENGLISH to getString(R.string.route_voice_english)
+            ), config.voiceLanguage) { chosen -> change { it.copy(voiceLanguage = chosen) } },
+            SettingsUi.segmentRow(this, getString(R.string.route_voice_volume),
+                listOf(50, 75, 100).map { it to "$it%" }, config.voiceVolume) { chosen -> change { it.copy(voiceVolume = chosen) } },
         ))
         group(R.string.route_group_map, listOf(
+            SettingsUi.segmentRow(this, getString(R.string.route_marker), listOf(
+                VehicleMarker.ARROW to getString(R.string.route_marker_arrow), VehicleMarker.SEDAN to getString(R.string.route_marker_sedan),
+                VehicleMarker.SUV to getString(R.string.route_marker_suv), VehicleMarker.PICKUP to getString(R.string.route_marker_pickup),
+                VehicleMarker.EV to getString(R.string.route_marker_ev)
+            ), config.marker) { chosen -> change { it.copy(marker = chosen) } },
+            SettingsUi.segmentRow(this, getString(R.string.route_driver_side), listOf(
+                false to getString(R.string.route_driver_left), true to getString(R.string.route_driver_right)
+            ), config.driverRight) { chosen -> change { it.copy(driverRight = chosen) } },
+            toggle(R.string.route_hide_zoom, R.string.route_hide_zoom_caption, config.hideZoom) { it.copy(hideZoom = !it.hideZoom) },
             toggle(R.string.route_floating, R.string.route_floating_caption, config.floatingMap) { it.copy(floatingMap = !it.floatingMap) },
+            toggle(R.string.route_floating_grows, R.string.route_floating_grows_caption, config.floatingGrows) { it.copy(floatingGrows = !it.floatingGrows) },
             toggle(R.string.route_map_home, R.string.route_map_home_caption, config.mapHome) { it.copy(mapHome = !it.mapHome) },
             toggle(R.string.route_dashboard_map, R.string.route_dashboard_map_caption, config.dashboardMap) { it.copy(dashboardMap = !it.dashboardMap) },
             toggle(R.string.route_duo_map, R.string.route_duo_map_caption, config.duoMap) { it.copy(duoMap = !it.duoMap) },

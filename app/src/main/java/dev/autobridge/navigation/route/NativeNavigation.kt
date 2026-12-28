@@ -5,9 +5,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.Intent
 import android.os.SystemClock
-import android.speech.tts.TextToSpeech
 import android.util.Log
 import dev.autobridge.BuildConfig
+import dev.autobridge.diagnostics.FeatureGuard
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.navigation.NavMap
 import dev.autobridge.navigation.Navigation
@@ -33,7 +33,7 @@ object NativeNavigation {
     internal lateinit var http: HttpClient
         private set
     private var geocoder: Pair<String, NominatimGeocoder>? = null
-    private var voice: TextToSpeech? = null
+    private var voice: GuidanceVoice? = null
     private var spoken: String? = null
     private var serviceRunning = false
     private var simulation: Job? = null
@@ -70,7 +70,7 @@ object NativeNavigation {
             texts = texts,
             options = {
                 val c = RouteSettings.current()
-                RouteOptions(c.avoidTolls, c.avoidHighways, c.autoReroute, c.profile)
+                RouteOptions(c.avoidTolls, c.avoidHighways, c.autoReroute, c.profile, c.speedLimits)
             },
             clock = SystemClock::elapsedRealtime,
             matcher = { OfflineRegions.router }
@@ -82,7 +82,8 @@ object NativeNavigation {
                 followWithService(state.phase == SessionPhase.ACTIVE)
                 remember(state)
                 simulate(state.phase == SessionPhase.ACTIVE && _autoDrive.value)
-                speak(state, texts)
+                guide(state)
+                speak(state)
             }
         }
         scope.launch {
@@ -95,6 +96,11 @@ object NativeNavigation {
             }
         }
         scope.launch { LocationFeed.fix.filterNotNull().collect { if (simulation == null && !it.coarse) session.onLocation(it) } }
+        scope.launch {
+            LocationFeed.fix.filterNotNull().collect { fix ->
+                if (!fix.estimated && RouteSettings.current().arrivalEnergy) FeatureGuard.run(FeatureGuard.Feature.ENERGY) { TripEnergy.drove(app, fix) }
+            }
+        }
         scope.launch { RouteSettings.config.map { it.routingEnabled }.distinctUntilChanged().collect(::offerShare) }
         scope.launch {
             // Turning the routing flag off ends a trip and gives the widgets back.
@@ -222,41 +228,46 @@ object NativeNavigation {
     }
 
     /** Speaks each instruction once when it comes near, and again just before it. */
-    private fun speak(state: SessionState, texts: NavTexts) {
-        if (!RouteSettings.current().voice || state.phase != SessionPhase.ACTIVE) {
-            if (state.phase == SessionPhase.IDLE) {
-                voice?.shutdown()
-                voice = null
-                spoken = null
-            }
+    private fun speak(state: SessionState) {
+        if (state.phase == SessionPhase.IDLE || state.phase == SessionPhase.ACTIVE && !RouteSettings.current().voice) {
+            voice?.close()
+            voice = null
+            spoken = null
             return
         }
+        if (state.phase != SessionPhase.ACTIVE) return
         val progress = state.progress ?: return
         val next = progress.next ?: return
-        if (progress.offRoute) return
-        val stage = when {
-            progress.distanceToNextM <= 60 -> 0
-            progress.distanceToNextM <= 300 -> 1
-            else -> return
-        }
+        if (progress.offRoute || state.gpsLost) return
+        val stage = SpeechPlan.stage(progress.distanceToNextM, progress.speedMps.toDouble()) ?: return
         val key = "${next.beginIndex}:$stage:${state.route?.points?.size}"
         if (key == spoken) return
-        val words = texts.instruction(next).let {
-            if (stage == 1) "${texts.distance(NavigationSession.rounded(progress.distanceToNextM))}, $it" else it
-        }
-        val engine = voice
-        if (engine == null) {
-            // The first prompt is said once the engine is ready.
-            voice = TextToSpeech(app) { status ->
-                if (status == TextToSpeech.SUCCESS) voice?.let {
-                    it.language = AppLocale.rebase(app).resources.configuration.locales[0]
-                    it.speak(words, TextToSpeech.QUEUE_FLUSH, null, key)
-                }
-            }
-        } else {
-            engine.speak(words, TextToSpeech.QUEUE_FLUSH, null, key)
-        }
         spoken = key
+        FeatureGuard.run(FeatureGuard.Feature.VOICE) {
+            val speaker = voice ?: GuidanceVoice(app).also { voice = it }
+            speaker.announce(key, next, progress.distanceToNextM.takeIf { stage == SpeechPlan.Stage.EARLY })
+        }
+    }
+
+    /** Tells the position feed which road to go on along where GPS falls silent. */
+    private fun guide(state: SessionState) {
+        val progress = state.progress
+        when {
+            state.phase != SessionPhase.ACTIVE || progress == null || progress.offRoute || _autoDrive.value -> LocationFeed.follow(null)
+            !progress.estimated -> LocationFeed.follow(state.route, progress.traveledM, progress.timeMs)
+        }
+    }
+
+    /**
+     * Sends a place chosen on the phone to the car. Phone and car share this one session, so with
+     * a car connected its map offers the route at once; otherwise the place waits for the car, as
+     * an unfinished trip does. Returns false when there is no position to plan from.
+     */
+    suspend fun sendToCar(destination: Destination, stops: List<Destination> = emptyList(), connected: Boolean): Boolean {
+        if (connected) return plan(destination, stops)
+        TripMemory.save(app, destination, stops, sent = true)
+        _interrupted.value = InterruptedTrip(destination, stops, sent = true)
+        return true
     }
 
     private const val ARRIVED_FOR_MS = 30_000L

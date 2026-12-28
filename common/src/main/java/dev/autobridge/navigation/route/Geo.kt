@@ -33,6 +33,19 @@ object Geo {
         return (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
     }
 
+    /** [from] moved [meters] towards [bearingDeg]. Flat, so for short steps only. */
+    fun move(from: GeoPoint, bearingDeg: Double, meters: Double): GeoPoint {
+        val angle = Math.toRadians(bearingDeg)
+        val degrees = Math.toDegrees(meters / EARTH_M)
+        return GeoPoint(from.lat + degrees * cos(angle), from.lon + degrees * sin(angle) / cos(Math.toRadians(from.lat)))
+    }
+
+    /** Degrees in 0 until 360. */
+    fun wrap(degrees: Double): Double = ((degrees % 360) + 360) % 360
+
+    /** The shorter way round from one bearing to another, -180..180, clockwise positive. */
+    fun turn(from: Double, to: Double): Double = wrap(to - from + 180) - 180
+
     /** The closest point to [p] on the segment [a]-[b], and how far along it (0..1) that is. */
     fun project(p: GeoPoint, a: GeoPoint, b: GeoPoint): Pair<GeoPoint, Double> {
         // A flat approximation is exact enough over one road segment.
@@ -44,6 +57,31 @@ object Geo {
         val length = bx * bx + by * by
         val t = if (length == 0.0) 0.0 else ((px * bx + py * by) / length).coerceIn(0.0, 1.0)
         return GeoPoint(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t) to t
+    }
+
+    /** The other way round from [decodePolyline]. */
+    fun encodePolyline(points: List<GeoPoint>, precision: Int = 6): String {
+        val factor = Math.pow(10.0, precision.toDouble())
+        val out = StringBuilder()
+        fun value(v: Long) {
+            var left = if (v < 0) (v shl 1).inv() else v shl 1
+            while (left >= 0x20) {
+                out.append(((0x20L or (left and 0x1f)) + 63).toInt().toChar())
+                left = left shr 5
+            }
+            out.append((left + 63).toInt().toChar())
+        }
+        var lat = 0L
+        var lon = 0L
+        for (p in points) {
+            val nextLat = Math.round(p.lat * factor)
+            val nextLon = Math.round(p.lon * factor)
+            value(nextLat - lat)
+            value(nextLon - lon)
+            lat = nextLat
+            lon = nextLon
+        }
+        return out.toString()
     }
 
     /** Decodes an encoded polyline; Valhalla uses six decimal digits. */

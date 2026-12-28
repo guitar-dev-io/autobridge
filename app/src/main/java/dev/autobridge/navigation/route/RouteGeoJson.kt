@@ -24,17 +24,25 @@ internal object RouteGeoJson {
         pin?.takeIf { state.destination == null }?.let { markers.put(marker(it, "destination")) }
         state.waypoints.forEach { markers.put(marker(it.point, "stop")) }
         if (route != null && state.phase == SessionPhase.PREVIEW) markers.put(marker(route.points.first(), "start"))
-        vehicle(state, position)?.let { at ->
-            val vehicle = marker(at, "vehicle")
-            heading(state, position)?.let { vehicle.getJSONObject("properties").put("bearing", it.toDouble()) }
-            markers.put(vehicle)
-        }
         return mapOf(
             MapStyle.ROUTE_SOURCE to lines(listOf(ahead)),
             MapStyle.DONE_SOURCE to lines(listOf(done)),
             MapStyle.ALTERNATE_SOURCE to lines(state.routes.filterIndexed { i, _ -> i != state.selected }.map { it.points }),
-            MapStyle.MARKER_SOURCE to collection(markers)
+            MapStyle.MARKER_SOURCE to collection(markers),
+            MapStyle.VEHICLE_SOURCE to vehicle(vehicle(state, position)?.let { at ->
+                VehiclePose(at, heading(state, position), state.progress?.takeIf { state.guiding }?.estimated ?: (position?.estimated == true))
+            })
         )
+    }
+
+    /** The vehicle by itself: [RouteMap] moves it many times a second. */
+    fun vehicle(pose: VehiclePose?): String {
+        val features = JSONArray()
+        if (pose != null) features.put(marker(pose.point, "vehicle").apply {
+            getJSONObject("properties").put("estimated", pose.estimated)
+            pose.bearingDeg?.let { getJSONObject("properties").put("bearing", it.toDouble()) }
+        })
+        return collection(features)
     }
 
     /** Which way the vehicle points; null when standing still off a route, where GPS cannot say. */

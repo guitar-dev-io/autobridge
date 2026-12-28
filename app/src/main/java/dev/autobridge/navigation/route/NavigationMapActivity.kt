@@ -28,6 +28,8 @@ import androidx.core.view.WindowInsetsCompat
 import dev.autobridge.BuildConfig
 import dev.autobridge.R
 import dev.autobridge.car.HomeDashboardLook
+import dev.autobridge.core.state.RuntimeContextStore
+import dev.autobridge.diagnostics.FeatureGuard
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.navigation.Navigation
 import dev.autobridge.navigation.offline.OfflineMapsActivity
@@ -72,6 +74,12 @@ class NavigationMapActivity : Activity() {
     private var statusLine: TextView? = null
     private var offlineLine: TextView? = null
     private lateinit var speed: TextView
+    private lateinit var limit: SpeedSignView
+    private lateinit var badges: LinearLayout
+    private var energyLine: TextView? = null
+    private var searchOpen = true
+    /** The layout [build] was made for. */
+    private var driverRight = false
 
     /** Undoes [SystemBack.register]. */
     private var releaseBack: () -> Unit = {}
@@ -84,18 +92,31 @@ class NavigationMapActivity : Activity() {
         dev.autobridge.settings.AppearanceStore.refreshPalette(this)
         super.onCreate(savedInstanceState)
         dev.autobridge.settings.ScreenAppearance.applyWindow(this)
-        val routeMap = runCatching { RouteMap(this) }.getOrElse {
-            Toast.makeText(this, R.string.route_map_failed, Toast.LENGTH_LONG).show()
+        val routeMap = FeatureGuard.run(FeatureGuard.Feature.MAP) { RouteMap(this) }
+        if (routeMap == null) {
+            // The page without a map still searches, routes and guides, and offers to turn the map on again.
+            Toast.makeText(this, R.string.route_map_failed_phone, Toast.LENGTH_LONG).show()
+            startActivity(NativeNavigationActivity.intent(this))
             return finish()
         }
         map = routeMap
         routeMap.onLongPress = ::dropPin
+        // Looking around wants the map, not the search box; it folds into a button until asked for.
+        routeMap.onMoved = {
+            if (searchOpen && !search.hasFocus() && search.text.isEmpty() && picked == null && results == null) {
+                searchOpen = false
+                render()
+            }
+        }
         build(routeMap)
         releaseBack = SystemBack.register(this) { goBack() }
     }
 
     private fun build(routeMap: RouteMap) {
         (routeMap.view.parent as? FrameLayout)?.removeView(routeMap.view)
+        driverRight = RouteSettings.current().driverRight
+        val side = if (driverRight) Gravity.END else Gravity.START
+        val otherSide = if (driverRight) Gravity.START else Gravity.END
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val root = FrameLayout(this).apply { setBackgroundColor(AutoBridgeDesign.INK) }
         root.addView(routeMap.view, FrameLayout.LayoutParams(-1, -1))
@@ -115,9 +136,12 @@ class NavigationMapActivity : Activity() {
             setPadding(dp(12), dp(8), dp(12), 0)
             addView(search, LinearLayout.LayoutParams(-1, -2))
             // Only as wide as its words, clear of the buttons at the end.
-            addView(turn, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(68) })
+            addView(turn, LinearLayout.LayoutParams(-2, -2, 0f).apply {
+                gravity = side
+                if (driverRight) marginStart = dp(68) else marginEnd = dp(68)
+            })
         }
-        root.addView(top, FrameLayout.LayoutParams(column, -2, Gravity.TOP or Gravity.START))
+        root.addView(top, FrameLayout.LayoutParams(column, -2, Gravity.TOP or side))
 
         sheet = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -133,13 +157,16 @@ class NavigationMapActivity : Activity() {
             override fun onMeasure(width: Int, height: Int) =
                 super.onMeasure(width, MeasureSpec.makeMeasureSpec(half, MeasureSpec.AT_MOST))
         }.apply { addView(sheetScroll, FrameLayout.LayoutParams(-1, -2)) },
-            FrameLayout.LayoutParams(column, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(8), 0, dp(8), dp(8)) })
+            FrameLayout.LayoutParams(column, -2, Gravity.BOTTOM or side).apply { setMargins(dp(8), 0, dp(8), dp(8)) })
 
         tools = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.END
+            gravity = otherSide
         }
-        root.addView(tools, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.TOP).apply { marginEnd = dp(12) })
+        root.addView(tools, FrameLayout.LayoutParams(-2, -2, otherSide or Gravity.TOP).apply {
+            marginStart = dp(12)
+            marginEnd = dp(12)
+        })
         root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> place(landscape) }
 
         speed = TextView(this).apply {
@@ -150,7 +177,12 @@ class NavigationMapActivity : Activity() {
             background = AutoBridgeDesign.surface(this@NavigationMapActivity, AutoBridgeDesign.SURFACE, 32)
             visibility = View.GONE
         }
-        root.addView(speed, FrameLayout.LayoutParams(dp(64), dp(64), Gravity.BOTTOM or Gravity.START))
+        limit = SpeedSignView(this).apply { visibility = View.GONE }
+        badges = LinearLayout(this).apply {
+            addView(speed, LinearLayout.LayoutParams(dp(64), dp(64)))
+            addView(limit, LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginStart = dp(8) })
+        }
+        root.addView(badges, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START))
 
         attribution = TextView(this).apply {
             text = MapStyle.ATTRIBUTION
@@ -164,10 +196,10 @@ class NavigationMapActivity : Activity() {
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-            top.setPadding(bars.left + dp(12), bars.top + dp(8), dp(12), 0)
+            top.setPadding(bars.left + dp(12), bars.top + dp(8), bars.right + dp(12), 0)
             val holder = sheetScroll.parent as View
             (attribution.layoutParams as FrameLayout.LayoutParams).bottomMargin = maxOf(bars.bottom, keyboard) + dp(2)
-            (holder.layoutParams as FrameLayout.LayoutParams).setMargins(bars.left + dp(8), 0, dp(8), maxOf(bars.bottom, keyboard) + dp(20))
+            (holder.layoutParams as FrameLayout.LayoutParams).setMargins(bars.left + dp(8), 0, bars.right + dp(8), maxOf(bars.bottom, keyboard) + dp(20))
             holder.requestLayout()
             insets
         }
@@ -193,17 +225,23 @@ class NavigationMapActivity : Activity() {
         val holder = sheetScroll.parent as View
         if (inPip()) return
         // Just above the bottom card; in landscape beside it, where the map is.
-        val at = speed.layoutParams as FrameLayout.LayoutParams
+        val at = badges.layoutParams as FrameLayout.LayoutParams
         val above = if (landscape) (holder.layoutParams as FrameLayout.LayoutParams).bottomMargin
         else (holder.parent as View).height - holder.top + dp(8)
-        val start = if (landscape) holder.right + dp(8) else top.paddingLeft
+        val start = when {
+            !landscape -> top.paddingLeft
+            driverRight -> (holder.left - dp(8) - badges.width).coerceAtLeast(0)
+            else -> holder.right + dp(8)
+        }
         if (at.bottomMargin != above || at.marginStart != start) {
             at.bottomMargin = above
             at.marginStart = start
-            speed.post { speed.requestLayout() }
+            badges.post { badges.layoutParams = at }
         }
-        map?.insetRight = dp(72)
-        if (landscape) map?.setInsets(holder.right, 0)
+        map?.insetRight = if (driverRight) 0 else dp(72)
+        map?.toolsLeft = if (driverRight) dp(72) else 0
+        if (landscape && driverRight) map?.setInsets(0, 0, right = (holder.parent as View).width - holder.left)
+        else if (landscape) map?.setInsets(holder.right, 0)
         else map?.setInsets(0, top.bottom, (holder.parent as View).height - holder.top)
     }
 
@@ -293,7 +331,7 @@ class NavigationMapActivity : Activity() {
         top.visibility = View.GONE
         tools.visibility = View.GONE
         (sheetScroll.parent as View).visibility = View.GONE
-        speed.visibility = View.GONE
+        badges.visibility = View.GONE
         attribution.textSize = 5f
         (attribution.layoutParams as FrameLayout.LayoutParams).bottomMargin = 0
         val small = TurnCard(this, small = true)
@@ -302,6 +340,7 @@ class NavigationMapActivity : Activity() {
         small.bind(null, texts)
         routeMap.compact = true
         routeMap.insetRight = 0
+        routeMap.toolsLeft = 0
         routeMap.setInsets(0, dp(34))
         routeMap.recenter()
     }
@@ -321,12 +360,13 @@ class NavigationMapActivity : Activity() {
             strip?.bind(null, texts)
             return
         }
+        if (driverRight != RouteSettings.current().driverRight) return build(routeMap)
         val active = state.phase == SessionPhase.ACTIVE || state.phase == SessionPhase.ARRIVED
-        search.visibility = if (state.phase == SessionPhase.IDLE) View.VISIBLE else View.GONE
+        search.visibility = if (state.phase == SessionPhase.IDLE && searchOpen) View.VISIBLE else View.GONE
         turn.visibility = if (active && Navigation.state.value.showsTrip) View.VISIBLE else View.GONE
         turn.invalidate()
 
-        val key = "${state.phase}:${state.selected}:${state.routes.size}:${state.error}:${results?.hashCode()}:$searching:" +
+        val key = "$searchOpen:${state.phase}:${state.selected}:${state.routes.size}:${state.error}:${results?.hashCode()}:$searching:" +
             // The whole place, not its point: a dropped pin gets its address after it is shown.
             "$picked:${fix != null}:$note:${search.hasFocus()}:${NativeNavigation.interrupted.value != null}:${RouteSettings.current()}"
         if (key != sheetKey) {
@@ -356,6 +396,12 @@ class NavigationMapActivity : Activity() {
         val speedMps = fix?.speedMps?.takeIf { state.phase == SessionPhase.ACTIVE }
         speed.visibility = if (speedMps == null) View.GONE else View.VISIBLE
         speedMps?.let { speed.text = getString(R.string.route_speed_kmh, (it * 3.6f).toInt()).replaceFirst(" ", "\n") }
+        limit.bind(state.speedLimit, (speedMps ?: 0f) * 3.6f)
+        energyLine?.let { line ->
+            val words = FeatureGuard.run(FeatureGuard.Feature.ENERGY) { TripEnergy.line(this, state) }
+            line.text = words
+            line.visibility = if (words == null) View.GONE else View.VISIBLE
+        }
         compass?.bearing = routeMap.bearing
     }
 
@@ -378,12 +424,15 @@ class NavigationMapActivity : Activity() {
         bar.addView(AutoBridgeDesign.pill(this, getString(R.string.route_end), primary = true) { NativeNavigation.stop() }
             .apply { minimumHeight = dp(48); minimumWidth = dp(80) })
         sheet.addView(bar)
+        energyLine = line("", muted = true)
+        sheet.addView(energyLine)
     }
 
     private fun fillSheet(state: SessionState) {
         sheet.removeAllViews()
         tripValues = emptyList()
         offlineLine = null
+        energyLine = null
         statusLine = line("", muted = true)
         sheet.addView(statusLine)
         state.error?.let { sheet.addView(line(RouteStatus.error(this, it))) }
@@ -471,6 +520,15 @@ class NavigationMapActivity : Activity() {
         parts.drop(1).joinToString(", ").takeIf { it.isNotBlank() }?.let { sheet.addView(line(it, muted = true)) }
         add(AutoBridgeDesign.pill(this, getString(R.string.route_go), primary = true) { go(place) }
             .apply { minimumHeight = dp(56) })
+        // With the car connected its map shows whatever is planned here; before that, the place can wait for it.
+        if (!RuntimeContextStore.context.value.connected) button(R.string.route_send_to_car) {
+            scope.launch {
+                NativeNavigation.sendToCar(place, connected = false)
+                Toast.makeText(this@NavigationMapActivity, R.string.route_send_waiting, Toast.LENGTH_LONG).show()
+                picked = null
+                render()
+            }
+        }
         add(LinearLayout(this).apply {
             addView(AutoBridgeDesign.pill(context, getString(R.string.route_save_favorite)) {
                 SavedPlaces.addFavorite(context, place)
@@ -554,6 +612,12 @@ class NavigationMapActivity : Activity() {
             button.background = AutoBridgeDesign.tappable(this, AutoBridgeDesign.SURFACE, 26)
             button.setOnClickListener { onClick() }
             tools.addView(button, LinearLayout.LayoutParams(side, side).apply { bottomMargin = dp(if (short) 6 else 10) })
+        }
+        if (!searchOpen && state.phase == SessionPhase.IDLE) round(MapGlyph(this, MapGlyph.Kind.SEARCH), R.string.route_search) {
+            searchOpen = true
+            render()
+            search.requestFocus()
+            getSystemService(InputMethodManager::class.java).showSoftInput(search, 0)
         }
         round(MapGlyph(this, MapGlyph.Kind.LOCATE), R.string.route_recenter) { map?.recenter() }
         val needle = MapGlyph(this, MapGlyph.Kind.COMPASS)
