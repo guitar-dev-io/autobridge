@@ -48,9 +48,11 @@ jobs:
           # Explicit, because the action's own default is "tools platform-tools" and the obsolete
           # "tools" package is gone from the SDK repository: sdkmanager answers "Failed to find
           # package 'tools'" and exits 1, failing this step before a single Gradle task runs.
-          # AGP downloads the platform, build-tools and NDK it wants, and the action has accepted
-          # the licenses by this point.
-          packages: platform-tools
+          # AGP downloads the platform and build-tools it wants, and the action has accepted the
+          # licenses by this point. The NDK is named here because :app has no native build of its
+          # own to make AGP fetch it, and without one the native libraries are packed with their
+          # debug symbols (over 200 MB of Valhalla). Keep in step with ndkVersion in :app.
+          packages: platform-tools ndk;29.0.13113456
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
