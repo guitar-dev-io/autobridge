@@ -21,6 +21,8 @@ import dev.autobridge.i18n.AppLocale
 import dev.autobridge.navigation.offline.OfflineMapsActivity
 import dev.autobridge.navigation.offline.OfflineRegions
 import dev.autobridge.navigation.offline.OfflineStatus
+import dev.autobridge.navigation.provider.NavigationProviderActivity
+import dev.autobridge.navigation.provider.NavigationProviders
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.SettingsUi
 import kotlinx.coroutines.CancellationException
@@ -191,6 +193,9 @@ class NativeNavigationActivity : Activity() {
             toggle(R.string.route_enable_map, R.string.route_enable_map_caption, config.mapEnabled) { it.copy(mapEnabled = !it.mapEnabled) },
             toggle(R.string.route_enable_routing, R.string.route_enable_routing_caption, config.routingEnabled) { it.copy(routingEnabled = !it.routingEnabled) },
         ))
+        card(listOf(action(getString(R.string.provider_title), getString(NavigationProviderActivity.label(NavigationProviders.chosen(this)))) {
+            startActivity(NavigationProviderActivity.intent(this))
+        }))
         if (on) {
             settings(config, ::group)
             fold(R.string.route_servers_privacy, showServers) { showServers = it }
@@ -329,7 +334,9 @@ class NativeNavigationActivity : Activity() {
             .show()
     }
 
-    private fun go(place: Destination) {
+    private fun go(place: Destination) = NavigationProviders.go(this, place, stops) { plan(place) }
+
+    private fun plan(place: Destination) {
         note = null
         scope.launch {
             if (!NativeNavigation.plan(place, stops)) {

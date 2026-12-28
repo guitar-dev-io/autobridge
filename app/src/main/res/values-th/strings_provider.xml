@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_title">แอปนำทาง</string>
+    <string name="provider_group">นำทางด้วย</string>
+    <string name="provider_autobridge">AutoBridge Maps</string>
+    <string name="provider_autobridge_caption">แผนที่ในตัวแอป ใช้ได้ทั้งบนโทรศัพท์และบนจอรถ</string>
+    <string name="provider_google_maps">Google Maps</string>
+    <string name="provider_google_maps_caption">เปิดแอป Google Maps บนโทรศัพท์ ส่วนจอรถยังใช้ AutoBridge Maps</string>
+    <string name="provider_status_not_installed">ยังไม่ได้ติดตั้ง</string>
+    <string name="provider_status_available">พร้อมใช้</string>
+    <string name="provider_status_running">กำลังทำงาน</string>
+    <string name="provider_status_error">มีปัญหา</string>
+    <string name="provider_in_use">ตอนนี้ใช้: %1$s</string>
+    <string name="provider_in_use_caption">แอปที่เลือกยังไม่พร้อม จึงนำทางด้วย AutoBridge ไปก่อน</string>
+    <string name="provider_retry">แอปปิดตัวทันทีหลังเปิด แตะเพื่อลองใหม่</string>
+    <string name="provider_not_ready">แอปนำทางที่เลือกยังไม่พร้อม ใช้ AutoBridge Maps แทน</string>
+    <string name="provider_fell_back">แอปนำทางเปิดไม่สำเร็จ กลับมาใช้ AutoBridge Maps</string>
+</resources>
