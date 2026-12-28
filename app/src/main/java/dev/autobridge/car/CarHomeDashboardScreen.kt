@@ -62,7 +62,9 @@ import dev.autobridge.mirror.ProjectionService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import dev.autobridge.display.SystemStats
 import dev.autobridge.design.AppearanceSpec
@@ -124,7 +126,12 @@ class CarHomeDashboardScreen(
     private val floatingMap by lazy { FloatingMap(carContext, "car") { renderMenu() } }
     private var floatingFeed: MapPanelFeed? = null
     private var widgetFeed: MapPanelFeed? = null
+    /** The map home's large map; asked for nothing while that home is off. */
+    private var homeFeed: MapPanelFeed? = null
+    private val mapPane by lazy { MapHomePane(carContext) }
     private var widgetWatch: Job? = null
+    private var homeWatch: Job? = null
+    private var laidOutTitle: String? = null
     /** Where the navigation widget was last drawn; a tap there opens the full map. */
     private var widgetArea: NavRect? = null
     private var navArea: NavRect? = null
@@ -241,6 +248,15 @@ class CarHomeDashboardScreen(
                 val widget = MapPanelFeed(carContext) { it.mapEnabled && it.dashboardMap }
                 widgetFeed = widget
                 widgetWatch = scope.launch { widget.changes.collect { renderMenu() } }
+                val large = MapPanelFeed(carContext, ::density) { it.mapEnabled && it.mapHome }
+                homeFeed = large
+                homeWatch = scope.launch {
+                    launch { large.changes.collect { renderMenu() } }
+                    // The number on the map moves with the car, not with the next picture.
+                    dev.autobridge.speed.SpeedManager.speed
+                        .map { NavigationWidget.speedKmh()?.toInt() }.distinctUntilChanged()
+                        .collect { if (RouteSettings.current().mapHome) renderMenu() }
+                }
                 val feed = MapPanelFeed(carContext) { it.mapEnabled && it.floatingMap }
                 floatingFeed = feed
                 floatingWatch = scope.launch {
@@ -290,6 +306,10 @@ class CarHomeDashboardScreen(
                 widgetWatch = null
                 widgetFeed?.close()
                 widgetFeed = null
+                homeWatch?.cancel()
+                homeWatch = null
+                homeFeed?.close()
+                homeFeed = null
                 liveMapWatch?.cancel()
                 liveMapWatch = null
                 statusWatch?.cancel()
@@ -713,6 +733,10 @@ class CarHomeDashboardScreen(
             { playLastStation() }
         }
 
+        HomeRegion.MENU_MORE -> {
+            { openMore() }
+        }
+
         HomeRegion.QUICK_ACCESS -> menuItems.getOrNull(hit.index)?.let { item ->
             {
                 val section = item.section
@@ -901,6 +925,8 @@ class CarHomeDashboardScreen(
         )
     }
 
+    private fun MenuBox.toNavRect() = NavRect(left.toInt(), top.toInt(), width.toInt(), height.toInt())
+
     /** The head unit's own density, never the phone's: it decides every dp on this screen. */
     private fun density(): Float = (if (surfaceDpi > 0) surfaceDpi else BASELINE_DPI) / BASELINE_DPI.toFloat()
 
@@ -911,12 +937,21 @@ class CarHomeDashboardScreen(
         if (surfaceWidth <= 0 || surfaceHeight <= 0) return
         val density = density()
         val shown = shownContent()
-        val look = HomeDashboardLook.current()
+        // The live map's own pane wins: one map at a time.
+        val mapHome = if (liveMap == null && RouteSettings.current().let { it.mapEnabled && it.mapHome }) {
+            MapHomeLayout.of(safeArea(), density, MenuBox(0f, 0f, surfaceWidth.toFloat(), surfaceHeight.toFloat()))
+        } else null
+        val look = HomeDashboardLook.current().let { if (mapHome != null) it.besideMap() else it }
         if (dashboardLayout?.look != look) dashboardLayout = null
         // With the live map on, the home is laid out in what the map leaves of the same area.
         val home = liveMap?.place(safeArea(), density)?.let { it.home ?: it.map } ?: safeArea()
         // The widget takes its place only while there is a trip to show; the home re-lays beside it.
-        val nav = navSplit(home)
+        // The map home shows the trip over its map instead.
+        // Its artwork takes the height a short title leaves, so a new title is a new layout.
+        val title = shown.continueWatching?.title
+        if (mapHome != null && title != laidOutTitle) dashboardLayout = null
+        laidOutTitle = title
+        val nav = if (mapHome != null) NavSplit(null, mapHome.home.toNavRect()) else navSplit(home)
         if (nav.rest != navArea) dashboardLayout = null
         navArea = nav.rest
         val layout = dashboardLayout ?: HomeDashboardLayout.compute(
@@ -926,7 +961,9 @@ class CarHomeDashboardScreen(
             recentTitle = carContext.getString(R.string.car_home_recent_from_phone),
             queueLabel = dashboardRenderer.queueLink(content.queueTotal),
             look = look,
-            showVehicle = showVehicle
+            showVehicle = showVehicle,
+            besideMap = mapHome != null,
+            surfaceTop = 0f
         ).also {
             dashboardLayout = it
             scroll = scroll.coerceIn(0f, it.maxScroll)
@@ -939,7 +976,8 @@ class CarHomeDashboardScreen(
             )
         }
         // One map at a time: with the live map on, neither of our own small maps is drawn.
-        val ownMaps = liveMap == null
+        val ownMaps = liveMap == null && mapHome == null
+        if (mapHome == null) homeFeed?.picture(0, 0)
         if (!ownMaps) {
             widgetFeed?.picture(0, 0)
             floatingFeed?.picture(0, 0)
@@ -974,7 +1012,7 @@ class CarHomeDashboardScreen(
                 ),
                 thumbnails
             )
-            widgetArea = nav.widget
+            widgetArea = nav.widget ?: mapHome?.picture?.toNavRect()
             var mapInWidget = false
             val rect = nav.widget
             if (rect == null) widgetFeed?.picture(0, 0)
@@ -999,6 +1037,14 @@ class CarHomeDashboardScreen(
                 navRenderer.draw(
                     canvas, card, Navigation.state.value, NavSettings.current(), NavigationWidget.theme(look),
                     density, NavVariant.DUO
+                )
+            }
+            if (mapHome != null) {
+                val guiding = NativeNavigation.session.state.value.guiding && RouteSettings.current().headingUp
+                val (width, height) = MapHomeLayout.pictureSize(mapHome.picture, guiding)
+                mapPane.draw(
+                    canvas, mapHome, look, density,
+                    homeFeed?.picture(width, height), homeFeed?.attribution.orEmpty()
                 )
             }
             val free = safeArea()

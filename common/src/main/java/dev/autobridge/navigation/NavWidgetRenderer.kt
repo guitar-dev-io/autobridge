@@ -118,13 +118,7 @@ class NavWidgetRenderer(private val context: Context) {
         val next = info.nextDistance?.let { NavFormat.distance(it, config.unit, labels(), locale) }
         val road = info.roadName ?: info.instruction
         val exit = info.roundaboutExit?.let { context.getString(R.string.nav_roundabout_exit, it) }
-        val trip = buildList {
-            if (config.showEta) info.etaText?.let { add(context.getString(R.string.nav_eta, it)) }
-            if (config.showRemaining) {
-                info.remainingDurationText?.let { add(it) }
-                info.remainingDistance?.let { add(NavFormat.distance(it, config.unit, labels(), locale)) }
-            }
-        }
+        val trip = tripTexts(info, config)
         val gap = 10f * d
         when (shapeOf(box)) {
             Shape.TALL -> {
@@ -298,6 +292,18 @@ class NavWidgetRenderer(private val context: Context) {
         }
         ManeuverArrow.draw(canvas, glyph, info.maneuver, ink, line, fill, path)
     }
+
+    /** Arrival, time left and distance left, each only when known and switched on. */
+    fun tripTexts(info: NavInfo, config: NavConfig): List<String> = buildList {
+        if (config.showEta) info.etaText?.let { add(context.getString(R.string.nav_eta, it)) }
+        if (config.showRemaining) {
+            info.remainingDurationText?.let { add(it) }
+            info.remainingDistance?.let { add(NavFormat.distance(it, config.unit, labels(), context.resources.configuration.locales[0])) }
+        }
+    }
+
+    /** The speed and its unit, for screens that place it themselves; null when it is not known. */
+    fun speedTexts(kmh: Float?, config: NavConfig): Pair<String, String>? = NavFormat.speed(kmh, config.unit, labels())
 
     private fun labels() = NavUnitLabels(
         m = context.getString(R.string.nav_unit_m),

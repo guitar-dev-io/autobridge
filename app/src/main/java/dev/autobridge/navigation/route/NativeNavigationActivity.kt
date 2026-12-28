@@ -361,6 +361,7 @@ class NativeNavigationActivity : Activity() {
         ))
         group(R.string.route_group_map, listOf(
             toggle(R.string.route_floating, R.string.route_floating_caption, config.floatingMap) { it.copy(floatingMap = !it.floatingMap) },
+            toggle(R.string.route_map_home, R.string.route_map_home_caption, config.mapHome) { it.copy(mapHome = !it.mapHome) },
             toggle(R.string.route_dashboard_map, R.string.route_dashboard_map_caption, config.dashboardMap) { it.copy(dashboardMap = !it.dashboardMap) },
             toggle(R.string.route_duo_map, R.string.route_duo_map_caption, config.duoMap) { it.copy(duoMap = !it.duoMap) },
             toggle(R.string.route_heading_up, R.string.route_heading_up_caption, config.headingUp) { it.copy(headingUp = !it.headingUp) },

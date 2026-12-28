@@ -117,6 +117,9 @@
     <string name="route_pip">Floating</string>
     <string name="route_floating">Floating map</string>
     <string name="route_floating_caption">A small map over the home screens of the phone and the car during a trip</string>
+    <string name="route_map_home">Map as the car home</string>
+    <string name="route_map_home_caption">A large map with what is playing beside it and the other cards as icons. Duo Screen and the full-screen map stay as they are</string>
+    <string name="car_map_home_loading">Loading the map…</string>
     <string name="route_dashboard_map">Map on the car home</string>
     <string name="route_dashboard_map_caption">A live map under the turn card of the home screen\'s navigation widget</string>
     <string name="route_end">End</string>

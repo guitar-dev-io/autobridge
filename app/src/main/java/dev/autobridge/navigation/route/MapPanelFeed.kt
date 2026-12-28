@@ -29,6 +29,12 @@ import kotlin.coroutines.resume
  */
 internal class MapPanelFeed(
     context: Context,
+    /**
+     * The density of the screen the picture is for, when it is drawn there as large as a map of its
+     * own: names and roads are then sized for that screen, and the map widens with speed. Null for
+     * a small panel, which keeps the phone's density and one zoom.
+     */
+    private val screenDensity: (() -> Float)? = null,
     /** Which switch the picture's user is behind: Duo Screen's panel, or the floating map. */
     private val enabled: (RouteConfig) -> Boolean = { it.mapEnabled && it.duoMap }
 ) : NavMap.Feed {
@@ -81,16 +87,17 @@ internal class MapPanelFeed(
         val at = RouteGeoJson.vehicle(frame.state, frame.fix) ?: return
         if (width <= 0 || height <= 0) return
         val route = frame.state.route
+        val zoom = if (screenDensity == null) PANEL_ZOOM else zoomFor(frame.fix?.speedMps ?: 0f, frame.config.autoZoom)
         // About ten metres: standing still draws nothing.
         val key = "$width:$height:${frame.state.phase}:${System.identityHashCode(route)}:" +
-            "%.4f:%.4f:${frame.config.perspective}:${HomeDashboardLook.current().palette.hashCode()}".format(at.lat, at.lon)
+            "%.4f:%.4f:$zoom:${frame.config.perspective}:${HomeDashboardLook.current().palette.hashCode()}".format(at.lat, at.lon)
         if (key == drawn) return
         val tiles = MapSource.of(at)
-        val density = app.resources.displayMetrics.density
+        val density = screenDensity?.invoke() ?: app.resources.displayMetrics.density
         val style = JSONObject(MapStyle.build(HomeDashboardLook.current().palette, tiles.tiles, tiles.glyphs))
         val sources = style.getJSONObject("sources")
         RouteGeoJson.sources(frame.state, frame.fix).forEach { (id, data) -> sources.getJSONObject(id).put("data", JSONObject(data)) }
-        val camera = CameraPosition.Builder().target(LatLng(at.lat, at.lon)).zoom(15.0)
+        val camera = CameraPosition.Builder().target(LatLng(at.lat, at.lon)).zoom(zoom)
         val heading = frame.state.progress?.bearingDeg ?: frame.fix?.bearingDeg?.takeIf { (frame.fix.speedMps ?: 0f) >= 1.5f }
         camera.bearing(if (frame.config.headingUp) heading?.toDouble() ?: 0.0 else 0.0)
         // Tilted like the main map; buildings stay flat, which a picture this small reads better.
@@ -136,8 +143,17 @@ internal class MapPanelFeed(
         latest = null
     }
 
-    private companion object {
-        const val MIN_GAP_MS = 3_000L
-        const val DRAW_LIMIT_MS = 15_000L
+    internal companion object {
+        /** Wider at speed, as the full-screen map is. */
+        fun zoomFor(speedMps: Float, auto: Boolean): Double = when {
+            !auto -> 16.0
+            speedMps > 22 -> 14.0
+            speedMps > 12 -> 15.0
+            else -> 16.0
+        }
+
+        private const val PANEL_ZOOM = 15.0
+        private const val MIN_GAP_MS = 3_000L
+        private const val DRAW_LIMIT_MS = 15_000L
     }
 }

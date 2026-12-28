@@ -20,6 +20,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
+import dev.autobridge.design.DesignTokens
 import dev.autobridge.design.PresetStyle
 import dev.autobridge.R
 import dev.autobridge.design.HomeLayout
@@ -174,8 +175,8 @@ internal class HomeDashboardRenderer(private val context: Context) {
         syncFonts()
         applyLook(layout.look)
         drawBackground(canvas)
-        drawHeader(canvas, layout)
-        state.status?.let { drawStatus(canvas, layout, it) }
+        if (layout.header) drawHeader(canvas, layout)
+        if (layout.header) state.status?.let { drawStatus(canvas, layout, it) }
         val vehiclePressed = state.pressed?.region == HomeRegion.VEHICLE
         layout.vehicleHeader?.let { box -> state.vehicle?.let { drawVehicleHeader(canvas, box, layout, it, vehiclePressed) } }
 
@@ -208,6 +209,14 @@ internal class HomeDashboardRenderer(private val context: Context) {
                 else -> HomeMenuCard.State.NORMAL
             }
             card.draw(canvas, bounds, menuItem, menuItem.title(context), layout, cardState)
+        }
+
+        layout.moreCard?.let { box ->
+            val morePressed = state.pressed?.region == HomeRegion.MENU_MORE
+            card.draw(
+                canvas, box, MORE, context.getString(R.string.car_home_more), layout,
+                if (morePressed) HomeMenuCard.State.PRESSED else HomeMenuCard.State.NORMAL
+            )
         }
 
         if (layout.kind == HomeLayout.DASHBOARD) drawRecent(canvas, layout, content, state, thumbnails)
@@ -309,7 +318,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
 
         wordmark.textSize = layout.titleSize
         val titleEnd = layout.titleX + wordmark.measureText(WORD_AUTO + WORD_BRIDGE)
-        val right = layout.vehicleHeader?.let { it.left - layout.dp(16f) } ?: layout.viewport.right
+        val right = layout.vehicleHeader?.let { it.left - layout.dp(16f) } ?: layout.headerRight
         val room = right - titleEnd - layout.dp(16f)
         while (parts.size > 1 && width(parts) > room) parts.removeAt(0)
         if (width(parts) > room) return
@@ -537,7 +546,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
 
         drawControl(canvas, boxes.play, layout, Glyph.PLAY, primary = true, enabled = true, pressed = pressed)
         // What the button does, in the place the progress and its times have while playing.
-        val top = boxes.art.bottom
+        val top = maxOf(boxes.art.bottom, boxes.text.bottom)
         val hint = context.getString(R.string.car_home_last_station_hint)
         meta.textSize = layout.sp(HomeDashboardTheme.Dp.EMPTY_HINT)
         val line = lineHeight(meta)
@@ -1008,6 +1017,9 @@ internal class HomeDashboardRenderer(private val context: Context) {
     private val shaderMatrix = android.graphics.Matrix()
 
     private companion object {
+        /** The tile for the cards the row beside the map has no room for. */
+        val MORE = HomeMenuItem(null, HomeMenuGlyph.APPS, DesignTokens.Phone.ACCENT_SYSTEM)
+
         const val WORD_AUTO = "Auto"
         const val WORD_BRIDGE = "Bridge"
 

@@ -32,6 +32,8 @@ data class RouteConfig(
     val floatingMap: Boolean = false,
     /** The car home's navigation widget shows a live map under its turn card. */
     val dashboardMap: Boolean = false,
+    /** The car home is the map with the Now Playing card beside it, instead of the user's home layout. */
+    val mapHome: Boolean = false,
     val routingMode: RoutingMode = RoutingMode.AUTO,
     val profile: RouteProfile = RouteProfile.CAR,
     /** The list of downloadable regions; empty until the user chooses a server, like [endpoint]. */
@@ -78,6 +80,7 @@ object RouteSettings {
             duoMap = p.getBoolean("duo_map", d.duoMap),
             floatingMap = p.getBoolean("floating_map", d.floatingMap),
             dashboardMap = p.getBoolean("dashboard_map", d.dashboardMap),
+            mapHome = p.getBoolean("map_home", d.mapHome),
             routingMode = RoutingMode.entries.firstOrNull { it.name == p.getString("routing_mode", null) } ?: d.routingMode,
             profile = RouteProfile.entries.firstOrNull { it.name == p.getString("profile", null) } ?: d.profile,
             catalogUrl = p.getString("offline_catalog", null) ?: d.catalogUrl,
@@ -107,6 +110,7 @@ object RouteSettings {
             putBoolean("duo_map", next.duoMap)
             putBoolean("floating_map", next.floatingMap)
             putBoolean("dashboard_map", next.dashboardMap)
+            putBoolean("map_home", next.mapHome)
             putString("routing_mode", next.routingMode.name)
             putString("profile", next.profile.name)
             putString("offline_catalog", next.catalogUrl)
