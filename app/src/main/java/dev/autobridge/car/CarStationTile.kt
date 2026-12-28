@@ -46,10 +46,17 @@ internal object CarStationTile {
         val letters = when {
             words.size >= 2 && words[0].first().isLatinLetter() && words[1].first().isLatinLetter() ->
                 "${words[0].first()}${words[1].first()}"
-            words.isNotEmpty() -> words[0].first().toString()
+            words.isNotEmpty() -> initial(words[0])
             else -> ""
         }
         return letters.uppercase().ifEmpty { "FM" }
+    }
+
+    /** A word's first letter; in Thai, past a vowel written before its consonant (เ แ โ ใ ไ). */
+    private fun initial(word: String): String {
+        val first = word.first()
+        if (first !in '\u0E40'..'\u0E44') return first.toString()
+        return (word.firstOrNull { it in '\u0E01'..'\u0E2E' } ?: first).toString()
     }
 
     fun colorFor(title: String): Int = palette[Math.floorMod(title.trim().lowercase().hashCode(), palette.size)]

@@ -252,6 +252,17 @@ class MiniPlayer(
             return
         }
         view.visibility = View.VISIBLE
+        // Behind the artwork: what shows for a station with no logo, as on its grid card.
+        val station = playback.currentItemTitle ?: name
+        if (radioStyle) {
+            glyph.text = dev.autobridge.car.CarStationTile.label(station)
+            glyph.setTextColor(android.graphics.Color.WHITE)
+            glyph.setBackgroundColor(dev.autobridge.car.CarStationTile.colorFor(station))
+        } else {
+            glyph.text = "♪"
+            glyph.setTextColor(AutoBridgeDesign.ACCENT_SOFT)
+            glyph.background = null
+        }
         // A radio stream that names its song shows the song, with the artist and the station
         // under it; anything else reads exactly as before (its title, then its artist).
         val now = dev.autobridge.radio.RadioNowPlaying.of(playback.currentItemTitle, name, playback.currentArtist)

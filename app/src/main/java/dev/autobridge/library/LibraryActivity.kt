@@ -829,14 +829,14 @@ class LibraryActivity : Activity() {
             clipToOutline = true
         }
         val initial = TextView(this).apply {
-            text = title.trim().take(1).uppercase()
+            text = dev.autobridge.car.CarStationTile.label(title)
             textSize = 26f
             gravity = Gravity.CENTER
-            setTextColor(AutoBridgeDesign.ACCENT_RADIO)
-            typeface = AppFonts.medium()
+            setTextColor(android.graphics.Color.WHITE)
+            typeface = AppFonts.bold()
             background = AutoBridgeDesign.surface(
                 this@LibraryActivity,
-                AutoBridgeDesign.tint(dev.autobridge.design.DesignTokens.Phone.ACCENT_RADIO, 0.14f),
+                dev.autobridge.car.CarStationTile.colorFor(title),
                 14,
                 android.graphics.Color.TRANSPARENT
             )

@@ -1,6 +1,7 @@
 package dev.autobridge.library
 
 import android.app.Activity
+import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -8,9 +9,11 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
@@ -23,6 +26,8 @@ import dev.autobridge.R
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.iptv.IptvHistoryStore
 import dev.autobridge.media.MediaPlaybackClient
+import dev.autobridge.radio.RadioAlarm
+import dev.autobridge.radio.RadioAlarmSetting
 import dev.autobridge.radio.RadioNowPlaying
 import dev.autobridge.radio.RadioRepository
 import dev.autobridge.radio.RadioSleepTimer
@@ -413,8 +418,41 @@ class RadioPlayerActivity : Activity() {
                     update()
                 })
             }
+            val alarm = RadioAlarm.get(this@RadioPlayerActivity)
+            if (alarm != null) add(getString(R.string.radio_alarm_cancel, clock(alarm.hour, alarm.minute), alarm.title) to {
+                RadioAlarm.cancel(this@RadioPlayerActivity)
+            })
+            val station = currentStation()
+            if (station != null) add(getString(R.string.radio_alarm_set_station) to { chooseAlarmTime(station) })
         }
         ListSheet.menu(this, getString(R.string.radio_sleep_timer), actions)
+    }
+
+    private fun clock(hour: Int, minute: Int) = "%02d:%02d".format(hour, minute)
+
+    private fun chooseAlarmTime(station: RadioStation) {
+        val before = RadioAlarm.get(this)
+        TimePickerDialog(this, { _, hour, minute ->
+            ListSheet.menu(this, clock(hour, minute), listOf(
+                getString(R.string.radio_alarm_once) to { setAlarm(station, hour, minute, daily = false) },
+                getString(R.string.radio_alarm_daily) to { setAlarm(station, hour, minute, daily = true) }
+            ))
+        }, before?.hour ?: 7, before?.minute ?: 0, android.text.format.DateFormat.is24HourFormat(this)).show()
+    }
+
+    private fun setAlarm(station: RadioStation, hour: Int, minute: Int, daily: Boolean) {
+        val alarm = RadioAlarmSetting(hour, minute, daily, station.streamUrl, station.title, station.logo)
+        if (RadioAlarm.set(this, alarm)) {
+            toast(getString(R.string.radio_alarm_set, clock(hour, minute), station.title))
+        } else {
+            // Android 14 leaves exact alarms off until the user allows them.
+            toast(getString(R.string.radio_alarm_permission))
+            runCatching {
+                startActivity(
+                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))
+                )
+            }
+        }
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()

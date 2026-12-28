@@ -202,6 +202,7 @@ class MediaPlaybackService : MediaLibraryService() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) recordStreamHealth(null)
+            dev.autobridge.radio.RadioWidget.update(this@MediaPlaybackService, isPlaying)
         }
 
         /** The browse tree is the queue, so a queue change is a change of the root's children. */
@@ -639,6 +640,7 @@ class MediaPlaybackService : MediaLibraryService() {
 
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
                         if (isPlaying) recordStreamHealth(null)
+                        dev.autobridge.radio.RadioWidget.update(this@MediaPlaybackService, isPlaying)
                     }
                 }
                 facade.addListener(listener)
