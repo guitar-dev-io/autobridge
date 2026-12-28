@@ -105,6 +105,18 @@ class AudioRouteTest {
         assertEquals(AudioRouteKind.CAR, AudioRoute.preferredOutput(devices))
     }
 
+    /** Bluetooth or a cable in a car is the car's own sound, so the screen must not take it. */
+    @Test fun aConnectedScreenSoundsOnlyWhenNothingBetterIsConnected() {
+        val phone = listOf(AudioRoute.TYPE_BUILTIN_EARPIECE, AudioRoute.TYPE_BUILTIN_SPEAKER)
+        assertEquals(null, AudioRoute.screenOutput(phone))
+        assertEquals(AudioRoute.TYPE_HDMI, AudioRoute.screenOutput(phone + AudioRoute.TYPE_HDMI))
+        listOf(AudioRoute.TYPE_BLUETOOTH_A2DP, AudioRoute.TYPE_USB_HEADSET, AudioRoute.TYPE_WIRED_HEADPHONES, AudioRoute.TYPE_BUS)
+            .forEach { assertEquals(null, AudioRoute.screenOutput(phone + AudioRoute.TYPE_HDMI + it)) }
+        // A call link carries no media.
+        assertEquals(AudioRoute.TYPE_HDMI,
+            AudioRoute.screenOutput(phone + AudioRoute.TYPE_HDMI + AudioRoute.TYPE_BLUETOOTH_SCO))
+    }
+
     @Test fun bluetoothWinsOverTheBuiltInSpeaker() {
         assertEquals(
             AudioRouteKind.BLUETOOTH,

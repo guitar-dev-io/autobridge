@@ -28,6 +28,8 @@ object AudioRoute {
     const val TYPE_BLUETOOTH_SCO = 7
     const val TYPE_BLUETOOTH_A2DP = 8
     const val TYPE_HDMI = 9
+    const val TYPE_HDMI_ARC = 10
+    const val TYPE_HDMI_EARC = 29
     const val TYPE_USB_ACCESSORY = 12
     const val TYPE_USB_DEVICE = 13
     const val TYPE_USB_HEADSET = 22
@@ -47,6 +49,17 @@ object AudioRoute {
         TYPE_BUILTIN_SPEAKER, TYPE_BUILTIN_EARPIECE -> AudioRouteKind.SPEAKER
         TYPE_HDMI -> AudioRouteKind.OTHER
         else -> AudioRouteKind.OTHER
+    }
+
+    /**
+     * The output of a screen connected over HDMI or USB-C. Null when there is none, and also when
+     * Bluetooth, a USB or a wired output is connected: in a car that is most likely the car's own
+     * sound system, and the user connected it to listen through it.
+     */
+    fun screenOutput(deviceTypes: List<Int>): Int? {
+        val chosen = setOf(AudioRouteKind.CAR, AudioRouteKind.BLUETOOTH, AudioRouteKind.USB, AudioRouteKind.WIRED)
+        if (deviceTypes.any { it != TYPE_BLUETOOTH_SCO && classify(it) in chosen }) return null
+        return listOf(TYPE_HDMI, TYPE_HDMI_ARC, TYPE_HDMI_EARC).firstOrNull { it in deviceTypes }
     }
 
     /**
