@@ -10,15 +10,19 @@ import android.graphics.RectF
 import android.text.TextPaint
 import android.text.TextUtils
 import dev.autobridge.R
+import dev.autobridge.navigation.NavLane
 import dev.autobridge.navigation.NavRect
 import dev.autobridge.navigation.NavSettings
+import dev.autobridge.navigation.NavStatus
 import dev.autobridge.navigation.NavVariant
 import dev.autobridge.navigation.NavWidgetRenderer
 import dev.autobridge.navigation.Navigation
 import dev.autobridge.navigation.NavigationWidget
 import dev.autobridge.navigation.route.LocationFeed
+import dev.autobridge.navigation.route.MapPanelFeed
 import dev.autobridge.navigation.route.NativeNavigation
 import dev.autobridge.navigation.route.NativeTexts
+import dev.autobridge.navigation.route.RouteSettings
 import dev.autobridge.navigation.route.RouteStatus
 import dev.autobridge.navigation.route.SessionPhase
 import kotlin.math.max
@@ -40,7 +44,17 @@ internal class MapHomePane(private val context: Context) {
     private val source = Rect()
     private val target = RectF()
 
-    fun draw(canvas: Canvas, layout: MapHomeLayout, look: HomeDashboardLook, density: Float, picture: Bitmap?, attribution: String) {
+    enum class Hit { TILT, OVERVIEW, FOLLOW }
+
+    /** What was drawn last that can be tapped, in surface pixels. */
+    private var buttons: List<Pair<MenuBox, Hit>> = emptyList()
+
+    fun hit(x: Float, y: Float): Hit? =
+        buttons.firstOrNull { (box, _) -> x >= box.left && x < box.right && y >= box.top && y < box.bottom }?.second
+
+    fun forget() { buttons = emptyList() }
+
+    fun draw(canvas: Canvas, layout: MapHomeLayout, look: HomeDashboardLook, density: Float, picture: Bitmap?, attribution: String, shown: MapPanelFeed.Shown) {
         val map = layout.map
         val whole = layout.picture
         val state = NativeNavigation.session.state.value
@@ -63,23 +77,88 @@ internal class MapHomePane(private val context: Context) {
         }
 
         val boxes = layout.overlay(density, look.textScale)
+        val whole2d = shown.overview && picture != null
+        val left = boxes.turn.left
+        val gap = 8f * density
+        val (chipTop, tripBox) = drawTripCards(canvas, boxes, look, density, turn = !whole2d, status.takeIf { picture != null })
+        val taps = ArrayList<Pair<MenuBox, Hit>>()
+        if (whole2d) {
+            if (state.guiding) drawFollow(canvas, (tripBox?.right ?: left) + gap, boxes, look, density)?.let { taps += it to Hit.FOLLOW }
+        } else {
+            if (state.guiding && picture != null) {
+                val tilted = RouteSettings.current().perspective
+                button(canvas, boxes.tilt, look, density)
+                font(look, 20f * density, look.accent, bold = true)
+                val label = if (tilted) "3D" else "2D"
+                canvas.drawText(label, boxes.tilt.centerX - text.measureText(label) / 2f, boxes.tilt.centerY - (text.ascent() + text.descent()) / 2f, text)
+                button(canvas, boxes.whole, look, density)
+                drawRouteGlyph(canvas, boxes.whole, look.accent)
+                taps += boxes.tilt to Hit.TILT
+                taps += boxes.whole to Hit.OVERVIEW
+                val compass = 22f * density
+                val x = boxes.whole.right - compass
+                // Left out where the turn card needs the width.
+                if (RouteSettings.current().headingUp && x - compass >= boxes.turn.right + gap) {
+                    drawCompass(canvas, x, boxes.turn.top + compass, shown.bearing, look, density)
+                }
+            }
+            drawSpeedCard(canvas, boxes, chipTop, tripBox, boxes.whole.left - gap, look, density)
+        }
+        buttons = taps
+        canvas.restore()
+    }
+
+    /**
+     * The same cards for the live map that fills the screen, on [area]: small ones in the corners, so
+     * that the map keeps the room. The host draws that map's buttons, down the right side.
+     */
+    fun drawOver(canvas: Canvas, area: MenuBox, look: HomeDashboardLook, density: Float, status: String?) {
+        val boxes = MapHomeLayout(area, area).overlay(density, look.textScale)
+        val (chipTop, tripBox) = drawTripCards(canvas, boxes, look, density, turn = true, status)
+        drawSpeedCard(canvas, boxes, chipTop, tripBox, area.right, look, density)
+    }
+
+    /** The turn with what follows it at the top, the trip at the bottom; where the next line may go, and the trip's box. */
+    private fun drawTripCards(canvas: Canvas, boxes: MapHomeLayout.Overlay, look: HomeDashboardLook, density: Float, turn: Boolean, status: String?): Pair<Float, MenuBox?> {
+        val state = NativeNavigation.session.state.value
         val config = NavSettings.current()
         val navigation = Navigation.state.value
+        val info = navigation.info
         val trip = Navigation.widgetsOn(config) && navigation.showsTrip
+        val left = boxes.turn.left
         var chipTop = boxes.turn.top
-        if (trip) {
+        if (trip && turn) {
             drawTurn(canvas, boxes.turn, look, density)
             chipTop = boxes.chipTop
+            if (info != null && info.lanes.isNotEmpty()) chipTop = drawLanes(canvas, boxes, info.lanes, look, density)
         }
-        val then = state.progress?.takeIf { state.phase == SessionPhase.ACTIVE && !state.gpsLost && !it.offRoute }
+        // With lanes to choose there is one thing to do, and it is not the turn after this one.
+        val then = state.progress?.takeIf { state.phase == SessionPhase.ACTIVE && !state.gpsLost && !it.offRoute && info?.lanes.isNullOrEmpty() }
             ?.then?.let { context.getString(R.string.route_then, texts.instruction(it)) }
-        if (trip && then != null) chipTop = drawChip(canvas, boxes.turn.left, chipTop, boxes.chipWidth, then, look, density)
-        if (picture != null && status != null) drawChip(canvas, boxes.turn.left, chipTop, boxes.chipWidth, status, look, density)
+        if (trip && turn && then != null) chipTop = drawChip(canvas, left, chipTop, boxes.chipWidth, then, look, density)
+        if (status != null) chipTop = drawChip(canvas, left, chipTop, boxes.chipWidth, status, look, density)
 
-        val info = navigation.info
-        if (trip && info != null) drawTrip(canvas, boxes.turn.left, boxes.bottom, boxes.tripWidth, turns.tripTexts(info, config), look, density)
-        if (config.showSpeed) turns.speedTexts(NavigationWidget.speedKmh(), config)?.let { drawSpeed(canvas, map, boxes.bottom, it, look, density) }
-        canvas.restore()
+        val tripBox = if (trip && info != null) drawTrip(canvas, left, boxes.bottom, boxes.tripWidth, turns.tripTexts(info, config), look, density) else null
+        return chipTop to tripBox
+    }
+
+    private fun drawSpeedCard(canvas: Canvas, boxes: MapHomeLayout.Overlay, chipTop: Float, tripBox: MenuBox?, right: Float, look: HomeDashboardLook, density: Float) {
+        val config = NavSettings.current()
+        val navigation = Navigation.state.value
+        val left = boxes.turn.left
+        val gap = 8f * density
+        val kmh = NavigationWidget.speedKmh()
+        if (config.showSpeed) turns.speedTexts(kmh, config)?.let { speed ->
+            val height = SPEED_HEIGHT * density
+            val above = (tripBox?.top ?: boxes.bottom) - gap
+            // Over the trip card; beside it where the map is too low for one more row.
+            val over = above - height >= chipTop
+            val x = if (over || tripBox == null) left else tripBox.right + gap
+            val bottom = if (over) above else boxes.bottom
+            val limit = navigation.info?.speedLimitKmh?.takeIf { navigation.status == NavStatus.ACTIVE }
+            drawSpeed(canvas, x, bottom, right - x, speed, limit?.let { turns.speedTexts(it.toFloat(), config)?.first },
+                turns.isOver(kmh, limit), look, density)
+        }
     }
 
     /** The picture across the map, from its top left corner: see [MapHomeLayout.pictureSize]. */
@@ -120,7 +199,7 @@ internal class MapHomePane(private val context: Context) {
                 (box.left - margin).toInt(), (box.top - margin).toInt(),
                 (box.width + 2 * margin).toInt() + 1, (box.height + 2 * margin).toInt() + 1
             ),
-            Navigation.state.value, NavSettings.current().copy(showEta = false, showRemaining = false),
+            Navigation.state.value.let { it.copy(info = it.info?.copy(lanes = emptyList())) }, NavSettings.current().copy(showEta = false, showRemaining = false),
             NavigationWidget.theme(look), density, NavVariant.DUO
         )
         canvas.restore()
@@ -137,9 +216,76 @@ internal class MapHomePane(private val context: Context) {
         return top + height + pad / 2f
     }
 
+    /** The lanes on a card of their own under the turn; returns where the next one may start. */
+    private fun drawLanes(canvas: Canvas, boxes: MapHomeLayout.Overlay, lanes: List<NavLane>, look: HomeDashboardLook, density: Float): Float {
+        val pad = 6f * density
+        val height = 44f * density
+        val gap = 4f * density
+        val width = min(boxes.chipWidth, lanes.size * (height * 1.25f + gap) - gap + 2 * pad)
+        val top = boxes.chipTop
+        card(canvas, boxes.turn.left, top, boxes.turn.left + width, top + height + 2 * pad, look, density)
+        turns.drawLanes(canvas, RectF(boxes.turn.left + pad, top + pad, boxes.turn.left + width - pad, top + pad + height),
+            lanes, NavigationWidget.theme(look), density)
+        return top + height + 3 * pad
+    }
+
+    private fun button(canvas: Canvas, box: MenuBox, look: HomeDashboardLook, density: Float) =
+        card(canvas, box.left, box.top, box.right, box.bottom, look, density)
+
+    /** A way with its two ends: the whole route. */
+    private fun drawRouteGlyph(canvas: Canvas, box: MenuBox, color: Int) {
+        val r = box.width * 0.22f
+        edge.color = color
+        edge.strokeWidth = r * 0.24f
+        path.reset()
+        path.moveTo(box.centerX - r * 0.8f, box.centerY + r * 0.8f)
+        path.cubicTo(box.centerX + r * 0.9f, box.centerY + r * 0.5f, box.centerX - r * 0.9f, box.centerY - r * 0.5f, box.centerX + r * 0.8f, box.centerY - r * 0.8f)
+        canvas.drawPath(path, edge)
+        fill.color = color
+        canvas.drawCircle(box.centerX - r * 0.8f, box.centerY + r * 0.8f, r * 0.32f, fill)
+        canvas.drawCircle(box.centerX + r * 0.8f, box.centerY - r * 0.8f, r * 0.32f, fill)
+    }
+
+    /** Which way is north on a map that turns with the car. */
+    private fun drawCompass(canvas: Canvas, x: Float, y: Float, bearing: Float, look: HomeDashboardLook, density: Float) {
+        val size = 22f * density
+        card(canvas, x - size, y - size, x + size, y + size, look, density, radius = size)
+        canvas.save()
+        canvas.rotate(-bearing, x, y)
+        path.reset()
+        path.moveTo(x, y - size * 0.94f)
+        path.lineTo(x - size * 0.26f, y - size * 0.5f)
+        path.lineTo(x + size * 0.26f, y - size * 0.5f)
+        path.close()
+        fill.color = look.palette.danger
+        canvas.drawPath(path, fill)
+        canvas.restore()
+        // The letter stays upright; the needle goes round it.
+        font(look, 14f * density, look.textPrimary, bold = true)
+        canvas.drawText("N", x - text.measureText("N") / 2f, y - (text.ascent() + text.descent()) / 2f, text)
+    }
+
+    /** "Back to guidance", beside the trip card or, with no room there, above it. */
+    private fun drawFollow(canvas: Canvas, beside: Float, boxes: MapHomeLayout.Overlay, look: HomeDashboardLook, density: Float): MenuBox? {
+        val pad = 18f * density
+        val height = 60f * density
+        val label = context.getString(R.string.route_follow)
+        font(look, 19f * density * look.textScale, look.palette.onAccent, bold = true)
+        val width = text.measureText(label) + 2 * pad
+        val fits = beside + width <= boxes.whole.right
+        val left = if (fits) beside else boxes.whole.right - width
+        val bottom = if (fits) boxes.bottom else boxes.whole.top
+        val box = MenuBox(left, bottom - height, left + width, bottom)
+        target.set(box.left, box.top, box.right, box.bottom)
+        fill.color = look.accent
+        canvas.drawRoundRect(target, 14f * density, 14f * density, fill)
+        canvas.drawText(label, box.left + pad, box.centerY - (text.ascent() + text.descent()) / 2f, text)
+        return box
+    }
+
     /** "ETA 23:12" over "13 h 24 min · 824 km". */
-    private fun drawTrip(canvas: Canvas, left: Float, bottom: Float, maxWidth: Float, parts: List<String>, look: HomeDashboardLook, density: Float) {
-        if (parts.isEmpty()) return
+    private fun drawTrip(canvas: Canvas, left: Float, bottom: Float, maxWidth: Float, parts: List<String>, look: HomeDashboardLook, density: Float): MenuBox? {
+        if (parts.isEmpty()) return null
         val pad = 14f * density
         val room = maxWidth - 2 * pad
         val large = 24f * density * look.textScale
@@ -153,24 +299,38 @@ internal class MapHomePane(private val context: Context) {
         val rest = ellipsize(parts.drop(1).joinToString("  \u00b7  "), room)
         val restHeight = if (rest.isEmpty()) 0f else text.descent() - text.ascent()
         val top = bottom - firstHeight - restHeight - pad
-        card(canvas, left, top, left + max(firstWidth, text.measureText(rest)) + 2 * pad, bottom, look, density)
+        val box = MenuBox(left, top, left + max(firstWidth, text.measureText(rest)) + 2 * pad, bottom)
+        card(canvas, box.left, box.top, box.right, box.bottom, look, density)
         if (rest.isNotEmpty()) canvas.drawText(rest, left + pad, bottom - pad / 2f - text.descent(), text)
         font(look, large, look.textPrimary, bold = true)
         canvas.drawText(first, left + pad, top + pad / 2f - firstAscent, text)
+        return box
     }
 
-    private fun drawSpeed(canvas: Canvas, map: MenuBox, bottom: Float, speed: Pair<String, String>, look: HomeDashboardLook, density: Float) {
-        // Clear of the attribution line under it.
-        val base = bottom - 10f * density
-        val size = 72f * density
-        val right = map.right - (map.bottom - bottom)
-        card(canvas, right - size, base - size, right, base, look, density, radius = size / 2f)
-        val centre = right - size / 2f
-        font(look, 28f * density, look.textPrimary, bold = true)
-        text.textSize *= min(1f, size * 0.7f / text.measureText(speed.first))
-        canvas.drawText(speed.first, centre - text.measureText(speed.first) / 2f, base - size * 0.42f, text)
-        font(look, 12f * density, look.textSecondary)
-        canvas.drawText(speed.second, centre - text.measureText(speed.second) / 2f, base - size * 0.2f, text)
+    /** "60 km/h" and the posted limit, shrunk together where [room] is short. */
+    private fun drawSpeed(
+        canvas: Canvas, left: Float, bottom: Float, room: Float, speed: Pair<String, String>, limit: String?, over: Boolean,
+        look: HomeDashboardLook, density: Float
+    ) {
+        val figures = if (over) look.palette.danger else look.textPrimary
+        fun width(d: Float): Float {
+            font(look, 30f * d, figures, bold = true)
+            var w = text.measureText(speed.first)
+            font(look, 15f * d, look.textSecondary)
+            w += text.measureText(speed.second) + 6f * d
+            return w + 28f * d + if (limit != null) 52f * d else 0f
+        }
+        val d = density * min(1f, room / width(density)).coerceAtLeast(0.6f)
+        val box = MenuBox(left, bottom - SPEED_HEIGHT * d, left + width(d), bottom)
+        card(canvas, box.left, box.top, box.right, box.bottom, look, density)
+        font(look, 30f * d, figures, bold = true)
+        val base = box.centerY - (text.ascent() + text.descent()) / 2f
+        val x = left + 14f * d
+        canvas.drawText(speed.first, x, base, text)
+        val next = x + text.measureText(speed.first) + 6f * d
+        font(look, 15f * d, look.textSecondary)
+        canvas.drawText(speed.second, next, base, text)
+        if (limit != null) turns.drawLimit(canvas, box.right - 28f * d, box.centerY, 23f * d, limit, NavigationWidget.theme(look))
     }
 
     /** Opaque whatever the card style: an outlined or glass card would let the map through its text. */
@@ -201,5 +361,6 @@ internal class MapHomePane(private val context: Context) {
     private companion object {
         /** The margin [NavWidgetRenderer] keeps around its card, in dp. */
         const val CARD_MARGIN = 6f
+        const val SPEED_HEIGHT = 54f
     }
 }

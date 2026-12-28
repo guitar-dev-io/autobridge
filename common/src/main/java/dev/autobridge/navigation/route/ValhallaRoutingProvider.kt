@@ -23,6 +23,16 @@ class ValhallaRoutingProvider(private val endpoint: String, private val http: Ht
         }
     }
 
+    override suspend fun speedLimits(points: List<GeoPoint>, profile: RouteProfile, source: RouteSource): IntArray? {
+        if (destinationHost == null || points.size < 2) return null
+        val (status, body) = try {
+            http.send(endpoint.trimEnd('/') + "/trace_attributes", ValhallaJson.limitsRequest(points, profile))
+        } catch (error: IOException) {
+            return null
+        }
+        return if (status == 200) ValhallaJson.limits(body, points.size) else null
+    }
+
     companion object {
         /** The host of a usable endpoint, or null. Plain HTTP is only for a server on the LAN. */
         fun hostOf(endpoint: String): String? {

@@ -137,17 +137,17 @@ class RegionStoreTest {
     }
 
     @Test
-    fun theSmallestMapWins() {
+    fun theMapThatReachesFurthestWins() {
         val file = "map.pmtiles" to "map"
         store.install(item("country", PackageKind.MAP), Bounds(97.0, 5.0, 106.0, 21.0), zip(file))
         store.install(item("city", PackageKind.MAP, "th-2"), BOX, zip(file, "fonts/Noto Sans Regular/0-255.pbf" to "a"))
-        assertEquals("city", store.mapFor(BANGKOK)!!.regionId)
+        assertEquals("country", store.mapFor(BANGKOK)!!.regionId)
         assertEquals("country", store.mapFor(GeoPoint(18.8, 98.98))!!.regionId)
         assertNull(store.mapFor(GeoPoint(35.0, 139.0)))
-        store.delete("city", PackageKind.MAP)
-        assertEquals("country", store.mapFor(BANGKOK)!!.regionId)
+        store.delete("country", PackageKind.MAP)
+        assertEquals("city", store.mapFor(BANGKOK)!!.regionId)
         // A new start reads the same from the disk.
-        assertEquals("country", RegionStore(File(folder.root, "offline")).apply { reload() }.mapFor(BANGKOK)!!.regionId)
+        assertEquals("city", RegionStore(File(folder.root, "offline")).apply { reload() }.mapFor(BANGKOK)!!.regionId)
     }
 }
 

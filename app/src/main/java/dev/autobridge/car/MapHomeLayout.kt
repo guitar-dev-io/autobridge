@@ -17,7 +17,9 @@ import kotlin.math.min
 internal data class MapHomeLayout(val map: MenuBox, val home: MenuBox, val picture: MenuBox = map) {
 
     /** Boxes over the map: the turn card at the top, the trip and the speed in the bottom corners. */
-    data class Overlay(val turn: MenuBox, val chipTop: Float, val chipWidth: Float, val tripWidth: Float, val bottom: Float)
+    data class Overlay(val turn: MenuBox, val chipTop: Float, val chipWidth: Float, val tripWidth: Float, val bottom: Float,
+        /** The map's own two buttons, at the right above the credit line. */
+        val tilt: MenuBox, val whole: MenuBox)
 
     /** [textScale] is the look's: larger text gets larger cards, up to what the map can spare. */
     fun overlay(density: Float, textScale: Float): Overlay {
@@ -26,7 +28,14 @@ internal data class MapHomeLayout(val map: MenuBox, val home: MenuBox, val pictu
         val width = min(TURN_WIDTH * density * scale, map.width - 2 * pad)
         val height = min(TURN_HEIGHT * density * scale, map.height * TURN_MAX_SHARE)
         val turn = MenuBox(map.left + pad, map.top + pad, map.left + pad + width, map.top + pad + height)
-        return Overlay(turn, turn.bottom + pad / 2f, width, map.width * TRIP_MAX_SHARE, map.bottom - pad)
+        val button = BUTTON * density
+        val right = map.right - pad
+        val low = map.bottom - pad - CREDIT * density
+        val whole = MenuBox(right - button, low - button, right, low)
+        return Overlay(
+            turn, turn.bottom + pad / 2f, width, map.width * TRIP_MAX_SHARE, low,
+            whole.copy(top = whole.top - pad - button, bottom = whole.top - pad), whole
+        )
     }
 
     companion object {
@@ -41,6 +50,8 @@ internal data class MapHomeLayout(val map: MenuBox, val home: MenuBox, val pictu
         private const val TURN_HEIGHT = 112f
         private const val TURN_MAX_SHARE = 0.36f
         private const val TRIP_MAX_SHARE = 0.6f
+        private const val BUTTON = 60f
+        private const val CREDIT = 10f
 
         /** Null when [safe] cannot hold both. [surface] is the whole of what can be drawn on. */
         fun of(safe: MenuBox, density: Float, surface: MenuBox = safe): MapHomeLayout? {

@@ -144,7 +144,9 @@ internal class HomeDashboardLayout private constructor(
     /** Where the header line ends; the host's own buttons may take the rest of it. */
     val headerRight: Float = viewport.right,
     /** The last tile of the row beside the map, for the cards that did not fit; see [placeBesideMap]. */
-    val moreCard: MenuBox? = null
+    val moreCard: MenuBox? = null,
+    /** Beside the map: the icons have room for their names. */
+    val besideLabels: Boolean = false
 ) {
     val scrollable: Boolean get() = maxScroll > 0f
 
@@ -249,7 +251,7 @@ internal class HomeDashboardLayout private constructor(
             showVehicle: Boolean = false,
             besideMap: Boolean = false,
             surfaceTop: Float = safe.top
-        ): HomeDashboardLayout = if (besideMap) placeBesideMap(look, safe, density, labels.size, content, measure, showVehicle, surfaceTop)
+        ): HomeDashboardLayout = if (besideMap) placeBesideMap(look, safe, density, labels, content, measure, showVehicle, surfaceTop)
         else when (look.homeLayout) {
             HomeLayout.CLASSIC -> placeClassic(look, safe, density, labels, measure, showVehicle)
             HomeLayout.COMPACT -> placeCompact(look, safe, density, labels, content, measure, showVehicle)
@@ -737,7 +739,7 @@ internal class HomeDashboardLayout private constructor(
             look: HomeDashboardLook,
             safe: MenuBox,
             density: Float,
-            count: Int,
+            labels: List<String>,
             content: HomeDashboardContent,
             measure: (String, Float) -> Float,
             showVehicle: Boolean,
@@ -745,6 +747,7 @@ internal class HomeDashboardLayout private constructor(
         ): HomeDashboardLayout {
             val u = density * min(safe.width / (BESIDE_WIDTH * density), safe.height / (BESIDE_HEIGHT * density))
                 .coerceIn(HomeDashboardTheme.MIN_SCALE, HomeDashboardTheme.MAX_SCALE)
+            val count = labels.size
             val profile = HomeDashboardTheme.COMPACT
             // The map's own margin, whatever the scale, so the two sides start and end level.
             val edge = Dp.BESIDE_EDGE * density
@@ -769,6 +772,12 @@ internal class HomeDashboardLayout private constructor(
                 MenuBox(l, bottom - tileHeight, l + tileWidth, bottom)
             }
             val cards = if (overflow) row.dropLast(1) else row.take(count)
+
+            // Names only when every one is whole: a row of cut words says less than the icons do.
+            val fullLabel = look.text(Dp.BESIDE_LABEL) * u
+            val widest = labels.take(cards.size).maxOfOrNull { measure(it, fullLabel) } ?: 0f
+            val labelSize = fullLabel * min(1f, (tileWidth - Dp.BESIDE_LABEL_GAP * u * 2) / max(1f, widest))
+            val named = tileHeight >= Dp.BESIDE_TILE * density && labelSize >= Dp.BESIDE_LABEL_MIN * density
 
             // --- the card
             val headerHeight = (profile.header + profile.headerGap) * u
@@ -815,14 +824,15 @@ internal class HomeDashboardLayout private constructor(
                 emptyStrip = if (!playing && !offers && !emptyFits) stripBox else null,
                 sectionTitle = null, recentHeader = null, queueHeader = null, queueEmpty = null,
                 recentRows = emptyList(), emptyRecent = null, maxScroll = 0f, scrollUp = null, scrollDown = null,
-                labelSize = look.text(Dp.LABEL_MIN) * u, columns = across,
-                chipSize = min(tileHeight, tileWidth) * 0.76f,
+                labelSize = labelSize, columns = across,
+                chipSize = min(tileHeight, tileWidth) * if (named) 0.56f else 0.76f,
                 vehicleStrip = vehicle,
                 station = if (offers && !asStrip) hero(content.lastStation?.title.orEmpty()) else null,
                 stationStrip = if (offers && asStrip) stripBoxes(stripBox, u) else null,
                 header = header,
                 headerRight = if (inBand) right - Dp.BESIDE_HOST_BUTTONS * density else right,
-                moreCard = if (overflow) row.last() else null
+                moreCard = if (overflow) row.last() else null,
+                besideLabels = named
             )
         }
 

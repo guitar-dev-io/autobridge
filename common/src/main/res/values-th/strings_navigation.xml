@@ -8,6 +8,7 @@
     <string name="nav_status_permission">อนุญาต การเข้าถึงการแจ้งเตือน บนโทรศัพท์</string>
     <string name="nav_status_unavailable">ใช้ Google Maps ไม่ได้</string>
     <string name="nav_status_stale">ข้อมูลไม่อัปเดต ตรวจสอบแอปนำทาง</string>
+    <string name="nav_status_no_gps">รอสัญญาณ GPS</string>
     <string name="nav_eta">ถึง %1$s</string>
     <string name="nav_roundabout_exit">ทางออกที่ %1$d</string>
     <string name="nav_unit_m">ม.</string>

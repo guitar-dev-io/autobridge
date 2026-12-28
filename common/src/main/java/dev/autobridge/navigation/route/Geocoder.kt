@@ -46,12 +46,13 @@ class NominatimGeocoder(
 
     /**
      * Places of one OpenStreetMap kind ("fuel", "cafe") round [here], nearest first. The box is
-     * rounded to about a kilometre, so the server learns the area and not the spot.
+     * rounded to about a kilometre, so the server learns the area and not the spot. One without a
+     * name of its own is called [unnamed], not by the street it stands on.
      */
-    suspend fun nearby(kind: String, here: GeoPoint): List<Destination> {
+    suspend fun nearby(kind: String, here: GeoPoint, unnamed: String? = null): List<Destination> {
         if (ValhallaRoutingProvider.hostOf(endpoint) == null) throw RoutingException(RoutingError.NOT_CONFIGURED)
         val box = box(here, 100, BOX)
-        val found = request("$kind@$box", "&bounded=1&viewbox=$box&q=" + URLEncoder.encode("[$kind]", "UTF-8"))
+        val found = request("$kind@$box", "&bounded=1&viewbox=$box&q=" + URLEncoder.encode("[$kind]", "UTF-8"), unnamed = unnamed)
         return found.sortedBy { Geo.distance(here, it.point) }
     }
 
@@ -71,7 +72,7 @@ class NominatimGeocoder(
         return found.firstOrNull()?.let { Destination(point, it.label) }
     }
 
-    private suspend fun request(key: String, query: String, path: String = "search"): List<Destination> {
+    private suspend fun request(key: String, query: String, path: String = "search", unnamed: String? = null): List<Destination> {
         return gate.withLock {
             cache[key]?.let { return@withLock it }
             lastMs?.let { delay((1_000L - (clock() - it)).coerceAtLeast(0L)) }
@@ -87,11 +88,11 @@ class NominatimGeocoder(
                 status == 429 -> throw RoutingException(RoutingError.RATE_LIMITED)
                 status != 200 -> throw RoutingException(RoutingError.SERVER, "HTTP $status")
             }
-            parse(body).also { cache[key] = it }
+            parse(body, unnamed).also { cache[key] = it }
         }
     }
 
-    internal fun parse(body: String): List<Destination> = try {
+    internal fun parse(body: String, unnamed: String? = null): List<Destination> = try {
         // A reverse lookup answers with one object, or one saying it found nothing.
         val list = if (body.trimStart().startsWith("{")) JSONArray().apply {
             org.json.JSONObject(body).takeIf { it.has("lat") }?.let { put(it) }
@@ -99,7 +100,9 @@ class NominatimGeocoder(
         (0 until list.length()).mapNotNull { i ->
             val item = list.getJSONObject(i)
             val point = GeoPoint(item.getString("lat").toDouble(), item.getString("lon").toDouble())
-            val label = item.optString("display_name")
+            val label = item.optString("display_name").let { address ->
+                if (unnamed != null && address.isNotBlank() && item.has("name") && item.optString("name").isBlank()) "$unnamed, $address" else address
+            }
             Destination(point, label).takeIf { point.isValid && label.isNotBlank() }
         }
     } catch (error: JSONException) {

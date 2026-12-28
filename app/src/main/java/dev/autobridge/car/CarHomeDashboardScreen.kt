@@ -18,6 +18,7 @@ import dev.autobridge.navigation.route.FloatingMap
 import dev.autobridge.navigation.route.MapPanelFeed
 import dev.autobridge.navigation.route.NativeNavigation
 import dev.autobridge.navigation.route.RouteSettings
+import dev.autobridge.navigation.route.SessionPhase
 import dev.autobridge.safety.SafetyEnforcement
 import dev.autobridge.safety.ParkingStateStore
 import android.os.Handler
@@ -131,6 +132,7 @@ class CarHomeDashboardScreen(
     private val mapPane by lazy { MapHomePane(carContext) }
     private var widgetWatch: Job? = null
     private var homeWatch: Job? = null
+    private var overviewEnd: Job? = null
     private var laidOutTitle: String? = null
     /** Where the navigation widget was last drawn; a tap there opens the full map. */
     private var widgetArea: NavRect? = null
@@ -306,6 +308,8 @@ class CarHomeDashboardScreen(
                 widgetWatch = null
                 widgetFeed?.close()
                 widgetFeed = null
+                overviewEnd?.cancel()
+                overviewEnd = null
                 homeWatch?.cancel()
                 homeWatch = null
                 homeFeed?.close()
@@ -482,6 +486,7 @@ class CarHomeDashboardScreen(
             }
             return
         }
+        mapPane.hit(x, y)?.let { return onMapButton(it) }
         val tapped = widgetArea
         if (tapped != null && RouteSettings.current().mapEnabled &&
             x >= tapped.left && x < tapped.right && y >= tapped.top && y < tapped.bottom
@@ -511,6 +516,25 @@ class CarHomeDashboardScreen(
             // and this is what takes the pressed flash back off it.
             renderMenu()
         }, HomeDashboardTheme.PRESS_FEEDBACK_MS)
+    }
+
+    /** The map home's own buttons. The whole route goes back to the vehicle by itself after a while. */
+    private fun onMapButton(hit: MapHomePane.Hit) {
+        val feed = homeFeed ?: return
+        overviewEnd?.cancel()
+        overviewEnd = null
+        when (hit) {
+            MapHomePane.Hit.TILT -> RouteSettings.update(carContext) { it.copy(perspective = !it.perspective) }
+            MapHomePane.Hit.FOLLOW -> feed.overview.value = false
+            MapHomePane.Hit.OVERVIEW -> {
+                feed.overview.value = true
+                overviewEnd = scope.launch {
+                    delay(OVERVIEW_FOR_MS)
+                    feed.overview.value = false
+                }
+            }
+        }
+        renderMenu()
     }
 
     /**
@@ -956,7 +980,7 @@ class CarHomeDashboardScreen(
         navArea = nav.rest
         val layout = dashboardLayout ?: HomeDashboardLayout.compute(
             nav.rest.let { MenuBox(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) },
-            density, menuItems.map { it.title(carContext) }, shown,
+            density, menuItems.map { if (mapHome != null) it.shortTitle(carContext) else it.title(carContext) }, shown,
             dashboardRenderer::measureLabel,
             recentTitle = carContext.getString(R.string.car_home_recent_from_phone),
             queueLabel = dashboardRenderer.queueLink(content.queueTotal),
@@ -977,7 +1001,10 @@ class CarHomeDashboardScreen(
         }
         // One map at a time: with the live map on, neither of our own small maps is drawn.
         val ownMaps = liveMap == null && mapHome == null
-        if (mapHome == null) homeFeed?.picture(0, 0)
+        if (mapHome == null) {
+            homeFeed?.picture(0, 0)
+            mapPane.forget()
+        }
         if (!ownMaps) {
             widgetFeed?.picture(0, 0)
             floatingFeed?.picture(0, 0)
@@ -1040,11 +1067,16 @@ class CarHomeDashboardScreen(
                 )
             }
             if (mapHome != null) {
-                val guiding = NativeNavigation.session.state.value.guiding && RouteSettings.current().headingUp
+                val trip = NativeNavigation.session.state.value
+                val whole = trip.phase == SessionPhase.PREVIEW || homeFeed?.overview?.value == true
+                val guiding = trip.guiding && RouteSettings.current().headingUp && !whole
+                val over = mapHome.overlay(density, look.textScale)
+                homeFeed?.insets = floatArrayOf(0f, over.turn.top - mapHome.picture.top, 0f, OVERVIEW_FOOT * density)
                 val (width, height) = MapHomeLayout.pictureSize(mapHome.picture, guiding)
                 mapPane.draw(
                     canvas, mapHome, look, density,
-                    homeFeed?.picture(width, height), homeFeed?.attribution.orEmpty()
+                    homeFeed?.picture(width, height), homeFeed?.attribution.orEmpty(),
+                    homeFeed?.shown ?: MapPanelFeed.Shown(0f, false)
                 )
             }
             val free = safeArea()
@@ -1213,6 +1245,9 @@ class CarHomeDashboardScreen(
 
     private companion object {
         /** How often the header's system line redraws; the readings themselves are cached for 1.5 s. */
+        const val OVERVIEW_FOR_MS = 15_000L
+        /** The trip card and the button under the whole route, in dp. */
+        const val OVERVIEW_FOOT = 84f
         private const val STATUS_REFRESH_MS = 2_000L
 
         /** How often the car's readings redraw: a number to glance at, not a live dial. */

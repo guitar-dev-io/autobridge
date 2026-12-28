@@ -41,6 +41,13 @@ internal class TurnCard(context: Context, private val small: Boolean = false) : 
     private val action = text(if (small) 13f else 18f, bold = true)
     private val road = text(14f, muted = true)
     private val after = text(13f, muted = true)
+    private val lanes = object : View(context) {
+        override fun onDraw(canvas: Canvas) {
+            val shown = Navigation.state.value.info?.lanes ?: return
+            renderer.drawLanes(canvas, RectF(0f, 0f, width.toFloat(), height.toFloat()), shown,
+                NavigationWidget.theme(HomeDashboardLook.current()), resources.displayMetrics.density)
+        }
+    }
 
     init {
         orientation = HORIZONTAL
@@ -53,11 +60,15 @@ internal class TurnCard(context: Context, private val small: Boolean = false) : 
         addView(arrow, LayoutParams(side, side).apply { marginEnd = context.dp(if (small) 6 else 14) })
         addView(LinearLayout(context).apply {
             orientation = VERTICAL
-            addView(distance)
+            // As wide as their text: a TextView as wide as its parent is not measured again when its
+            // text grows, and "2.5 km" was cut to the width of the "90 m" before it.
+            fun line(view: View) = addView(view, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+            line(distance)
             if (!small) {
-                addView(action)
-                addView(road)
-                addView(after)
+                line(action)
+                line(road)
+                addView(lanes, LayoutParams(LayoutParams.MATCH_PARENT, context.dp(38)).apply { topMargin = context.dp(6) })
+                line(after)
             }
         })
     }
@@ -65,8 +76,12 @@ internal class TurnCard(context: Context, private val small: Boolean = false) : 
     /** Fills the card from the shared guidance; [verb] is the instruction without the road's name. */
     fun bind(verb: String?, texts: NavTexts, then: String? = null) {
         after.text = then.orEmpty()
-        after.visibility = if (then == null) View.GONE else View.VISIBLE
         val state = Navigation.state.value
+        val choose = !state.info?.lanes.isNullOrEmpty()
+        lanes.visibility = if (choose) View.VISIBLE else View.GONE
+        lanes.invalidate()
+        // One thing at a time: the lane first, the turn after this one later.
+        after.visibility = if (then == null || choose) View.GONE else View.VISIBLE
         val info = state.info
         arrow.visibility = if (info?.maneuver != null || info?.icon != null) View.VISIBLE else View.GONE
         arrow.invalidate()

@@ -249,7 +249,7 @@ class SessionTest {
         session.onLocation(fix(START))
         now += NavigationSession.GPS_LOST_MS
         session.tick()
-        assertEquals(NavStatus.STALE, session.guidance.value!!.status)
+        assertEquals(NavStatus.NO_GPS, session.guidance.value!!.status)
         assertNull(session.guidance.value!!.info)
         session.onLocation(fix(START))
         assertEquals(NavStatus.ACTIVE, session.guidance.value!!.status)
@@ -303,6 +303,22 @@ class SearchAndStyleTest {
             assertEquals("#%06x".format(palettes[i].background and 0xFFFFFF), background)
         }
     }
+
+    /** By day grey lines on white were hard to tell apart: the land is tinted and every road has an edge. */
+    @Test
+    fun byDayRoadsStandOutFromTheLand() {
+        ThemePreset.entries.map { dev.autobridge.design.ThemeResolver.resolve(
+            dev.autobridge.design.AppearanceSpec(preset = it, mode = dev.autobridge.design.ThemeMode.LIGHT)) }.forEach { palette ->
+            val layers = JSONObject(MapStyle.build(palette, "t", "g")).getJSONArray("layers")
+            val byId = (0 until layers.length()).map(layers::getJSONObject).associateBy { it.getString("id") }
+            fun light(id: String, key: String) = byId.getValue(id).getJSONObject("paint").getString(key).drop(1).toInt(16)
+                .let { 0.2126 * (it shr 16 and 255) + 0.7152 * (it shr 8 and 255) + 0.0722 * (it and 255) }
+            val land = light("background", "background-color")
+            assertTrue(light("road-main", "line-color") - land > 10)
+            assertTrue(land - light("road-main-edge", "line-color") > 40)
+            assertTrue(land - light("road-minor-edge", "line-color") > 15)
+        }
+    }
 }
 
 class SimulatorTest {
@@ -321,6 +337,20 @@ class SimulatorTest {
             assertTrue(time < 3_600_000L)
         }
         assertTrue(last!!.arrived)
+    }
+
+    @Test
+    fun `it gathers speed on a straight road and slows for the corner`() {
+        val points = (0..30).map { GeoPoint(13.0 + it * 0.001, 100.0) } + (1..5).map { GeoPoint(13.03, 100.0 + it * 0.001) }
+        val turns = listOf(RouteManeuver(Maneuver.STRAIGHT, 0), RouteManeuver(Maneuver.TURN_RIGHT, 30),
+            RouteManeuver(Maneuver.DESTINATION, 35, isArrival = true))
+        val drive = RouteSimulator(Route(points, turns, 3_880.0, 200.0), fixedMps = 33.0)
+        val fixes = generateSequence { drive.next(0L) }.take(1_000).toList()
+        assertEquals(33f, fixes.maxOf { it.speedMps!! }, 0.01f)
+        assertTrue(fixes.first().speedMps!! < 6f)
+        val corner = fixes.first { it.point.lon > 100.0 }
+        assertTrue("${corner.speedMps}", corner.speedMps!! < 12f)
+        fixes.zipWithNext { a, b -> assertTrue(kotlin.math.abs(a.speedMps!! - b.speedMps!!) <= 3.01f) }
     }
 }
 

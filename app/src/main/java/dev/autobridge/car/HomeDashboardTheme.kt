@@ -204,6 +204,10 @@ internal object HomeDashboardTheme {
         /** An icon of the feature row, and the least it is however far the column scales down. */
         const val BESIDE_TILE = 72f
         const val BESIDE_TILE_MIN = 60f
+        const val BESIDE_LABEL = 15f
+        /** A smaller name than this is not read at a glance. */
+        const val BESIDE_LABEL_MIN = 12f
+        const val BESIDE_LABEL_GAP = 4f
         /** What the host's two buttons take of the band above the column. */
         const val BESIDE_HOST_BUTTONS = 176f
 

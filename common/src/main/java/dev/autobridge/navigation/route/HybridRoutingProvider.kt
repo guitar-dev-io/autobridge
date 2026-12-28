@@ -22,6 +22,11 @@ class HybridRoutingProvider(
     override val name = online.name
     override val destinationHost: String? = if (mode == RoutingMode.OFFLINE_ONLY) null else online.destinationHost
 
+    /** Asks what calculated the route, so its own line is what is looked up, and nobody else hears of it. */
+    override suspend fun speedLimits(points: List<GeoPoint>, profile: RouteProfile, source: RouteSource): IntArray? =
+        if (source == RouteSource.OFFLINE) offline?.speedLimits(points, profile, source)
+        else if (mode == RoutingMode.OFFLINE_ONLY) null else online.speedLimits(points, profile, source)
+
     override suspend fun route(request: RouteRequest): List<Route> {
         if (mode == RoutingMode.ONLINE_ONLY) return online.route(request)
         val local = offline ?: if (mode == RoutingMode.OFFLINE_ONLY) throw RoutingException(RoutingError.NO_OFFLINE_DATA) else return online.route(request)

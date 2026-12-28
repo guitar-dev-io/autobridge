@@ -8,8 +8,10 @@ import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.util.Log
 import dev.autobridge.BuildConfig
+import kotlinx.coroutines.Dispatchers
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.navigation.NavMap
+import dev.autobridge.navigation.NavSettings
 import dev.autobridge.navigation.Navigation
 import dev.autobridge.navigation.offline.OfflineRegions
 import kotlinx.coroutines.Job
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** The app side of native navigation: the one session, its server clients and its side effects. */
@@ -70,7 +73,9 @@ object NativeNavigation {
             texts = texts,
             options = {
                 val c = RouteSettings.current()
-                RouteOptions(c.avoidTolls, c.avoidHighways, c.autoReroute, c.profile)
+                RouteOptions(c.avoidTolls, c.avoidHighways, c.autoReroute, c.profile,
+                    // Only asked for where a screen would show them.
+                    speedLimits = NavSettings.current().showSpeed)
             },
             clock = SystemClock::elapsedRealtime,
             matcher = { OfflineRegions.router }
@@ -122,6 +127,7 @@ object NativeNavigation {
         if (!wanted) {
             simulation?.cancel()
             simulation = null
+            LocationFeed.simulate(null)
             return
         }
         if (simulation != null) return
@@ -132,12 +138,23 @@ object NativeNavigation {
                 val route = session.state.value.route ?: break
                 if (route !== followed) {
                     followed = route
-                    drive = RouteSimulator(route)
+                    drive = RouteSimulator(route, testSpeed())
                 }
-                drive?.next(SystemClock.elapsedRealtime())?.let(session::onLocation)
+                drive?.next(SystemClock.elapsedRealtime())?.let {
+                    LocationFeed.simulate(it)
+                    session.onLocation(it)
+                }
                 delay(1_000L)
             }
         }
+    }
+
+    /** For trying the map at speed: `adb shell setprop debug.autobridge.drive_kmh 120`, debug builds only. */
+    private suspend fun testSpeed(): Double? = if (!BuildConfig.DEBUG) null else withContext(Dispatchers.IO) {
+        runCatching {
+            ProcessBuilder("getprop", "debug.autobridge.drive_kmh").start().inputStream.bufferedReader().use { it.readText() }
+                .trim().toDoubleOrNull()?.takeIf { it in 10.0..200.0 }?.div(3.6)
+        }.getOrNull()
     }
 
     /** Keeps the destination of a running trip, so it can be offered again after a restart. */
@@ -166,6 +183,8 @@ object NativeNavigation {
         _interrupted.value = null
         TripMemory.clear(app)
     }
+
+    val suggester by lazy { PlaceSuggester(http) }
 
     fun search(): NominatimGeocoder {
         val endpoint = RouteSettings.current().geocoder

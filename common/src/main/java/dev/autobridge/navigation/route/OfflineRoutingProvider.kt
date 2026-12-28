@@ -44,6 +44,20 @@ class OfflineRoutingProvider(private val engine: OfflineEngine, private val time
         return ValhallaJson.routes(answer).map { it.copy(source = RouteSource.OFFLINE) }
     }
 
+    override suspend fun speedLimits(points: List<GeoPoint>, profile: RouteProfile, source: RouteSource): IntArray? {
+        if (points.size < 2 || engine.coverage(listOf(points.first(), points.last())) != Coverage.FULL) return null
+        return try {
+            val answer = withTimeout(timeoutMs) {
+                engine.trace(listOf(points.first(), points.last()), ValhallaJson.limitsRequest(points, profile))
+            }
+            ValhallaJson.limits(answer, points.size)
+        } catch (error: TimeoutCancellationException) {
+            null
+        } catch (error: RoutingException) {
+            null
+        }
+    }
+
     override suspend fun match(trace: List<LocationFix>, profile: RouteProfile): LocationFix? {
         val last = trace.lastOrNull() ?: return null
         if (trace.size < 2 || engine.coverage(trace.map { it.point }) != Coverage.FULL) return null

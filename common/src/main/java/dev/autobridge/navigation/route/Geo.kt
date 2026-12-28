@@ -46,6 +46,30 @@ object Geo {
         return GeoPoint(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t) to t
     }
 
+    fun encodePolyline(points: List<GeoPoint>, precision: Int = 6): String {
+        val factor = Math.pow(10.0, precision.toDouble())
+        val out = StringBuilder()
+        fun value(v: Long) {
+            var u = if (v < 0) (v shl 1).inv() else v shl 1
+            while (u >= 0x20) {
+                out.append(((0x20L or (u and 0x1f)) + 63).toInt().toChar())
+                u = u shr 5
+            }
+            out.append((u + 63).toInt().toChar())
+        }
+        var lastLat = 0L
+        var lastLon = 0L
+        for (point in points) {
+            val lat = Math.round(point.lat * factor)
+            val lon = Math.round(point.lon * factor)
+            value(lat - lastLat)
+            value(lon - lastLon)
+            lastLat = lat
+            lastLon = lon
+        }
+        return out.toString()
+    }
+
     /** Decodes an encoded polyline; Valhalla uses six decimal digits. */
     fun decodePolyline(encoded: String, precision: Int = 6): List<GeoPoint> {
         val factor = Math.pow(10.0, precision.toDouble())

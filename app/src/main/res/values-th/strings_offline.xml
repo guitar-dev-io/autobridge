@@ -8,8 +8,6 @@
     <string name="offline_on_phone">ในเครื่องนี้</string>
     <string name="offline_available">ดาวน์โหลดได้</string>
     <string name="offline_search">ค้นหาจังหวัดหรือประเทศ</string>
-    <string name="offline_no_server">ยังไม่ได้ตั้งเซิร์ฟเวอร์แผนที่ออฟไลน์</string>
-    <string name="offline_no_server_caption">ใส่ที่อยู่ของไฟล์ catalog.json ด้านล่าง</string>
     <string name="offline_loading">กำลังโหลดรายการ…</string>
     <string name="offline_catalog_failed">อัปเดตรายการไม่สำเร็จ</string>
     <string name="offline_catalog_failed_caption">แผนที่ที่ดาวน์โหลดแล้วยังใช้ได้</string>

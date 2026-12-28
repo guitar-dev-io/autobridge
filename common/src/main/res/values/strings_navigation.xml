@@ -8,6 +8,7 @@
     <string name="nav_status_permission">Allow Notification access on the phone</string>
     <string name="nav_status_unavailable">Google Maps is not available</string>
     <string name="nav_status_stale">No recent update. Check the navigation app.</string>
+    <string name="nav_status_no_gps">Waiting for GPS</string>
     <string name="nav_eta">ETA %1$s</string>
     <string name="nav_roundabout_exit">Exit %1$d</string>
     <string name="nav_unit_m">m</string>

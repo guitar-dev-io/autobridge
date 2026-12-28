@@ -55,7 +55,7 @@ interface NavTexts {
 
 /** Options that may change between requests. */
 data class RouteOptions(val avoidTolls: Boolean = false, val avoidHighways: Boolean = false, val autoReroute: Boolean = true,
-    val profile: RouteProfile = RouteProfile.CAR)
+    val profile: RouteProfile = RouteProfile.CAR, val speedLimits: Boolean = false)
 
 /**
  * The one native navigation session: every surface reads [state] and [guidance]. Call it from the
@@ -81,6 +81,10 @@ class NavigationSession(
     private var tracker: RouteProgressTracker? = null
     private val reroute = RerouteManager()
     private var request: Job? = null
+    private var limits: SpeedLimits? = null
+    private var limitsRequest: Job? = null
+    private var limitsRetryMs = 0L
+    private var limitsFailures = 0
     private var lastFixMs: Long? = null
     private var lastFix: LocationFix? = null
     private val trace = ArrayDeque<LocationFix>()
@@ -129,6 +133,7 @@ class NavigationSession(
         request?.cancel()
         request = null
         tracker = null
+        forgetLimits()
         lastFixMs = null
         trace.clear()
         set(SessionState())
@@ -152,9 +157,50 @@ class NavigationSession(
         if (now.rerouting && !progress.offRoute) request?.cancel()
         set(now.copy(progress = progress, gpsLost = false, rerouting = stillRerouting,
             error = if (progress.offRoute) now.error else null))
+        now.route?.takeIf { !progress.offRoute && options().speedLimits }?.let { askLimits(it, progress.segment) }
         if (progress.offRoute && options().autoReroute && request?.isActive != true && reroute.mayRequest(fix.timeMs, now.route?.source == RouteSource.OFFLINE)) {
             recalculate(fix)
         }
+    }
+
+    /** Keeps the posted limits known a good way ahead, one stretch at a time. */
+    private fun askLimits(route: Route, segment: Int) {
+        val known = limits?.takeIf { it.route === route } ?: run {
+            forgetLimits()
+            SpeedLimits.none(route).also { limits = it }
+        }
+        val from = known.knownUntil
+        if (from >= route.points.size - 1 || limitsRequest?.isActive == true) return
+        if (from > 0 && route.cumulativeM[from] - route.cumulativeM[segment] > LIMITS_AHEAD_M) return
+        if (limitsFailures >= LIMITS_TRIES || clock() < limitsRetryMs) return
+        limitsRequest = scope.launch {
+            val stretch = route.points.subList(from, SpeedLimits.stretchEnd(route, from) + 1)
+            val found = try {
+                provider().speedLimits(stretch, options().profile, route.source)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                null
+            }
+            if (limits !== known) return@launch
+            if (found == null) {
+                // Guidance does without; a few more tries, then no more for this route.
+                limitsFailures++
+                limitsRetryMs = clock() + LIMITS_RETRY_MS
+            } else {
+                limitsFailures = 0
+                limits = known.plus(found)
+                set(_state.value)
+            }
+        }
+    }
+
+    private fun forgetLimits() {
+        limitsRequest?.cancel()
+        limitsRequest = null
+        limits = null
+        limitsRetryMs = 0L
+        limitsFailures = 0
     }
 
     /** Drops guidance that has not been confirmed by a position for too long. */
@@ -207,7 +253,7 @@ class NavigationSession(
         if (state.phase == SessionPhase.ARRIVED) {
             return NavState(NavStatus.ARRIVED, NavInfo(NavProviderId.VALHALLA, maneuver = Maneuver.DESTINATION, arrived = true), at)
         }
-        if (state.gpsLost) return NavState(NavStatus.STALE, null, at)
+        if (state.gpsLost) return NavState(NavStatus.NO_GPS, null, at)
         if (state.rerouting) return NavState(NavStatus.REROUTING, NavInfo(NavProviderId.VALHALLA, rerouting = true), at)
         val progress = state.progress ?: return NavState(NavStatus.WAITING, null, at)
         // Off the route with no new one yet: the old turns would be wrong.
@@ -225,7 +271,9 @@ class NavigationSession(
             remainingDurationSec = progress.remainingSec.toLong(),
             remainingDurationText = texts.duration(progress.remainingSec),
             etaText = texts.arrivalTime(progress.remainingSec),
-            roundaboutExit = next?.roundaboutExit
+            roundaboutExit = next?.roundaboutExit,
+            lanes = next?.lanes?.takeIf { MapCamera.showsLanes(progress, lastFix?.speedMps ?: 0f) }.orEmpty(),
+            speedLimitKmh = limits?.takeIf { it.route === state.route }?.at(progress.segment)
         )
         return NavState(NavStatus.ACTIVE, info, at)
     }
@@ -233,6 +281,9 @@ class NavigationSession(
     companion object {
         const val GPS_LOST_MS = 10_000L
         private const val TRACE_FIXES = 10
+        private const val LIMITS_AHEAD_M = 5_000.0
+        private const val LIMITS_RETRY_MS = 30_000L
+        private const val LIMITS_TRIES = 3
 
         /** Steps a driver reads calmly, and fewer redraws: 10 m near, coarser far away. */
         fun rounded(meters: Double): Double {

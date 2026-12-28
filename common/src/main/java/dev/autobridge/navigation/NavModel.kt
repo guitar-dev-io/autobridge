@@ -24,7 +24,9 @@ enum class NavStatus {
     PERMISSION_REQUIRED,
     PROVIDER_UNAVAILABLE,
     /** No update for too long: the old guidance is dropped. */
-    STALE
+    STALE,
+    /** AutoBridge's own trip without a position: nothing to do but wait. */
+    NO_GPS
 }
 
 enum class Maneuver {
@@ -41,6 +43,9 @@ class NavIcon(val fingerprint: Long, val payload: Any) {
     override fun hashCode() = fingerprint.hashCode()
 }
 
+/** One lane before a turn: where its arrows point, and which of them the route takes, if any. */
+data class NavLane(val directions: List<Maneuver>, val recommended: Maneuver? = null)
+
 data class NavInfo(
     val provider: NavProviderId,
     val instruction: String? = null,
@@ -54,6 +59,10 @@ data class NavInfo(
     val etaText: String? = null,
     val roundaboutExit: Int? = null,
     val icon: NavIcon? = null,
+    /** Left to right, only while the turn they belong to is near. Empty when the map does not say. */
+    val lanes: List<NavLane> = emptyList(),
+    /** The posted limit where the vehicle is; null where the map does not say. */
+    val speedLimitKmh: Int? = null,
     val rerouting: Boolean = false,
     val arrived: Boolean = false
 ) {
@@ -73,5 +82,5 @@ data class NavState(
     /** A trip is on screen or just finished: what makes the home dashboard give the widget room. */
     val showsTrip: Boolean
         get() = status == NavStatus.ACTIVE || status == NavStatus.REROUTING ||
-            status == NavStatus.ARRIVED || status == NavStatus.STALE
+            status == NavStatus.ARRIVED || status == NavStatus.STALE || status == NavStatus.NO_GPS
 }

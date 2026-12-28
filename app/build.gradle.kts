@@ -378,7 +378,7 @@ dependencies {
     // On-device QR for the support card and the car support screen.
     implementation("com.google.zxing:core:3.5.3")
     // The map for native navigation: OpenStreetMap vector tiles, BSD-2-Clause.
-    implementation("org.maplibre.gl:android-sdk:13.8.1")
+    implementation("org.maplibre.gl:android-sdk-opengl:13.8.1")
     testImplementation("org.json:json:20250517")
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")

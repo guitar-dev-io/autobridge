@@ -3,6 +3,7 @@ package dev.autobridge.navigation
 import android.content.Context
 import androidx.car.app.CarContext
 import dev.autobridge.car.HomeDashboardLook
+import dev.autobridge.navigation.route.LocationFeed
 import dev.autobridge.speed.SpeedManager
 import dev.autobridge.ui.AppFonts
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +24,7 @@ object NavigationWidget {
         bold = AppFonts.bold() ?: android.graphics.Typeface.DEFAULT_BOLD
     )
 
-    fun speedKmh(): Float? = SpeedManager.speed.value.takeIf { it.valid }?.kmh
+    fun speedKmh(): Float? = LocationFeed.simulated?.speedMps?.times(3.6f) ?: SpeedManager.speed.value.takeIf { it.valid }?.kmh
 
     private fun speedFeed(carContext: CarContext) = object : NavSpeed.Feed {
         private val subscription = SpeedManager.acquire(carContext)

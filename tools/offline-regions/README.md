@@ -28,8 +28,16 @@ Planetiler downloads the world's coastlines once (about 1 GB) into `work/data`.
 
 ## Publish
 
-Upload the zips first and `catalog.json` last, then enter its address in the app under
-**Region server**. To try it on your own network: `python3 -m http.server 8080 -d public` and
+The app's own files are in the GitHub release `offline-maps`, a fixed tag marked as a pre-release so
+the app's update check never takes it for a version. To renew them:
+
+```bash
+gh release upload offline-maps public/*.zip
+gh release upload offline-maps public/catalog.json --clobber
+```
+
+On any other host, upload the zips first and `catalog.json` last, then enter its address in the app
+under **Region server**; leaving that empty goes back to the release. To try it on your own network: `python3 -m http.server 8080 -d public` and
 `http://<computer-ip>:8080/catalog.json` (Python's server has no `Range`, so pausing starts over).
 
 File names carry the date of the extract, so an update never replaces a file somebody is

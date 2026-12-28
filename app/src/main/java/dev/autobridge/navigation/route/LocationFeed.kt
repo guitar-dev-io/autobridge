@@ -28,6 +28,13 @@ object LocationFeed {
 
     private val chooser = FixChooser()
     private var holders = 0
+
+    /** The last position the phone gave, kept while a simulated one is shown. */
+    private var measured: LocationFix? = null
+
+    /** The position of a simulated drive, shown in place of the phone's own; null when there is none. */
+    var simulated: LocationFix? = null
+        private set
     private var listener: LocationListener? = null
 
     fun permitted(context: Context) =
@@ -37,6 +44,13 @@ object LocationFeed {
     fun enabled(context: Context): Boolean {
         val manager = context.applicationContext.getSystemService(LocationManager::class.java) ?: return true
         return runCatching { LocationManagerCompat.isLocationEnabled(manager) }.getOrDefault(true)
+    }
+
+    /** Every map and widget then moves as it would on the road. Null gives the phone's position back. */
+    fun simulate(fix: LocationFix?) {
+        if (fix == null && simulated == null) return
+        simulated = fix
+        _fix.value = fix ?: measured
     }
 
     /** Every call must be paired with a [release]. */
@@ -57,7 +71,8 @@ object LocationFeed {
         listener?.let { runCatching { manager.removeUpdates(it) } }
         listener = null
         // An old position must not be mistaken for the current one later.
-        _fix.value = null
+        measured = null
+        _fix.value = simulated
         chooser.reset()
     }
 
@@ -68,7 +83,9 @@ object LocationFeed {
         val next = object : LocationListener {
             override fun onLocationChanged(location: Location) {
                 val next = fixOf(location)
-                if (chooser.accept(next)) _fix.value = next
+                if (!chooser.accept(next)) return
+                measured = next
+                if (simulated == null) _fix.value = next
             }
 
             @Deprecated("Deprecated in API 29, kept for older providers")

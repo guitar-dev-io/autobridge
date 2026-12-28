@@ -25,6 +25,8 @@ data class RouteConfig(
     val perspective: Boolean = true,
     val autoZoom: Boolean = true,
     val voice: Boolean = false,
+    /** Suggestions while typing, from [PlaceSuggester]. */
+    val suggest: Boolean = true,
     val saveRecent: Boolean = false,
     /** A map in Duo Screen's navigation panel. */
     val duoMap: Boolean = false,
@@ -37,7 +39,7 @@ data class RouteConfig(
     val routingMode: RoutingMode = RoutingMode.AUTO,
     val profile: RouteProfile = RouteProfile.CAR,
     /** The list of downloadable regions; empty until the user chooses a server, like [endpoint]. */
-    val catalogUrl: String = "",
+    val catalogUrl: String = DEFAULT_CATALOG,
     val wifiOnly: Boolean = true,
     /** Draw from a downloaded map where there is one. */
     val offlineMap: Boolean = true
@@ -45,6 +47,8 @@ data class RouteConfig(
     companion object {
         const val DEFAULT_GEOCODER = "https://nominatim.openstreetmap.org"
         const val DEFAULT_TILES = "https://tiles.openfreemap.org/planet"
+        /** One release that stays; its catalog.json is replaced when the regions are built anew. */
+        const val DEFAULT_CATALOG = "https://github.com/guitar-dev-io/autobridge/releases/download/offline-maps/catalog.json"
         const val DEFAULT_GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf"
 
         /** The FOSSGIS public server: for trying out, under its fair-use limits, never a default. */
@@ -77,13 +81,15 @@ object RouteSettings {
             autoZoom = p.getBoolean("auto_zoom", d.autoZoom),
             voice = p.getBoolean("voice", d.voice),
             saveRecent = p.getBoolean("save_recent", d.saveRecent),
+            suggest = p.getBoolean("suggest", d.suggest),
             duoMap = p.getBoolean("duo_map", d.duoMap),
             floatingMap = p.getBoolean("floating_map", d.floatingMap),
             dashboardMap = p.getBoolean("dashboard_map", d.dashboardMap),
             mapHome = p.getBoolean("map_home", d.mapHome),
             routingMode = RoutingMode.entries.firstOrNull { it.name == p.getString("routing_mode", null) } ?: d.routingMode,
             profile = RouteProfile.entries.firstOrNull { it.name == p.getString("profile", null) } ?: d.profile,
-            catalogUrl = p.getString("offline_catalog", null) ?: d.catalogUrl,
+            // Empty was what "not set" looked like before there was a default.
+            catalogUrl = p.getString("offline_catalog", null)?.ifEmpty { null } ?: d.catalogUrl,
             wifiOnly = p.getBoolean("offline_wifi_only", d.wifiOnly),
             offlineMap = p.getBoolean("offline_map", d.offlineMap)
         )
@@ -107,6 +113,7 @@ object RouteSettings {
             putBoolean("auto_zoom", next.autoZoom)
             putBoolean("voice", next.voice)
             putBoolean("save_recent", next.saveRecent)
+            putBoolean("suggest", next.suggest)
             putBoolean("duo_map", next.duoMap)
             putBoolean("floating_map", next.floatingMap)
             putBoolean("dashboard_map", next.dashboardMap)

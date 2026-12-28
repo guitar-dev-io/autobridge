@@ -31,6 +31,15 @@ object OfflineStatus {
         }
     }
 
+    /** Whether [here] says something the user may want to act on or wait for. */
+    fun needsAttention(point: GeoPoint?): Boolean {
+        val state = OfflineRegions.state.value
+        if (state.busy != null) return true
+        if (RouteSettings.current().routingMode == RoutingMode.ONLINE_ONLY || point == null) return false
+        return if (OfflineRegions.coverage(point) != Coverage.NONE) state.updates.isNotEmpty()
+        else state.installed.any { it.kind == PackageKind.ROUTING } || !OfflineRegions.online
+    }
+
     /** Where [route] came from. Nothing in a build that only has the server. */
     fun source(context: Context, route: Route): String? = when {
         !BuildConfig.OFFLINE_ROUTING -> null

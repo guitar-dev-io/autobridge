@@ -82,9 +82,9 @@ class RegionStore(root: File) {
     fun coverageNow(point: GeoPoint): Coverage =
         graphs.orEmpty().maxOfOrNull { it.coverage(listOf(point)) } ?: Coverage.NONE
 
-    /** From memory only, like [coverageNow]. The smallest one: a province is a finer choice than its country. */
+    /** From memory only, like [coverageNow]. The one that reaches furthest: a map that changes on the way is drawn anew. */
     fun mapFor(point: GeoPoint): InstalledMap? =
-        installedMaps.orEmpty().filter { point in it.bounds }.minByOrNull { it.bounds.area }
+        installedMaps.orEmpty().filter { point in it.bounds }.maxByOrNull { it.bounds.area }
 
     /** Reads the disk again. A path already handed out stays valid until its files are deleted. */
     fun reload() {

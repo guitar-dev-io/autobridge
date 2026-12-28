@@ -4,6 +4,7 @@ import dev.autobridge.bridge.BridgeSource
 import dev.autobridge.bridge.BridgeStore
 import dev.autobridge.bridge.EngineKind
 import dev.autobridge.navigation.route.MapPanelFeed
+import dev.autobridge.navigation.route.MapScene
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -132,8 +133,12 @@ class MapHomeLayoutTest {
             val over = layout.overlay(density, scale)
             assertTrue(over.turn.left >= layout.map.left && over.turn.right <= layout.map.right)
             assertTrue("room for the trip card under the turn", over.bottom - over.turn.bottom > 80f * density)
-            // The round speed badge is 72 dp and sits a pad in from the right.
-            assertTrue(layout.map.left + over.tripWidth < layout.map.right - 90f * density)
+            for (button in listOf(over.tilt, over.whole)) {
+                assertTrue(button.width >= 60f * density && button.height >= 60f * density)
+                assertTrue(button.right <= layout.map.right && button.bottom < layout.map.bottom)
+                assertTrue("buttons clear of the turn card", button.left >= over.turn.right || button.top >= over.turn.bottom)
+            }
+            assertTrue(over.tilt.bottom < over.whole.top)
         }
     }
 
@@ -152,9 +157,21 @@ class MapHomeLayoutTest {
 
     @Test
     fun `the large map widens with speed unless told not to`() {
-        assertEquals(16.0, MapPanelFeed.zoomFor(5f, true), 0.0)
-        assertEquals(15.0, MapPanelFeed.zoomFor(15f, true), 0.0)
-        assertEquals(14.0, MapPanelFeed.zoomFor(30f, true), 0.0)
-        assertEquals(16.0, MapPanelFeed.zoomFor(30f, false), 0.0)
+        fun at(speed: Float, auto: Boolean = true) = MapPanelFeed.zoomFor(MapScene.DRIVING, speed, 2_000.0, auto)
+        assertEquals(16.0, at(5f), 0.0)
+        assertTrue(at(15f) in 15.0..15.5)
+        assertEquals(14.25, at(30f), 0.0)
+        assertEquals(16.0, at(30f, auto = false), 0.0)
+        assertEquals(17.0, MapPanelFeed.zoomFor(MapScene.JUNCTION, 10f, 60.0, true), 0.0)
+    }
+
+    @Test
+    fun `icons are named only when every name is whole`() {
+        val box = MapHomeLayout.of(MenuBox(0f, 0f, 1184f, 640f), 1f)!!.home
+        val named = column(box, labels = List(8) { "TV" })
+        val plain = column(box, labels = List(8) { "A very long name for a card" })
+        assertTrue(named.besideLabels)
+        assertTrue(!plain.besideLabels)
+        assertTrue("the icon makes room for its name", named.chipSize < plain.chipSize)
     }
 }

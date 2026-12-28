@@ -208,7 +208,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
                 index == state.focused -> HomeMenuCard.State.FOCUSED
                 else -> HomeMenuCard.State.NORMAL
             }
-            card.draw(canvas, bounds, menuItem, menuItem.title(context), layout, cardState)
+            card.draw(canvas, bounds, menuItem, if (layout.besideLabels) menuItem.shortTitle(context) else menuItem.title(context), layout, cardState)
         }
 
         layout.moreCard?.let { box ->

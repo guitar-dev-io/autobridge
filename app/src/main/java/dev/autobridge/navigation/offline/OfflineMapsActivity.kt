@@ -109,20 +109,19 @@ class OfflineMapsActivity : Activity() {
         val shown = regions.filter { region -> filter.isEmpty() || region.names.values.any { it.contains(filter, ignoreCase = true) } }
         fun touched(region: OfflineRegion) = state.installed.any { it.regionId == region.id } || region.packages.any { it.key in state.work }
         val mine = shown.filter(::touched)
-        // Installed from a list that no longer has them: still there, and still deletable.
-        val orphans = state.installed.filter { have -> regions.none { it.id == have.regionId } }
+        // Installed from a list that no longer has them, or not that part of them: still there, and still deletable.
+        val orphans = state.installed.filter { have -> regions.none { it.id == have.regionId && it.find(have.kind) != null } }
         if (mine.isNotEmpty() || orphans.isNotEmpty()) add(SettingsUi.group(this, getString(R.string.offline_on_phone),
             mine.map { row(it, state, language) } + orphans.map { have ->
-                SettingsUi.captionRow(this, have.regionId, "${kind(have.kind)} · ${size(have.bytes)}").apply {
-                    setOnClickListener { confirmDelete(have.regionId, have.regionId, have.kind) }
+                val name = regions.firstOrNull { it.id == have.regionId }?.name(language) ?: have.regionId
+                SettingsUi.captionRow(this, name, "${kind(have.kind)} · ${size(have.bytes)}").apply {
+                    setOnClickListener { confirmDelete(name, have.regionId, have.kind) }
                 }
             }))
         shown.filterNot(::touched).groupBy { it.group }.forEach { (group, list) ->
             add(SettingsUi.group(this, group.ifEmpty { getString(R.string.offline_available) }, list.map { row(it, state, language) }))
         }
         when {
-            config.catalogUrl.isEmpty() -> add(SettingsUi.card(this, listOf(
-                SettingsUi.captionRow(this, getString(R.string.offline_no_server), getString(R.string.offline_no_server_caption)))))
             state.loading && regions.isEmpty() -> add(SettingsUi.card(this, listOf(
                 SettingsUi.captionRow(this, getString(R.string.offline_loading), ""))))
             state.catalogFailed -> add(SettingsUi.card(this, listOf(
@@ -247,7 +246,7 @@ class OfflineMapsActivity : Activity() {
                 if (url.isNotEmpty() && ValhallaRoutingProvider.hostOf(url) == null) {
                     Toast.makeText(this, R.string.route_endpoint_invalid, Toast.LENGTH_LONG).show()
                 } else {
-                    change { it.copy(catalogUrl = url) }
+                    change { it.copy(catalogUrl = url.ifEmpty { RouteConfig.DEFAULT_CATALOG }) }
                     refresh()
                 }
             }

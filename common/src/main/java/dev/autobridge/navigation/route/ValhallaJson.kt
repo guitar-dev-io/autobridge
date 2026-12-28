@@ -1,6 +1,7 @@
 package dev.autobridge.navigation.route
 
 import dev.autobridge.navigation.Maneuver
+import dev.autobridge.navigation.NavLane
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -32,6 +33,7 @@ object ValhallaJson {
             .put("costing_options", JSONObject().put(costing, options))
             .put("units", "kilometers")
             .put("directions_type", "maneuvers")
+            .put("turn_lanes", true)
         if (request.waypoints.isEmpty() && request.alternatives > 0) json.put("alternates", request.alternatives)
         return json.toString()
     }
@@ -73,11 +75,12 @@ object ValhallaJson {
                 maneuvers += RouteManeuver(
                     kind = maneuver(type),
                     beginIndex = (offset + m.getInt("begin_shape_index")).coerceIn(0, points.size - 1),
-                    street = m.optJSONArray("street_names")?.optString(0)?.takeIf { it.isNotBlank() },
+                    street = street(m.optJSONArray("street_names")),
                     roundaboutExit = m.optInt("roundabout_exit_count", 0).takeIf { it > 0 },
                     isArrival = type in 4..6,
                     durationSec = m.optDouble("time", 0.0),
-                    distanceM = m.optDouble("length", 0.0) * 1000
+                    distanceM = m.optDouble("length", 0.0) * 1000,
+                    lanes = lanes(m.optJSONArray("lanes"))
                 )
             }
         }
@@ -85,6 +88,60 @@ object ValhallaJson {
         val summary = trip.getJSONObject("summary")
         return Route(points, maneuvers, summary.getDouble("length") * 1000, summary.getDouble("time"), hasToll)
     }
+
+    /** A `trace_attributes` request for the posted limits along [points], which came from a route. */
+    fun limitsRequest(points: List<GeoPoint>, profile: RouteProfile): String = JSONObject()
+        .put("encoded_polyline", Geo.encodePolyline(points))
+        .put("costing", profile.costing)
+        .put("shape_match", "walk_or_snap")
+        .put("units", "kilometers")
+        .put("filters", JSONObject().put("action", "include").put("attributes",
+            JSONArray(listOf("edge.speed_limit", "edge.begin_shape_index", "edge.end_shape_index"))))
+        .toString()
+
+    /** One limit per segment, 0 where not known; null when the answer is about another shape than the [count] points sent. */
+    fun limits(body: String, count: Int): IntArray? = try {
+        val edges = JSONObject(body).getJSONArray("edges")
+        if (edges.length() == 0 || edges.getJSONObject(edges.length() - 1).getInt("end_shape_index") != count - 1) null
+        else IntArray(count - 1).also { out ->
+            for (i in 0 until edges.length()) {
+                val edge = edges.getJSONObject(i)
+                // "unlimited" is a word there, and reads as not known here.
+                val limit = edge.optInt("speed_limit", 0).takeIf { it in 5..200 } ?: 0
+                for (s in edge.getInt("begin_shape_index").coerceAtLeast(0) until edge.getInt("end_shape_index").coerceAtMost(count - 1)) out[s] = limit
+            }
+        }
+    } catch (error: JSONException) {
+        null
+    }
+
+    /** The first name that is one: a highway may list its number first, and "3" alone says little on a turn card. */
+    private fun street(json: JSONArray?): String? {
+        val names = (0 until (json?.length() ?: 0)).map { json!!.optString(it) }.filter { it.isNotBlank() }
+        return names.firstOrNull { !ROAD_NUMBER.matches(it) } ?: names.firstOrNull()
+    }
+
+    /** "3", "34", "AH2", "E 30", "3344/1". */
+    private val ROAD_NUMBER = Regex("[A-Za-z]{0,3}[ .-]?\\d+([/-]\\d+)?")
+
+    private fun lanes(json: JSONArray?): List<NavLane> {
+        if (json == null) return emptyList()
+        val lanes = (0 until json.length()).map { i ->
+            val lane = json.getJSONObject(i)
+            NavLane(directions(lane.optInt("directions")), directions(lane.optInt("active")).firstOrNull())
+        }
+        // Without an arrow anywhere, or with none that fits the turn, there is no advice in it.
+        return lanes.takeIf { all -> all.any { it.recommended != null } }.orEmpty()
+    }
+
+    /** Valhalla's turn lane bits, left to right. */
+    private fun directions(mask: Int): List<Maneuver> = LANE_BITS.filter { mask and it.first != 0 }.map { it.second }
+
+    private val LANE_BITS = listOf(
+        256 to Maneuver.UTURN, 4 to Maneuver.SHARP_LEFT, 8 to Maneuver.TURN_LEFT, 16 to Maneuver.SLIGHT_LEFT,
+        512 to Maneuver.KEEP_LEFT, 2 to Maneuver.STRAIGHT, 1024 to Maneuver.KEEP_RIGHT,
+        32 to Maneuver.SLIGHT_RIGHT, 64 to Maneuver.TURN_RIGHT, 128 to Maneuver.SHARP_RIGHT
+    )
 
     /** Valhalla's maneuver type numbers in the app's terms. */
     fun maneuver(type: Int): Maneuver = when (type) {

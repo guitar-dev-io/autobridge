@@ -9,20 +9,20 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.view.View
 import dev.autobridge.car.HomeDashboardLook
+import dev.autobridge.car.MapHomePane
+import dev.autobridge.car.MenuBox
 import dev.autobridge.navigation.NavRect
 import dev.autobridge.navigation.NavSettings
-import dev.autobridge.navigation.NavVariant
-import dev.autobridge.navigation.NavWidgetRenderer
 import dev.autobridge.navigation.Navigation
 import dev.autobridge.navigation.NavigationWidget
 
 /**
- * What is drawn over the map: the same guidance card the other car screens use, a status line and
+ * What is drawn over the map: the same small cards the map home uses, a status line and
  * the map data attribution. It only paints; the template's buttons take the touches.
  */
 @SuppressLint("ViewConstructor")
 class MapOverlayView(context: Context) : View(context) {
-    private val renderer = NavWidgetRenderer(context)
+    private val cards = MapHomePane(context)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG)
 
@@ -34,10 +34,6 @@ class MapOverlayView(context: Context) : View(context) {
     var status: String? = null
         set(value) { if (field != value) { field = value; invalidate() } }
 
-    /** "Then: turn left", under the guidance card; null when there is no turn after the next. */
-    var then: String? = null
-        set(value) { if (field != value) { field = value; invalidate() } }
-
     /**
      * Where a started route goes and how long it is, while there is no GPS to guide by. Shown small
      * in place of the guidance card, which would be a large box with nothing to say.
@@ -45,55 +41,30 @@ class MapOverlayView(context: Context) : View(context) {
     var waiting: Pair<String, String>? = null
         set(value) { if (field != value) { field = value; invalidate() } }
 
-    /** Width of the guidance card for a view this wide; zero while there is no trip to show. */
-    fun cardWidth(viewWidth: Int): Int =
-        if (waiting != null) 0
-        else if (Navigation.widgetsOn(NavSettings.current()) && Navigation.state.value.showsTrip) (viewWidth * cardShare(viewWidth)).toInt()
+    /** How far the vehicle is kept from the left, so that the cards do not lie on the road ahead; zero with no trip. */
+    fun aside(viewWidth: Int): Int =
+        if (waiting == null && Navigation.widgetsOn(NavSettings.current()) && Navigation.state.value.showsTrip) (viewWidth * ASIDE).toInt()
         else 0
-
-    /** A narrow screen gives the card more of itself, an ultrawide one less, so the text stays readable. */
-    private fun cardShare(viewWidth: Int): Float {
-        val density = resources.displayMetrics.density
-        return when {
-            height > 0 && viewWidth > height * 2.2f -> 0.26f
-            viewWidth / density < 900 -> 0.40f
-            else -> CARD_SHARE
-        }
-    }
 
     override fun onDraw(canvas: Canvas) {
         val look = HomeDashboardLook.current()
         val palette = look.palette
         val density = resources.displayMetrics.density
         val area = safeArea ?: NavRect(0, 0, width, height)
-        val card = cardWidth(width)
-        val following = then?.takeIf { card > 0 }
-        val chip = if (following != null) (44 * density * look.textScale).toInt() else 0
-        if (card > 0) {
-            renderer.draw(canvas, NavRect(area.left, area.top, card, area.height - chip), Navigation.state.value,
-                NavSettings.current(), NavigationWidget.theme(look), density, NavVariant.COCKPIT, NavigationWidget.speedKmh())
-        }
-        if (following != null) {
-            fill.color = palette.background
-            canvas.drawRect(area.left.toFloat(), (area.bottom - chip).toFloat(), (area.left + card).toFloat(), area.bottom.toFloat(), fill)
-            fill.color = palette.cardFill
-            val box = RectF(area.left + 6 * density, area.bottom - chip.toFloat(), area.left + card - 6 * density, area.bottom - 6 * density)
-            canvas.drawRoundRect(box, 12 * density, 12 * density, fill)
-            text.typeface = NavigationWidget.theme(look).regular
-            text.textSize = 16f * density * look.textScale
-            text.color = palette.textSecondary
-            val shown = TextUtils.ellipsize(following, text, box.width() - 20 * density, TextUtils.TruncateAt.END).toString()
-            canvas.drawText(shown, box.left + 10 * density, box.centerY() - (text.ascent() + text.descent()) / 2, text)
+        if (waiting == null) {
+            cards.drawOver(canvas, MenuBox(area.left.toFloat(), area.top.toFloat(), area.right.toFloat(), area.bottom.toFloat()),
+                look, density * CARD_SCALE, status)
         }
         waiting?.let { (place, trip) -> drawWaiting(canvas, area, place, trip) }
         val pad = 6f * density
         text.typeface = NavigationWidget.theme(look).regular
-        status?.let { line ->
+        // With no cards the line has the bottom to itself.
+        status?.takeIf { waiting != null }?.let { line ->
             text.textSize = 16f * density * look.textScale
-            val room = area.width - card - 4 * pad
+            val room = area.width - 4 * pad
             val shown = TextUtils.ellipsize(line, text, room, TextUtils.TruncateAt.END).toString()
             val w = text.measureText(shown)
-            val left = area.left + card + (area.width - card - w) / 2f - pad
+            val left = area.left + (area.width - w) / 2f - pad
             val bottom = area.bottom - 30f * density
             fill.color = palette.cardFill
             canvas.drawRoundRect(RectF(left, bottom - text.textSize - 2 * pad, left + w + 2 * pad, bottom), pad * 2, pad * 2, fill)
@@ -135,6 +106,8 @@ class MapOverlayView(context: Context) : View(context) {
     }
 
     private companion object {
-        const val CARD_SHARE = 0.34f
+        const val ASIDE = 0.2f
+        /** Read from further away than the map home's, which has less room. */
+        const val CARD_SCALE = 1.15f
     }
 }

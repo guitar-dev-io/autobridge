@@ -81,7 +81,7 @@ class NavWidgetRenderer(private val context: Context) {
         if (speed != null) {
             val box = if (shape == Shape.TALL) RectF(inner.left, inner.top, inner.right, inner.top + inner.height() * 0.28f)
             else RectF(inner.left, inner.top, inner.left + inner.width() * if (shape == Shape.BAND) 0.2f else 0.3f, inner.bottom)
-            drawSpeed(canvas, box, speed, theme, density)
+            drawSpeed(canvas, box, speed, theme, density, limitText(speedKmh, state, config))
             line.color = p.hairline
             line.strokeWidth = density
             if (shape == Shape.TALL) {
@@ -120,6 +120,13 @@ class NavWidgetRenderer(private val context: Context) {
         val exit = info.roundaboutExit?.let { context.getString(R.string.nav_roundabout_exit, it) }
         val trip = tripTexts(info, config)
         val gap = 10f * d
+        if (info.lanes.isNotEmpty() && box.height() >= LANES_FROM * d) {
+            // Along the bottom, in every shape: the rest is laid out in what is above.
+            val strip = min(46f * d, box.height() * 0.24f)
+            drawLanes(canvas, RectF(box.left, box.bottom - strip, box.right, box.bottom), info.lanes, theme, d, centered = true)
+            drawGuidance(canvas, RectF(box.left, box.top, box.right, box.bottom - strip - gap), info.copy(lanes = emptyList()), config, theme, d)
+            return
+        }
         when (shapeOf(box)) {
             Shape.TALL -> {
                 val top = box.top + provider(canvas, box, info, theme, d)
@@ -202,6 +209,7 @@ class NavWidgetRenderer(private val context: Context) {
                 NavStatus.PERMISSION_REQUIRED -> R.string.nav_status_permission
                 NavStatus.PROVIDER_UNAVAILABLE -> R.string.nav_status_unavailable
                 NavStatus.STALE -> R.string.nav_status_stale
+                NavStatus.NO_GPS -> R.string.nav_status_no_gps
             }
         )
         val color = when (state.status) {
@@ -221,11 +229,73 @@ class NavWidgetRenderer(private val context: Context) {
         rows(canvas, box, lines.map { Row(it, size, color, false) }, theme, centered = true)
     }
 
-    private fun drawSpeed(canvas: Canvas, box: RectF, speed: Pair<String, String>, theme: NavWidgetTheme, d: Float) {
+    /** The posted limit and whether [speedKmh] is over it, or null while it is not known. */
+    private fun limitText(speedKmh: Float?, state: NavState, config: NavConfig): Pair<String, Boolean>? {
+        val limit = state.info?.speedLimitKmh?.takeIf { state.status == NavStatus.ACTIVE } ?: return null
+        return (speedTexts(limit.toFloat(), config)?.first ?: return null) to isOver(speedKmh, limit)
+    }
+
+    /** GPS speed wavers by a few km/h; that alone is not speeding. */
+    fun isOver(speedKmh: Float?, limitKmh: Int?): Boolean =
+        speedKmh != null && limitKmh != null && speedKmh > limitKmh + OVER_KMH
+
+    /** The road sign: red ring, white face, black figures, whatever the theme. */
+    fun drawLimit(canvas: Canvas, x: Float, y: Float, radius: Float, value: String, theme: NavWidgetTheme) {
+        fill.color = 0xFFFFFFFF.toInt()
+        canvas.drawCircle(x, y, radius, fill)
+        line.color = 0xFFD9202E.toInt()
+        line.strokeWidth = radius * 0.2f
+        canvas.drawCircle(x, y, radius * 0.88f, line)
+        prepare(theme, radius * 0.95f, 0xFF111111.toInt(), bold = true)
+        text.textSize *= min(1f, radius * 1.35f / text.measureText(value))
+        canvas.drawText(value, x - text.measureText(value) / 2f, y - (text.ascent() + text.descent()) / 2f, text)
+    }
+
+    /** One cell per lane, left to right, the ones to take filled in. */
+    fun drawLanes(canvas: Canvas, box: RectF, lanes: List<NavLane>, theme: NavWidgetTheme, d: Float, centered: Boolean = false) {
+        if (lanes.isEmpty() || box.width() <= 0f || box.height() <= 0f) return
+        val p = theme.palette
+        val gap = 4f * d
+        val cell = min(box.height() * 1.25f, (box.width() - gap * (lanes.size - 1)) / lanes.size)
+        val used = cell * lanes.size + gap * (lanes.size - 1)
+        var x = if (centered) box.centerX() - used / 2f else box.left
+        val round = min(8f * d, cell * 0.2f)
+        for (lane in lanes) {
+            val take = lane.recommended != null
+            fill.color = if (take) p.accent else p.raised
+            canvas.drawRoundRect(RectF(x, box.top, x + cell, box.bottom), round, round, fill)
+            // A lane to take shows the arrow to follow; another one, up to two of its own.
+            val arrows = lane.recommended?.let(::listOf) ?: lane.directions.take(2).ifEmpty { listOf(Maneuver.STRAIGHT) }
+            val size = min(box.height() * 0.74f, cell * 0.86f / arrows.size)
+            var left = x + (cell - size * arrows.size) / 2f
+            for (arrow in arrows) {
+                ManeuverArrow.draw(canvas, RectF(left, box.centerY() - size / 2f, left + size, box.centerY() + size / 2f), arrow,
+                    if (take) p.onAccent else p.textSecondary, line, fill, path)
+                left += size
+            }
+            x += cell + gap
+        }
+    }
+
+    private fun drawSpeed(
+        canvas: Canvas, whole: RectF, speed: Pair<String, String>, theme: NavWidgetTheme, d: Float,
+        limit: Pair<String, Boolean>?
+    ) {
+        val box = RectF(whole)
+        if (limit != null) {
+            val radius = min(34f * d, if (box.width() > box.height()) min(box.height() * 0.4f, box.width() * 0.2f) else min(box.width() * 0.36f, box.height() * 0.18f))
+            if (box.width() > box.height()) {
+                drawLimit(canvas, box.right - radius, box.centerY(), radius, limit.first, theme)
+                box.right -= 2 * radius + 6f * d
+            } else {
+                drawLimit(canvas, box.centerX(), box.bottom - radius, radius, limit.first, theme)
+                box.bottom -= 2 * radius + 6f * d
+            }
+        }
         val size = min(box.height() * 0.6f, box.width() * 0.5f)
         rows(
             canvas, box,
-            listOf(Row(speed.first, size, theme.palette.text, true), Row(speed.second, max(12f * d, size * 0.24f), theme.palette.textSecondary, false)),
+            listOf(Row(speed.first, size, if (limit?.second == true) theme.palette.danger else theme.palette.text, true), Row(speed.second, max(12f * d, size * 0.24f), theme.palette.textSecondary, false)),
             theme, centered = true
         )
     }
@@ -317,5 +387,8 @@ class NavWidgetRenderer(private val context: Context) {
     private companion object {
         const val LINE = 1.28f
         const val MIN_SHRINK = 0.7f
+        /** Below this the turn itself needs all the height, in dp. */
+        const val LANES_FROM = 120f
+        const val OVER_KMH = 3
     }
 }

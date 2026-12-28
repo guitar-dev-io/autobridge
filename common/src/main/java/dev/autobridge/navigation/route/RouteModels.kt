@@ -1,6 +1,7 @@
 package dev.autobridge.navigation.route
 
 import dev.autobridge.navigation.Maneuver
+import dev.autobridge.navigation.NavLane
 
 /** One instruction of a route. [beginIndex] is the point of [Route.points] where it happens. */
 data class RouteManeuver(
@@ -12,7 +13,9 @@ data class RouteManeuver(
     val isArrival: Boolean = false,
     /** Time from this maneuver to the next one, in seconds. */
     val durationSec: Double = 0.0,
-    val distanceM: Double = 0.0
+    val distanceM: Double = 0.0,
+    /** The lanes leading up to it, left to right; empty when the road data has none. */
+    val lanes: List<NavLane> = emptyList()
 )
 
 enum class RouteSource { ONLINE, OFFLINE }
@@ -75,6 +78,12 @@ interface RoutingProvider {
 
     /** The best route first. */
     suspend fun route(request: RouteRequest): List<Route>
+
+    /**
+     * The posted limit in km/h of each segment of [points], a stretch of a route this engine
+     * calculated; 0 where unknown. Null when it cannot say.
+     */
+    suspend fun speedLimits(points: List<GeoPoint>, profile: RouteProfile, source: RouteSource): IntArray? = null
 }
 
 /** Places a raw position on a road. */

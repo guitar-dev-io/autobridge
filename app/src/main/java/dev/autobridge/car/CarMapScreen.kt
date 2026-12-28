@@ -222,8 +222,6 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
         val safe = visible?.let { NavRect(it.left, it.top, it.width(), it.height()) }
         over.safeArea = safe
         over.status = RouteStatus.line(carContext, texts, state, fix)
-        over.then = state.progress?.takeIf { state.phase == SessionPhase.ACTIVE && !state.gpsLost && !it.offRoute }
-            ?.then?.let { carContext.getString(R.string.route_then, texts.instruction(it)) }
         over.waiting = state.route?.takeIf { state.phase == SessionPhase.ACTIVE && state.gpsLost }?.let {
             // What was left when GPS went quiet, or the whole route when it never came.
             val seconds = state.progress?.remainingSec ?: it.durationSec
@@ -232,8 +230,7 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
         }
         over.invalidate()
         routeMap.applyStyle(HomeDashboardLook.current().palette)
-        val card = over.cardWidth(surfaceWidth)
-        routeMap.setInsets((safe?.left ?: 0) + card, safe?.top ?: 0)
+        routeMap.setInsets((safe?.left ?: 0) + over.aside(surfaceWidth), safe?.top ?: 0)
         routeMap.render(state, fix)
     }
 

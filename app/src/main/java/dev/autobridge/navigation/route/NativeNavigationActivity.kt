@@ -48,7 +48,8 @@ class NativeNavigationActivity : Activity() {
     private var stops: List<Destination> = emptyList()
     private var query = ""
     private var note: String? = null
-    private var showSettings = false
+    private var showPlan = false
+    private var showServers = false
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(dev.autobridge.ui.AppearanceContext.wrap(AppLocale.rebase(newBase)))
@@ -146,14 +147,17 @@ class NativeNavigationActivity : Activity() {
         fun card(rows: List<View>) = add(SettingsUi.card(this, rows))
         fun group(title: Int, rows: List<View>) = add(SettingsUi.group(this, getString(title), rows))
 
-        if (config.mapEnabled || config.routingEnabled) card(listOf(action(getString(R.string.route_open_map)) {
-            startActivity(NavigationMapActivity.intent(this))
+        fun fold(title: Int, open: Boolean, change: (Boolean) -> Unit) = card(listOf(action(getString(title), if (open) "−" else "+") {
+            change(!open)
+            render()
         }))
-        card(listOf(
-            toggle(R.string.route_enable_map, R.string.route_enable_map_caption, config.mapEnabled) { it.copy(mapEnabled = !it.mapEnabled) },
-            toggle(R.string.route_enable_routing, R.string.route_enable_routing_caption, config.routingEnabled) { it.copy(routingEnabled = !it.routingEnabled) },
-        ))
-        if ((config.mapEnabled || config.routingEnabled) && !LocationFeed.permitted(this)) {
+
+        val on = config.mapEnabled || config.routingEnabled
+        // Searching, choosing and driving all happen on the map; this page is what one sets once.
+        if (on) add(AutoBridgeDesign.pill(this, getString(R.string.route_open_map), primary = true) {
+            startActivity(NavigationMapActivity.intent(this))
+        }.apply { minimumHeight = (56 * resources.displayMetrics.density).toInt() })
+        if (on && !LocationFeed.permitted(this)) {
             card(listOf(action(getString(R.string.route_need_location)) {
                 val wanted = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
                 if (Build.VERSION.SDK_INT >= 33) wanted += Manifest.permission.POST_NOTIFICATIONS
@@ -162,18 +166,30 @@ class NativeNavigationActivity : Activity() {
         }
         if (config.routingEnabled) {
             trip(::card, ::group)
-            places(::group)
+            // Open by itself for a shared place, which lands here.
+            if (NativeNavigation.session.state.value.phase == SessionPhase.IDLE) {
+                val busy = query.isNotEmpty() || results.isNotEmpty() || stops.isNotEmpty()
+                if (!busy) fold(R.string.route_plan_stops, showPlan) { showPlan = it }
+                if (busy || showPlan) {
+                    search(::card, ::group)
+                    places(::group)
+                }
+            }
         }
         if (BuildConfig.OFFLINE_ROUTING) card(listOf(action(getString(R.string.offline_title), OfflineStatus.here(this, LocationFeed.fix.value?.point)) {
             startActivity(OfflineMapsActivity.intent(this))
         }))
-        card(listOf(action(getString(R.string.route_settings), if (showSettings) "−" else "+") {
-            showSettings = !showSettings
-            render()
-        }))
-        if (showSettings) settings(config, ::card, ::group)
+        card(listOf(
+            toggle(R.string.route_enable_map, R.string.route_enable_map_caption, config.mapEnabled) { it.copy(mapEnabled = !it.mapEnabled) },
+            toggle(R.string.route_enable_routing, R.string.route_enable_routing_caption, config.routingEnabled) { it.copy(routingEnabled = !it.routingEnabled) },
+        ))
+        if (on) {
+            settings(config, ::group)
+            fold(R.string.route_servers_privacy, showServers) { showServers = it }
+            if (showServers) servers(config, ::card, ::group)
+        }
 
-        setContentView(AutoBridgeDesign.page(
+        AutoBridgeDesign.showPage(this, AutoBridgeDesign.page(
             context = this,
             header = AutoBridgeDesign.header(context = this, title = getString(R.string.route_title), subtitle = null, onBack = { finish() }),
             body = body,
@@ -192,7 +208,7 @@ class NativeNavigationActivity : Activity() {
             SessionPhase.IDLE -> {
                 NativeNavigation.interrupted.value?.let { trip ->
                     card(listOf(
-                        SettingsUi.captionRow(this, getString(R.string.route_interrupted), trip.destination.label),
+                        SettingsUi.captionRow(this, getString(R.string.route_interrupted), trip.destination.label.split(", ").take(2).joinToString(", ")),
                         action(getString(R.string.route_resume)) {
                             scope.launch {
                                 if (!NativeNavigation.resume()) note = getString(R.string.route_no_position)
@@ -205,17 +221,17 @@ class NativeNavigationActivity : Activity() {
                         }
                     ))
                 }
-                search(card, group)
             }
             SessionPhase.ROUTING -> card(listOf(
                 SettingsUi.captionRow(this, getString(R.string.route_routing), state.destination?.label.orEmpty()),
                 action(getString(R.string.route_cancel)) { NativeNavigation.stop() }
             ))
             SessionPhase.PREVIEW -> group(R.string.route_choose, state.routes.mapIndexed { index, route ->
-                val summary = "${texts.duration(route.durationSec)} · ${texts.distance(route.distanceM)}" +
+                // First in the row: at its end a long line pushed the mark out.
+                val summary = (if (index == state.selected) "● " else "○ ") + "${texts.duration(route.durationSec)} · ${texts.distance(route.distanceM)}" +
                     (if (route.hasToll) " · ${getString(R.string.route_has_toll)}" else "") +
                     OfflineStatus.source(this, route)?.let { " · $it" }.orEmpty()
-                action(summary, if (index == state.selected) "●" else "○") {
+                action(summary) {
                     NativeNavigation.session.select(index)
                 }
             } + listOf(
@@ -312,7 +328,6 @@ class NativeNavigationActivity : Activity() {
     }
 
     private fun places(group: (Int, List<View>) -> Unit) {
-        if (NativeNavigation.session.state.value.phase != SessionPhase.IDLE) return
         val rows = buildList {
             SavedPlaces.home(this@NativeNavigationActivity)?.let { home -> add(action(getString(R.string.route_home), home.label) { choose(home) }) }
             SavedPlaces.work(this@NativeNavigationActivity)?.let { work -> add(action(getString(R.string.route_work), work.label) { choose(work) }) }
@@ -328,7 +343,7 @@ class NativeNavigationActivity : Activity() {
         if (rows.isNotEmpty()) group(R.string.route_saved_places, rows)
     }
 
-    private fun settings(config: RouteConfig, card: (List<View>) -> Unit, group: (Int, List<View>) -> Unit) {
+    private fun servers(config: RouteConfig, card: (List<View>) -> Unit, group: (Int, List<View>) -> Unit) {
         group(R.string.route_group_server, listOf(
             action(getString(R.string.route_endpoint), config.endpoint.ifEmpty { getString(R.string.route_not_set) }) {
                 edit(R.string.route_endpoint, config.endpoint) { value -> setEndpoint(value) }
@@ -348,6 +363,9 @@ class NativeNavigationActivity : Activity() {
             },
         ))
         card(listOf(SettingsUi.captionRow(this, getString(R.string.route_privacy_title), getString(R.string.route_privacy))))
+    }
+
+    private fun settings(config: RouteConfig, group: (Int, List<View>) -> Unit) {
         group(R.string.route_group_driving, listOf(
             SettingsUi.segmentRow(this, getString(R.string.route_profile), listOf(
                 RouteProfile.CAR to getString(R.string.route_profile_car),
@@ -367,6 +385,7 @@ class NativeNavigationActivity : Activity() {
             toggle(R.string.route_heading_up, R.string.route_heading_up_caption, config.headingUp) { it.copy(headingUp = !it.headingUp) },
             toggle(R.string.route_perspective, R.string.route_perspective_caption, config.perspective) { it.copy(perspective = !it.perspective) },
             toggle(R.string.route_auto_zoom, R.string.route_auto_zoom_caption, config.autoZoom) { it.copy(autoZoom = !it.autoZoom) },
+            toggle(R.string.route_suggest, R.string.route_suggest_caption, config.suggest) { it.copy(suggest = !it.suggest) },
             toggle(R.string.route_save_recent, R.string.route_save_recent_caption, config.saveRecent) {
                 if (it.saveRecent) SavedPlaces.clearRecent(this)
                 it.copy(saveRecent = !it.saveRecent)

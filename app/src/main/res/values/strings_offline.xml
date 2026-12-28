@@ -8,8 +8,6 @@
     <string name="offline_on_phone">On this phone</string>
     <string name="offline_available">Available</string>
     <string name="offline_search">Find a province or country</string>
-    <string name="offline_no_server">No region server set</string>
-    <string name="offline_no_server_caption">Set the address of a catalog.json below</string>
     <string name="offline_loading">Loading the list…</string>
     <string name="offline_catalog_failed">The list could not be updated</string>
     <string name="offline_catalog_failed_caption">Regions already on the phone still work</string>

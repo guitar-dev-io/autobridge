@@ -99,12 +99,16 @@ object OfflineRegions {
         store = RegionStore(root)
         catalogFile = File(root, "catalog.json")
         downloader = PackageDownloader(File(root, "downloads"), "AutoBridge/${BuildConfig.VERSION_NAME} (Android navigation)")
-        if (!BuildConfig.OFFLINE_ROUTING) return
+        if (!BuildConfig.OFFLINE_ROUTING) {
+            ready = true
+            return
+        }
         router = OfflineEngineFactory.create(app, store, ::suspect)?.let { OfflineRoutingProvider(it) }
         watchNetwork()
         scope.launch {
             val saved = withContext(Dispatchers.IO) { readSavedCatalog() }
             withContext(Dispatchers.IO) { store.reload() }
+            ready = true
             val broken = withContext(Dispatchers.IO) { store.incomplete() }
             _state.update { it.copy(catalog = saved, damaged = broken.ifEmpty { null }) }
             refreshInstalled()
@@ -132,6 +136,10 @@ object OfflineRegions {
     // ----- Questions -----
 
     fun coverage(point: GeoPoint): Coverage = store.coverageNow(point)
+
+    /** Whether [mapFor] knows by now what is on the phone. */
+    @Volatile var ready = false
+        private set
 
     fun mapFor(point: GeoPoint): InstalledMap? = if (RouteSettings.current().offlineMap) store.mapFor(point) else null
 
