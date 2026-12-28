@@ -33,6 +33,7 @@ import dev.autobridge.i18n.AppLocale
 import dev.autobridge.navigation.Navigation
 import dev.autobridge.navigation.offline.OfflineMapsActivity
 import dev.autobridge.navigation.offline.OfflineStatus
+import dev.autobridge.navigation.provider.NavigationProviders
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.dp
 import dev.autobridge.ui.SystemBack
@@ -1085,7 +1086,9 @@ class NavigationMapActivity : Activity() {
         }
     }
 
-    private fun go(place: Destination) {
+    private fun go(place: Destination) = NavigationProviders.go(this, place) { plan(place) }
+
+    private fun plan(place: Destination) {
         note = null
         scope.launch {
             if (NativeNavigation.plan(place)) {

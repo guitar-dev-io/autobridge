@@ -185,6 +185,12 @@ object NativeNavigation {
         return planned
     }
 
+    /** Keeps a trip that another app now guides, to be offered here if that app stops on the way. */
+    fun keep(destination: Destination, stops: List<Destination>) {
+        TripMemory.save(app, destination, stops)
+        _interrupted.value = InterruptedTrip(destination, stops)
+    }
+
     fun forgetInterrupted() {
         _interrupted.value = null
         TripMemory.clear(app)

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_title">Navigation app</string>
+    <string name="provider_group">Guide trips with</string>
+    <string name="provider_autobridge">AutoBridge Maps</string>
+    <string name="provider_autobridge_caption">The built-in map. Works on the phone and on the car.</string>
+    <string name="provider_google_maps">Google Maps</string>
+    <string name="provider_google_maps_caption">Opens the Google Maps app on the phone. The car keeps using AutoBridge Maps.</string>
+    <string name="provider_status_not_installed">Not installed</string>
+    <string name="provider_status_available">Available</string>
+    <string name="provider_status_running">Running</string>
+    <string name="provider_status_error">Error</string>
+    <string name="provider_in_use">In use now: %1$s</string>
+    <string name="provider_in_use_caption">The app you chose is not ready, so trips go to AutoBridge until it is.</string>
+    <string name="provider_retry">It closed right after opening. Tap to try again.</string>
+    <string name="provider_not_ready">The chosen navigation app is not ready. Using AutoBridge Maps.</string>
+    <string name="provider_fell_back">The navigation app did not stay open. Back to AutoBridge Maps.</string>
+</resources>
