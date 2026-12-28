@@ -56,7 +56,7 @@ class CarPlaceScreen(carContext: CarContext, private var place: Destination, loo
         val pane = Pane.Builder()
             .addRow(where.build())
             .addAction(navigate.build())
-            .addAction(Action.Builder().setTitle(carContext.getString(R.string.route_save_favorite))
+            .addAction(Action.Builder().setTitle(carContext.getString(R.string.route_save))
                 .setOnClickListener {
                     SavedPlaces.addFavorite(carContext, place)
                     toast(R.string.route_saved_places)
