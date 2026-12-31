@@ -46,6 +46,10 @@ data class DuoChromeColors(
     val cardEdge: Int,
     val accentSoft: Int
 ) {
+    /** The active pane's mark at [level] (0..1) of its strength, in whatever accent the look has. */
+    fun accentAt(level: Float): Int =
+        ThemeResolver.withAlpha(accent, ((accent ushr 24) * level.coerceIn(0f, 1f)).toInt())
+
     companion object {
         fun of(look: CarLook): DuoChromeColors {
             val p = look.palette

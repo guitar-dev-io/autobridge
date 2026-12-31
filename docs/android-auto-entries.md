@@ -14,6 +14,7 @@ car opens from inside it.
 | `projection.ProjectionMirrorCarService` ("Bridge Mirror") | CATEGORY_PROJECTION | no (already off) | unchanged |
 | `browser.CarBrowserEntry` ("AutoBridge Browser", added in 0.4.59-rc7) | CAR_LAUNCHER activity-alias of `BrowserActivity` | – | **yes**; Settings can hide it |
 | `projection.desktop.DesktopBrowserCarEntry` ("AutoBridge Chrome") | CAR_LAUNCHER activity-alias of `DesktopBrowserActivity` | – | disabled; Settings can list it (sideload flavors only) |
+| `projection.DuoScreenCarService` ("Multi-app Touch") | CATEGORY_PROJECTION | – | disabled; Settings can list it (sideload flavors only) |
 
 The safe (Play) flavor only ever had AutoBridge. Third-party apps (VelvetLauncher, AABrowser) are
 not touched. `scripts/check-car-entries.py` checks this table on every CI run.
@@ -43,6 +44,19 @@ of its own: it types only while an AutoBridge car screen holds the vehicle-state
 shows "Typing needs AutoBridge open on the car…" and refuses (fail closed).
 The Web card (template browser), its drawn keyboard and the SearchTemplate keyboard stay as
 fallbacks.
+
+## Multi-app Touch (opt-in entry)
+Duo Screen on the projection route. The template surface inside AutoBridge reports a
+swipe as a bare distance, with no position and no finger-down, so there a swipe goes to the pane last
+tapped. A projection activity gets the touches themselves: the pane under the first finger becomes active as it
+goes down, its app is sent that finger directly, and every finger stays with the pane it went down on
+until it lifts. Both show the one session. Off by default; Settings › Bridge Web on Android Auto ›
+"List Multi-app Touch on Android Auto" lists it (reconnect afterwards). It is a
+projection service, not a CAR_LAUNCHER activity: Android Auto 18.3 refused to open the latter
+("Not allowed native app"). Like Bridge Mirror, listing it costs Bridge Web its split beside Maps.
+Run on a Xiaomi 17 Ultra with the DHU on 2026-12-31 (touch, pinch, seam, picker, keyboard, seven
+looks); not yet in a car.
+
 ## How each feature is reached now
 
 - **Browser** – the Web card. It opens the desktop engine (Linux Chrome or Brave) when one is

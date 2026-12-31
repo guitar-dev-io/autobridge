@@ -16,6 +16,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import dev.autobridge.logging.StructuredLog
 import dev.autobridge.duoscreen.DuoScreenController
+import dev.autobridge.duoscreen.input.DuoScreenWindowTouch
 
 /**
  * Development harness that runs a real Duo Screen session on the phone screen, standing in for the
@@ -153,6 +154,10 @@ class DuoScreenSpikeActivity : Activity() {
         })
     }
 
+    /** `--ez raw true`: touches go in as a window host's do, not as the car library reports them. */
+    private val rawTouch by lazy { intent?.getBooleanExtra("raw", false) == true }
+    private val windowTouch by lazy { DuoScreenWindowTouch(this, controller) }
+
     private val scaleGestures by lazy {
         ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScale(detector: ScaleGestureDetector): Boolean {
@@ -168,6 +173,7 @@ class DuoScreenSpikeActivity : Activity() {
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!started) return super.onTouchEvent(event)
+        if (rawTouch) return windowTouch.onTouchEvent(event)
         scaleGestures.onTouchEvent(event)
         if (!scaleGestures.isInProgress) gestures.onTouchEvent(event)
         return true

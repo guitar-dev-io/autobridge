@@ -5,6 +5,7 @@ import dev.autobridge.duoscreen.layout.DuoScreenLayout.Axis
 import dev.autobridge.duoscreen.layout.DuoScreenLayout.Bounds
 import dev.autobridge.duoscreen.layout.DuoScreenLayout.Divider
 import dev.autobridge.duoscreen.layout.DuoScreenLayout.Rect
+import dev.autobridge.duoscreen.layout.DuoScreenPane
 import dev.autobridge.duoscreen.layout.DuoScreenPaneSet
 
 /**
@@ -28,6 +29,9 @@ interface DuoScreenInputPort {
     /** One step of a pinch over a pane, about a pane-local point. */
     fun forwardScale(paneId: Int, localX: Int, localY: Int, factor: Float) = Unit
     fun onSelectionChanged(paneId: Int?)
+
+    /** Another pane became the active one, from a touch of any kind. */
+    fun onFocusChanged(paneId: Int) = Unit
     fun onPaneRectChanged(paneId: Int, rect: Rect)
 
     /** The seam the next drag will move, or null once it is let go. Drawn as the grab affordance. */
@@ -44,8 +48,10 @@ interface DuoScreenInputPort {
 }
 
 /**
- * Normal mode forwards touches to whichever pane the app last touched (androidx.car.app's
- * onScroll/onFling carry no position — see SurfaceCallback — so there is nothing else to route by).
+ * Normal mode forwards touches to the pane they land on, which becomes the active one. A host that
+ * hands over real touches asks [press] as the finger goes down, so any gesture makes its pane active.
+ * androidx.car.app's onScroll/onFling carry no position and it reports no finger-down (see
+ * SurfaceCallback), so on that route a drag can only go to the pane last tapped or pinched.
  * Edit ("จัดหน้าจอ") mode repurposes the same gestures: tap selects a pane and brings it to front,
  * drag moves the selected pane, pinch resizes it around the focus point.
  *
@@ -87,6 +93,12 @@ class DuoScreenInputRouter(
     var lastTouchedPaneId: Int? = null
         private set
 
+    /**
+     * The pane a pinch began on. Its later steps stay there although the point between the fingers
+     * may cross the seam; let go by [endPinch], as the host does not say when a pinch ends.
+     */
+    private var pinchPaneId: Int? = null
+
     /** The pane edit mode acts on, outlined on the car screen. */
     var selectedPaneId: Int? = null
         private set
@@ -109,6 +121,7 @@ class DuoScreenInputRouter(
     fun setMode(newMode: Mode) {
         if (mode == newMode) return
         mode = newMode
+        pinchPaneId = null
         if (newMode == Mode.NORMAL) {
             cancelDrag()
             releaseDivider()
@@ -139,7 +152,35 @@ class DuoScreenInputRouter(
     /** The seams of the current arrangement, as wide apart as the control bar allows. */
     fun dividers(): List<Divider> = panes.dividers(bounds.seamTolerance)
 
+    /** The pane a touch at this point is for, or null off the panes and while arranging. */
+    fun paneFor(x: Int, y: Int): DuoScreenPane? =
+        if (mode == Mode.NORMAL) panes.paneAt(x, y) ?: paneBeside(x, y) else null
+
+    /**
+     * A finger went down here: its pane becomes the active one before anything is known about the
+     * gesture. Returns that pane, or null when the touch is for none.
+     */
+    fun press(x: Int, y: Int): DuoScreenPane? {
+        val pane = paneFor(x, y) ?: return null
+        releaseDivider()
+        cancelDrag()
+        pinchPaneId = null
+        focus(pane.id)
+        return pane
+    }
+
+    fun endPinch() {
+        pinchPaneId = null
+    }
+
+    private fun focus(paneId: Int) {
+        if (lastTouchedPaneId == paneId) return
+        lastTouchedPaneId = paneId
+        port.onFocusChanged(paneId)
+    }
+
     fun onClick(x: Int, y: Int) {
+        pinchPaneId = null
         if (mode == Mode.NORMAL) releaseDivider()
         // A tap starts a new gesture: a drag that was never let go ends where it is.
         cancelDrag()
@@ -157,10 +198,10 @@ class DuoScreenInputRouter(
                 return
             }
         }
-        val pane = panes.paneAt(x, y) ?: (if (mode == Mode.NORMAL) paneBeside(x, y) else null) ?: return
+        val pane = (if (mode == Mode.NORMAL) paneFor(x, y) else panes.paneAt(x, y)) ?: return
         when (mode) {
             Mode.NORMAL -> {
-                lastTouchedPaneId = pane.id
+                focus(pane.id)
                 port.forwardTap(
                     pane.id,
                     (x - pane.rect.left).coerceIn(0, pane.rect.width - 1),
@@ -231,6 +272,7 @@ class DuoScreenInputRouter(
         when (mode) {
             Mode.NORMAL -> {
                 val id = scrollPaneId() ?: return
+                focus(id)
                 port.forwardScroll(id, dx, dy)
             }
             Mode.EDIT -> dragOrMove(-dx, -dy)
@@ -248,6 +290,7 @@ class DuoScreenInputRouter(
         if (grabbedDivider != null) return dragDivider(velocityX / 8, velocityY / 8)
         if (mode == Mode.NORMAL) {
             val id = scrollPaneId() ?: return
+            focus(id)
             port.forwardFling(id, velocityX, velocityY)
         } else {
             dragOrMove(velocityX / 8, velocityY / 8)
@@ -258,13 +301,16 @@ class DuoScreenInputRouter(
         if (scaleFactor <= 0f || !scaleFactor.isFinite()) return
         if (mode == Mode.NORMAL) {
             // A zoom button reports no point (a negative one): it means the pane in use.
-            val pane = panes.paneAt(focusX, focusY) ?: scrollPaneId()?.let(panes::pane) ?: return
+            val pane = pinchPaneId?.let(panes::pane) ?: panes.paneAt(focusX, focusY) ?: scrollPaneId()?.let(panes::pane) ?: return
             val inside = pane.rect.contains(focusX, focusY)
-            lastTouchedPaneId = pane.id
+            // A pinch that wandered off its pane stays at the edge it left by; a button has no point.
+            val held = pinchPaneId == pane.id && focusX >= 0 && focusY >= 0
+            pinchPaneId = pane.id
+            focus(pane.id)
             port.forwardScale(
                 pane.id,
-                if (inside) focusX - pane.rect.left else pane.rect.width / 2,
-                if (inside) focusY - pane.rect.top else pane.rect.height / 2,
+                if (inside || held) (focusX - pane.rect.left).coerceIn(0, pane.rect.width - 1) else pane.rect.width / 2,
+                if (inside || held) (focusY - pane.rect.top).coerceIn(0, pane.rect.height - 1) else pane.rect.height / 2,
                 scaleFactor
             )
             return

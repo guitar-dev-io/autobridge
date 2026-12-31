@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="duo_window_entry_label">Multi-app Touch</string>
+    <string name="duo_window_parked_only">Multi-app Touch is shown while the car is parked.</string>
+    <string name="projection_setup_duo_title">List Multi-app Touch on Android Auto</string>
+    <string name="projection_setup_duo_caption">Off by default: Multi-app as its own Android Auto app, where the side you touch becomes active at once, for swipes, scrolls and two fingers too. Inside AutoBridge, Android Auto does not say where a swipe is, so it goes to the side you last tapped. While it is listed, Bridge Web loses its split screen beside Maps. Needs Unknown sources in Android Auto\'s developer settings. Reconnect Android Auto after changing.</string>
+</resources>
