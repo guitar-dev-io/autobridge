@@ -19,7 +19,10 @@ import dev.autobridge.core.state.RuntimeContextStore
 import dev.autobridge.diagnostics.FeatureGuard
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.navigation.offline.OfflineMapsActivity
+import dev.autobridge.navigation.offline.OfflineNames
 import dev.autobridge.navigation.offline.OfflineRegions
+import dev.autobridge.navigation.search.GoogleSearch
+import dev.autobridge.navigation.search.SearchMode
 import dev.autobridge.navigation.offline.OfflineStatus
 import dev.autobridge.navigation.provider.NavigationProviderActivity
 import dev.autobridge.navigation.provider.NavigationProviders
@@ -42,6 +45,7 @@ class NativeNavigationActivity : Activity() {
         fun intent(context: Context): Intent = Intent(context, NativeNavigationActivity::class.java)
         private const val REQUEST_LOCATION = 41
         private const val REQUEST_PICK = 42
+        private const val REQUEST_GOOGLE = 43
     }
 
     private val scope = MainScope()
@@ -89,6 +93,10 @@ class NativeNavigationActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_GOOGLE) {
+            if (resultCode == RESULT_OK) GoogleSearch.chosen(this, query, data)?.let(::choose)
+            return
+        }
         if (requestCode != REQUEST_PICK || resultCode != RESULT_OK || data == null) return
         val point = GeoPoint(
             data.getDoubleExtra(RouteMapPickerActivity.EXTRA_LAT, Double.NaN),
@@ -101,9 +109,9 @@ class NativeNavigationActivity : Activity() {
         super.onStart()
         watch = scope.launch {
             var shown = ""
-            combine(NativeNavigation.session.state, LocationFeed.fix, OfflineRegions.state, FeatureGuard.paused) { state, fix, offline, paused ->
+            combine(NativeNavigation.session.state, LocationFeed.fix, OfflineRegions.state, FeatureGuard.paused, OfflineNames.preparing) { state, fix, offline, paused, preparing ->
                 // Redrawn when the choices change, not as the trip counts down: that would end typing.
-                "${state.phase}:${state.selected}:${state.routes.size}:${state.error}:${fix == null}:${offline.installed.size}:$paused"
+                "${state.phase}:${state.selected}:${state.routes.size}:${state.error}:${fix == null}:${offline.installed.size}:$paused:$preparing"
             }.collect { key ->
                 if (key != shown) {
                     shown = key
@@ -274,7 +282,10 @@ class NativeNavigationActivity : Activity() {
         }
         card(listOf(SettingsUi.captionRow(this, getString(R.string.route_car),
             getString(if (RuntimeContextStore.context.value.connected) R.string.route_car_connected else R.string.route_car_waiting))))
-        card(listOf(input, action(getString(R.string.route_search)) { run(input.text.toString()) },
+        card(listOfNotNull(input, action(getString(R.string.route_search)) { run(input.text.toString()) },
+            action(getString(R.string.search_google)) {
+                GoogleSearch.open(this, query, LocationFeed.fix.value?.point, REQUEST_GOOGLE)
+            }.takeIf { RouteSettings.current().searchMode != SearchMode.OSM },
             action(getString(R.string.route_pick_on_map)) {
                 startActivityForResult(Intent(this, RouteMapPickerActivity::class.java), REQUEST_PICK)
             }))
@@ -302,8 +313,9 @@ class NativeNavigationActivity : Activity() {
         note = null
         scope.launch {
             try {
-                results = NativeNavigation.search().search(text, LocationFeed.fix.value?.point)
-                if (results.isEmpty()) note = getString(R.string.route_no_results)
+                val found = NativeNavigation.places.search(text, LocationFeed.fix.value?.point)
+                results = found.places.map { it.place }
+                note = if (results.isEmpty()) getString(R.string.route_no_results) else if (found.offline) getString(R.string.search_offline) else null
             } catch (error: CancellationException) {
                 throw error
             } catch (error: RoutingException) {
@@ -396,6 +408,29 @@ class NativeNavigationActivity : Activity() {
     }
 
     private fun settings(config: RouteConfig, group: (Int, List<View>) -> Unit) {
+        val caption = when (config.searchMode) {
+            SearchMode.HYBRID -> R.string.search_mode_hybrid_caption
+            SearchMode.OSM -> R.string.search_mode_osm_caption
+            SearchMode.GOOGLE -> R.string.search_mode_google_caption
+        }
+        group(R.string.search_group, listOfNotNull(
+            SettingsUi.segmentRow(this, getString(R.string.search_mode), listOf(
+                SearchMode.HYBRID to getString(R.string.search_mode_hybrid),
+                SearchMode.OSM to getString(R.string.search_mode_osm),
+                SearchMode.GOOGLE to getString(R.string.search_mode_google)
+            ), config.searchMode) { chosen -> change { it.copy(searchMode = chosen) } },
+            SettingsUi.captionRow(this, getString(R.string.search_mode_about), getString(caption)),
+            toggle(R.string.route_suggest, R.string.route_suggest_caption, config.suggest) { it.copy(suggest = !it.suggest) }
+                // With Google chosen nothing typed is sent anywhere until the search is asked for.
+                .takeIf { config.searchMode != SearchMode.GOOGLE },
+            SettingsUi.captionRow(this, getString(R.string.search_names), getString(when {
+                OfflineNames.preparing.value -> R.string.search_names_preparing
+                OfflineNames.ready -> R.string.search_names_ready
+                else -> R.string.search_names_none
+            })).takeIf { BuildConfig.OFFLINE_ROUTING },
+            action(getString(R.string.search_google_key), getString(if (GoogleSearch.key(this).isEmpty()) R.string.route_not_set else R.string.search_google_key_set), ::editGoogleKey)
+                .takeIf { BuildConfig.GOOGLE_PLACES && config.searchMode != SearchMode.OSM }
+        ))
         group(R.string.route_group_driving, listOf(
             SettingsUi.segmentRow(this, getString(R.string.route_profile), listOf(
                 RouteProfile.CAR to getString(R.string.route_profile_car),
@@ -442,7 +477,6 @@ class NativeNavigationActivity : Activity() {
             toggle(R.string.route_heading_up, R.string.route_heading_up_caption, config.headingUp) { it.copy(headingUp = !it.headingUp) },
             toggle(R.string.route_perspective, R.string.route_perspective_caption, config.perspective) { it.copy(perspective = !it.perspective) },
             toggle(R.string.route_auto_zoom, R.string.route_auto_zoom_caption, config.autoZoom) { it.copy(autoZoom = !it.autoZoom) },
-            toggle(R.string.route_suggest, R.string.route_suggest_caption, config.suggest) { it.copy(suggest = !it.suggest) },
             toggle(R.string.route_save_recent, R.string.route_save_recent_caption, config.saveRecent) {
                 if (it.saveRecent) SavedPlaces.clearRecent(this)
                 it.copy(saveRecent = !it.saveRecent)
@@ -453,6 +487,24 @@ class NativeNavigationActivity : Activity() {
                 Toast.makeText(this, R.string.route_cache_cleared, Toast.LENGTH_SHORT).show()
             },
         ))
+    }
+
+    /** What was entered before is not shown again; saving nothing removes it. */
+    private fun editGoogleKey() {
+        val input = EditText(this).apply {
+            setSingleLine()
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.search_google_key)
+            .setMessage(R.string.search_google_key_about)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                if (!GoogleSearch.setKey(this, input.text.toString().trim())) Toast.makeText(this, R.string.search_google_key_failed, Toast.LENGTH_LONG).show()
+                render()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun setEndpoint(value: String) {

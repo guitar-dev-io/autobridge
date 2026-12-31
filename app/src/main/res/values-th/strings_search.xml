@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_group">ค้นหาสถานที่</string>
+    <string name="search_mode">ค้นหาด้วย</string>
+    <string name="search_mode_hybrid">ทั้งคู่</string>
+    <string name="search_mode_osm">OpenStreetMap</string>
+    <string name="search_mode_google">Google</string>
+    <string name="search_mode_about">วิธีทำงาน</string>
+    <string name="search_mode_hybrid_caption">รวม OpenStreetMap กับแผนที่ในเครื่องเป็นรายการเดียว แล้วกดต่อไปที่ Google ได้ บนจอรถใช้ OpenStreetMap กับแผนที่ในเครื่อง</string>
+    <string name="search_mode_osm_caption">ใช้เฉพาะ OpenStreetMap กับแผนที่ในเครื่อง ไม่ส่งอะไรไปที่ Google</string>
+    <string name="search_mode_google_caption">กดค้นหาแล้วเปิด Google ถ้าไม่มีเน็ตหรืออยู่บนจอรถ จะใช้ OpenStreetMap กับแผนที่ในเครื่อง</string>
+    <string name="search_names">ค้นหาแบบไม่ใช้เน็ต</string>
+    <string name="search_names_ready">พร้อมใช้ จากแผนที่ในเครื่อง</string>
+    <string name="search_names_preparing">กำลังเตรียมจากแผนที่ในเครื่อง…</string>
+    <string name="search_names_none">ดาวน์โหลดแผนที่ในหน้าแผนที่ออฟไลน์ก่อนจึงจะใช้ได้</string>
+    <string name="search_offline">ผลจากแผนที่ในเครื่อง ไม่ใช้อินเทอร์เน็ต</string>
+    <string name="search_google">ค้นหาใน Google Maps</string>
+    <string name="search_google_for">“%1$s” ใน Google Maps</string>
+    <string name="search_google_chosen">เลือกจาก Google Maps</string>
+    <string name="search_google_share_back">เจอแล้วกด “แชร์” ใน Google Maps แล้วเลือก AutoBridge</string>
+    <string name="search_google_missing">ไม่มีแอปที่เปิด Google Maps ได้</string>
+    <string name="search_google_key">Google API key</string>
+    <string name="search_google_key_set">บันทึกแล้ว</string>
+    <string name="search_google_key_about">คีย์ของคุณเองจาก Google Cloud ที่เปิดใช้ Places UI Kit แล้ว Google คิดค่าใช้งานกับเจ้าของคีย์ คีย์เก็บแบบเข้ารหัสในเครื่องนี้ เว้นว่างเพื่อลบ แล้วแอปจะเปิด Google Maps แทน</string>
+    <string name="search_google_key_failed">เครื่องนี้เก็บคีย์อย่างปลอดภัยไม่ได้</string>
+    <string name="search_open">เปิดอยู่</string>
+    <string name="search_closed">ปิดอยู่</string>
+    <string name="search_always_open">เปิด 24 ชั่วโมง</string>
+    <string name="search_call">โทร</string>
+    <string name="search_website">เว็บไซต์</string>
+    <string name="search_reviews">รีวิวและรูปใน Google</string>
+    <string name="search_no_app">ไม่มีแอปที่เปิดได้</string>
+    <string name="search_near_map">%1$sในบริเวณนี้ของแผนที่</string>
+    <!-- The days from Monday, public holidays, and "closed", as they are read in opening hours -->
+    <string-array name="search_hours_words">
+        <item>จ.</item>
+        <item>อ.</item>
+        <item>พ.</item>
+        <item>พฤ.</item>
+        <item>ศ.</item>
+        <item>ส.</item>
+        <item>อา.</item>
+        <item>วันหยุด</item>
+        <item>ปิด</item>
+    </string-array>
+</resources>

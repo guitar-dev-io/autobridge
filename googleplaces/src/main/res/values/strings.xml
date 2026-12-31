@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="google_places_use">Go here</string>
+    <string name="google_places_again">Search again</string>
+    <string name="google_places_failed">Google did not answer: %1$s\n\nCheck the network, and that the API key is right and has the Places UI Kit switched on.</string>
+</resources>

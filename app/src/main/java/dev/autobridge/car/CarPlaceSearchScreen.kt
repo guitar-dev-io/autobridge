@@ -40,7 +40,7 @@ class CarPlaceSearchScreen(carContext: CarContext) : Screen(carContext) {
         failure = null
         running = lifecycleScope.launch {
             try {
-                found = NativeNavigation.search().search(text, LocationFeed.fix.value?.point)
+                found = NativeNavigation.places.search(text, LocationFeed.fix.value?.point).places.map { it.place }
             } catch (error: RoutingException) {
                 found = emptyList()
                 failure = RouteStatus.searchError(carContext, error.error)

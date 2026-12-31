@@ -27,6 +27,7 @@
         <exclude domain="sharedpref" path="autobridge_iptv_sources.xml" />
         <exclude domain="sharedpref" path="autobridge_iptv_history.xml" />
         <exclude domain="sharedpref" path="autobridge_radio_presets.xml" />
+        <exclude domain="sharedpref" path="autobridge_google_places.xml" />
         <exclude domain="file" path="whisper/" />
     </cloud-backup>
 
@@ -34,6 +35,7 @@
         <exclude domain="sharedpref" path="autobridge_iptv_sources.xml" />
         <exclude domain="sharedpref" path="autobridge_iptv_history.xml" />
         <exclude domain="sharedpref" path="autobridge_radio_presets.xml" />
+        <exclude domain="sharedpref" path="autobridge_google_places.xml" />
         <exclude domain="file" path="whisper/" />
     </device-transfer>
 </data-extraction-rules>

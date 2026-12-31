@@ -44,8 +44,8 @@ class CarDestinationsScreen(
             try {
                 found = when {
                     query != null -> NominatimGeocoder.coordinates(query)?.let { listOf(Destination(it, query)) }
-                        ?: NativeNavigation.search().search(query, LocationFeed.fix.value?.point)
-                    else -> awaitPosition()?.let { NativeNavigation.search().nearby(nearby!!, it) } ?: run {
+                        ?: NativeNavigation.places.search(query, LocationFeed.fix.value?.point).places.map { it.place }
+                    else -> awaitPosition()?.let { NativeNavigation.places.nearby(nearby!!, it).places.map { found -> found.place } } ?: run {
                         failure = carContext.getString(R.string.route_no_position)
                         emptyList()
                     }

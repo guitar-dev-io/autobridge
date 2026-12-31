@@ -39,13 +39,13 @@ object SavedPlaces {
         val list = JSONArray(prefs(context).getString(key, "[]"))
         (0 until list.length()).map {
             val item = list.getJSONObject(it)
-            Destination(GeoPoint(item.getDouble("lat"), item.getDouble("lon")), item.getString("label"))
-        }
+            Destination(GeoPoint(item.getDouble("lat"), item.getDouble("lon")), item.getString("label"), item.optLong("until").takeIf { at -> at > 0 })
+        }.filter { it.until == null || it.until!! > System.currentTimeMillis() }
     }.getOrDefault(emptyList())
 
     private fun write(context: Context, key: String, places: List<Destination>) {
         val list = JSONArray()
-        places.forEach { list.put(JSONObject().put("lat", it.point.lat).put("lon", it.point.lon).put("label", it.label)) }
+        places.forEach { list.put(JSONObject().put("lat", it.point.lat).put("lon", it.point.lon).put("label", it.label).putOpt("until", it.until)) }
         prefs(context).edit { putString(key, list.toString()) }
     }
 

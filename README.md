@@ -728,7 +728,7 @@ Settings › Map and navigation. Both switches are off until you turn them on.
 |---|---|---|
 | Map tiles | [OpenFreeMap](https://openfreemap.org) | OpenMapTiles schema; style is generated from the app theme. Attribution is drawn on the map. No SLA. |
 | Routing | **none** | A [Valhalla](https://github.com/valhalla/valhalla) server (MIT). `https://`, or `http://` on your own network. The FOSSGIS public server can be chosen for trying out, under its fair-use limits. |
-| Place search | OpenStreetMap Nominatim | Only when Search is pressed, at most one request a second, per its [usage policy](https://operations.osmfoundation.org/policies/nominatim/). Point it at your own server for heavier use. |
+| Place search | OpenStreetMap Nominatim and Photon, plus the downloaded map | Nominatim only when Search is pressed or a place is opened, at most one request a second, per its [usage policy](https://operations.osmfoundation.org/policies/nominatim/). Point it at your own server for heavier use. Google opens separately; [why and how](docs/SEARCH.md). |
 
 To run a routing server with Docker, using a regional extract from Geofabrik (the first start builds the tiles, which takes a while):
 
@@ -745,8 +745,8 @@ Then set `http://<computer-ip>:8002` in the app (phone on the same network), or 
 Settings › Map and navigation › Offline maps downloads regions to the phone: road tiles that
 [Valhalla Mobile](https://github.com/Rallista/valhalla-mobile) (MIT) routes on without a connection, and, separately, the
 drawn map. Where a region covers the trip the phone calculates the route; otherwise the server above does. The mode
-(Auto, Offline, Online) is a setting. Place search still needs a connection: offline, choose a saved place, coordinates or
-a point on the map.
+(Auto, Offline, Online) is a setting. With the drawn map downloaded, place search works without a
+connection too.
 
 There is **no preset region server**. [`tools/offline-regions`](tools/offline-regions/README.md) builds the files from an
 OpenStreetMap extract for any static host. A build with `-Pautobridge.offlineRouting=false` leaves the engine out.

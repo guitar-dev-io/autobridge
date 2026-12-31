@@ -28,6 +28,7 @@ dependencyResolutionManagement {
 rootProject.name = "AutoBridge"
 include(":app")
 include(":common")
+include(":googleplaces")
 include(":duoscreen")
 include(":desktopbrowser")
 include(":obd")
