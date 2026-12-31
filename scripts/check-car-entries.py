@@ -18,7 +18,8 @@ it checks those instead, which is what the user actually installs.
 
 AutoBridge Chrome (dev.autobridge.projection.desktop.DesktopBrowserCarEntry, an activity-alias of
 DesktopBrowserActivity) must be declared android:enabled="false" in the sideload flavors (Settings
-lists it at runtime) and must not exist at all in the safe (Play) flavor.
+lists it at runtime) and must not exist at all in the safe (Play) flavor. So must Multi-app Touch
+(dev.autobridge.projection.DuoScreenCarService), Duo Screen on the projection route.
 The one other entry allowed to be listed is AutoBridge Browser (an activity-alias of BrowserActivity
 in src/projection): the browser as its own car app, the way AABrowser is listed, because only a real
 window on the car display gets the phone's keyboard. It is optional (the safe flavor has none).
@@ -36,7 +37,10 @@ REQUIRED = {"dev.autobridge.car.AutoBridgeCarAppService"}
 ALLOWED = REQUIRED | {"dev.autobridge.browser.CarBrowserEntry"}
 # Declared (disabled) in personal and lab, absent from safe. Not in ALLOWED, so listing it by
 # default is an error.
-SIDELOAD_ONLY_OFF = {"dev.autobridge.projection.desktop.DesktopBrowserCarEntry"}
+SIDELOAD_ONLY_OFF = {
+    "dev.autobridge.projection.desktop.DesktopBrowserCarEntry",
+    "dev.autobridge.projection.DuoScreenCarService",
+}
 CAR_APP_ACTION = "androidx.car.app.CarAppService"
 PROJECTION_CATEGORY = "com.google.android.gms.car.category.CATEGORY_PROJECTION"
 CAR_LAUNCHER_CATEGORY = "android.intent.category.CAR_LAUNCHER"

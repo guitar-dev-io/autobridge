@@ -44,6 +44,12 @@ private class RecordingPort : DuoScreenInputPort {
         scales += listOf(paneId, localX, localY, factor)
     }
 
+    val focused = mutableListOf<Int>()
+
+    override fun onFocusChanged(paneId: Int) {
+        focused += paneId
+    }
+
     override fun onSelectionChanged(paneId: Int?) {
         selections += paneId
     }
@@ -88,6 +94,40 @@ class DuoScreenInputRouterTest {
         // And the drag that follows moves the same pane.
         router.onScroll(3, 0)
         assertEquals(Triple(1, 3, 0), port.scrolls.single())
+    }
+
+    @Test fun pressingEitherPaneMakesItActiveBeforeAnyGesture() {
+        assertEquals(1, router.press(500, 10)?.id)
+        assertEquals(1, router.lastTouchedPaneId)
+        assertEquals(0, router.press(10, 10)?.id)
+        router.press(20, 20)
+        assertEquals(listOf(1, 0), port.focused)
+        assertEquals("only the finger itself reaches the app", 0, port.taps.size)
+        router.onScroll(0, 9)
+        assertEquals(Triple(0, 0, 9), port.scrolls.single())
+    }
+
+    @Test fun pressingWhileArrangingChangesNothing() {
+        router.setMode(DuoScreenInputRouter.Mode.EDIT)
+        assertEquals(null, router.press(500, 10))
+        assertEquals(0, port.focused.size)
+    }
+
+    @Test fun aPinchThatCrossesTheSeamStaysOnItsPane() {
+        router.onScale(500, 40, 1.1f)
+        router.onScale(20, 40, 1.1f)
+        assertEquals(listOf(1, 0, 40, 1.1f), port.scales.last())
+        router.endPinch()
+        router.onScale(20, 40, 1.1f)
+        assertEquals(listOf(0, 20, 40, 1.1f), port.scales.last())
+        assertEquals(listOf(1, 0), port.focused)
+    }
+
+    @Test fun aScrollBeforeAnyTapMarksThePaneItMoves() {
+        router.setRect(1, Rect(300, 0, 600, 600))
+        router.setRect(0, Rect(0, 0, 300, 600))
+        router.onScroll(5, 5)
+        assertEquals(listOf(1), port.focused)
     }
 
     @Test fun aZoomButtonZoomsTheMiddleOfThePaneInUse() {

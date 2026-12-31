@@ -170,6 +170,17 @@ class ProjectionSetupActivity : Activity() {
                 checked = desktopShown,
             ) { setListed(desktopEntry, !desktopShown); render() },
         )), gap = 14)
+        val duoShown = isListed(duoTouchService)
+        body.stack(SettingsUi.group(this, getString(R.string.duo_window_entry_label), listOf(
+            SettingsUi.switchRow(
+                this,
+                title = getString(R.string.projection_setup_duo_title),
+                caption = getString(R.string.projection_setup_duo_caption),
+                icon = R.drawable.ic_browser_split,
+                accent = AutoBridgeDesign.ACCENT,
+                checked = duoShown,
+            ) { setListed(duoTouchService, !duoShown); render() },
+        )), gap = 14)
         val mirrorShown = isMirrorShown()
         body.stack(SettingsUi.group(this, "Bridge Mirror", listOf(
             SettingsUi.switchRow(
@@ -289,6 +300,7 @@ class ProjectionSetupActivity : Activity() {
     private val webService get() = ComponentName(this, ProjectionCarService::class.java)
 
     private val desktopEntry get() = ComponentName(this, DesktopCarEntry.NAME)
+    private val duoTouchService get() = ComponentName(this, DuoScreenCarService::class.java)
     private val browserEntry get() = ComponentName(this, BrowserActivity.CAR_ENTRY)
 
     /** On unless switched off: unlike the projection services, the manifest declares it enabled. */

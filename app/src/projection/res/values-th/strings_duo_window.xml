@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="duo_window_entry_label">Multi-app Touch</string>
+    <string name="duo_window_parked_only">Multi-app Touch จะแสดงเมื่อรถจอดอยู่เท่านั้น</string>
+    <string name="projection_setup_duo_title">แสดง Multi-app Touch บน Android Auto</string>
+    <string name="projection_setup_duo_caption">ปิดไว้ตามค่าเริ่มต้น: Multi-app เป็นแอปแยกบน Android Auto ที่สลับไปฝั่งที่แตะทันที ทั้งปัด เลื่อน และใช้สองนิ้ว ส่วนใน AutoBridge เอง Android Auto ไม่บอกว่าปัดตรงไหน การปัดจึงไปที่ฝั่งที่แตะล่าสุด ระหว่างที่แสดงอยู่ Bridge Web จะแบ่งจอข้าง Maps ไม่ได้ ต้องเปิด Unknown sources ในการตั้งค่านักพัฒนาของ Android Auto เปลี่ยนแล้วให้เชื่อมต่อ Android Auto ใหม่</string>
+</resources>

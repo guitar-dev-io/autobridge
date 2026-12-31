@@ -88,6 +88,26 @@
             android:label="@string/duo_screen_title"
             android:description="@string/duo_screen_subtitle" />
 
+        <!-- "Multi-app Touch": Duo Screen on the projection route, so that it gets the real touches
+             (see DuoScreenCarActivity). A service of its own, off by default for the same reason as
+             Bridge Mirror above: every extra CATEGORY_PROJECTION service listed costs Bridge Web its
+             split beside Maps. Settings > Bridge Web on Android Auto lists it, and
+             scripts/check-car-entries.py fails CI if it is ever listed by default. Not a CAR_LAUNCHER
+             activity: Android Auto 18.3 refuses to open those from this app.
+             exported: gearhead binds it, same as the browser service above. -->
+        <service android:name="dev.autobridge.projection.DuoScreenCarService"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/duo_window_entry_label"
+            android:icon="@mipmap/ic_duoscreen_launcher"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="com.google.android.gms.car.category.CATEGORY_PROJECTION" />
+                <category android:name="com.google.android.gms.car.category.CATEGORY_PROJECTION_OEM" />
+            </intent-filter>
+        </service>
+
         <!-- "AutoBridge Browser": the browser as its own Android Auto launcher entry, the way
              AABrowser is listed. Android Auto (Android 15+, Unknown sources on) runs a
              CAR_LAUNCHER activity as a real window on the car display, so the phone's own

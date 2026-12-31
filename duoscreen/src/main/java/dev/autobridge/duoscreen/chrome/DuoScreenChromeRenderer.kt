@@ -38,7 +38,7 @@ data class BlockedPaneNotice(val title: String, val body: String, val app: PaneA
 data class ChromeFrame(
     val chrome: DuoScreenChrome,
     val density: Float,
-    /** The pane plain taps go to: the accent edge along its top. Null before the first tap. */
+    /** The active pane: the accent edge along its top. Null before the first touch. */
     val focusedPaneId: Int?,
     /** The pane outlined while arranging. */
     val selectedPaneId: Int?,
@@ -57,7 +57,9 @@ data class ChromeFrame(
     /** Shown over the panes while the privileges they need are missing; null once they are there. */
     val setup: SetupNotice? = null,
     /** Pane id to the note its blocked app gets in place of a black pane. */
-    val blockedPanes: Map<Int, BlockedPaneNotice> = emptyMap()
+    val blockedPanes: Map<Int, BlockedPaneNotice> = emptyMap(),
+    /** How strongly each pane is marked active, 0..1; between two panes while the mark moves. */
+    val focusLevels: Map<Int, Float> = focusedPaneId?.let { mapOf(it to 1f) }.orEmpty()
 )
 
 /**
@@ -134,13 +136,16 @@ class DuoScreenChromeRenderer {
         canvas.drawPath(path, fill)
 
         if (!c.editing) {
-            frame.focusedPaneId?.let { id -> paneRect(c, id) }?.let { pane ->
+            frame.focusLevels.forEach { (id, level) ->
+                val pane = paneRect(c, id) ?: return@forEach
                 canvas.save()
                 scratch.reset()
                 scratch.addRoundRect(pane.toRectF(), radius, radius, Path.Direction.CW)
                 canvas.clipPath(scratch)
-                fill.color = colors.accent
-                canvas.drawRect(pane.left.toFloat(), pane.top.toFloat(), pane.right.toFloat(), pane.top + s.FOCUS_EDGE * d, fill)
+                fill.color = colors.accentAt(level)
+                // Grows out from the middle as it appears, and draws back in as it goes.
+                val inset = pane.width / 2f * (1f - level)
+                canvas.drawRect(pane.left + inset, pane.top.toFloat(), pane.right - inset, pane.top + s.FOCUS_EDGE * d, fill)
                 canvas.restore()
             }
         } else {
@@ -217,8 +222,8 @@ class DuoScreenChromeRenderer {
                 text.textSize = box.height * 0.42f
                 drawCentred(canvas, (paneId + 1).toString(), box, box.width.toFloat())
             }
-            if (paneId == frame.focusedPaneId) {
-                stroke.color = colors.accent
+            frame.focusLevels[paneId]?.let { level ->
+                stroke.color = colors.accentAt(level)
                 stroke.strokeWidth = 2.5f * d
                 rect.set(box.toRectF())
                 rect.inset(-2f * d, -2f * d)

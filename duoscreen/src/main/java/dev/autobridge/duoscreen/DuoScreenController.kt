@@ -1,5 +1,6 @@
 package dev.autobridge.duoscreen
 
+import android.animation.ValueAnimator
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -12,6 +13,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.Surface
 import dev.autobridge.car.DuoSessionState
 import dev.autobridge.design.CarLook
@@ -25,12 +27,14 @@ import dev.autobridge.duoscreen.chrome.ChromeLabels
 import dev.autobridge.duoscreen.chrome.ChromeTarget
 import dev.autobridge.duoscreen.chrome.DuoScreenChrome
 import dev.autobridge.duoscreen.chrome.DuoScreenChromeRenderer
+import dev.autobridge.duoscreen.chrome.FocusFade
 import dev.autobridge.duoscreen.chrome.PaneApp
 import dev.autobridge.duoscreen.chrome.SetupNotice
 import dev.autobridge.duoscreen.chrome.BlockedPaneNotice
 import dev.autobridge.duoscreen.input.DuoScreenInputPort
 import dev.autobridge.duoscreen.input.DuoScreenInputRouter
 import dev.autobridge.duoscreen.input.DuoScreenTouchController
+import dev.autobridge.duoscreen.input.PaneTouchStream
 import dev.autobridge.duoscreen.input.PinchFingers
 import dev.autobridge.duoscreen.layout.DuoScreenLayout
 import dev.autobridge.duoscreen.layout.DuoScreenLayout.Bounds
@@ -100,6 +104,12 @@ class DuoScreenController(
 
         /** How long a tapped bar control shows as pressed. */
         const val PRESS_FLASH_MS = 150L
+
+        /** One frame of the active mark moving between panes. */
+        const val FOCUS_FRAME_MS = 16L
+
+        /** How long after its last step a pinch still holds its pane. */
+        const val PINCH_HOLD_MS = 300L
 
         /** The seam's toolbar closes itself after this long without a tap on it or a seam drag. */
         const val TOOLBAR_HIDE_MS = 4_000L
@@ -490,6 +500,8 @@ class DuoScreenController(
         mainHandler.removeCallbacks(settleCheck)
         drawnLook = null
         navPanel.stop()
+        forgetFingers()
+        mainHandler.removeCallbacks(endPinch)
         // Kept alive, unlike in stop(): the session is only detached and resume() carries on with it.
         onInputThread {
             inputHandler?.removeCallbacks(dragIdle)
@@ -923,9 +935,7 @@ class DuoScreenController(
         val x = surfaceX - areaLeft
         val y = surfaceY - areaTop
         // The navigation panel is for reading only: a tap on it must not reach a pane or a seam.
-        navRect?.let {
-            if (surfaceX >= it.left && surfaceX < it.right && surfaceY >= it.top && surfaceY < it.bottom) return
-        }
+        if (onNavPanel(surfaceX, surfaceY)) return
         val active = router
         if (active == null) {
             StructuredLog.w(TAG, "Car tap at $x,$y dropped: no live session")
@@ -954,6 +964,170 @@ class DuoScreenController(
         if (shown?.onBar(x, y) == true) return
         active.onClick(x, y)
         refreshChrome()
+    }
+
+    /** The fingers held on pane apps, from a host that hands over real touches. Main thread only. */
+    private val fingers = PaneTouchStream()
+
+    /**
+     * A touch exactly as the window got it, for a host that is a window of ours rather than the car
+     * library's surface: the pane under the first finger becomes the active one as it goes down, and
+     * its app gets that very finger, not a replay worked out once the gesture has a name.
+     *
+     * True while pane apps have the gesture. False for one that began on the drawn controls, off the
+     * panes, on a pane AutoBridge draws itself or while arranging: those are for [onClick],
+     * [onScroll] and the rest, for the whole gesture. Decided at the first finger.
+     */
+    fun onTouch(event: MotionEvent): Boolean {
+        val index = event.actionIndex
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                cancelFingers()
+                val x = event.x.toInt() - areaLeft
+                val y = event.y.toInt() - areaTop
+                val active = router ?: return false
+                if (!reachesPanes(x, y)) return false
+                val pane = active.press(x, y) ?: return false
+                logGesture("touch", "pane ${pane.id}")
+                return pressFinger(event.getPointerId(index), x, y, pane)
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (fingers.isEmpty) return false
+                val x = event.getX(index).toInt() - areaLeft
+                val y = event.getY(index).toInt() - areaTop
+                // It does not move the active mark: that stays with the finger the gesture began with.
+                if (reachesPanes(x, y)) router?.paneFor(x, y)?.let { pressFinger(event.getPointerId(index), x, y, it) }
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (fingers.isEmpty) return false
+                CarScreenPower.carInput()
+                (0 until event.pointerCount)
+                    .mapNotNull { fingers.move(event.getPointerId(it), event.getX(it).toInt() - areaLeft, event.getY(it).toInt() - areaTop) }
+                    .groupBy { it.paneId }
+                    .forEach { (paneId, points) -> moveFingers(paneId, points) }
+            }
+            MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP -> {
+                if (fingers.isEmpty) return false
+                fingers.up(event.getPointerId(index), event.getX(index).toInt() - areaLeft, event.getY(index).toInt() - areaTop)
+                    ?.let(::liftFinger)
+            }
+            MotionEvent.ACTION_CANCEL -> cancelFingers()
+        }
+        return true
+    }
+
+    /** Whether a touch here gets as far as the panes: nothing AutoBridge draws is open or in the way. */
+    private fun reachesPanes(x: Int, y: Int): Boolean {
+        if (mode != DuoScreenInputRouter.Mode.NORMAL || toolbarOpen || railOpen) return false
+        if (onNavPanel(x + areaLeft, y + areaTop)) return false
+        val shown = chrome ?: return true
+        return shown.hit(x, y) == null && !shown.onBar(x, y)
+    }
+
+    private fun onNavPanel(surfaceX: Int, surfaceY: Int): Boolean = navRect?.let {
+        surfaceX >= it.left && surfaceX < it.right && surfaceY >= it.top && surfaceY < it.bottom
+    } == true
+
+    /** A pane's display and its size, read on the main thread where both are written. */
+    private class Target(val displayId: Int, val paneRect: Rect, val width: Int, val height: Int) {
+        fun map(at: PaneTouchStream.Point): Pair<Int, Int> =
+            DuoScreenLayout.scaleToDisplay(at.x, at.y, paneRect, width, height)
+    }
+
+    /** Where each pane's fingers go, fixed while any is down: a pane resized meanwhile must not make them jump. */
+    private val targets = HashMap<Int, Target>()
+
+    private fun pressFinger(pointerId: Int, x: Int, y: Int, pane: DuoScreenPane): Boolean {
+        CarScreenPower.carInput()
+        // Panes AutoBridge draws take taps and distances, not fingers.
+        if (pane.id in sources) return false
+        val joining = fingers.touches(pane.id)
+        if (!joining) {
+            val displayId = DuoScreenDisplays.displayId(pane.id)
+            val size = DuoScreenDisplays.size(pane.id)
+            if (displayId < 0 || size == null) return false
+            targets[pane.id] = Target(displayId, pane.rect, size.width, size.height)
+        }
+        val target = targets[pane.id] ?: return false
+        val (atX, atY) = target.map(fingers.down(pointerId, x, y, pane))
+        waitingMoves.remove(pane.id)
+        onInputThread {
+            if (!joining) {
+                finishDrag()
+                finishPinch()
+                // One a refused lift left behind would make the app miss this one.
+                touch.cancel(target.displayId)
+            }
+            if (!touch.touchDown(target.displayId, pointerId, atX, atY)) {
+                StructuredLog.w(TAG, "Touch on pane ${pane.id} -> display ${target.displayId} refused (privileged=${ops.isAvailable})")
+            }
+        }
+        return true
+    }
+
+    /** The newest place of a pane's fingers, while the input thread is still busy with an older one. */
+    private class WaitingMove(@Volatile var points: List<PaneTouchStream.Point>) {
+        @Volatile var taken = false
+    }
+
+    private val waitingMoves = HashMap<Int, WaitingMove>()
+
+    /**
+     * Injecting is a call into another process and can take longer than the time between two moves.
+     * Only the newest is worth sending then: a queue of old ones is a map trailing behind the finger.
+     */
+    private fun moveFingers(paneId: Int, points: List<PaneTouchStream.Point>) {
+        val target = targets[paneId] ?: return
+        waitingMoves[paneId]?.let { waiting ->
+            synchronized(waiting) {
+                if (!waiting.taken) {
+                    waiting.points = points
+                    return
+                }
+            }
+        }
+        val waiting = WaitingMove(points).also { waitingMoves[paneId] = it }
+        onInputThread {
+            val newest = synchronized(waiting) {
+                waiting.taken = true
+                waiting.points
+            }
+            val mapped = newest.map(target::map)
+            touch.touchMove(
+                target.displayId, IntArray(newest.size) { newest[it].pointerId },
+                IntArray(mapped.size) { mapped[it].first }, IntArray(mapped.size) { mapped[it].second }
+            )
+        }
+    }
+
+    private fun liftFinger(lift: PaneTouchStream.Lift) {
+        val paneId = lift.at.paneId
+        val target = targets[paneId] ?: return
+        // The next move is after this lift, and must not be folded into one queued before it.
+        waitingMoves.remove(paneId)
+        if (lift.last) targets.remove(paneId)
+        val (x, y) = target.map(lift.at)
+        val packageName = router?.panes?.pane(paneId)?.packageName
+        onInputThread {
+            if (!touch.touchUp(target.displayId, lift.at.pointerId, x, y)) touch.cancel(target.displayId)
+            // As in forwardTap: a tap on a pane whose app went to the phone brings the app back.
+            if (lift.tap && packageName != null && ops.hasTaskOnDisplay(target.displayId) == false) {
+                StructuredLog.i(TAG, "Tap on empty pane $paneId ($packageName); relaunched=${reload(paneId)}")
+            }
+        }
+    }
+
+    private fun cancelFingers() {
+        if (fingers.isEmpty) return
+        val held = targets.values.map { it.displayId }
+        forgetFingers()
+        onInputThread { held.forEach(touch::cancel) }
+    }
+
+    private fun forgetFingers() {
+        fingers.clear()
+        targets.clear()
+        waitingMoves.clear()
     }
 
     private fun onChromeTap(target: ChromeTarget) {
@@ -1198,6 +1372,9 @@ class DuoScreenController(
                 card.sharePercent
             )
         } else emptyMap()
+        val now = SystemClock.uptimeMillis()
+        // Covers a new session, whose router starts with no active pane.
+        focusFade.moveTo(active.lastTouchedPaneId, now, animate = false)
         val frame = ChromeFrame(
             chrome = laidOut,
             density = density,
@@ -1213,14 +1390,43 @@ class DuoScreenController(
             apps = apps,
             labels = labels,
             setup = setupNotice(panes),
-            blockedPanes = blockedPanes(panes)
+            blockedPanes = blockedPanes(panes),
+            focusLevels = focusFade.levels(now)
         )
+        drawnFrame = frame
+        drawnOver = sourcesOver(active)
+        showFrame(frame)
+    }
+
+    private fun showFrame(frame: ChromeFrame) {
         val renderer = chromeRenderer
-        val over = sourcesOver(active)
+        val over = drawnOver
         compositor.setOverlay { canvas: Canvas ->
             over?.let(canvas::drawPicture)
             renderer.draw(canvas, frame)
         }
+    }
+
+    /** What the overlay shows now, so that moving the active mark repaints it without laying it out again. */
+    private var drawnFrame: ChromeFrame? = null
+    private var drawnOver: Picture? = null
+    private val focusFade = FocusFade()
+
+    private val focusTick = object : Runnable {
+        override fun run() {
+            val frame = drawnFrame ?: return
+            if (!running) return
+            val now = SystemClock.uptimeMillis()
+            showFrame(frame.copy(focusedPaneId = focusFade.target, focusLevels = focusFade.levels(now)).also { drawnFrame = it })
+            if (focusFade.running(now)) mainHandler.postDelayed(this, FOCUS_FRAME_MS)
+        }
+    }
+
+    override fun onFocusChanged(paneId: Int) {
+        // "Remove animations" on the phone holds here too.
+        focusFade.moveTo(paneId, SystemClock.uptimeMillis(), ValueAnimator.areAnimatorsEnabled())
+        mainHandler.removeCallbacks(focusTick)
+        focusTick.run()
     }
 
     /**
@@ -1373,8 +1579,14 @@ class DuoScreenController(
 
     fun onScale(focusX: Int, focusY: Int, scaleFactor: Float) {
         logGesture("scale", "focus $focusX,$focusY x$scaleFactor")
-        router?.onScale(focusX - areaLeft, focusY - areaTop, scaleFactor)
+        // A button's point is negative and stays so; the area's corner is taken off a real one only.
+        val onSurface = focusX >= 0 && focusY >= 0
+        router?.onScale(if (onSurface) focusX - areaLeft else -1, if (onSurface) focusY - areaTop else -1, scaleFactor)
+        mainHandler.removeCallbacks(endPinch)
+        mainHandler.postDelayed(endPinch, PINCH_HOLD_MS)
     }
+
+    private val endPinch = Runnable { router?.endPinch() }
 
     private var lastGestureLogMs = 0L
 
@@ -1412,6 +1624,7 @@ class DuoScreenController(
         drawnLook = null
         chromeRefreshPosted = false
         loggedSeam = null
+        forgetFingers()
         debouncer.cancelAll()
         pendingSizes.clear()
         releaseInputThread()
