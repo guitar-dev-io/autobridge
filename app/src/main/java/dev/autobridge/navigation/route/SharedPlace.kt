@@ -16,17 +16,35 @@ import kotlinx.coroutines.withContext
 internal object SharedPlace {
     private val LINK = Regex("""(https?|geo|google\.navigation):[^\s<>"]+""")
     private val PIN = Regex("""!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)""")
+    private val GOOGLE = Regex("""(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?""")
     private const val MOST_HOPS = 4
     private const val TIMEOUT_MS = 8_000
 
+    /** [query] is a position or words to search for; [place] is set when it is a position. */
+    class Found(val query: String, val place: Destination?)
+
+    /** True when [text] holds a link to a place on a map, which belongs on ours and not in a browser. */
+    fun isMapLink(text: String): Boolean {
+        val link = LINK.find(text)?.value ?: return false
+        if (link.startsWith("geo:") || link.startsWith("google.navigation:") || isShort(link)) return true
+        val uri = runCatching { URI(link.trimEnd('.', ',', ')')) }.getOrNull() ?: return false
+        val host = uri.host?.lowercase() ?: return false
+        return host == "maps.apple.com" || host.startsWith("maps.google.") || host.endsWith("openstreetmap.org") && coordinates(link) != null ||
+            GOOGLE.matches(host) && uri.path.orEmpty().let { it == "/maps" || it.startsWith("/maps/") }
+    }
+
+    suspend fun find(text: String, redirect: suspend (String) -> String? = ::location): String? = read(text, redirect)?.query
+
     /** [redirect] answers with where a link forwards to, or null. */
-    suspend fun find(text: String, redirect: suspend (String) -> String? = ::location): String? {
+    suspend fun read(text: String, redirect: suspend (String) -> String? = ::location): Found? {
         var link = LINK.find(text)?.value?.trimEnd('.', ',', ')')
         var hops = 0
         while (link != null && isShort(link) && hops++ < MOST_HOPS) link = redirect(link)
-        link?.let(::place)?.let { return it }
         // The words shared with the link name the place when the link does not.
-        return text.lineSequence().map { LINK.replace(it, "").trim() }.firstOrNull { it.isNotEmpty() }
+        val words = text.lineSequence().map { LINK.replace(it, "").trim() }.firstOrNull { it.isNotEmpty() }
+        val query = link?.let(::place) ?: words ?: return null
+        val name = link?.let(MapsHandoff::destinationFromPage)?.takeIf { NominatimGeocoder.coordinates(it) == null } ?: words
+        return Found(query, NominatimGeocoder.coordinates(query)?.let { Destination(it, name ?: query) })
     }
 
     /** Position first: a name may be found in another town. */

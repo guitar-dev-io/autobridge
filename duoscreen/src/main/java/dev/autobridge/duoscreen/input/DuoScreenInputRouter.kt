@@ -24,6 +24,9 @@ interface DuoScreenInputPort {
      * finger's own speed.
      */
     fun forwardFling(paneId: Int, velocityX: Int, velocityY: Int) = forwardScroll(paneId, velocityX / 8, velocityY / 8)
+
+    /** One step of a pinch over a pane, about a pane-local point. */
+    fun forwardScale(paneId: Int, localX: Int, localY: Int, factor: Float) = Unit
     fun onSelectionChanged(paneId: Int?)
     fun onPaneRectChanged(paneId: Int, rect: Rect)
 
@@ -68,6 +71,11 @@ class DuoScreenInputRouter(
         internal set
 
     enum class Mode { NORMAL, EDIT }
+
+    private companion object {
+        /** How far outside a pane a tap still counts as on it. */
+        const val NEAR_PX = 24
+    }
 
     var mode: Mode = Mode.NORMAL
         private set
@@ -149,11 +157,15 @@ class DuoScreenInputRouter(
                 return
             }
         }
-        val pane = panes.paneAt(x, y) ?: return
+        val pane = panes.paneAt(x, y) ?: (if (mode == Mode.NORMAL) paneBeside(x, y) else null) ?: return
         when (mode) {
             Mode.NORMAL -> {
                 lastTouchedPaneId = pane.id
-                port.forwardTap(pane.id, x - pane.rect.left, y - pane.rect.top)
+                port.forwardTap(
+                    pane.id,
+                    (x - pane.rect.left).coerceIn(0, pane.rect.width - 1),
+                    (y - pane.rect.top).coerceIn(0, pane.rect.height - 1)
+                )
             }
             Mode.EDIT -> {
                 releaseDivider()
@@ -218,7 +230,7 @@ class DuoScreenInputRouter(
         if (grabbedDivider != null) return dragDivider(-dx, -dy)
         when (mode) {
             Mode.NORMAL -> {
-                val id = lastTouchedPaneId ?: return
+                val id = scrollPaneId() ?: return
                 port.forwardScroll(id, dx, dy)
             }
             Mode.EDIT -> dragOrMove(-dx, -dy)
@@ -235,7 +247,7 @@ class DuoScreenInputRouter(
     fun onFling(velocityX: Int, velocityY: Int) {
         if (grabbedDivider != null) return dragDivider(velocityX / 8, velocityY / 8)
         if (mode == Mode.NORMAL) {
-            val id = lastTouchedPaneId ?: return
+            val id = scrollPaneId() ?: return
             port.forwardFling(id, velocityX, velocityY)
         } else {
             dragOrMove(velocityX / 8, velocityY / 8)
@@ -243,13 +255,39 @@ class DuoScreenInputRouter(
     }
 
     fun onScale(focusX: Int, focusY: Int, scaleFactor: Float) {
-        if (mode != Mode.EDIT) return
+        if (scaleFactor <= 0f || !scaleFactor.isFinite()) return
+        if (mode == Mode.NORMAL) {
+            // A zoom button reports no point (a negative one): it means the pane in use.
+            val pane = panes.paneAt(focusX, focusY) ?: scrollPaneId()?.let(panes::pane) ?: return
+            val inside = pane.rect.contains(focusX, focusY)
+            lastTouchedPaneId = pane.id
+            port.forwardScale(
+                pane.id,
+                if (inside) focusX - pane.rect.left else pane.rect.width / 2,
+                if (inside) focusY - pane.rect.top else pane.rect.height / 2,
+                scaleFactor
+            )
+            return
+        }
         val id = selectedPaneId ?: return
         val pane = panes.pane(id) ?: return
         val resized = DuoScreenLayout.resize(pane.rect, focusX, focusY, scaleFactor, bounds)
         panes = panes.withRect(id, resized)
         port.onPaneRectChanged(id, resized)
     }
+
+    /** The pane a drag goes to: the one last touched, before any touch the largest. */
+    private fun scrollPaneId(): Int? = lastTouchedPaneId
+        ?: panes.panes.maxByOrNull { it.rect.width.toLong() * it.rect.height }?.id
+
+    /** The pane a finger just missed, at its edge or in the seam. */
+    private fun paneBeside(x: Int, y: Int) = panes.panes
+        .map { pane ->
+            val dx = maxOf(pane.rect.left - x, x - (pane.rect.right - 1), 0)
+            val dy = maxOf(pane.rect.top - y, y - (pane.rect.bottom - 1), 0)
+            pane to maxOf(dx, dy)
+        }
+        .filter { it.second <= NEAR_PX }.minByOrNull { it.second }?.first
 
     /** A drag in edit mode slides the grabbed seam if there is one, otherwise the selected pane. */
     private fun dragOrMove(dx: Int, dy: Int) {

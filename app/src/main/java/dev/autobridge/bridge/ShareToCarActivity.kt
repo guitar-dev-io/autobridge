@@ -5,6 +5,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import dev.autobridge.R
+import dev.autobridge.navigation.route.SharedPlace
+import dev.autobridge.navigation.route.SharedPlaceOpener
 
 /**
  * "Share → AutoBridge", and the `VIEW` intent that makes AutoBridge an option for opening a link.
@@ -40,6 +42,12 @@ class ShareToCarActivity : Activity() {
     }
 
     private fun handle(intent: Intent?) {
+        // A place goes to AutoBridge's own map: the web page behind such a link cannot navigate.
+        val shared = if (intent?.action == Intent.ACTION_SEND) intent.getStringExtra(Intent.EXTRA_TEXT) else intent?.dataString
+        if (shared != null && SharedPlace.isMapLink(shared)) {
+            BridgeLog.i("share.place", "action" to intent?.action)
+            return SharedPlaceOpener.open(this, shared)
+        }
         val source = extract(intent)
         if (source == null) {
             BridgeLog.w("share.no_link", "action" to intent?.action, "type" to intent?.type)

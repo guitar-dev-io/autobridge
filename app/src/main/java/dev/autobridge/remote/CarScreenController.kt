@@ -41,6 +41,12 @@ object CarScreenController {
         fun pushBridgePlayer()
         fun pushAgent()
         fun popToHome()
+
+        /** Brings AutoBridge's own map to the front, where a planned route waits for Start. */
+        fun showMap()
+
+        /** Lists the places [query] matches, over the map. */
+        fun openNavigation(query: String)
         fun pushSettings()
 
         /** Shows a short, non-blocking confirmation on the car surface (CarToast). */
