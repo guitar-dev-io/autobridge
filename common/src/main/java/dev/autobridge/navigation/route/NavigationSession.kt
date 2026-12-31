@@ -16,7 +16,8 @@ import kotlinx.coroutines.launch
 
 enum class SessionPhase { IDLE, ROUTING, PREVIEW, ACTIVE, ARRIVED }
 
-data class Destination(val point: GeoPoint, val label: String)
+/** [until] is when the position has to be forgotten, in epoch milliseconds: Google allows its own to be kept thirty days. */
+data class Destination(val point: GeoPoint, val label: String, val until: Long? = null)
 
 data class SessionState(
     val phase: SessionPhase = SessionPhase.IDLE,

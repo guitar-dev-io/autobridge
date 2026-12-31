@@ -41,10 +41,10 @@ internal object TripMemory {
     fun clear(context: Context) = prefs(context).edit { clear() }
 
     private fun json(place: Destination) =
-        JSONObject().put("lat", place.point.lat).put("lon", place.point.lon).put("label", place.label)
+        JSONObject().put("lat", place.point.lat).put("lon", place.point.lon).put("label", place.label).putOpt("until", place.until)
 
     private fun place(json: JSONObject) =
-        Destination(GeoPoint(json.getDouble("lat"), json.getDouble("lon")), json.getString("label"))
+        Destination(GeoPoint(json.getDouble("lat"), json.getDouble("lon")), json.getString("label"), json.optLong("until").takeIf { it > 0 })
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

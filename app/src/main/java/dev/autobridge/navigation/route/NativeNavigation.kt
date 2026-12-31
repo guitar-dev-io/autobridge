@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import dev.autobridge.navigation.offline.OfflineNames
+import dev.autobridge.navigation.search.PlaceSearch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.filterNotNull
@@ -198,16 +200,18 @@ object NativeNavigation {
 
     val suggester by lazy { PlaceSuggester(http) }
 
+    /** Unknown counts as online: a request then finds out. */
+    val online: Boolean get() = !dev.autobridge.BuildConfig.OFFLINE_ROUTING || OfflineRegions.online
+
+    /** Search by name and by kind, over the servers and the downloaded maps together. */
+    val places by lazy { PlaceSearch(::search, suggester, OfflineNames, { online }) }
+
     fun search(): NominatimGeocoder {
         val endpoint = RouteSettings.current().geocoder
         geocoder?.takeIf { it.first == endpoint }?.let { return it.second }
         val language = AppLocale.rebase(app).resources.configuration.locales[0].language
         return NominatimGeocoder(endpoint, http, language).also { geocoder = endpoint to it }
     }
-
-    /** What a pressed search asks: see [PlaceSearch]. The second server only with suggestions switched on. */
-    suspend fun find(query: String): List<Destination> =
-        PlaceSearch(search(), suggester.takeIf { RouteSettings.current().suggest }).search(query, LocationFeed.fix.value?.point)
 
     /**
      * A current position, waiting briefly for GPS and settling for a close enough network one;

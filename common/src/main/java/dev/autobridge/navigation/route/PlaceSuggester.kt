@@ -5,8 +5,28 @@ import java.util.Locale
 import org.json.JSONException
 import org.json.JSONObject
 
-/** A place offered while the user types. [kind] is its OpenStreetMap value ("fuel", "station"), for a picture. */
-data class Suggestion(val place: Destination, val kind: String? = null)
+/** Where a found place comes from. Nothing of Google's is ever among them, see docs/SEARCH.md. */
+enum class PlaceSource { OSM, OFFLINE }
+
+/**
+ * A place offered to the user. [kind] is its OpenStreetMap value ("fuel", "station"), for a picture;
+ * [osmId] ("W157482067") tells that two servers mean the same one. [aka] holds its other names, folded,
+ * where they are known: a search by one of those is a match by name too.
+ */
+data class Suggestion(
+    val place: Destination,
+    val kind: String? = null,
+    val source: PlaceSource = PlaceSource.OSM,
+    val osmId: String? = null,
+    val aka: List<String> = emptyList()
+) {
+    val name: String get() = place.label.substringBefore(", ")
+
+    companion object {
+        /** "way" or "W" and a number, as the servers write them. */
+        fun osmId(type: String, id: Long): String? = type.firstOrNull()?.uppercaseChar()?.takeIf { it in "NWR" && id > 0 }?.let { "$it$id" }
+    }
+}
 
 /**
  * Suggestions while typing, from Photon: a search over OpenStreetMap that is made for it, which
@@ -14,7 +34,14 @@ data class Suggestion(val place: Destination, val kind: String? = null)
  * rounded to about ten kilometres so that near places come first. The caller waits for a pause in
  * the typing and cancels a question that is no longer wanted.
  */
-class PlaceSuggester(private val http: HttpClient, private val endpoint: String = DEFAULT) {
+class PlaceSuggester(
+    private val http: HttpClient,
+    private val endpoint: String = DEFAULT,
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 }
+) {
+    /** Until when the server is left alone, after it said it was asked too often. */
+    @Volatile private var quietUntil = Long.MIN_VALUE
+
     private val cache = object : LinkedHashMap<String, List<Suggestion>>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Suggestion>>) = size > 30
     }
@@ -26,11 +53,13 @@ class PlaceSuggester(private val http: HttpClient, private val endpoint: String 
         val near = here?.let { "&lat=%.1f&lon=%.1f&location_bias_scale=0.4".format(Locale.US, it.lat, it.lon) }.orEmpty()
         val key = text + near
         synchronized(cache) { cache[key] }?.let { return it }
+        if (clock() < quietUntil) return null
         val (status, body) = try {
             http.send("$endpoint?limit=12$near&q=" + URLEncoder.encode(text, "UTF-8"), null)
         } catch (error: java.io.IOException) {
             return null
         }
+        if (status == 429) quietUntil = clock() + QUIET_MS
         if (status != 200) return null
         return parse(body)?.also { synchronized(cache) { cache[key] = it } }
     }
@@ -46,8 +75,6 @@ class PlaceSuggester(private val http: HttpClient, private val endpoint: String 
         null
     }
 
-    private val Suggestion.name get() = place.label.substringBefore(", ")
-
     private fun one(feature: JSONObject): Suggestion? {
         val at = feature.optJSONObject("geometry")?.optJSONArray("coordinates") ?: return null
         val point = GeoPoint(at.optDouble(1), at.optDouble(0)).takeIf { it.isValid } ?: return null
@@ -56,13 +83,15 @@ class PlaceSuggester(private val http: HttpClient, private val endpoint: String 
         val street = listOfNotNull(fact("housenumber"), fact("street")).joinToString(" ").ifEmpty { null }
         val name = fact("name") ?: street ?: return null
         val label = listOfNotNull(name, street, fact("district"), fact("city") ?: fact("county"), fact("state")).distinct()
-        return Suggestion(Destination(point, label.joinToString(", ")), fact("osm_value"))
+        return Suggestion(Destination(point, label.joinToString(", ")), fact("osm_value"),
+            osmId = Suggestion.osmId(facts.optString("osm_type"), facts.optLong("osm_id")))
     }
 
     companion object {
         const val DEFAULT = "https://photon.komoot.io/api/"
         const val MIN_LETTERS = 2
         const val PAUSE_MS = 300L
+        private const val QUIET_MS = 60_000L
         private const val MAX = 8
         private const val SAME_M = 400.0
 

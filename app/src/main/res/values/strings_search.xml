@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_group">Place search</string>
+    <string name="search_mode">Search with</string>
+    <string name="search_mode_hybrid">Both</string>
+    <string name="search_mode_osm">OpenStreetMap</string>
+    <string name="search_mode_google">Google</string>
+    <string name="search_mode_about">How it works</string>
+    <string name="search_mode_hybrid_caption">OpenStreetMap and the downloaded map in one list, and Google one press further. In the car: OpenStreetMap and the downloaded map</string>
+    <string name="search_mode_osm_caption">OpenStreetMap and the downloaded map only. Nothing is sent to Google</string>
+    <string name="search_mode_google_caption">Search opens Google. Without a network, and in the car, it is OpenStreetMap and the downloaded map</string>
+    <string name="search_names">Search without internet</string>
+    <string name="search_names_ready">Ready, from the downloaded map</string>
+    <string name="search_names_preparing">Being prepared from the downloaded map…</string>
+    <string name="search_names_none">Download a map under Offline maps to use it</string>
+    <string name="search_offline">From the map on this phone, without internet</string>
+    <string name="search_google">Search in Google Maps</string>
+    <string name="search_google_for">“%1$s” in Google Maps</string>
+    <string name="search_google_chosen">chosen in Google Maps</string>
+    <string name="search_google_share_back">Found it? Press Share there and choose AutoBridge</string>
+    <string name="search_google_missing">There is no app to open Google Maps with</string>
+    <string name="search_google_key">Google API key</string>
+    <string name="search_google_key_set">Saved</string>
+    <string name="search_google_key_about">A key of your own from Google Cloud with the Places UI Kit switched on. Google bills its owner for use. It is kept encrypted on this phone. Leave it empty to remove it; Google Maps is then opened instead.</string>
+    <string name="search_google_key_failed">This phone could not store the key safely</string>
+    <string name="search_open">Open now</string>
+    <string name="search_closed">Closed now</string>
+    <string name="search_always_open">Open 24 hours</string>
+    <string name="search_call">Call</string>
+    <string name="search_website">Website</string>
+    <string name="search_reviews">Reviews and photos in Google</string>
+    <string name="search_no_app">No app can open this</string>
+    <string name="search_near_map">%1$s in this part of the map</string>
+    <!-- The days from Monday, public holidays, and "closed", as they are read in opening hours -->
+    <string-array name="search_hours_words">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+        <item>Holidays</item>
+        <item>closed</item>
+    </string-array>
+</resources>

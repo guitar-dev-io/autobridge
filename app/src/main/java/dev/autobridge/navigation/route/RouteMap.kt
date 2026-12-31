@@ -307,6 +307,9 @@ class RouteMap(private val context: Context, private val texture: Boolean = true
         if (Geo.distance(results[nearest], here) <= reach) onResult?.invoke(nearest)
     }
 
+    /** Where the user moved the map to; null while it follows the vehicle. */
+    val lookingAt: GeoPoint? get() = if (following) null else map?.let(::centre)
+
     private fun centre(ready: MapLibreMap): GeoPoint {
         // Before the first camera move the vehicle says better than the start position where the map will be.
         if (style == null && following) RouteGeoJson.vehicle(session, fix)?.let { return it }

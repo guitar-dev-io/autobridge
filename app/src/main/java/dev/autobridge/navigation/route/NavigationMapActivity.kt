@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
@@ -32,11 +33,19 @@ import dev.autobridge.diagnostics.FeatureGuard
 import dev.autobridge.i18n.AppLocale
 import dev.autobridge.navigation.Navigation
 import dev.autobridge.navigation.offline.OfflineMapsActivity
+import dev.autobridge.navigation.offline.OfflineNames
 import dev.autobridge.navigation.offline.OfflineStatus
 import dev.autobridge.navigation.provider.NavigationProviders
+import dev.autobridge.navigation.search.FoundPlaces
+import dev.autobridge.navigation.search.GoogleSearch
+import dev.autobridge.navigation.search.OpeningHours
+import dev.autobridge.navigation.search.PlaceDetails
+import dev.autobridge.navigation.search.PlaceText
+import dev.autobridge.navigation.search.SearchMode
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.dp
 import dev.autobridge.ui.SystemBack
+import java.util.Calendar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -75,6 +84,12 @@ class NavigationMapActivity : Activity() {
 
     private var results: List<Destination>? = null
     private var resultsTitle = ""
+
+    /** The results came from the downloaded map alone. */
+    private var resultsOffline = false
+
+    /** The words Google was, or could be, asked for. */
+    private var askedGoogle = ""
     private var toFrame: List<GeoPoint>? = null
     private val frame = Runnable {
         toFrame?.let { map?.showAll(it) }
@@ -82,6 +97,11 @@ class NavigationMapActivity : Activity() {
     }
     private var searching = false
     private var picked: Destination? = null
+
+    /** The servers' names for the places shown, to ask for the details of the one that is opened. */
+    private val identities = HashMap<GeoPoint, String>()
+    private var details: Pair<GeoPoint, PlaceDetails>? = null
+    private var detailing: Job? = null
     private var note: String? = null
     private var sheetKey = ""
     private var tripValues = emptyList<TextView>()
@@ -160,7 +180,7 @@ class NavigationMapActivity : Activity() {
                     if (NativeNavigation.session.state.value.phase == SessionPhase.ACTIVE) picked = place
                     else SharedPlaceOpener.keepForCar(this@NavigationMapActivity, place)
                 }
-                found != null -> run(found.query)
+                found != null -> run(found.query, shared = true)
                 else -> note = getString(R.string.route_no_results)
             }
             render()
@@ -496,7 +516,7 @@ class NavigationMapActivity : Activity() {
 
         val key = "$searchOpen:${state.phase}:${state.selected}:${state.routes.size}:${state.error}:${results?.hashCode()}:$searching:" +
             // The whole place, not its point: a dropped pin gets its address after it is shown.
-            "$picked:${fix != null}:${routeMap.following}:${turned(routeMap)}:$note:${NativeNavigation.interrupted.value != null}:${RouteSettings.current()}"
+            "$picked:$details:${fix != null}:${routeMap.following}:${turned(routeMap)}:$note:${NativeNavigation.interrupted.value != null}:${RouteSettings.current()}"
         if (key != sheetKey) {
             sheetKey = key
             // Not animated: a layout asked for during a transition is dropped, which left the card where the keyboard was.
@@ -668,7 +688,11 @@ class NavigationMapActivity : Activity() {
                     render()
                 }
                 if (found.isEmpty()) sheet.addView(line(getString(R.string.route_no_results), muted = true))
+                if (resultsOffline) sheet.addView(line(getString(R.string.search_offline), muted = true))
                 found.forEachIndexed { index, it -> add(view(Row(it, number = index + 1))) }
+                if (offersGoogle() && askedGoogle.isNotEmpty()) {
+                    add(further(getString(R.string.search_google_for, askedGoogle), R.drawable.ic_menu_pin) { google(askedGoogle) })
+                }
             }
             else -> {
                 val saved = saved()
@@ -718,6 +742,61 @@ class NavigationMapActivity : Activity() {
         parts.drop(1).joinToString(", ").takeIf { it.isNotBlank() }?.let { sheet.addView(line(it, muted = true)) }
     }
 
+    /** Open or closed and the hours, where OpenStreetMap has them. */
+    private fun hourLines(place: Destination) {
+        detailsOf(place)?.hours?.let { hours ->
+            val now = Calendar.getInstance()
+            // Far away it may be another hour of the day.
+            val near = LocationFeed.fix.value?.point?.let { Geo.distance(it, place.point) < SAME_CLOCK_M } == true
+            val open = if (near) OpeningHours.isOpen(hours, (now[Calendar.DAY_OF_WEEK] + 5) % 7, now[Calendar.HOUR_OF_DAY] * 60 + now[Calendar.MINUTE]) else null
+            open?.let {
+                sheet.addView(line(getString(if (it) R.string.search_open else R.string.search_closed)).apply {
+                    setTextColor(if (it) AutoBridgeDesign.ACCENT else AutoBridgeDesign.DANGER)
+                })
+            }
+            val words = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su", "PH", "off").zip(resources.getStringArray(R.array.search_hours_words)).toMap()
+            sheet.addView(line(if (hours == "24/7") getString(R.string.search_always_open) else OpeningHours.readable(hours, words), muted = true))
+        }
+    }
+
+    private fun detailsOf(place: Destination) = details?.takeIf { it.first == place.point }?.second
+
+    /** Ways to reach the place, or to see more of it. */
+    private fun ways(place: Destination) {
+        val known = detailsOf(place)
+        val ways = listOfNotNull(
+            known?.phone?.let { R.string.search_call to { reach(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", it, null))) } },
+            known?.website?.let { R.string.search_website to { reach(Intent(Intent.ACTION_VIEW, Uri.parse(it))) } },
+            (R.string.search_reviews to { GoogleSearch.show(this, place) })
+                .takeIf { RouteSettings.current().searchMode != SearchMode.OSM && NativeNavigation.online }
+        )
+        if (ways.isEmpty()) return
+        add(LinearLayout(this).apply {
+            ways.forEachIndexed { index, (label, act) ->
+                addView(AutoBridgeDesign.pill(context, getString(label)) { act() }.apply { minimumHeight = dp(48) },
+                    LinearLayout.LayoutParams(0, -2, if (label == R.string.search_reviews) 2f else 1f).apply { if (index > 0) marginStart = dp(8) })
+            }
+        })
+    }
+
+    private fun reach(intent: Intent) {
+        try {
+            startActivity(intent)
+        } catch (none: android.content.ActivityNotFoundException) {
+            Toast.makeText(this, R.string.search_no_app, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun loadDetails(point: GeoPoint, osmId: String) {
+        detailing?.cancel()
+        detailing = scope.launch {
+            val found = NativeNavigation.places.details(osmId)?.takeUnless { it.isEmpty } ?: return@launch
+            if (picked?.point != point) return@launch
+            details = point to found
+            render()
+        }
+    }
+
     private fun placeCard(place: Destination) {
         placeLines(place) {
             picked = null
@@ -725,12 +804,14 @@ class NavigationMapActivity : Activity() {
             frameResults()
             render()
         }
+        hourLines(place)
         add(LinearLayout(this).apply {
             addView(AutoBridgeDesign.pill(context, getString(R.string.route_go), primary = true) { go(place) }
                 .apply { minimumHeight = dp(56); (this as TextView).textSize = 16f }, LinearLayout.LayoutParams(0, -2, 2f).apply { marginEnd = dp(8) })
             addView(AutoBridgeDesign.pill(context, getString(R.string.route_save)) { save(place) }
                 .apply { minimumHeight = dp(56) }, LinearLayout.LayoutParams(0, -2, 1f))
         })
+        ways(place)
         // With the car connected its map shows whatever is planned here; before that, the place can wait for it.
         if (!RuntimeContextStore.context.value.connected) add(AutoBridgeDesign.pill(this, getString(R.string.route_send_to_car)) {
             scope.launch {
@@ -785,14 +866,22 @@ class NavigationMapActivity : Activity() {
         addView(row)
     }
 
-    private fun near(kind: String, label: Int) {
+    /** Round where to search: the part of the map moved to, or the phone while that is in the same town. */
+    private fun around(): GeoPoint? {
         val here = LocationFeed.fix.value?.point
+        val there = map?.lookingAt ?: return here
+        return if (here != null && Geo.distance(here, there) < ELSEWHERE_M) here else there
+    }
+
+    private fun near(kind: String, label: Int) {
+        val here = around()
         if (here == null) {
             note = getString(R.string.route_no_position)
             render()
             return
         }
-        look(getString(R.string.route_near_title, getString(label))) { NativeNavigation.search().nearby(kind, here, getString(label)) }
+        askedGoogle = getString(label)
+        look(getString(if (here == LocationFeed.fix.value?.point) R.string.route_near_title else R.string.search_near_map, getString(label))) { NativeNavigation.places.nearby(kind, here, getString(label)) }
     }
 
     /** The server's label is the whole address; its first parts name the place. */
@@ -880,11 +969,20 @@ class NavigationMapActivity : Activity() {
         if (!asks) return
         asking = scope.launch {
             delay(PlaceSuggester.PAUSE_MS)
-            val found = if (RouteSettings.current().suggest) NativeNavigation.suggester.suggest(text, LocationFeed.fix.value?.point) else null
-            val more = found ?: map?.named(text).orEmpty()
+            // In Google's mode nothing typed goes to another server; the names on the phone still help.
+            val network = RouteSettings.current().let { it.suggest && it.searchMode != SearchMode.GOOGLE }
+            val found = NativeNavigation.places.suggest(text, around(), network)
+            // With no index of a downloaded map, the names in the tiles at hand.
+            val more = if (found == null || found.isEmpty() && !OfflineNames.ready) map?.named(text).orEmpty() else found
+            remember(more)
             fillOffers(text, own, more.filter { new -> own.none { Geo.distance(it.place.point, new.place.point) < 50 } }
                 .map { Row(it.place, picture(it.kind)) }, waiting = false)
         }
+    }
+
+    private fun remember(places: List<Suggestion>) {
+        if (identities.size > 200) identities.clear()
+        places.forEach { found -> found.osmId?.let { identities[found.place.point] = it } }
     }
 
     private fun fillOffers(typed: String, own: List<Row>, found: List<Row>, waiting: Boolean) {
@@ -898,19 +996,42 @@ class NavigationMapActivity : Activity() {
             typed.length >= PlaceSuggester.MIN_LETTERS && !waiting && own.isEmpty() && found.isEmpty() -> quiet(R.string.route_no_suggestions)
         }
         if (typed.isEmpty()) return
-        put(LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(56)
-            setPadding(dp(12), dp(8), dp(14), dp(8))
-            background = AutoBridgeDesign.tappable(context, AutoBridgeDesign.SURFACE, 16)
-            isFocusable = true
-            setOnClickListener { run(typed) }
-            addView(picture(R.drawable.ic_browser_search), LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(12) })
-            addView(line(getString(R.string.route_search_all, typed)).oneLine().apply {
-                textSize = 16f
-                setTextColor(AutoBridgeDesign.ACCENT)
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-        })
+        val google = googleFirst()
+        if (!google) put(further(getString(R.string.route_search_all, typed), R.drawable.ic_browser_search) { run(typed) })
+        if (google || offersGoogle()) put(further(getString(R.string.search_google_for, typed), R.drawable.ic_menu_pin) { google(typed) })
+    }
+
+    /** The last row of a list: the same words, asked elsewhere. */
+    private fun further(label: String, picture: Int, onClick: () -> Unit) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(56)
+        setPadding(dp(12), dp(8), dp(14), dp(8))
+        background = AutoBridgeDesign.tappable(context, AutoBridgeDesign.SURFACE, 16)
+        isFocusable = true
+        setOnClickListener { onClick() }
+        addView(picture(picture), LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(12) })
+        addView(line(label).oneLine().apply {
+            textSize = 16f
+            setTextColor(AutoBridgeDesign.ACCENT)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+    }
+
+    // Google needs a network; without one every mode falls back on what is on the phone.
+    private fun googleFirst() = RouteSettings.current().searchMode == SearchMode.GOOGLE && NativeNavigation.online
+    private fun offersGoogle() = RouteSettings.current().searchMode == SearchMode.HYBRID && NativeNavigation.online
+
+    private fun google(query: String) {
+        askedGoogle = query
+        hideKeyboard()
+        render()
+        GoogleSearch.open(this, query, LocationFeed.fix.value?.point, REQUEST_GOOGLE)
+    }
+
+    @Deprecated("The plain Activity result, as the rest of the app uses it")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_GOOGLE && resultCode == RESULT_OK) GoogleSearch.chosen(this, askedGoogle, data)?.let(::pick)
     }
 
     private fun picture(kind: String?): Int = when (kind) {
@@ -1031,18 +1152,21 @@ class NavigationMapActivity : Activity() {
 
     // ----- Actions -----
 
-    private fun run(query: String) {
+    /** [shared] words came from another map, Google's mostly, and are not sent back there. */
+    private fun run(query: String, shared: Boolean = false) {
         if (query.isBlank()) return
         // A pair of numbers is a spot on the map already.
         NominatimGeocoder.coordinates(query)?.let { return dropPin(it) }
-        look("“${query.trim()}”") { NativeNavigation.find(query) }
+        if (!shared && googleFirst()) return google(query.trim())
+        askedGoogle = query.trim()
+        look("“${query.trim()}”") { NativeNavigation.places.search(query, around()) }
     }
 
     private fun frameResults() {
         toFrame = results?.map { it.point }?.takeIf { it.isNotEmpty() }
     }
 
-    private fun look(title: String, find: suspend () -> List<Destination>) {
+    private fun look(title: String, find: suspend () -> FoundPlaces) {
         picked = null
         note = null
         searching = true
@@ -1050,7 +1174,10 @@ class NavigationMapActivity : Activity() {
         render()
         scope.launch {
             try {
-                results = find()
+                val found = find()
+                remember(found.places)
+                results = found.places.map { it.place }
+                resultsOffline = found.offline
                 resultsTitle = title
                 frameResults()
             } catch (error: CancellationException) {
@@ -1072,6 +1199,7 @@ class NavigationMapActivity : Activity() {
         hideKeyboard()
         map?.show(place.point)
         render()
+        identities[place.point]?.let { loadDetails(place.point, it) }
     }
 
     /** A pin first, its address when the server answers. */
@@ -1099,10 +1227,13 @@ class NavigationMapActivity : Activity() {
             render()
         }
         scope.launch {
-            val found = runCatching { NativeNavigation.search().reverse(tapped.point) }.getOrNull() ?: return@launch
+            val found = runCatching { NativeNavigation.search().at(tapped.point) }.getOrNull() ?: return@launch
             if (picked == place) {
-                picked = TappedPlace.withAddress(place, found)
+                picked = TappedPlace.withAddress(place, found.place)
                 render()
+                // Only of the place itself: the nearest thing may be the shop next door.
+                val same = tapped.name != null && PlaceText.squeeze(tapped.name) == PlaceText.squeeze(found.name)
+                if (same && phase == SessionPhase.IDLE) found.osmId?.let { loadDetails(place.point, it) }
             }
         }
     }
@@ -1170,6 +1301,13 @@ class NavigationMapActivity : Activity() {
         /** The keyboard slides away in about this long. */
         private const val SETTLE_MS = 350L
 
+        private const val REQUEST_GOOGLE = 2
+
+        /** Moved farther than this, the map is about somewhere else than where the phone is. */
+        private const val ELSEWHERE_M = 5_000.0
+
+        /** Within this the clock on the wall is taken to be the phone's. */
+        private const val SAME_CLOCK_M = 300_000.0
         /** Text another app shared, holding a link to a place. */
         const val EXTRA_SHARED = "shared"
 

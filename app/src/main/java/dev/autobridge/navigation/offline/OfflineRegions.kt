@@ -198,6 +198,7 @@ object OfflineRegions {
     private suspend fun refreshInstalled() {
         val (installed, used) = withContext(Dispatchers.IO) { store.installed() to store.usedBytes() }
         _state.update { it.copy(installed = installed, usedBytes = used) }
+        OfflineNames.refresh(app, store::maps)
     }
 
     // ----- Downloads -----

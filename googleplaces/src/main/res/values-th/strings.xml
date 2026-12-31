@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="google_places_use">ไปที่นี่</string>
+    <string name="google_places_again">ค้นหาใหม่</string>
+    <string name="google_places_failed">Google ไม่ตอบ: %1$s\n\nตรวจอินเทอร์เน็ต และดูว่า API key ถูกต้องและเปิดใช้ Places UI Kit แล้ว</string>
+</resources>

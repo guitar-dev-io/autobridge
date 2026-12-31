@@ -96,6 +96,16 @@ val offlineRoutingEnabled: Boolean = run {
         ?: throw GradleException("autobridge.offlineRouting must be true or false, not \"$raw\".")
 }
 
+// Google's place search in the app, in the :googleplaces module. Left out unless asked for; see
+// gradle.properties and docs/SEARCH.md.
+val googlePlacesEnabled: Boolean = run {
+    val raw = (providers.gradleProperty("autobridge.googlePlaces").orNull
+        ?: System.getenv("AUTOBRIDGE_GOOGLE_PLACES")
+        ?: "false").trim()
+    raw.toBooleanStrictOrNull()
+        ?: throw GradleException("autobridge.googlePlaces must be true or false, not \"$raw\".")
+}
+
 // `./gradlew -q :app:printVersion` -> "0.4.12 26". The release workflow and scripts ask Gradle
 // rather than re-parsing the properties file, so there is one definition of what the build used.
 tasks.register("printVersion") {
@@ -150,6 +160,7 @@ android {
         // ask for an engine that is not here, and by the Settings screen that offers the choice.
         buildConfigField("boolean", "VLC_ENGINE", vlcEngineEnabled.toString())
         buildConfigField("boolean", "OFFLINE_ROUTING", offlineRoutingEnabled.toString())
+        buildConfigField("boolean", "GOOGLE_PLACES", googlePlacesEnabled.toString())
         // Arm only. Nothing this app runs on is x86: a phone driving a head unit is arm64, and
         // armeabi-v7a is kept for the older 32-bit ones. The weight is in the translation engines
         // (ML Kit Translate + ONNX Runtime, behind autobridge.subtitleTranslation above), which
@@ -326,6 +337,7 @@ android.sourceSets {
 dependencies {
     implementation(project(":common"))
     implementation(project(":obd"))
+    if (googlePlacesEnabled) implementation(project(":googleplaces"))
     // Unofficial Android Auto SDK (CarActivity/CarActivityService), the same archive Fermata Auto
     // ships as fermata/lib/auto/aauto.aar. Not published by Google and carries no license file.
     // sha256 99337c3b591ac9670c12b508da38886aedba61dd494f39f5f166f02580ec584b

@@ -1,5 +1,6 @@
 package dev.autobridge.navigation.route
 
+import dev.autobridge.navigation.search.PlaceDetails
 import java.net.URLEncoder
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -21,27 +22,33 @@ class NominatimGeocoder(
 ) {
     private val gate = Mutex()
     private var lastMs: Long? = null
-    private val cache = object : LinkedHashMap<String, List<Destination>>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Destination>>) = size > 20
+    private val cache = object : LinkedHashMap<String, List<Suggestion>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Suggestion>>) = size > 20
+    }
+    private val known = object : LinkedHashMap<String, PlaceDetails>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, PlaceDetails>) = size > 50
     }
 
-    suspend fun search(query: String, here: GeoPoint? = null): List<Destination> {
+    suspend fun search(query: String, here: GeoPoint? = null): List<Destination> = find(query, here).map { it.place }
+
+    /** [search] with what kind of place each is. Without [deeper] the server is asked once, never twice. */
+    suspend fun find(query: String, here: GeoPoint? = null, deeper: Boolean = true): List<Suggestion> {
         val text = query.trim()
         if (text.isEmpty()) return emptyList()
-        coordinates(text)?.let { return listOf(Destination(it, text)) }
+        coordinates(text)?.let { return listOf(Suggestion(Destination(it, text))) }
         if (ValhallaRoutingProvider.hostOf(endpoint) == null) throw RoutingException(RoutingError.NOT_CONFIGURED)
         val words = "&q=" + URLEncoder.encode(text, "UTF-8")
         if (here == null) return request(text, words)
         val box = box(here, 10, REGION)
         val found = request("$text@$box", "$words&viewbox=$box")
-        if (found.size >= FEW) return found
+        if (found.size >= FEW || !deeper) return found
         // "Siam" finds the country and stops; the shops and stations of that name need asking for.
         val local = try {
             request("$text@$box!", "$words&viewbox=$box&bounded=1&layer=poi,railway")
         } catch (error: RoutingException) {
             emptyList()
         }
-        return (local + found).distinctBy { it.label }
+        return (local + found).distinctBy { it.place.label }
     }
 
     /**
@@ -49,11 +56,15 @@ class NominatimGeocoder(
      * rounded to about a kilometre, so the server learns the area and not the spot. One without a
      * name of its own is called [unnamed], not by the street it stands on.
      */
-    suspend fun nearby(kind: String, here: GeoPoint, unnamed: String? = null): List<Destination> {
+    suspend fun nearby(kind: String, here: GeoPoint, unnamed: String? = null): List<Destination> =
+        findNearby(kind, here, unnamed).map { it.place }
+
+    /** [nearby] with the servers' identities, so that the same place from elsewhere is known. */
+    suspend fun findNearby(kind: String, here: GeoPoint, unnamed: String? = null): List<Suggestion> {
         if (ValhallaRoutingProvider.hostOf(endpoint) == null) throw RoutingException(RoutingError.NOT_CONFIGURED)
         val box = box(here, 100, BOX)
         val found = request("$kind@$box", "&bounded=1&viewbox=$box&q=" + URLEncoder.encode("[$kind]", "UTF-8"), unnamed = unnamed)
-        return found.sortedBy { Geo.distance(here, it.point) }
+        return found.sortedBy { Geo.distance(here, it.place.point) }
     }
 
     /** A box round [here] once it is rounded to one part in [parts] of a degree. */
@@ -64,35 +75,49 @@ class NominatimGeocoder(
     }
 
     /** What is at [point], for a pin the user dropped; null when the server knows nothing there. */
-    suspend fun reverse(point: GeoPoint): Destination? {
+    suspend fun reverse(point: GeoPoint): Destination? = at(point)?.let { Destination(point, it.place.label) }
+
+    /** [reverse] with the server's own identity of what is there. */
+    suspend fun at(point: GeoPoint): Suggestion? {
         if (ValhallaRoutingProvider.hostOf(endpoint) == null) return null
         val lat = "%.5f".format(java.util.Locale.US, point.lat)
         val lon = "%.5f".format(java.util.Locale.US, point.lon)
-        val found = request("@$lat,$lon", "&zoom=18&lat=$lat&lon=$lon", "reverse")
-        return found.firstOrNull()?.let { Destination(point, it.label) }
+        return request("@$lat,$lon", "&zoom=18&lat=$lat&lon=$lon", "reverse").firstOrNull()
     }
 
-    private suspend fun request(key: String, query: String, path: String = "search", unnamed: String? = null): List<Destination> {
+    /** Hours, phone and website of the place called [osmId]; null when the server does not know it. */
+    suspend fun details(osmId: String): PlaceDetails? {
+        if (ValhallaRoutingProvider.hostOf(endpoint) == null) return null
         return gate.withLock {
-            cache[key]?.let { return@withLock it }
-            lastMs?.let { delay((1_000L - (clock() - it)).coerceAtLeast(0L)) }
-            lastMs = clock()
-            val url = endpoint.trimEnd('/') + "/$path?format=jsonv2&limit=8&accept-language=" +
-                URLEncoder.encode(language, "UTF-8") + query
-            val (status, body) = try {
-                http.send(url, null)
-            } catch (error: java.io.IOException) {
-                throw RoutingException(RoutingError.NETWORK, error.message)
-            }
-            when {
-                status == 429 -> throw RoutingException(RoutingError.RATE_LIMITED)
-                status != 200 -> throw RoutingException(RoutingError.SERVER, "HTTP $status")
-            }
-            parse(body, unnamed).also { cache[key] = it }
+            known[osmId] ?: PlaceDetails.parse(send("lookup", "&extratags=1&osm_ids=" + URLEncoder.encode(osmId, "UTF-8")))
+                ?.also { known[osmId] = it }
         }
     }
 
-    internal fun parse(body: String, unnamed: String? = null): List<Destination> = try {
+    private suspend fun request(key: String, query: String, path: String = "search", unnamed: String? = null): List<Suggestion> {
+        return gate.withLock {
+            cache[key] ?: parse(send(path, "&limit=8$query"), unnamed).also { cache[key] = it }
+        }
+    }
+
+    /** One question to the server, a second after the last. Only with [gate] held. */
+    private suspend fun send(path: String, query: String): String {
+        lastMs?.let { delay((1_000L - (clock() - it)).coerceAtLeast(0L)) }
+        lastMs = clock()
+        val url = endpoint.trimEnd('/') + "/$path?format=jsonv2&accept-language=" + URLEncoder.encode(language, "UTF-8") + query
+        val (status, body) = try {
+            http.send(url, null)
+        } catch (error: java.io.IOException) {
+            throw RoutingException(RoutingError.NETWORK, error.message)
+        }
+        when {
+            status == 429 -> throw RoutingException(RoutingError.RATE_LIMITED)
+            status != 200 -> throw RoutingException(RoutingError.SERVER, "HTTP $status")
+        }
+        return body
+    }
+
+    internal fun parse(body: String, unnamed: String? = null): List<Suggestion> = try {
         // A reverse lookup answers with one object, or one saying it found nothing.
         val list = if (body.trimStart().startsWith("{")) JSONArray().apply {
             org.json.JSONObject(body).takeIf { it.has("lat") }?.let { put(it) }
@@ -103,7 +128,9 @@ class NominatimGeocoder(
             val label = item.optString("display_name").let { address ->
                 if (unnamed != null && address.isNotBlank() && item.has("name") && item.optString("name").isBlank()) "$unnamed, $address" else address
             }
-            Destination(point, label).takeIf { point.isValid && label.isNotBlank() }
+            Suggestion(Destination(point, label), item.optString("type").ifEmpty { null },
+                osmId = Suggestion.osmId(item.optString("osm_type"), item.optLong("osm_id")))
+                .takeIf { point.isValid && label.isNotBlank() }
         }
     } catch (error: JSONException) {
         throw RoutingException(RoutingError.BAD_RESPONSE, error.message)

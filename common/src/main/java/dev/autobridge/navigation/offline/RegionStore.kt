@@ -86,6 +86,9 @@ class RegionStore(root: File) {
     fun mapFor(point: GeoPoint): InstalledMap? =
         installedMaps.orEmpty().filter { point in it.bounds }.maxByOrNull { it.bounds.area }
 
+    /** Every installed map, from memory only. */
+    fun maps(): List<InstalledMap> = installedMaps.orEmpty()
+
     /** Reads the disk again. A path already handed out stays valid until its files are deleted. */
     fun reload() {
         synchronized(this) {

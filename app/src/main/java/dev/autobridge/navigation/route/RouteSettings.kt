@@ -2,6 +2,7 @@ package dev.autobridge.navigation.route
 
 import android.content.Context
 import androidx.core.content.edit
+import dev.autobridge.navigation.search.SearchMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +28,7 @@ data class RouteConfig(
     val voice: Boolean = false,
     /** Suggestions while typing, from [PlaceSuggester]. */
     val suggest: Boolean = true,
+    val searchMode: SearchMode = SearchMode.HYBRID,
     val saveRecent: Boolean = false,
     /** A map in Duo Screen's navigation panel. */
     val duoMap: Boolean = false,
@@ -97,6 +99,7 @@ object RouteSettings {
             voice = p.getBoolean("voice", d.voice),
             saveRecent = p.getBoolean("save_recent", d.saveRecent),
             suggest = p.getBoolean("suggest", d.suggest),
+            searchMode = SearchMode.entries.firstOrNull { it.name == p.getString("search_mode", null) } ?: d.searchMode,
             duoMap = p.getBoolean("duo_map", d.duoMap),
             floatingMap = p.getBoolean("floating_map", d.floatingMap),
             dashboardMap = p.getBoolean("dashboard_map", d.dashboardMap),
@@ -138,6 +141,7 @@ object RouteSettings {
             putBoolean("voice", next.voice)
             putBoolean("save_recent", next.saveRecent)
             putBoolean("suggest", next.suggest)
+            putString("search_mode", next.searchMode.name)
             putBoolean("duo_map", next.duoMap)
             putBoolean("floating_map", next.floatingMap)
             putBoolean("dashboard_map", next.dashboardMap)
