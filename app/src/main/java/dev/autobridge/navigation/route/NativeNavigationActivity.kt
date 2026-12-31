@@ -77,7 +77,9 @@ class NativeNavigationActivity : Activity() {
             else -> return
         }
         scope.launch {
-            SharedPlace.find(text)?.let(::fill)
+            val found = SharedPlace.read(text)
+            found?.query?.let(::fill)
+            found?.place?.let { results = listOf(it) }
             render()
         }
     }
@@ -302,7 +304,7 @@ class NativeNavigationActivity : Activity() {
         note = null
         scope.launch {
             try {
-                results = NativeNavigation.search().search(text, LocationFeed.fix.value?.point)
+                results = NativeNavigation.find(text)
                 if (results.isEmpty()) note = getString(R.string.route_no_results)
             } catch (error: CancellationException) {
                 throw error

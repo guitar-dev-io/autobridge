@@ -126,6 +126,9 @@ class DuoScreenScreen(
         // host cuts that to three lines and sets it apart from the panes it is about.
         return NavigationTemplate.Builder()
             .setActionStrip(ActionStrip.Builder().addAction(exit).build())
+            // Without PAN here a host need not deliver drags and pinches at all; on a touch screen
+            // it is not drawn.
+            .setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
             .build()
     }
 
@@ -159,6 +162,9 @@ class DuoScreenScreen(
 
     // A head unit can lay its own cards over part of the surface; the panes go in what is left.
     override fun onVisibleAreaChanged(visibleArea: android.graphics.Rect) = controller.setVisibleArea(visibleArea)
+
+    // The part that stays clear whether or not the host's own button is showing.
+    override fun onStableAreaChanged(stableArea: android.graphics.Rect) = controller.setStableArea(stableArea)
 
     override fun onClick(x: Float, y: Float) = controller.onClick(x.toInt(), y.toInt())
 

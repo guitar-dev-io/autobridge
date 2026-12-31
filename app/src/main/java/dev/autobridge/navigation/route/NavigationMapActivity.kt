@@ -133,6 +133,38 @@ class NavigationMapActivity : Activity() {
         }
         build(routeMap)
         releaseBack = SystemBack.register(this) { goBack() }
+        if (savedInstanceState == null) showAsked(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        showAsked(intent)
+    }
+
+    /** A place shared from another app, see [SharedPlaceOpener]. */
+    private fun showAsked(intent: Intent?) {
+        val text = intent?.getStringExtra(EXTRA_SHARED) ?: return
+        // Read once: the same intent comes back when the screen is made again.
+        intent.removeExtra(EXTRA_SHARED)
+        if (map == null) return
+        searching = true
+        render()
+        scope.launch {
+            val found = SharedPlace.read(text)
+            searching = false
+            val place = found?.place
+            when {
+                place != null -> {
+                    pick(place)
+                    // On the way it is offered as a stop, and the map stays with the vehicle.
+                    if (NativeNavigation.session.state.value.phase == SessionPhase.ACTIVE) picked = place
+                    else SharedPlaceOpener.keepForCar(this@NavigationMapActivity, place)
+                }
+                found != null -> run(found.query)
+                else -> note = getString(R.string.route_no_results)
+            }
+            render()
+        }
     }
 
     private fun build(routeMap: RouteMap) {
@@ -1003,7 +1035,7 @@ class NavigationMapActivity : Activity() {
         if (query.isBlank()) return
         // A pair of numbers is a spot on the map already.
         NominatimGeocoder.coordinates(query)?.let { return dropPin(it) }
-        look("“${query.trim()}”") { NativeNavigation.search().search(query, LocationFeed.fix.value?.point) }
+        look("“${query.trim()}”") { NativeNavigation.find(query) }
     }
 
     private fun frameResults() {
@@ -1138,6 +1170,8 @@ class NavigationMapActivity : Activity() {
         /** The keyboard slides away in about this long. */
         private const val SETTLE_MS = 350L
 
+        /** Text another app shared, holding a link to a place. */
+        const val EXTRA_SHARED = "shared"
 
         /** True while the map is in Android's floating window, so no second one is drawn over a page. */
         val pip = kotlinx.coroutines.flow.MutableStateFlow(false)

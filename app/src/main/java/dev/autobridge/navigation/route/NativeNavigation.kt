@@ -205,6 +205,10 @@ object NativeNavigation {
         return NominatimGeocoder(endpoint, http, language).also { geocoder = endpoint to it }
     }
 
+    /** What a pressed search asks: see [PlaceSearch]. The second server only with suggestions switched on. */
+    suspend fun find(query: String): List<Destination> =
+        PlaceSearch(search(), suggester.takeIf { RouteSettings.current().suggest }).search(query, LocationFeed.fix.value?.point)
+
     /**
      * A current position, waiting briefly for GPS and settling for a close enough network one;
      * null without permission or either.

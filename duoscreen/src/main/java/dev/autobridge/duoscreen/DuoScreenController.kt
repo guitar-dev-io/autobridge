@@ -31,6 +31,7 @@ import dev.autobridge.duoscreen.chrome.BlockedPaneNotice
 import dev.autobridge.duoscreen.input.DuoScreenInputPort
 import dev.autobridge.duoscreen.input.DuoScreenInputRouter
 import dev.autobridge.duoscreen.input.DuoScreenTouchController
+import dev.autobridge.duoscreen.input.PinchFingers
 import dev.autobridge.duoscreen.layout.DuoScreenLayout
 import dev.autobridge.duoscreen.layout.DuoScreenLayout.Bounds
 import dev.autobridge.duoscreen.layout.DuoScreenLayout.Rect
@@ -88,6 +89,10 @@ class DuoScreenController(
 
         /** How close to a display edge a drag may get before it is lifted and started again. */
         const val DRAG_EDGE_MARGIN = 8
+
+        const val SECOND_POINTER_ID = 1
+        const val PINCH_MOVES = 3
+        val PINCH_IDS = intArrayOf(DuoScreenTouchController.POINTER_ID, SECOND_POINTER_ID)
 
         const val INPUT_THREAD_NAME = "AutoBridgeDuoInput"
 
@@ -193,6 +198,7 @@ class DuoScreenController(
     private var surfaceWidth = 0
     private var surfaceHeight = 0
     private var visibleArea: android.graphics.Rect? = null
+    private var stableArea: android.graphics.Rect? = null
 
     /** Where the laid-out area starts on the surface; car taps arrive in surface coordinates. */
     private var areaLeft = 0
@@ -350,6 +356,18 @@ class DuoScreenController(
         refit("Visible area")
     }
 
+    /**
+     * The part of the surface the car keeps clear whatever it shows. The visible area grows when the
+     * host hides its button after a few seconds and shrinks at the next touch; following it resized
+     * both pane displays each time, so the picture jumped and the buttons moved under the finger.
+     */
+    fun setStableArea(rect: android.graphics.Rect) {
+        if (rect.width() < MIN_AREA_PX || rect.height() < MIN_AREA_PX) return
+        if (rect == stableArea) return
+        stableArea = android.graphics.Rect(rect)
+        refit("Stable area")
+    }
+
     /** Re-lays a live session out in whatever area is left for the panes now. */
     private fun refit(why: String) {
         if (!running) return
@@ -402,12 +420,12 @@ class DuoScreenController(
         else compositor.setSidePanel(panel.left, panel.top, panel.width, panel.height, navPanel.painter(panel, density))
     }
 
-    /** The visible area clipped to the surface, or the whole surface when none was reported. */
+    /** The stable area, else the visible one, clipped to the surface; all of it when neither fits. */
     private fun hostArea(): android.graphics.Rect {
         val whole = android.graphics.Rect(0, 0, surfaceWidth, surfaceHeight)
-        val visible = visibleArea ?: return whole
-        val clipped = android.graphics.Rect(visible)
-        return if (clipped.intersect(whole) && clipped.width() >= MIN_AREA_PX && clipped.height() >= MIN_AREA_PX) clipped else whole
+        return listOfNotNull(stableArea, visibleArea).firstNotNullOfOrNull { reported ->
+            android.graphics.Rect(reported).takeIf { it.intersect(whole) && it.width() >= MIN_AREA_PX && it.height() >= MIN_AREA_PX }
+        } ?: whole
     }
 
     private fun applyArea(area: android.graphics.Rect) {
@@ -475,7 +493,9 @@ class DuoScreenController(
         // Kept alive, unlike in stop(): the session is only detached and resume() carries on with it.
         onInputThread {
             inputHandler?.removeCallbacks(dragIdle)
+            inputHandler?.removeCallbacks(pinchIdle)
             drag = null
+            pinch = null
             touch.cancelAll()
         }
         sources.values.forEach { it.setVisible(false) }
@@ -1444,8 +1464,10 @@ class DuoScreenController(
             touch.cancelAll()
         } else {
             handler.removeCallbacks(dragIdle)
+            handler.removeCallbacks(pinchIdle)
             handler.post {
                 drag = null
+                pinch = null
                 touch.cancelAll()
             }
             inputThread?.quitSafely()
@@ -1473,6 +1495,7 @@ class DuoScreenController(
         // written; only the injection itself goes to the input thread.
         onInputThread {
             finishDrag()
+            finishPinch()
             // A tap on a pane whose app was taken to the phone has nothing to land on: bring the
             // app back to the pane instead, which is what the driver tapping a black pane wants.
             if (pane.packageName != null && ops.hasTaskOnDisplay(displayId) == false) {
@@ -1532,6 +1555,8 @@ class DuoScreenController(
         val (scrollX, scrollY) =
             DuoScreenLayout.scaleDeltaToDisplay(dx, dy, pane.rect, size.width, size.height)
         onInputThread {
+            // The host reports a pinch as a scroll too; two fingers are already down for it.
+            if (pinch != null) return@onInputThread
             var active = drag
             // A swipe that moved to the other pane ends the one before it.
             if (active != null && (active.paneId != paneId || active.displayId != displayId)) {
@@ -1579,8 +1604,73 @@ class DuoScreenController(
         // Its drags already moved it all the way.
         if (paneId in sources) return
         onInputThread {
+            if (pinch != null) return@onInputThread
             if (drag?.paneId == paneId) finishDrag()
             else mainHandler.post { forwardScroll(paneId, velocityX / 8, velocityY / 8) }
+        }
+    }
+
+    private class Pinch(val paneId: Int, val displayId: Int, var fingers: PinchFingers)
+
+    /** Only ever touched on the input thread, like [drag]. */
+    private var pinch: Pinch? = null
+    private val pinchIdle = Runnable { finishPinch() }
+
+    private fun finishPinch() {
+        inputHandler?.removeCallbacks(pinchIdle)
+        val active = pinch ?: return
+        pinch = null
+        val (first, second) = active.fingers.points()
+        touch.touchUp(active.displayId, SECOND_POINTER_ID, second.first, second.second)
+        touch.touchUp(active.displayId, DuoScreenTouchController.POINTER_ID, first.first, first.second)
+    }
+
+    private fun startPinch(paneId: Int, displayId: Int, fingers: PinchFingers): Pinch? {
+        val (first, second) = fingers.points()
+        if (!touch.touchDown(displayId, DuoScreenTouchController.POINTER_ID, first.first, first.second)) return null
+        if (!touch.touchDown(displayId, SECOND_POINTER_ID, second.first, second.second)) {
+            touch.cancel(displayId)
+            return null
+        }
+        return Pinch(paneId, displayId, fingers).also { pinch = it }
+    }
+
+    /**
+     * A pinch is replayed as two fingers either side of the point the host reports, moved apart or
+     * together by each step's factor and along with that point, and lifted once the steps stop.
+     */
+    override fun forwardScale(paneId: Int, localX: Int, localY: Int, factor: Float) {
+        CarScreenPower.carInput()
+        // Sources zoom themselves, if at all.
+        if (paneId in sources) return
+        val displayId = DuoScreenDisplays.displayId(paneId)
+        val pane = router?.panes?.pane(paneId) ?: return
+        val size = DuoScreenDisplays.size(paneId) ?: return
+        if (displayId < 0) return
+        val (x, y) = DuoScreenLayout.scaleToDisplay(localX, localY, pane.rect, size.width, size.height)
+        onInputThread {
+            finishDrag()
+            if (pinch?.let { it.paneId != paneId || it.displayId != displayId } == true) finishPinch()
+            var active = pinch ?: startPinch(paneId, displayId, PinchFingers.start(x, y, size.width, size.height, factor)) ?: return@onInputThread
+            var next = active.fingers.step(x, y, factor)
+            if (next == null) {
+                // No room left to spread or close: lift and take hold again, as a hand does.
+                finishPinch()
+                active = startPinch(paneId, displayId, PinchFingers.start(x, y, size.width, size.height, factor)) ?: return@onInputThread
+                next = active.fingers.step(x, y, factor) ?: active.fingers.furthest(factor)
+            }
+            // In small moves: an app ignores the first few pixels, and a zoom button's single step is one jump.
+            val from = active.fingers
+            for (part in 1..PINCH_MOVES) {
+                val fingers = from.towards(next, part / PINCH_MOVES.toFloat())
+                val (first, second) = fingers.points()
+                if (!touch.touchMove(displayId, PINCH_IDS, intArrayOf(first.first, second.first), intArrayOf(first.second, second.second))) break
+                active.fingers = fingers
+            }
+            inputHandler?.let { handler ->
+                handler.removeCallbacks(pinchIdle)
+                handler.postDelayed(pinchIdle, DRAG_IDLE_MS)
+            }
         }
     }
 
