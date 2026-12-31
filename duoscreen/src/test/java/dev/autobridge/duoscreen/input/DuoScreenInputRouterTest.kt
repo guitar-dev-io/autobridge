@@ -38,6 +38,12 @@ private class RecordingPort : DuoScreenInputPort {
         scrolls += Triple(paneId, dx, dy)
     }
 
+    val scales = mutableListOf<List<Any>>()
+
+    override fun forwardScale(paneId: Int, localX: Int, localY: Int, factor: Float) {
+        scales += listOf(paneId, localX, localY, factor)
+    }
+
     override fun onSelectionChanged(paneId: Int?) {
         selections += paneId
     }
@@ -68,9 +74,34 @@ class DuoScreenInputRouterTest {
         assertEquals(Triple(0, 5, -5), port.scrolls.single())
     }
 
-    @Test fun normalModeScrollBeforeAnyTapDoesNothing() {
+    @Test fun normalModeScrollBeforeAnyTapGoesToTheLargestPane() {
+        router.setRect(1, Rect(300, 0, 600, 600))
+        router.setRect(0, Rect(0, 0, 300, 600))
         router.onScroll(5, 5)
-        assertEquals(0, port.scrolls.size)
+        assertEquals(Triple(1, 5, 5), port.scrolls.single())
+    }
+
+    @Test fun normalModePinchGoesToThePaneUnderIt() {
+        router.onClick(10, 10)
+        router.onScale(500, 40, 1.2f)
+        assertEquals(listOf(1, 50, 40, 1.2f), port.scales.single())
+        // And the drag that follows moves the same pane.
+        router.onScroll(3, 0)
+        assertEquals(Triple(1, 3, 0), port.scrolls.single())
+    }
+
+    @Test fun aZoomButtonZoomsTheMiddleOfThePaneInUse() {
+        router.onClick(500, 10)
+        router.onScale(-1, -1, 2f)
+        assertEquals(listOf(1, 225, 300, 2f), port.scales.single())
+    }
+
+    @Test fun aTapJustOutsideAPaneStillLandsOnIt() {
+        router.setRect(0, Rect(0, 0, 400, 600))
+        router.onClick(410, 20)
+        assertEquals(Triple(0, 399, 20), port.taps.single())
+        router.onClick(430, 20) // 20 short of pane 1, 31 past pane 0
+        assertEquals(1, port.taps.last().first)
     }
 
     @Test fun normalModeClickNeverChangesSelection() {

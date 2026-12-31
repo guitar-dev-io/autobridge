@@ -33,6 +33,9 @@ object PlaceRank {
             .sortedByDescending { it.agreed + wanted.score(it.place, here) }.map { it.place }.take(limit)
     }
 
+    /** Whether [it] is named or addressed like [query], and not only a server's guess at it. */
+    fun fits(query: String, it: Suggestion): Boolean = Wanted(query).fits(it)
+
     /** Places of one kind, nearest first. */
     fun nearest(here: GeoPoint, sources: List<List<Suggestion>>, limit: Int): List<Suggestion> =
         join(sources).map { it.place }.sortedBy { Geo.distance(here, it.place.point) }.take(limit)
@@ -99,6 +102,8 @@ object PlaceRank {
         /** Typo-tolerant servers answer words that name nothing with a stray match on the other side of the world. */
         fun astray(it: Suggestion, here: GeoPoint?): Boolean =
             here != null && text(it) <= GUESS && Geo.distance(here, it.place.point) > ASTRAY_M
+
+        fun fits(it: Suggestion): Boolean = text(it) > GUESS
 
         private fun text(it: Suggestion): Double = (it.aka + PlaceText.squeeze(it.name)).distinct().maxOf { name -> fit(it, name) }
 

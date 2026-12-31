@@ -631,11 +631,11 @@ class DuoScreenCompositor {
         if (pane.frameIntervalMs > 0L && now - pane.lastLatchMs < pane.frameIntervalMs) return
         val before = pane.surfaceTexture.timestamp
         var stamp = before
-        // The queue hands pictures over oldest first, one per call. A paced pane answers several
-        // arrivals with one draw, so it goes on to the newest; stopping at the first would leave a
-        // window that then sits still showing the picture before its last one.
-        val most = if (pane.frameIntervalMs > 0L) MAX_QUEUED_FRAMES else 1
-        for (i in 0 until most) {
+        // The queue hands pictures over oldest first, one per call. One draw can answer several
+        // arrivals (two panes share it, and the car's surface can hold it up), so it goes on to the
+        // newest; stopping at the first left a video behind by a picture more each time, until the
+        // full queue made its display drop some, and a still window showing the one before its last.
+        for (i in 0 until MAX_QUEUED_FRAMES) {
             runCatching { pane.surfaceTexture.updateTexImage() }
                 .onFailure { Log.w(TAG, "updateTexImage failed for pane ${pane.id}", it) }
             val next = pane.surfaceTexture.timestamp

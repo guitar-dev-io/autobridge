@@ -136,7 +136,7 @@
     <string name="route_unsaved">Removed</string>
     <string name="route_unsave">Remove from favorites</string>
     <string name="route_suggest">Suggestions while typing</string>
-    <string name="route_suggest_caption">What you type and your rough area, to about ten kilometres, go to photon.komoot.io</string>
+    <string name="route_suggest_caption">What you type or search for and your rough area, to about ten kilometres, go to photon.komoot.io</string>
     <string name="route_arrive_at">Arrive %1$s</string>
     <string name="route_no_toll">no tolls</string>
     <string name="route_follow">Back to guidance</string>
@@ -190,6 +190,8 @@
     <string name="route_send_to_car">Send to car</string>
     <string name="route_send_done">Sent. Open the map in the car to start</string>
     <string name="route_send_waiting">Waiting for the car</string>
+    <string name="route_share_reading">Finding the shared place…</string>
+    <string name="route_share_opened">Opened on the car’s map. Press Start to go</string>
     <string name="route_go_sent">Go to sent place</string>
     <string name="route_sent">From the phone: %1$s</string>
     <string name="route_car">Car</string>

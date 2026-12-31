@@ -1,5 +1,6 @@
 package dev.autobridge.navigation.search
 
+import dev.autobridge.navigation.route.Geo
 import dev.autobridge.navigation.route.GeoPoint
 import dev.autobridge.navigation.route.NominatimGeocoder
 import dev.autobridge.navigation.route.PlaceSuggester
@@ -59,7 +60,44 @@ class PlaceSearch(
             }
             if (near != null && near.places.isNotEmpty()) return near
         }
-        return coroutineScope {
+        val found = look(text, here)
+        if (found.offline || found.places.any { PlaceRank.fits(text, it) }) return found
+        val more = try {
+            widen(text, here, found.places.isEmpty())
+        } catch (error: RoutingException) {
+            emptyList() // What was found stands.
+        }
+        return FoundPlaces((more + found.places).distinctBy { it.osmId ?: it.place.label }.take(LIMIT))
+    }
+
+    /** Nothing is named like the words: a brand run into its area, "brand area", or a name with its whole address. */
+    private suspend fun widen(text: String, here: GeoPoint?, nothing: Boolean): List<Suggestion> {
+        val apart = PlaceText.brandApart(text)
+        if (apart != text) {
+            val found = look(apart, here, deeper = false).places
+            if (found.any { PlaceRank.fits(apart, it) }) return found
+        }
+        val near = nearArea(apart, here)
+        if (near.isNotEmpty()) return near
+        // A name shared with its address: the name alone is what the map knows.
+        val name = text.substringBefore(',').trim()
+        return if (nothing && name != text && name.length >= PlaceSuggester.MIN_LETTERS) look(name, here, deeper = false).places else emptyList()
+    }
+
+    /** "เมเจอร์ รัชโยธิน": the area first, then the brand near it. */
+    private suspend fun nearArea(text: String, here: GeoPoint?): List<Suggestion> {
+        val area = text.substringAfterLast(' ', "")
+        val brand = text.substringBeforeLast(' ').trim()
+        if (area.length < PlaceSuggester.MIN_LETTERS || brand.length < PlaceSuggester.MIN_LETTERS) return emptyList()
+        val centre = look(area, here, deeper = false).places.firstOrNull { PlaceRank.fits(area, it) }?.place?.point ?: return emptyList()
+        return look(brand, centre, deeper = false).places
+            .filter { PlaceRank.fits(brand, it) && Geo.distance(centre, it.place.point) < AREA_M }
+            .sortedBy { Geo.distance(centre, it.place.point) }
+    }
+
+    /** Asks every source for [text] once; with [deeper] the region is searched on its own when there is hardly anything. */
+    private suspend fun look(text: String, here: GeoPoint?, deeper: Boolean = true): FoundPlaces =
+        coroutineScope {
             val own = async { offline.search(text, here, LIMIT) }
             if (!online()) return@coroutineScope alone(own.await(), RoutingException(RoutingError.NETWORK))
             val named = async { ask { geocoder().find(text, here, deeper = false) } }
@@ -72,12 +110,11 @@ class PlaceSearch(
                 return@coroutineScope alone(local, first?.exceptionOrNull() as? RoutingException ?: RoutingException(RoutingError.NETWORK))
             }
             val found = PlaceRank.merge(text, here, listOf(first?.getOrNull().orEmpty(), second.orEmpty(), local), LIMIT)
-            if (found.size >= FEW || first?.getOrNull() == null) return@coroutineScope FoundPlaces(found)
+            if (!deeper || found.size >= FEW || first?.getOrNull() == null) return@coroutineScope FoundPlaces(found)
             // Hardly anything: the region is searched on its own too.
             val more = ask { geocoder().find(text, here) }.getOrNull().orEmpty()
             FoundPlaces(PlaceRank.merge(text, here, listOf(more, second.orEmpty(), local), LIMIT))
         }
-    }
 
     /** While typing. Nominatim is never asked: its public server forbids it. Null when nothing could answer. */
     suspend fun suggest(query: String, here: GeoPoint?, network: Boolean): List<Suggestion>? = coroutineScope {
@@ -152,6 +189,7 @@ class PlaceSearch(
         const val NEARBY = 15
         const val OFFERS = 8
         const val FEW = 3
+        const val AREA_M = 10_000.0
         const val PATIENCE_MS = 6_000L
         const val PATIENCE_TYPING_MS = 1_500L
         const val QUIET_MS = 60_000L

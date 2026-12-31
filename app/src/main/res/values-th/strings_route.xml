@@ -136,7 +136,7 @@
     <string name="route_unsaved">เอาออกแล้ว</string>
     <string name="route_unsave">เอาออกจากรายการโปรด</string>
     <string name="route_suggest">แนะนำสถานที่ขณะพิมพ์</string>
-    <string name="route_suggest_caption">ส่งคำที่พิมพ์และบริเวณคร่าวๆ (ราวสิบกิโลเมตร) ไปที่ photon.komoot.io</string>
+    <string name="route_suggest_caption">ส่งคำที่พิมพ์หรือค้นหาและบริเวณคร่าวๆ (ราวสิบกิโลเมตร) ไปที่ photon.komoot.io</string>
     <string name="route_arrive_at">ถึง %1$s</string>
     <string name="route_no_toll">ไม่มีค่าผ่านทาง</string>
     <string name="route_follow">กลับสู่การนำทาง</string>
@@ -190,6 +190,8 @@
     <string name="route_send_to_car">ส่งไปที่รถ</string>
     <string name="route_send_done">ส่งแล้ว เปิดแผนที่บนจอรถเพื่อเริ่ม</string>
     <string name="route_send_waiting">กำลังรอเชื่อมต่อรถ</string>
+    <string name="route_share_reading">กำลังหาสถานที่ที่แชร์มา…</string>
+    <string name="route_share_opened">เปิดบนแผนที่ในรถแล้ว กดเริ่มเพื่อนำทาง</string>
     <string name="route_go_sent">ไปที่ที่ส่งมา</string>
     <string name="route_sent">จากโทรศัพท์: %1$s</string>
     <string name="route_car">รถ</string>

@@ -194,4 +194,37 @@ class PlaceSearchTest {
     @Test fun coordinatesNeedNoServer() = runTest {
         assertEquals(GeoPoint(13.7563, 100.5018), engine({ _, _ -> error("no request expected") }, online = false).search("13.7563, 100.5018", null).places.single().place.point)
     }
+
+    // ----- Words that name nothing as they stand -----
+
+    /** Answers by the words asked for: [known] from Nominatim, [loose] from Photon. */
+    private fun byWords(known: Map<String, String>, loose: Map<String, String> = emptyMap()) = engine({ url, _ ->
+        val words = java.net.URLDecoder.decode(Regex("[?&]q=([^&]*)").find(url)!!.groupValues[1], "UTF-8")
+        200 to if ("photon" in url) """{"features":[${loose[words].orEmpty()}]}""" else "[${known[words].orEmpty()}]"
+    })
+
+    private fun row(name: String, lat: Double, lon: Double) = """{"lat":"$lat","lon":"$lon","display_name":"$name"}"""
+    private fun feature(name: String, lat: Double, lon: Double, kind: String) =
+        """{"geometry":{"coordinates":[$lon,$lat]},"properties":{"name":"$name","osm_value":"$kind"}}"""
+
+    @Test fun aBrandAndAnAreaAreLookedUpInTurn() = runTest {
+        val engine = byWords(
+            mapOf("รัชโยธิน" to row("รัชโยธิน, จตุจักร", 13.829, 100.568)),
+            mapOf("เมเจอร์" to listOf(feature("เมเจอร์ ปิ่นเกล้า", 13.777, 100.476, "cinema"), feature("เมเจอร์ ซีนีเพล็กซ์", 13.828, 100.569, "cinema")).joinToString(",")))
+        assertEquals("เมเจอร์ ซีนีเพล็กซ์", engine.search("เมเจอร์ รัชโยธิน", siam).places.single().name)
+        assertEquals("เมเจอร์ ซีนีเพล็กซ์", engine.search("เมเจอร์รัชโยธิน", siam).places.single().name)
+    }
+
+    @Test fun aBrandWrittenIntoTheAreaIsSetApart() = runTest {
+        val engine = byWords(mapOf("โลตัส บางกรวยไทรน้อย" to row("เทสโก้ โลตัส บางบัวทอง, ถนนบางกรวย-ไทรน้อย, บางบัวทอง", 13.8976, 100.429)))
+        assertEquals("เทสโก้ โลตัส บางบัวทอง", engine.search("โลตัสบางกรวยไทรน้อย", siam).places.first().name)
+        assertEquals("ตลาด บางใหญ่", PlaceText.brandApart("ตลาดบางใหญ่"))
+        assertEquals("โลตัส บางนา", PlaceText.brandApart("โลตัส บางนา"))
+        assertEquals("สยาม", PlaceText.brandApart("สยาม"))
+    }
+
+    @Test fun aNameSharedWithItsAddressIsFoundByTheName() = runTest {
+        val engine = byWords(mapOf("Wat Pho" to row("Wat Pho, Bangkok", 13.7465, 100.4927)))
+        assertEquals("Wat Pho", engine.search("Wat Pho, 2 Sanam Chai Road Bangkok 10200", siam).places.single().name)
+    }
 }

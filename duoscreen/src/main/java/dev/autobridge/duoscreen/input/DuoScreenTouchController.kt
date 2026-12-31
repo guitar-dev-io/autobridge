@@ -27,9 +27,16 @@ class DuoScreenTouchController(private val ops: DuoScreenPrivilegedOps) {
 
     private val states = ConcurrentHashMap<Int, DisplayState>()
 
-    /** A complete down/up pair at one point, the common case for a car-surface onClick. */
-    fun tap(displayId: Int, x: Int, y: Int): Boolean =
-        touchDown(displayId, POINTER_ID, x, y) && touchUp(displayId, POINTER_ID, x, y)
+    /**
+     * A complete down/up pair at one point, the common case for a car-surface onClick. Held for a
+     * moment as a finger is: a press of no length at all is one some players and web pages drop.
+     * Blocks for that long, so never call it on the main thread.
+     */
+    fun tap(displayId: Int, x: Int, y: Int): Boolean {
+        if (!touchDown(displayId, POINTER_ID, x, y)) return false
+        SystemClock.sleep(TAP_HOLD_MS)
+        return touchUp(displayId, POINTER_ID, x, y)
+    }
 
     fun touchDown(displayId: Int, pointerId: Int, x: Int, y: Int): Boolean {
         val state = states.getOrPut(displayId) { DisplayState() }
@@ -158,6 +165,7 @@ class DuoScreenTouchController(private val ops: DuoScreenPrivilegedOps) {
     companion object {
         const val POINTER_ID = 0
 
+        private const val TAP_HOLD_MS = 40L
         private const val MAX_POINTERS = 10
         private const val MAX_COORDINATE = 10_000
         private const val ACTION_POINTER_INDEX_SHIFT = 8

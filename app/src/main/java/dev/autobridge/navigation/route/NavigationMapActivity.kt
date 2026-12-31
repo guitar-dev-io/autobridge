@@ -153,6 +153,38 @@ class NavigationMapActivity : Activity() {
         }
         build(routeMap)
         releaseBack = SystemBack.register(this) { goBack() }
+        if (savedInstanceState == null) showAsked(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        showAsked(intent)
+    }
+
+    /** A place shared from another app, see [SharedPlaceOpener]. */
+    private fun showAsked(intent: Intent?) {
+        val text = intent?.getStringExtra(EXTRA_SHARED) ?: return
+        // Read once: the same intent comes back when the screen is made again.
+        intent.removeExtra(EXTRA_SHARED)
+        if (map == null) return
+        searching = true
+        render()
+        scope.launch {
+            val found = SharedPlace.read(text)
+            searching = false
+            val place = found?.place
+            when {
+                place != null -> {
+                    pick(place)
+                    // On the way it is offered as a stop, and the map stays with the vehicle.
+                    if (NativeNavigation.session.state.value.phase == SessionPhase.ACTIVE) picked = place
+                    else SharedPlaceOpener.keepForCar(this@NavigationMapActivity, place)
+                }
+                found != null -> run(found.query, shared = true)
+                else -> note = getString(R.string.route_no_results)
+            }
+            render()
+        }
     }
 
     private fun build(routeMap: RouteMap) {
@@ -1120,11 +1152,12 @@ class NavigationMapActivity : Activity() {
 
     // ----- Actions -----
 
-    private fun run(query: String) {
+    /** [shared] words came from another map, Google's mostly, and are not sent back there. */
+    private fun run(query: String, shared: Boolean = false) {
         if (query.isBlank()) return
         // A pair of numbers is a spot on the map already.
         NominatimGeocoder.coordinates(query)?.let { return dropPin(it) }
-        if (googleFirst()) return google(query.trim())
+        if (!shared && googleFirst()) return google(query.trim())
         askedGoogle = query.trim()
         look("“${query.trim()}”") { NativeNavigation.places.search(query, around()) }
     }
@@ -1275,6 +1308,8 @@ class NavigationMapActivity : Activity() {
 
         /** Within this the clock on the wall is taken to be the phone's. */
         private const val SAME_CLOCK_M = 300_000.0
+        /** Text another app shared, holding a link to a place. */
+        const val EXTRA_SHARED = "shared"
 
         /** True while the map is in Android's floating window, so no second one is drawn over a page. */
         val pip = kotlinx.coroutines.flow.MutableStateFlow(false)

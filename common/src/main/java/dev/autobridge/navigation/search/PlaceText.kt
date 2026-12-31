@@ -24,6 +24,21 @@ object PlaceText {
     /** "รพ.ศิริราช" as "โรงพยาบาลศิริราช"; the search servers do not know the short form. */
     fun expand(text: String): String = SHORT.fold(text.trim()) { now, (short, long) -> short.replace(now, long) }
 
+    /** What people write into the area's name; Thai has no space to tell the two apart by. */
+    private val BRANDS = listOf(
+        "เทสโก้โลตัส", "โลตัส", "บิ๊กซี", "แม็คโคร", "เซ็นทรัล", "โรบินสัน", "เดอะมอลล์", "เมเจอร์", "โฮมโปร", "ไทวัสดุ",
+        "เซเว่น", "ปตท", "เชลล์", "คาลเท็กซ์", "คาเฟ่อเมซอน", "สตาร์บัคส์", "เคเอฟซี", "แมคโดนัลด์",
+        "โรงพยาบาล", "โรงเรียน", "มหาวิทยาลัย", "สถานีตำรวจ", "ตลาด"
+    )
+
+    /** "โลตัสบางกรวย" as "โลตัส บางกรวย"; anything else as it is. */
+    fun brandApart(text: String): String {
+        val brand = BRANDS.firstOrNull { text.startsWith(it) } ?: return text
+        val rest = text.substring(brand.length)
+        // A mark on the brand's last letter makes it another word; one or two letters are no area.
+        return if (rest.length < 3 || !rest.first().isLetter()) text else "$brand $rest"
+    }
+
     /** Folded, with one space between words. */
     fun fold(text: String): String = expand(text)
         .replace(LATIN) { Normalizer.normalize(it.value, Normalizer.Form.NFD).replace(Regex("""\p{Mn}+"""), "") }

@@ -46,4 +46,19 @@ class SharedPlaceTest {
         assertNull(find("https://example.com/"))
         assertNull(find(""))
     }
+
+    @Test fun aSharedPinKeepsItsName() {
+        val short = "https://maps.app.goo.gl/22NNZry"
+        val long = "https://www.google.com/maps/place/Si+Phraya+Noodle+House/@13.73,100.51,15z/data=!4m6!3m5!1s0x0:0x0!8m2!3d13.7303722!4d100.5172126!16s%2Fg%2F1?entry=tts"
+        val place = runBlocking { SharedPlace.read(short) { if (it == short) long else null } }!!.place!!
+        assertEquals("Si Phraya Noodle House", place.label)
+        assertEquals(GeoPoint(13.7303722, 100.5172126), place.point)
+    }
+
+    @Test fun mapLinksAreToldFromOtherLinks() {
+        listOf("Wat Pho\nhttps://maps.app.goo.gl/abc", "https://www.google.co.th/maps/place/X", "https://maps.google.com/?q=1,2",
+            "https://maps.apple.com/?ll=13.7,100.5", "geo:13.7,100.5").forEach { assertTrue(it, SharedPlace.isMapLink(it)) }
+        listOf("https://youtu.be/abc", "https://www.google.com/search?q=maps", "https://www.google.com/mapsearch", "https://goo.gl/x", "Siam",
+            "https://www.openstreetmap.org/about").forEach { assertFalse(it, SharedPlace.isMapLink(it)) }
+    }
 }

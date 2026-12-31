@@ -81,7 +81,9 @@ class NativeNavigationActivity : Activity() {
             else -> return
         }
         scope.launch {
-            SharedPlace.find(text)?.let(::fill)
+            val found = SharedPlace.read(text)
+            found?.query?.let(::fill)
+            found?.place?.let { results = listOf(it) }
             render()
         }
     }

@@ -95,7 +95,7 @@ class AutoBridgeSession : Session(), CarScreenController.Host {
         // links to the grid launcher, media library and web surfaces, so the head unit is never a
         // blank screen. Back from any child returns here.
         // "Navigate to ..." from the assistant or another app opens over the home screen.
-        navigateRequest(intent)?.let { query -> carContext.mainExecutor.execute { openNavigation(query) } }
+        navigateRequest(intent)?.let(::openNavigation)
         return try {
             CarHomeDashboardScreen(carContext)
         } catch (error: Throwable) {
@@ -113,7 +113,13 @@ class AutoBridgeSession : Session(), CarScreenController.Host {
         intent.takeIf { it.action == CarContext.ACTION_NAVIGATE }?.data?.toString()
             ?.let(dev.autobridge.browser.MapsHandoff::destinationFromLink)
 
-    private fun openNavigation(query: String) {
+    override fun showMap() {
+        carContext.mainExecutor.execute { CarNavigation.open(screens, "CarMapScreen") { CarMapScreen(carContext) } }
+    }
+
+    override fun openNavigation(query: String) = carContext.mainExecutor.execute { listPlaces(query) }
+
+    private fun listPlaces(query: String) {
         if (!dev.autobridge.navigation.route.RouteSettings.current().routingEnabled) {
             CarToast.makeText(carContext, carContext.getString(dev.autobridge.R.string.route_off_toast), CarToast.LENGTH_LONG).show()
             return
