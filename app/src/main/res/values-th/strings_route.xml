@@ -114,11 +114,15 @@
     <string name="route_speed_kmh">%1$d กม./ชม.</string>
     <string name="route_searching">กำลังค้นหา…</string>
     <string name="route_overview">ภาพรวม</string>
-    <string name="route_pip">ย่อเป็นหน้าต่างเล็ก</string>
+    <string name="route_pip">ย่อเป็นหน้าต่างเล็กตอนนี้</string>
     <string name="route_floating">แผนที่เล็กนอกแอปขณะนำทาง</string>
     <string name="route_floating_caption">แผนที่ขนาดเล็กบนหน้าโฮมของโทรศัพท์และจอรถระหว่างนำทาง</string>
     <string name="car_home_web_short">เว็บ</string>
-    <string name="route_view">มุมมองแผนที่</string>
+    <string name="route_view">ตัวเลือกแผนที่</string>
+    <string name="route_view_display">การแสดงผล</string>
+    <string name="route_view_perspective">มุมมอง 3 มิติ</string>
+    <string name="route_view_heading_up">หมุนตามทิศรถ</string>
+    <string name="route_view_floating">แผนที่เล็กเมื่อออกจากแอป</string>
     <string name="route_near_title">%1$sใกล้คุณ</string>
     <string name="route_clear_search">ล้างการค้นหา</string>
     <string name="route_close">ปิด</string>

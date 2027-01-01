@@ -114,11 +114,15 @@
     <string name="route_speed_kmh">%1$d km/h</string>
     <string name="route_searching">Searching…</string>
     <string name="route_overview">Overview</string>
-    <string name="route_pip">Shrink to a small window</string>
+    <string name="route_pip">Shrink to a small window now</string>
     <string name="route_floating">Small map outside the app while navigating</string>
     <string name="route_floating_caption">A small map over the home screens of the phone and the car during a trip</string>
     <string name="car_home_web_short">Web</string>
-    <string name="route_view">Map view</string>
+    <string name="route_view">Map options</string>
+    <string name="route_view_display">Display</string>
+    <string name="route_view_perspective">3D view</string>
+    <string name="route_view_heading_up">Rotate with car heading</string>
+    <string name="route_view_floating">Small map when leaving the app</string>
     <string name="route_near_title">%1$s near you</string>
     <string name="route_clear_search">Clear search</string>
     <string name="route_close">Close</string>

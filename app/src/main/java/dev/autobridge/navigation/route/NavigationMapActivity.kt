@@ -44,6 +44,7 @@ import dev.autobridge.navigation.search.PlaceText
 import dev.autobridge.navigation.search.SearchMode
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.dp
+import dev.autobridge.ui.BottomSheet
 import dev.autobridge.ui.SystemBack
 import java.util.Calendar
 import kotlinx.coroutines.CancellationException
@@ -107,6 +108,7 @@ class NavigationMapActivity : Activity() {
     private var tripValues = emptyList<TextView>()
     private var compass: MapGlyph? = null
     private var menu: AlertDialog? = null
+    private var options: BottomSheet? = null
     private var statusLine: TextView? = null
     private var offlineLine: TextView? = null
     private lateinit var speed: TextView
@@ -448,6 +450,7 @@ class NavigationMapActivity : Activity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         menu?.dismiss()
+        options?.dismiss()
         // Leaving during a trip keeps the map in sight; leaving while looking around does not.
         if (NativeNavigation.session.state.value.phase == SessionPhase.ACTIVE) enterPip()
     }
@@ -466,6 +469,7 @@ class NavigationMapActivity : Activity() {
     private fun showSmall() {
         val routeMap = map ?: return
         menu?.dismiss()
+        options?.dismiss()
         top.visibility = View.GONE
         tools.visibility = View.GONE
         (sheetScroll.parent as View).visibility = View.GONE
@@ -531,7 +535,7 @@ class NavigationMapActivity : Activity() {
             line.visibility = if (status == null) View.GONE else View.VISIBLE
         }
         offlineLine?.let { line ->
-            // Worth a line only when there is something to do about it; the rest is under Map view.
+            // Worth a line only when there is something to do about it; the rest is under Map options.
             line.text = "${getString(R.string.offline_title)} · ${OfflineStatus.here(this, fix?.point)}"
             line.visibility = if (OfflineStatus.needsAttention(fix?.point)) View.VISIBLE else View.GONE
         }
@@ -1101,49 +1105,117 @@ class NavigationMapActivity : Activity() {
         }
     }
 
-    /** How the map looks, as switches, then where else to go from here. */
+    /** How the map looks, as switches, then where else to go from here. Read at a glance: an icon each, tall rows. */
     private fun view() {
         val config = RouteSettings.current()
         val state = NativeNavigation.session.state.value
+        val sheet = BottomSheet(this, getString(R.string.route_view))
         val rows = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(8), dp(24), dp(8))
+            setPadding(0, 0, 0, dp(8))
         }
-        fun switch(label: Int, on: Boolean, change: (RouteConfig, Boolean) -> RouteConfig) =
-            rows.addView(android.widget.Switch(this).apply {
+        fun add(view: View, side: Int = 0, top: Int = 0) = rows.addView(view, LinearLayout.LayoutParams(-1, -2).apply {
+            marginStart = dp(side)
+            marginEnd = dp(side)
+            topMargin = dp(top)
+        })
+        fun glyph(resource: Int) = getDrawable(resource)!!.mutate().apply {
+            setTint(AutoBridgeDesign.ACCENT)
+            setBounds(0, 0, dp(24), dp(24))
+        }
+        fun image(resource: Int) = android.widget.ImageView(this).apply {
+            setImageDrawable(glyph(resource))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        fun label(text: Int) = line(getString(text)).apply { textSize = 16f }
+        fun switch(label: Int, picture: Int, on: Boolean, change: (RouteConfig, Boolean) -> RouteConfig) =
+            add(android.widget.Switch(this).apply {
                 setText(label)
                 textSize = 16f
                 setTextColor(AutoBridgeDesign.TEXT)
                 minHeight = dp(56)
+                setPadding(dp(24), dp(8), dp(24), dp(8))
+                setCompoundDrawablesRelative(glyph(picture), null, null, null)
+                compoundDrawablePadding = dp(16)
+                switchPadding = dp(12)
+                background = BottomSheet.ripple()
                 isChecked = on
                 dev.autobridge.ui.SettingsUi.tintSwitch(this)
                 setOnCheckedChangeListener { _, now -> toggle { change(it, now) } }
-            }, LinearLayout.LayoutParams(-1, -2))
-        fun link(label: String, onClick: () -> Unit) = rows.addView(line(label).apply {
-            textSize = 16f
-            minHeight = dp(56)
+            })
+        fun row(picture: Int, label: Int, trailing: List<View>, onClick: () -> Unit) = add(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(56)
+            setPadding(dp(24), dp(8), dp(24), dp(8))
+            background = BottomSheet.ripple()
             isFocusable = true
             setOnClickListener {
-                menu?.dismiss()
+                sheet.dismiss()
                 onClick()
             }
-        }, LinearLayout.LayoutParams(-1, -2))
-        switch(R.string.route_perspective, config.perspective) { it, on -> it.copy(perspective = on) }
-        switch(R.string.route_heading_up, config.headingUp) { it, on -> it.copy(headingUp = on) }
-        switch(R.string.route_floating, config.floatingMap) { it, on -> it.copy(floatingMap = on) }
-        if (state.phase == SessionPhase.ACTIVE && pipAvailable()) link(getString(R.string.route_pip)) { enterPip() }
+            addView(image(picture), LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(16) })
+            addView(label(label), LinearLayout.LayoutParams(0, -2, 1f))
+            trailing.forEach {
+                addView(it, (it.layoutParams as? LinearLayout.LayoutParams ?: LinearLayout.LayoutParams(-2, -2)).apply { marginStart = dp(8) })
+            }
+            addView(line("›", muted = true).apply {
+                textSize = 20f
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
+        })
+        add(line(getString(R.string.route_view_display), muted = true).apply {
+            setPadding(dp(24), dp(4), dp(24), dp(4))
+            isAccessibilityHeading = true
+        })
+        switch(R.string.route_view_perspective, R.drawable.ic_map_3d, config.perspective) { it, on -> it.copy(perspective = on) }
+        switch(R.string.route_view_heading_up, R.drawable.ic_menu_navigation, config.headingUp) { it, on -> it.copy(headingUp = on) }
+        switch(R.string.route_view_floating, R.drawable.ic_menu_map, config.floatingMap) { it, on -> it.copy(floatingMap = on) }
+        if (state.phase == SessionPhase.ACTIVE && pipAvailable()) add(LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            minimumHeight = dp(56)
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            background = AutoBridgeDesign.tappable(context, AutoBridgeDesign.tint(AutoBridgeDesign.ACCENT, 0.14f), 16,
+                stroke = AutoBridgeDesign.tint(AutoBridgeDesign.ACCENT, 0.4f))
+            isFocusable = true
+            setOnClickListener {
+                sheet.dismiss()
+                enterPip()
+            }
+            accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = android.widget.Button::class.java.name
+                }
+            }
+            addView(image(R.drawable.ic_nav_pip), LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(10) })
+            addView(label(R.string.route_pip).apply {
+                setTextColor(AutoBridgeDesign.ACCENT)
+                typeface = dev.autobridge.ui.AppFonts.medium()
+            })
+        }, side = 16, top = 8)
+        // Keeps the hairline height the divider comes with.
+        rows.addView(dev.autobridge.ui.SettingsUi.divider(this).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) })
         if (BuildConfig.OFFLINE_ROUTING) {
-            link("${getString(R.string.offline_title)} · ${OfflineStatus.here(this, LocationFeed.fix.value?.point)}") {
+            val status = OfflineStatus.here(this, LocationFeed.fix.value?.point)
+            val trailing = listOfNotNull(
+                View(this).apply {
+                    background = AutoBridgeDesign.surface(context, AutoBridgeDesign.ACCENT_ONLINE, 4, AutoBridgeDesign.ACCENT_ONLINE, exact = true)
+                    layoutParams = LinearLayout.LayoutParams(dp(8), dp(8))
+                }.takeIf { status == getString(R.string.offline_status_ready) },
+                // Wraps rather than crowding out the row's name at a large font size.
+                line(status, muted = true).apply { maxWidth = dp(140) }
+            )
+            row(R.drawable.ic_browser_download, R.string.offline_title, trailing) {
                 startActivity(OfflineMapsActivity.intent(this))
             }
         }
-        link(getString(R.string.route_settings)) { startActivity(NativeNavigationActivity.intent(this)) }
-        menu = AlertDialog.Builder(this).setTitle(R.string.route_view)
-            .setView(ScrollView(this).apply { addView(rows) })
-            .setPositiveButton(R.string.route_close, null).show()
+        row(R.drawable.ic_browser_settings, R.string.route_settings, emptyList()) {
+            startActivity(NativeNavigationActivity.intent(this))
+        }
+        options = sheet
+        // Scrolls in landscape and at a large font size, under a header that stays put.
+        sheet.show(ScrollView(this).apply { addView(rows) })
     }
-
     private fun toggle(change: (RouteConfig) -> RouteConfig) {
         RouteSettings.update(this, change)
         map?.applyStyle(HomeDashboardLook.current().palette)
