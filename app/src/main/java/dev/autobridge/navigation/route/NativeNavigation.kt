@@ -272,13 +272,13 @@ object NativeNavigation {
         val progress = state.progress ?: return
         val next = progress.next ?: return
         if (progress.offRoute || state.gpsLost) return
-        val stage = SpeechPlan.stage(progress.distanceToNextM, progress.speedMps.toDouble()) ?: return
+        val stage = SpeechPlan.stage(progress.distanceToNextM, progress.speedMps.toDouble(), progress.fast) ?: return
         val key = "${next.beginIndex}:$stage:${state.route?.points?.size}"
         if (key == spoken) return
         spoken = key
         FeatureGuard.run(FeatureGuard.Feature.VOICE) {
             val speaker = voice ?: GuidanceVoice(app).also { voice = it }
-            speaker.announce(key, next, progress.distanceToNextM.takeIf { stage == SpeechPlan.Stage.EARLY })
+            speaker.announce(key, next, progress.distanceToNextM.takeIf { stage != SpeechPlan.Stage.NOW })
         }
     }
 

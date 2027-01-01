@@ -86,7 +86,8 @@ internal class GuidanceVoice(context: Context) {
 
     private fun words(said: Said, language: String): String {
         val texts = NativeTexts(app, Locale.forLanguageTag(language))
-        val turn = said.turn.copy(street = SpeechPlan.street(said.turn.street, language))
+        val turn = said.turn.copy(street = SpeechPlan.street(said.turn.street, language),
+            exitSign = SpeechPlan.sign(said.turn.exitSign, language))
         return texts.spoken(turn, said.inMeters?.let(NavigationSession::rounded))
     }
 

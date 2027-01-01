@@ -95,6 +95,16 @@
     <string name="route_turn_roundabout">Enter the roundabout</string>
     <string name="route_turn_roundabout_exit">At the roundabout take exit %1$d</string>
     <string name="route_turn_exit">Take the exit</string>
+    <string name="route_turn_exit_left">Take the exit on the left</string>
+    <string name="route_turn_exit_right">Take the exit on the right</string>
+    <string name="route_turn_numbered">%1$s, exit %2$s</string>
+    <string name="route_turn_toward">%1$s toward %2$s</string>
+    <string name="route_toward">Toward %1$s</string>
+    <string name="route_exit_left">Exit left</string>
+    <string name="route_exit_right">Exit right</string>
+    <string name="route_exit_left_number">Exit %1$s left</string>
+    <string name="route_exit_right_number">Exit %1$s right</string>
+    <string name="route_exit_number">Exit %1$s</string>
     <string name="route_turn_merge">Merge</string>
     <string name="route_turn_arrive">Arrive at your destination</string>
     <string name="route_turn_onto">%1$s onto %2$s</string>

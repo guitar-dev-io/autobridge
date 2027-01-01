@@ -15,7 +15,17 @@ data class RouteManeuver(
     val durationSec: Double = 0.0,
     val distanceM: Double = 0.0,
     /** The lanes leading up to it, left to right; empty when the road data has none. */
-    val lanes: List<NavLane> = emptyList()
+    val lanes: List<NavLane> = emptyList(),
+    /** What the road sign there says; null when the map has none. */
+    val exitSign: ExitSign? = null
+)
+
+/** The signposted exit number, places ("toward"), roads and junction name, each in the map's order. */
+data class ExitSign(
+    val number: String? = null,
+    val toward: List<String> = emptyList(),
+    val branch: List<String> = emptyList(),
+    val name: List<String> = emptyList()
 )
 
 enum class RouteSource { ONLINE, OFFLINE }
