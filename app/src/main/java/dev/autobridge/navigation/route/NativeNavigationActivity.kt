@@ -1,6 +1,7 @@
 package dev.autobridge.navigation.route
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -28,6 +29,7 @@ import dev.autobridge.navigation.provider.NavigationProviderActivity
 import dev.autobridge.navigation.provider.NavigationProviders
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.SettingsUi
+import dev.autobridge.ui.SystemBack
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -46,6 +48,7 @@ class NativeNavigationActivity : Activity() {
         private const val REQUEST_LOCATION = 41
         private const val REQUEST_PICK = 42
         private const val REQUEST_GOOGLE = 43
+        private const val STATE_PAGE = "page"
     }
 
     private val scope = MainScope()
@@ -56,7 +59,22 @@ class NativeNavigationActivity : Activity() {
     private var query = ""
     private var note: String? = null
     private var showPlan = false
-    private var showServers = false
+    private var page = Page.ROOT
+    private var shownPage = Page.ROOT
+    /** Where the first page was left, to come back to the same row. */
+    private var rootScroll = 0
+    /** Undoes [SystemBack.register]. */
+    private var releaseBack: () -> Unit = {}
+
+    /** The settings are one short list; what is set less often opens from it. */
+    private enum class Page(val title: Int) {
+        ROOT(R.string.route_settings_title),
+        SEARCH(R.string.route_search_options),
+        ROUTE(R.string.route_vehicle_group),
+        VOICE(R.string.route_voice),
+        MAP(R.string.route_map_car_group),
+        SERVERS(R.string.route_servers_privacy)
+    }
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(dev.autobridge.ui.AppearanceContext.wrap(AppLocale.rebase(newBase)))
@@ -66,11 +84,21 @@ class NativeNavigationActivity : Activity() {
         dev.autobridge.settings.AppearanceStore.refreshPalette(this)
         super.onCreate(savedInstanceState)
         dev.autobridge.settings.ScreenAppearance.applyWindow(this)
+        savedInstanceState?.getString(STATE_PAGE)?.let { page = Page.valueOf(it) }
+        releaseBack = SystemBack.register(this) { goBack() }
         if (savedInstanceState == null) receive(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_PAGE, page.name)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // A shared place shows on the first page.
+        page = Page.ROOT
+        render()
         receive(intent)
     }
 
@@ -152,6 +180,7 @@ class NativeNavigationActivity : Activity() {
     }
 
     override fun onDestroy() {
+        releaseBack()
         scope.cancel()
         super.onDestroy()
     }
@@ -162,16 +191,41 @@ class NativeNavigationActivity : Activity() {
         render()
     }
 
+    private fun goBack() {
+        if (page == Page.ROOT) return SystemBack.finishFromBack(this)
+        open(Page.ROOT)
+    }
+
+    // Older devices only; the rest come through [SystemBack]. See its table.
+    @Deprecated("Back is handled by SystemBack where the platform no longer calls this", ReplaceWith("goBack()"))
+    @Suppress("DEPRECATION")
+    @SuppressLint("GestureBackNavigation")
+    override fun onBackPressed() = goBack()
+
+    private fun open(next: Page) {
+        if (page == Page.ROOT) rootScroll = scroller()?.scrollY ?: 0
+        page = next
+        render()
+        if (next == Page.ROOT) scroller()?.let { it.post { it.scrollY = rootScroll } }
+    }
+
+    private fun scroller() = findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+        ?.let(AutoBridgeDesign::pageScroll)
+
     private fun change(transform: (RouteConfig) -> RouteConfig) {
         RouteSettings.update(this, transform)
         render()
     }
 
-    private fun toggle(title: Int, caption: Int, on: Boolean, transform: (RouteConfig) -> RouteConfig): View =
-        SettingsUi.switchRow(this, getString(title), getString(caption), checked = on) { change(transform) }
+    private fun toggle(title: Int, caption: Int, on: Boolean, icon: Int = 0, transform: (RouteConfig) -> RouteConfig): View =
+        SettingsUi.switchRow(this, getString(title), getString(caption), icon, checked = on) { change(transform) }
 
     private fun action(title: String, value: String = "", onClick: () -> Unit): View =
         SettingsUi.valueRow(this, title, value, onClick = onClick)
+
+    /** A row that opens one of the settings pages. */
+    private fun opens(next: Page, caption: Int, icon: Int): View =
+        SettingsUi.row(this, getString(next.title), getString(caption), icon, AutoBridgeDesign.ACCENT) { open(next) }
 
     private fun render() {
         val config = RouteSettings.current()
@@ -182,6 +236,29 @@ class NativeNavigationActivity : Activity() {
         fun card(rows: List<View>) = add(SettingsUi.card(this, rows))
         fun group(title: Int, rows: List<View>) = add(SettingsUi.group(this, getString(title), rows))
 
+        val on = config.mapEnabled || config.routingEnabled
+        when (page) {
+            Page.ROOT -> root(config, on, ::add, ::card, ::group)
+            Page.SEARCH -> card(searchOptions(config))
+            Page.ROUTE -> card(driving(config))
+            Page.VOICE -> card(voice(config))
+            Page.MAP -> card(mapAndCar(config))
+            Page.SERVERS -> servers(config, ::card, ::group)
+        }
+        val scrolled = page == shownPage
+        shownPage = page
+        AutoBridgeDesign.showPage(this, AutoBridgeDesign.page(
+            context = this,
+            header = AutoBridgeDesign.header(context = this, title = getString(page.title), subtitle = null, onBack = ::goBack),
+            body = body,
+            applyInsets = true
+        ), keepScroll = scrolled)
+    }
+
+    private fun root(
+        config: RouteConfig, on: Boolean,
+        add: (View) -> Unit, card: (List<View>) -> Unit, group: (Int, List<View>) -> Unit
+    ) {
         val paused = FeatureGuard.paused.value
         if (paused.isNotEmpty()) card(listOf(SettingsUi.captionRow(this, getString(R.string.guard_title), getString(R.string.guard_caption))) +
             paused.map { feature ->
@@ -194,8 +271,6 @@ class NativeNavigationActivity : Activity() {
             change(!open)
             render()
         }))
-
-        val on = config.mapEnabled || config.routingEnabled
         // Searching, choosing and driving all happen on the map; this page is what one sets once.
         if (on) add(AutoBridgeDesign.pill(this, getString(R.string.route_open_map), primary = true) {
             startActivity(NavigationMapActivity.intent(this))
@@ -208,40 +283,43 @@ class NativeNavigationActivity : Activity() {
             }))
         }
         if (config.routingEnabled) {
-            trip(::card, ::group)
+            trip(card, group)
             // Open by itself for a shared place, which lands here.
             if (NativeNavigation.session.state.value.phase == SessionPhase.IDLE) {
                 val busy = query.isNotEmpty() || results.isNotEmpty() || stops.isNotEmpty()
                 if (!busy) fold(R.string.route_plan_stops, showPlan) { showPlan = it }
                 if (busy || showPlan) {
-                    search(::card, ::group)
-                    places(::group)
+                    search(card, group)
+                    places(group)
                 }
             }
         }
-        if (BuildConfig.OFFLINE_ROUTING) card(listOf(action(getString(R.string.offline_title), OfflineStatus.here(this, LocationFeed.fix.value?.point)) {
-            startActivity(OfflineMapsActivity.intent(this))
-        }))
-        card(listOf(
-            toggle(R.string.route_enable_map, R.string.route_enable_map_caption, config.mapEnabled) { it.copy(mapEnabled = !it.mapEnabled) },
-            toggle(R.string.route_enable_routing, R.string.route_enable_routing_caption, config.routingEnabled) { it.copy(routingEnabled = !it.routingEnabled) },
-        ))
-        card(listOf(action(getString(R.string.provider_title), getString(NavigationProviderActivity.label(NavigationProviders.chosen(this)))) {
-            startActivity(NavigationProviderActivity.intent(this))
-        }))
-        if (on) {
-            settings(config, ::group)
-            fold(R.string.route_servers_privacy, showServers) { showServers = it }
-            if (showServers) servers(config, ::card, ::group)
-        }
-
-        AutoBridgeDesign.showPage(this, AutoBridgeDesign.page(
-            context = this,
-            header = AutoBridgeDesign.header(context = this, title = getString(R.string.route_title), subtitle = null, onBack = { finish() }),
-            body = body,
-            applyInsets = true
+        group(R.string.route_group_main, mainUse(config))
+        if (!on) return
+        group(R.string.search_group, searchGroup(config))
+        group(R.string.route_group_customize, listOf(
+            opens(Page.ROUTE, R.string.route_vehicle_group_caption, R.drawable.ic_route_whole),
+            opens(Page.VOICE, R.string.route_voice_group_caption, R.drawable.ic_tile_sound),
+            opens(Page.MAP, R.string.route_map_car_group_caption, R.drawable.ic_menu_map),
+            opens(Page.SERVERS, R.string.route_servers_caption, R.drawable.ic_menu_storage),
         ))
     }
+
+    /** Shown with both switches off too: this is where they are turned on again. */
+    private fun mainUse(config: RouteConfig): List<View> = listOfNotNull(
+        SettingsUi.choiceRow(this, getString(R.string.provider_title),
+            getString(NavigationProviderActivity.label(NavigationProviders.chosen(this))),
+            getString(R.string.route_provider_caption), R.drawable.ic_menu_navigation) {
+            startActivity(NavigationProviderActivity.intent(this))
+        },
+        toggle(R.string.route_enable_routing, R.string.route_enable_routing_caption, config.routingEnabled, R.drawable.ic_route_whole) { it.copy(routingEnabled = !it.routingEnabled) },
+        toggle(R.string.route_enable_map, R.string.route_enable_map_caption, config.mapEnabled, R.drawable.ic_tile_car) { it.copy(mapEnabled = !it.mapEnabled) },
+        if (BuildConfig.OFFLINE_ROUTING) SettingsUi.choiceRow(this, getString(R.string.offline_title),
+            OfflineStatus.here(this, LocationFeed.fix.value?.point),
+            getString(R.string.route_offline_caption), R.drawable.ic_browser_download) {
+            startActivity(OfflineMapsActivity.intent(this))
+        } else null
+    )
 
     private fun trip(card: (List<View>) -> Unit, group: (Int, List<View>) -> Unit) {
         val state = NativeNavigation.session.state.value
@@ -432,13 +510,13 @@ class NativeNavigationActivity : Activity() {
         card(listOf(SettingsUi.captionRow(this, getString(R.string.route_privacy_title), getString(R.string.route_privacy))))
     }
 
-    private fun settings(config: RouteConfig, group: (Int, List<View>) -> Unit) {
+    private fun searchGroup(config: RouteConfig): List<View> {
         val caption = when (config.searchMode) {
             SearchMode.HYBRID -> if (config.googleList) R.string.search_mode_hybrid_list_caption else R.string.search_mode_hybrid_caption
             SearchMode.OSM -> R.string.search_mode_osm_caption
             SearchMode.GOOGLE -> R.string.search_mode_google_caption
         }
-        group(R.string.search_group, listOfNotNull(
+        return listOfNotNull(
             SettingsUi.segmentRow(this, getString(R.string.search_mode), listOf(
                 SearchMode.HYBRID to getString(R.string.search_mode_hybrid),
                 SearchMode.OSM to getString(R.string.search_mode_osm),
@@ -447,74 +525,82 @@ class NativeNavigationActivity : Activity() {
             SettingsUi.captionRow(this, getString(R.string.search_mode_about), getString(caption)),
             toggle(R.string.search_google_list, R.string.search_google_list_warning, config.googleList) { it.copy(googleList = !it.googleList) }
                 .takeIf { config.searchMode == SearchMode.HYBRID },
-            toggle(R.string.route_suggest, R.string.route_suggest_caption, config.suggest) { it.copy(suggest = !it.suggest) }
-                // With Google chosen nothing typed is sent anywhere until the search is asked for.
-                .takeIf { config.searchMode != SearchMode.GOOGLE },
-            SettingsUi.captionRow(this, getString(R.string.search_names), getString(when {
-                OfflineNames.preparing.value -> R.string.search_names_preparing
-                OfflineNames.ready -> R.string.search_names_ready
-                else -> R.string.search_names_none
-            })).takeIf { BuildConfig.OFFLINE_ROUTING },
-            action(getString(R.string.search_google_key), getString(if (GoogleSearch.key(this).isEmpty()) R.string.route_not_set else R.string.search_google_key_set), ::editGoogleKey)
-                .takeIf { BuildConfig.GOOGLE_PLACES && config.searchMode != SearchMode.OSM }
-        ))
-        group(R.string.route_group_driving, listOf(
-            SettingsUi.segmentRow(this, getString(R.string.route_profile), listOf(
-                RouteProfile.CAR to getString(R.string.route_profile_car),
-                RouteProfile.MOTORCYCLE to getString(R.string.route_profile_motorcycle),
-                RouteProfile.TRUCK to getString(R.string.route_profile_truck)
-            ), config.profile) { chosen -> change { it.copy(profile = chosen) } },
-            toggle(R.string.route_avoid_tolls, R.string.route_avoid_caption, config.avoidTolls) { it.copy(avoidTolls = !it.avoidTolls) },
-            toggle(R.string.route_avoid_highways, R.string.route_avoid_caption, config.avoidHighways) { it.copy(avoidHighways = !it.avoidHighways) },
-            toggle(R.string.route_auto_reroute, R.string.route_auto_reroute_caption, config.autoReroute) { it.copy(autoReroute = !it.autoReroute) },
-            toggle(R.string.route_estimate, R.string.route_estimate_caption, config.deadReckoning) { it.copy(deadReckoning = !it.deadReckoning) },
-            toggle(R.string.route_limits, R.string.route_limits_caption, config.speedLimits) { it.copy(speedLimits = !it.speedLimits) },
-            toggle(R.string.route_energy, R.string.route_energy_caption, config.arrivalEnergy) {
-                if (it.arrivalEnergy) TripEnergy.forget(this)
-                it.copy(arrivalEnergy = !it.arrivalEnergy)
-            },
-        ) + listOfNotNull(FeatureGuard.run(FeatureGuard.Feature.ENERGY) { TripEnergy.ranges(this) }
-            ?.let { SettingsUi.captionRow(this, getString(R.string.energy_range_title), it) }))
-        group(R.string.route_voice, listOf(
-            toggle(R.string.route_voice, R.string.route_voice_caption, config.voice) { it.copy(voice = !it.voice) },
-        ) + if (!config.voice) emptyList() else listOf(
-            SettingsUi.segmentRow(this, getString(R.string.route_voice_language), listOf(
-                VoiceLanguage.AUTO to getString(R.string.route_voice_auto),
-                VoiceLanguage.THAI to getString(R.string.route_voice_thai),
-                VoiceLanguage.ENGLISH to getString(R.string.route_voice_english)
-            ), config.voiceLanguage) { chosen -> change { it.copy(voiceLanguage = chosen) } },
-            SettingsUi.segmentRow(this, getString(R.string.route_voice_volume),
-                listOf(50, 75, 100).map { it to "$it%" }, config.voiceVolume) { chosen -> change { it.copy(voiceVolume = chosen) } },
-        ))
-        group(R.string.route_group_map, listOf(
-            SettingsUi.segmentRow(this, getString(R.string.route_marker), listOf(
-                VehicleMarker.ARROW to getString(R.string.route_marker_arrow), VehicleMarker.SEDAN to getString(R.string.route_marker_sedan),
-                VehicleMarker.SUV to getString(R.string.route_marker_suv), VehicleMarker.PICKUP to getString(R.string.route_marker_pickup),
-                VehicleMarker.EV to getString(R.string.route_marker_ev)
-            ), config.marker) { chosen -> change { it.copy(marker = chosen) } },
-            SettingsUi.segmentRow(this, getString(R.string.route_driver_side), listOf(
-                false to getString(R.string.route_driver_left), true to getString(R.string.route_driver_right)
-            ), config.driverRight) { chosen -> change { it.copy(driverRight = chosen) } },
-            toggle(R.string.route_hide_zoom, R.string.route_hide_zoom_caption, config.hideZoom) { it.copy(hideZoom = !it.hideZoom) },
-            toggle(R.string.route_floating, R.string.route_floating_caption, config.floatingMap) { it.copy(floatingMap = !it.floatingMap) },
-            toggle(R.string.route_floating_grows, R.string.route_floating_grows_caption, config.floatingGrows) { it.copy(floatingGrows = !it.floatingGrows) },
-            toggle(R.string.route_map_home, R.string.route_map_home_caption, config.mapHome) { it.copy(mapHome = !it.mapHome) },
-            toggle(R.string.route_dashboard_map, R.string.route_dashboard_map_caption, config.dashboardMap) { it.copy(dashboardMap = !it.dashboardMap) },
-            toggle(R.string.route_duo_map, R.string.route_duo_map_caption, config.duoMap) { it.copy(duoMap = !it.duoMap) },
-            toggle(R.string.route_heading_up, R.string.route_heading_up_caption, config.headingUp) { it.copy(headingUp = !it.headingUp) },
-            toggle(R.string.route_perspective, R.string.route_perspective_caption, config.perspective) { it.copy(perspective = !it.perspective) },
-            toggle(R.string.route_auto_zoom, R.string.route_auto_zoom_caption, config.autoZoom) { it.copy(autoZoom = !it.autoZoom) },
-            toggle(R.string.route_save_recent, R.string.route_save_recent_caption, config.saveRecent) {
-                if (it.saveRecent) SavedPlaces.clearRecent(this)
-                it.copy(saveRecent = !it.saveRecent)
-            },
-            action(getString(R.string.route_clear_cache)) {
-                org.maplibre.android.MapLibre.getInstance(applicationContext)
-                org.maplibre.android.offline.OfflineManager.getInstance(applicationContext).clearAmbientCache(null)
-                Toast.makeText(this, R.string.route_cache_cleared, Toast.LENGTH_SHORT).show()
-            },
-        ))
+            opens(Page.SEARCH, R.string.route_search_options_caption, R.drawable.ic_browser_search)
+                .takeIf { searchOptions(config).isNotEmpty() }
+        )
     }
+
+    private fun searchOptions(config: RouteConfig): List<View> = listOfNotNull(
+        toggle(R.string.route_suggest, R.string.route_suggest_caption, config.suggest) { it.copy(suggest = !it.suggest) }
+            // With Google chosen nothing typed is sent anywhere until the search is asked for.
+            .takeIf { config.searchMode != SearchMode.GOOGLE },
+        SettingsUi.captionRow(this, getString(R.string.search_names), getString(when {
+            OfflineNames.preparing.value -> R.string.search_names_preparing
+            OfflineNames.ready -> R.string.search_names_ready
+            else -> R.string.search_names_none
+        })).takeIf { BuildConfig.OFFLINE_ROUTING },
+        action(getString(R.string.search_google_key), getString(if (GoogleSearch.key(this).isEmpty()) R.string.route_not_set else R.string.search_google_key_set), ::editGoogleKey)
+            .takeIf { BuildConfig.GOOGLE_PLACES && config.searchMode != SearchMode.OSM }
+    )
+
+    private fun driving(config: RouteConfig): List<View> = listOf(
+        SettingsUi.segmentRow(this, getString(R.string.route_profile), listOf(
+            RouteProfile.CAR to getString(R.string.route_profile_car),
+            RouteProfile.MOTORCYCLE to getString(R.string.route_profile_motorcycle),
+            RouteProfile.TRUCK to getString(R.string.route_profile_truck)
+        ), config.profile) { chosen -> change { it.copy(profile = chosen) } },
+        toggle(R.string.route_avoid_tolls, R.string.route_avoid_caption, config.avoidTolls) { it.copy(avoidTolls = !it.avoidTolls) },
+        toggle(R.string.route_avoid_highways, R.string.route_avoid_caption, config.avoidHighways) { it.copy(avoidHighways = !it.avoidHighways) },
+        toggle(R.string.route_auto_reroute, R.string.route_auto_reroute_caption, config.autoReroute) { it.copy(autoReroute = !it.autoReroute) },
+        toggle(R.string.route_estimate, R.string.route_estimate_caption, config.deadReckoning) { it.copy(deadReckoning = !it.deadReckoning) },
+        toggle(R.string.route_limits, R.string.route_limits_caption, config.speedLimits) { it.copy(speedLimits = !it.speedLimits) },
+        toggle(R.string.route_energy, R.string.route_energy_caption, config.arrivalEnergy) {
+            if (it.arrivalEnergy) TripEnergy.forget(this)
+            it.copy(arrivalEnergy = !it.arrivalEnergy)
+        },
+    ) + listOfNotNull(FeatureGuard.run(FeatureGuard.Feature.ENERGY) { TripEnergy.ranges(this) }
+        ?.let { SettingsUi.captionRow(this, getString(R.string.energy_range_title), it) })
+
+    private fun voice(config: RouteConfig): List<View> = listOf(
+        toggle(R.string.route_voice, R.string.route_voice_caption, config.voice) { it.copy(voice = !it.voice) },
+    ) + if (!config.voice) emptyList() else listOf(
+        SettingsUi.segmentRow(this, getString(R.string.route_voice_language), listOf(
+            VoiceLanguage.AUTO to getString(R.string.route_voice_auto),
+            VoiceLanguage.THAI to getString(R.string.route_voice_thai),
+            VoiceLanguage.ENGLISH to getString(R.string.route_voice_english)
+        ), config.voiceLanguage) { chosen -> change { it.copy(voiceLanguage = chosen) } },
+        SettingsUi.segmentRow(this, getString(R.string.route_voice_volume),
+            listOf(50, 75, 100).map { it to "$it%" }, config.voiceVolume) { chosen -> change { it.copy(voiceVolume = chosen) } },
+    )
+
+    private fun mapAndCar(config: RouteConfig): List<View> = listOf(
+        SettingsUi.segmentRow(this, getString(R.string.route_marker), listOf(
+            VehicleMarker.ARROW to getString(R.string.route_marker_arrow), VehicleMarker.SEDAN to getString(R.string.route_marker_sedan),
+            VehicleMarker.SUV to getString(R.string.route_marker_suv), VehicleMarker.PICKUP to getString(R.string.route_marker_pickup),
+            VehicleMarker.EV to getString(R.string.route_marker_ev)
+        ), config.marker) { chosen -> change { it.copy(marker = chosen) } },
+        SettingsUi.segmentRow(this, getString(R.string.route_driver_side), listOf(
+            false to getString(R.string.route_driver_left), true to getString(R.string.route_driver_right)
+        ), config.driverRight) { chosen -> change { it.copy(driverRight = chosen) } },
+        toggle(R.string.route_hide_zoom, R.string.route_hide_zoom_caption, config.hideZoom) { it.copy(hideZoom = !it.hideZoom) },
+        toggle(R.string.route_floating, R.string.route_floating_caption, config.floatingMap) { it.copy(floatingMap = !it.floatingMap) },
+        toggle(R.string.route_floating_grows, R.string.route_floating_grows_caption, config.floatingGrows) { it.copy(floatingGrows = !it.floatingGrows) },
+        toggle(R.string.route_map_home, R.string.route_map_home_caption, config.mapHome) { it.copy(mapHome = !it.mapHome) },
+        toggle(R.string.route_dashboard_map, R.string.route_dashboard_map_caption, config.dashboardMap) { it.copy(dashboardMap = !it.dashboardMap) },
+        toggle(R.string.route_duo_map, R.string.route_duo_map_caption, config.duoMap) { it.copy(duoMap = !it.duoMap) },
+        toggle(R.string.route_heading_up, R.string.route_heading_up_caption, config.headingUp) { it.copy(headingUp = !it.headingUp) },
+        toggle(R.string.route_perspective, R.string.route_perspective_caption, config.perspective) { it.copy(perspective = !it.perspective) },
+        toggle(R.string.route_auto_zoom, R.string.route_auto_zoom_caption, config.autoZoom) { it.copy(autoZoom = !it.autoZoom) },
+        toggle(R.string.route_save_recent, R.string.route_save_recent_caption, config.saveRecent) {
+            if (it.saveRecent) SavedPlaces.clearRecent(this)
+            it.copy(saveRecent = !it.saveRecent)
+        },
+        action(getString(R.string.route_clear_cache)) {
+            org.maplibre.android.MapLibre.getInstance(applicationContext)
+            org.maplibre.android.offline.OfflineManager.getInstance(applicationContext).clearAmbientCache(null)
+            Toast.makeText(this, R.string.route_cache_cleared, Toast.LENGTH_SHORT).show()
+        },
+    )
 
     /** What was entered before is not shown again; saving nothing removes it. */
     private fun editGoogleKey() {
