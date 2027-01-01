@@ -9,6 +9,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import dev.autobridge.common.R
@@ -42,7 +43,9 @@ class NavWidgetRenderer(private val context: Context) {
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val path = Path()
 
-    private class Row(val value: String, val size: Float, val color: Int, val bold: Boolean)
+    /** A row that [wraps] is written over more lines rather than cut; [continued] are the lines after its first. */
+    private class Row(val value: String, val size: Float, val color: Int, val bold: Boolean,
+        val wraps: Boolean = false, val continued: Boolean = false)
 
     fun draw(
         canvas: Canvas,
@@ -116,8 +119,8 @@ class NavWidgetRenderer(private val context: Context) {
         val s = theme.textScale.coerceIn(0.9f, 1.3f)
         val locale: Locale = context.resources.configuration.locales[0]
         val next = info.nextDistance?.let { NavFormat.distance(it, config.unit, labels(), locale) }
-        val road = info.roadName ?: info.instruction
-        val exit = info.roundaboutExit?.let { context.getString(R.string.nav_roundabout_exit, it) }
+        val road = info.roadName ?: info.instruction.takeIf { info.exitLabel == null }
+        val exit = info.roundaboutExit?.let { context.getString(R.string.nav_roundabout_exit, it) } ?: info.exitLabel
         val trip = tripTexts(info, config)
         val gap = 10f * d
         if (info.lanes.isNotEmpty() && box.height() >= LANES_FROM * d) {
@@ -130,15 +133,19 @@ class NavWidgetRenderer(private val context: Context) {
         when (shapeOf(box)) {
             Shape.TALL -> {
                 val top = box.top + provider(canvas, box, info, theme, d)
-                val arrow = min(box.width() * 0.72f, box.height() * 0.34f)
                 // Duration and distance share a line, so both survive on a short car screen.
                 val eta = trip.take(if (config.showEta && info.etaText != null) 1 else 0)
                 val remaining = trip.drop(eta.size).joinToString("  ·  ")
-                val rows = listOfNotNull(
-                    next?.let { Row(it, min(box.width() * 0.24f, 52f * d) * s, p.text, true) },
-                    road?.let { Row(it, 22f * d * s, p.text, false) },
-                    exit?.let { Row(it, 18f * d * s, p.accent, true) },
-                ) + (eta + listOfNotNull(remaining.ifEmpty { null })).map { Row(it, 17f * d * s, p.textSecondary, false) }
+                // The arrow gives up height to a wrapped name, then the big text does, before a row is dropped.
+                val least = box.height() * 0.18f
+                val rows = fitted(box.bottom - top - gap - least, box.width(), theme) { scale ->
+                    listOfNotNull(
+                        next?.let { Row(it, min(box.width() * 0.24f, 52f * d) * s * scale, p.text, true) },
+                        road?.let { Row(it, 22f * d * s * scale, p.text, false, wraps = true) },
+                        exit?.let { Row(it, 18f * d * s, p.accent, true) },
+                    ) + (eta + listOfNotNull(remaining.ifEmpty { null })).map { Row(it, 17f * d * s, p.textSecondary, false) }
+                }
+                val arrow = fitArrow(min(box.width() * 0.72f, box.height() * 0.34f), box.bottom - top - gap - heightOf(rows), least)
                 // Arrow and text are centred as one block, so a tall column has no hole in it.
                 val text = min(heightOf(rows), box.bottom - top - arrow - gap)
                 val start = top + max(0f, box.bottom - top - arrow - gap - text) / 2f
@@ -147,14 +154,20 @@ class NavWidgetRenderer(private val context: Context) {
             }
             Shape.BOX -> {
                 val top = box.top + provider(canvas, box, info, theme, d)
-                val arrow = min((box.bottom - top) * 0.55f, box.width() * 0.4f)
+                // The arrow gives up height to a wrapped name, then the name shrinks, before a row is dropped.
+                val least = (box.bottom - top) * 0.35f
+                val foot = fitted(box.bottom - top - gap - least, box.width(), theme) { scale ->
+                    listOfNotNull(
+                        road?.let { Row(it, 22f * d * s * scale, p.text, false, wraps = true) },
+                        trip.takeIf { it.isNotEmpty() }?.let { Row(it.joinToString("  ·  "), 17f * d * s, p.textSecondary, false) },
+                    )
+                }
+                val arrow = fitArrow(min((box.bottom - top) * 0.55f, box.width() * 0.4f), box.bottom - top - gap - heightOf(foot), least)
+                // The distance leaves the exit its line beside a smaller arrow.
+                val beside = if (exit == null) arrow else arrow / LINE - 18f * d * s
                 val head = listOfNotNull(
-                    next?.let { Row(it, min(arrow * 0.45f, 56f * d) * s, p.text, true) },
+                    next?.let { Row(it, minOf(arrow * 0.45f, 56f * d, beside / s) * s, p.text, true) },
                     exit?.let { Row(it, 18f * d * s, p.accent, true) },
-                )
-                val foot = listOfNotNull(
-                    road?.let { Row(it, 22f * d * s, p.text, false) },
-                    trip.takeIf { it.isNotEmpty() }?.let { Row(it.joinToString("  ·  "), 17f * d * s, p.textSecondary, false) },
                 )
                 val below = min(heightOf(foot), box.bottom - top - arrow - gap)
                 val start = top + max(0f, box.bottom - top - arrow - gap - below) / 2f
@@ -170,7 +183,7 @@ class NavWidgetRenderer(private val context: Context) {
                     canvas, RectF(box.left + arrow + gap, box.top, box.right - side, box.bottom),
                     listOfNotNull(
                         next?.let { Row(it, min(box.height() * 0.46f, 44f * d) * s, p.text, true) },
-                        road?.let { Row(listOfNotNull(exit, it).joinToString("  ·  "), min(box.height() * 0.24f, 22f * d) * s, p.text, false) },
+                        listOfNotNull(exit, road).joinToString("  ·  ").takeIf { it.isNotEmpty() }?.let { Row(it, min(box.height() * 0.24f, 22f * d) * s, p.text, false, wraps = true) },
                     ), theme
                 )
                 if (trip.isNotEmpty()) {
@@ -303,10 +316,10 @@ class NavWidgetRenderer(private val context: Context) {
     /** Stacks [rows] in [box], vertically centred, dropping from the end what has no room. */
     private fun rows(canvas: Canvas, box: RectF, rows: List<Row>, theme: NavWidgetTheme, centered: Boolean = false) {
         if (rows.isEmpty() || box.width() <= 0f || box.height() <= 0f) return
-        val shown = rows.toMutableList()
+        val shown = wrapped(rows, box.width(), theme).toMutableList()
         fun height() = heightOf(shown)
         // Half a pixel of slack: a box sized from these rows must not lose one to rounding.
-        while (shown.size > 1 && height() > box.height() + 0.5f) shown.removeAt(shown.lastIndex)
+        while (shown.size > 1 && !shown.last().continued && height() > box.height() + 0.5f) shown.removeAt(shown.lastIndex)
         val shrink = min(1f, box.height() / height())
         var y = box.top + (box.height() - height() * shrink) / 2f
         for (row in shown) {
@@ -324,6 +337,39 @@ class NavWidgetRenderer(private val context: Context) {
             canvas.drawText(value, x, y + cell / 2f - (metrics.ascent + metrics.descent) / 2f, text)
             y += cell
         }
+    }
+
+    /** [arrow], or as much of it as [room] leaves, but not under [least]. */
+    private fun fitArrow(arrow: Float, room: Float, least: Float) = max(min(arrow, room), min(arrow, least))
+
+    /** The largest of [build]'s sizes whose wrapped rows are no taller than [room], else the smallest. */
+    private fun fitted(room: Float, width: Float, theme: NavWidgetTheme, build: (Float) -> List<Row>): List<Row> {
+        var rows = emptyList<Row>()
+        for (scale in SCALES) {
+            rows = wrapped(build(scale), width, theme)
+            if (heightOf(rows) <= room) break
+        }
+        return rows
+    }
+
+    private fun wrapped(rows: List<Row>, width: Float, theme: NavWidgetTheme) =
+        rows.flatMap { if (it.wraps) wrapped(it, width, theme) else listOf(it) }
+
+    /**
+     * [row] on as many lines as keep it whole at no less than the smallest size it may be shrunk to,
+     * all of one size.
+     */
+    private fun wrapped(row: Row, width: Float, theme: NavWidgetTheme): List<Row> {
+        prepare(theme, row.size, row.color, row.bold)
+        if (text.measureText(row.value) * MIN_SHRINK <= width) return listOf(row)
+        text.textSize = row.size * MIN_SHRINK
+        // A little inside the width: text does not scale exactly with its size, and a line must not be cut.
+        val room = width * 0.96f
+        val layout = StaticLayout.Builder.obtain(row.value, 0, row.value.length, TextPaint(text), room.toInt()).build()
+        val lines = (0 until layout.lineCount).map { row.value.substring(layout.getLineStart(it), layout.getLineEnd(it)).trim() }
+        val widest = lines.maxOf { text.measureText(it) }
+        val size = row.size * min(1f, MIN_SHRINK * room / widest)
+        return lines.mapIndexed { i, line -> Row(line, size, row.color, row.bold, continued = i > 0) }
     }
 
     private fun heightOf(rows: List<Row>) = rows.sumOf { (it.size * LINE).toDouble() }.toFloat()
@@ -391,6 +437,7 @@ class NavWidgetRenderer(private val context: Context) {
     private companion object {
         const val LINE = 1.28f
         const val MIN_SHRINK = 0.7f
+        val SCALES = floatArrayOf(1f, 0.85f, 0.7f)
         /** Below this the turn itself needs all the height, in dp. */
         const val LANES_FROM = 120f
         const val OVER_KMH = 3

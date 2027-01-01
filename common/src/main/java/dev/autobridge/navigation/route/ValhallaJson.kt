@@ -80,7 +80,8 @@ object ValhallaJson {
                     isArrival = type in 4..6,
                     durationSec = m.optDouble("time", 0.0),
                     distanceM = m.optDouble("length", 0.0) * 1000,
-                    lanes = lanes(m.optJSONArray("lanes"))
+                    lanes = lanes(m.optJSONArray("lanes"), leftUturn = type == 13),
+                    exitSign = sign(m.optJSONObject("sign"))
                 )
             }
         }
@@ -124,11 +125,25 @@ object ValhallaJson {
     /** "3", "34", "AH2", "E 30", "3344/1". */
     private val ROAD_NUMBER = Regex("[A-Za-z]{0,3}[ .-]?\\d+([/-]\\d+)?")
 
-    private fun lanes(json: JSONArray?): List<NavLane> {
+    /** The words of the road sign at a maneuver: exit number, and where the road leads. */
+    private fun sign(json: JSONObject?): ExitSign? {
+        if (json == null) return null
+        fun texts(key: String): List<String> {
+            val list = json.optJSONArray(key)
+            return (0 until (list?.length() ?: 0)).mapNotNull { list!!.optJSONObject(it)?.optString("text")?.trim() }
+                .filter { it.isNotEmpty() }
+        }
+        val sign = ExitSign(texts("exit_number_elements").firstOrNull(), texts("exit_toward_elements"),
+            texts("exit_branch_elements"), texts("exit_name_elements"))
+        return sign.takeIf { it != ExitSign() }
+    }
+
+    private fun lanes(json: JSONArray?, leftUturn: Boolean): List<NavLane> {
         if (json == null) return emptyList()
         val lanes = (0 until json.length()).map { i ->
             val lane = json.getJSONObject(i)
-            NavLane(directions(lane.optInt("directions")), directions(lane.optInt("active")).firstOrNull())
+            fun sided(mask: Int) = directions(mask).map { if (leftUturn && it == Maneuver.UTURN) Maneuver.UTURN_LEFT else it }
+            NavLane(sided(lane.optInt("directions")), sided(lane.optInt("active")).firstOrNull())
         }
         // Without an arrow anywhere, or with none that fits the turn, there is no advice in it.
         return lanes.takeIf { all -> all.any { it.recommended != null } }.orEmpty()
@@ -149,12 +164,13 @@ object ValhallaJson {
         9 -> Maneuver.SLIGHT_RIGHT
         10 -> Maneuver.TURN_RIGHT
         11 -> Maneuver.SHARP_RIGHT
-        12, 13 -> Maneuver.UTURN
+        12 -> Maneuver.UTURN_RIGHT
+        13 -> Maneuver.UTURN_LEFT
         14 -> Maneuver.SHARP_LEFT
         15 -> Maneuver.TURN_LEFT
         16 -> Maneuver.SLIGHT_LEFT
-        18, 20 -> Maneuver.EXIT
-        19, 21 -> Maneuver.EXIT
+        18, 20 -> Maneuver.EXIT_RIGHT
+        19, 21 -> Maneuver.EXIT_LEFT
         23 -> Maneuver.KEEP_RIGHT
         24 -> Maneuver.KEEP_LEFT
         25, 37, 38 -> Maneuver.MERGE

@@ -142,21 +142,24 @@ internal class MapHomePane(private val context: Context) {
         var chipTop = boxes.turn.top
         // With lanes to choose there is one thing to do, and it is not the turn after this one.
         val then = state.progress?.takeIf { nearTurn() && state.phase == SessionPhase.ACTIVE && !state.gpsLost && !it.offRoute && info?.lanes.isNullOrEmpty() }
-            ?.then?.let { context.getString(R.string.route_then, texts.instruction(it)) }
+            ?.then?.let { context.getString(R.string.route_then, texts.instruction(it.copy(exitSign = null))) }
         if (trip && turn) {
             val guiding = info != null && navigation.status == NavStatus.ACTIVE
             val sign = sign(NavigationWidget.theme(look), guiding)
             val lanes = info?.lanes.orEmpty()
             val next = then?.takeIf { lanes.isEmpty() }?.let { thenText(it, boxes.turn.width - 2 * FOOT_PAD * density, look, density) }
+            // One board, as over a motorway: what follows is its darker foot, behind the turn itself.
+            val road = if (guiding) road(boxes.turn, info!!, look, density) else null
+            val added = (road?.added ?: 0) * (road?.size ?: 0f) * ROAD_LEADING
+            val turnBox = boxes.turn.copy(bottom = boxes.turn.bottom + added)
+            // Smaller while the turn is still far, so that the banner stays small over the road; smaller
+            // too where a low screen would put the trip card on them.
+            val laneRoom = boxes.bottom - TRIP_ROOM * density * look.textScale - turnBox.bottom
             val foot = when {
-                lanes.isNotEmpty() -> LANES_HEIGHT * density
+                lanes.isNotEmpty() -> min((if (nearTurn()) LANES_HEIGHT else FAR_LANES_HEIGHT) * density, max(LEAST_LANES_HEIGHT * density, laneRoom))
                 next != null -> MapHomeLayout.thenHeight(next.lineCount, density, look.textScale)
                 else -> 0f
             }
-            // One board, as over a motorway: what follows is its darker foot, behind the turn itself.
-            val road = if (guiding) road(boxes.turn, info!!, look, density) else null
-            val added = MapHomeLayout.roadHeight(road?.added ?: 0, boxes.turn.height)
-            val turnBox = boxes.turn.copy(bottom = boxes.turn.bottom + added)
             if (foot > 0f) drawFoot(canvas, turnBox, foot, lanes, next, sign, look, density)
             if (road != null) drawManeuver(canvas, boxes.turn, turnBox, info!!, road, sign, look, density)
             else drawTurn(canvas, boxes.turn, sign, look, density)
@@ -237,8 +240,8 @@ internal class MapHomePane(private val context: Context) {
         canvas.restore()
     }
 
-    /** The road's name over its rows: beside the arrow, or [below] it across the banner. */
-    private class Road(val lines: List<String>, val below: Boolean) {
+    /** The road's name over its rows, [size] high: beside the arrow, or [below] it across the banner. */
+    private class Road(val lines: List<String>, val below: Boolean, val size: Float) {
         /** The rows the banner grows by; beside the arrow, one row has room already. */
         val added = if (below) lines.size else max(0, lines.size - 1)
     }
@@ -247,27 +250,48 @@ internal class MapHomePane(private val context: Context) {
         min(box.height - 2 * TURN_PAD * density, box.width * 0.36f)
 
     /**
-     * The road to turn into, over up to two rows. Where two beside the arrow would cut its name, as in
-     * a narrow pane, the rows go under the arrow and have the banner's whole width.
+     * The exit and the road to turn into, over up to two rows. Where two beside the arrow would cut the
+     * name, as in a narrow pane, the rows go under the arrow and have the banner's whole width. A name
+     * still too long is written a little smaller, then without a sign's second place, and last over three
+     * small rows, which take no more height than two large ones: it is never cut.
      */
     private fun road(at: MenuBox, info: NavInfo, look: HomeDashboardLook, density: Float): Road {
-        val exit = info.roundaboutExit?.let { context.getString(dev.autobridge.common.R.string.nav_roundabout_exit, it) }
-        val name = listOfNotNull(exit, info.roadName ?: info.instruction).joinToString("  \u00b7  ")
-        if (name.isEmpty()) return Road(emptyList(), below = false)
+        val roundabout = info.roundaboutExit?.let { context.getString(dev.autobridge.common.R.string.nav_roundabout_exit, it) }
+        // An exit with nowhere named says its side alone, not the whole instruction again.
+        val road = info.roadName ?: info.instruction.takeIf { info.exitLabel == null }
+        fun joined(last: String?) = listOfNotNull(roundabout, info.exitLabel, last).joinToString("  \u00b7  ")
+        val name = joined(road)
+        val large = at.height * MapHomeLayout.ROAD_SIZE
+        if (name.isEmpty()) return Road(emptyList(), below = false, large)
         val pad = TURN_PAD * density
-        font(look, at.height * MapHomeLayout.ROAD_SIZE, look.textPrimary)
         val beside = at.width - arrowSize(at, density) - 3 * pad
-        val lines = twoLines(name, beside)
-        return if (lines.all { text.measureText(it) <= beside }) Road(lines, below = false)
-        else Road(twoLines(name, at.width - 2 * pad), below = true)
+        val across = at.width - 2 * pad
+        fun fits(lines: List<String>, width: Float) = lines.all { text.measureText(it) <= width }
+        val shorter = joined(road?.substringBefore(" / "))
+        for (value in listOf(name, shorter).distinct()) for (scale in ROAD_SCALES) {
+            font(look, large * scale, look.textPrimary)
+            val lines = rowsOf(value, beside, 2)
+            if (fits(lines, beside)) return Road(lines, below = false, large * scale)
+            val under = rowsOf(value, across, 2)
+            if (fits(under, across)) return Road(under, below = true, large * scale)
+        }
+        var size = large * SMALL_ROAD
+        while (true) {
+            font(look, size, look.textPrimary)
+            val lines = rowsOf(shorter, across, 3)
+            if (size <= density || fits(lines, across)) return Road(lines, below = true, size)
+            size *= 0.94f
+        }
     }
 
-    /** [value] broken once, between words, where [width] is too little for it; the rest is the second line. */
-    private fun twoLines(value: String, width: Float): List<String> {
-        if (text.measureText(value) <= width) return listOf(value)
+    /** [value] broken between words into at most [rows] rows of [width]; the last one takes what is left. */
+    private fun rowsOf(value: String, width: Float, rows: Int): List<String> {
+        if (rows <= 1 || text.measureText(value) <= width) return listOf(value)
         val layout = StaticLayout.Builder.obtain(value, 0, value.length, TextPaint(text), max(0f, width).toInt()).build()
         val cut = layout.getLineEnd(0)
-        return listOf(value.substring(0, cut).trim(), value.substring(cut).trim()).filter { it.isNotEmpty() }
+        val rest = value.substring(cut).trim()
+        val first = value.substring(0, cut).trim()
+        return if (rest.isEmpty()) listOf(first) else listOf(first) + rowsOf(rest, width, rows - 1)
     }
 
     /**
@@ -290,8 +314,7 @@ internal class MapHomePane(private val context: Context) {
         val room = box.right - pad - left
         val distance = info.nextDistance?.let { turns.distanceText(it, NavSettings.current()) }
         val large = at.height * MapHomeLayout.DISTANCE_SIZE
-        val small = at.height * MapHomeLayout.ROAD_SIZE
-        val row = at.height * MapHomeLayout.ROAD_LINE
+        val row = road.size * ROAD_LEADING
         // Beside the arrow, the distance and the road are one block in the middle.
         val beside = if (road.below) 0 else road.lines.size
         var y = middle - ((if (distance != null) large * 1.15f else 0f) + beside * row) / 2f
@@ -301,7 +324,7 @@ internal class MapHomePane(private val context: Context) {
             canvas.drawText(distance, left, y + large * 0.575f - (text.ascent() + text.descent()) / 2f, text)
             y += large * 1.15f
         }
-        font(look, small, sign.palette.text)
+        font(look, road.size, sign.palette.text)
         val x = if (road.below) box.left + pad else left
         if (road.below) y = box.top + at.height - pad
         for (line in road.lines) {
@@ -504,6 +527,15 @@ internal class MapHomePane(private val context: Context) {
         const val CARD_MARGIN = 6f
         const val SPEED_HEIGHT = 54f
         const val LANES_HEIGHT = 56f
+        const val FAR_LANES_HEIGHT = 44f
+        const val LEAST_LANES_HEIGHT = 34f
+        /** About what the trip card takes at the bottom. */
+        const val TRIP_ROOM = 64f
+        /** The road's row over its letters' size, as [MapHomeLayout.ROAD_LINE] has it. */
+        const val ROAD_LEADING = MapHomeLayout.ROAD_LINE / MapHomeLayout.ROAD_SIZE
+        val ROAD_SCALES = listOf(1f, 0.9f, 0.8f)
+        /** Three rows of this size are as high as two full ones. */
+        const val SMALL_ROAD = 2f / 3f
         const val FOOT_PAD = 14f
         const val TURN_PAD = 8f
     }

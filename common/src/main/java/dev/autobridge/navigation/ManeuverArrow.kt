@@ -18,8 +18,10 @@ internal object ManeuverArrow {
         fill.color = color
         path.reset()
 
-        // Left-hand shapes are the right-hand ones mirrored.
-        val mirrored = maneuver in setOf(Maneuver.TURN_LEFT, Maneuver.SLIGHT_LEFT, Maneuver.SHARP_LEFT, Maneuver.KEEP_LEFT)
+        // Left-hand shapes are the right-hand ones mirrored. The U-turn is drawn as a left one, and one
+        // of unknown side goes right, as in Thailand.
+        val mirrored = maneuver in setOf(Maneuver.TURN_LEFT, Maneuver.SLIGHT_LEFT, Maneuver.SHARP_LEFT, Maneuver.KEEP_LEFT,
+            Maneuver.EXIT_LEFT, Maneuver.UTURN, Maneuver.UTURN_RIGHT)
         if (mirrored) canvas.scale(-1f, 1f, 50f, 50f)
 
         fun stem(vararg points: Float) {
@@ -43,7 +45,7 @@ internal object ManeuverArrow {
             Maneuver.SLIGHT_RIGHT, Maneuver.SLIGHT_LEFT -> { stem(36f, 90f, 36f, 56f, 62f, 30f); head(67f, 25f, 45f) }
             Maneuver.SHARP_RIGHT, Maneuver.SHARP_LEFT -> { stem(30f, 90f, 30f, 28f, 66f, 64f); head(70f, 68f, 135f) }
             Maneuver.KEEP_RIGHT, Maneuver.KEEP_LEFT -> { stem(42f, 90f, 42f, 66f, 66f, 42f, 66f, 26f); head(66f, 20f, 0f) }
-            Maneuver.UTURN -> {
+            Maneuver.UTURN, Maneuver.UTURN_LEFT, Maneuver.UTURN_RIGHT -> {
                 path.moveTo(68f, 90f); path.lineTo(68f, 42f)
                 path.arcTo(30f, 23f, 68f, 61f, 0f, -180f, false)
                 path.lineTo(30f, 62f)
@@ -54,7 +56,7 @@ internal object ManeuverArrow {
                 canvas.drawCircle(50f, 48f, 21f, line)
                 stem(50f, 92f, 50f, 69f); path.reset(); stem(65f, 33f, 76f, 22f); head(79f, 19f, 45f)
             }
-            Maneuver.EXIT -> { stem(38f, 90f, 38f, 12f); path.reset(); stem(38f, 62f, 68f, 32f); head(72f, 28f, 45f) }
+            Maneuver.EXIT, Maneuver.EXIT_LEFT, Maneuver.EXIT_RIGHT -> { stem(38f, 90f, 38f, 12f); path.reset(); stem(38f, 62f, 68f, 32f); head(72f, 28f, 45f) }
             Maneuver.MERGE -> { stem(50f, 90f, 50f, 28f); path.reset(); stem(24f, 88f, 50f, 56f); head(50f, 22f, 0f) }
             Maneuver.DESTINATION -> {
                 path.moveTo(50f, 92f)

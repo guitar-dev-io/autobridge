@@ -352,7 +352,7 @@ class NavigationMapActivity : Activity() {
 
     /** "Turn right" without the road, which the card shows on its own line. */
     private fun verb(state: SessionState): String? =
-        state.progress?.next?.takeIf { state.phase == SessionPhase.ACTIVE }?.let { texts.instruction(it.copy(street = null)) }
+        state.progress?.next?.takeIf { state.phase == SessionPhase.ACTIVE }?.let { texts.instruction(it.copy(street = null, exitSign = null)) }
 
     /** Puts the buttons above the bottom card, by the thumb, and keeps the camera's subject clear of the cards. */
     private fun place(landscape: Boolean) {
@@ -544,7 +544,7 @@ class NavigationMapActivity : Activity() {
                 .forEach { (view, value) -> view.text = value }
         }
         if (turn.visibility == View.VISIBLE) {
-            val then = state.progress?.then?.let { getString(R.string.route_then, texts.instruction(it)) }
+            val then = state.progress?.then?.let { getString(R.string.route_then, texts.instruction(it.copy(exitSign = null))) }
             turn.bind(verb(state), texts, then)
         }
         val speedMps = fix?.speedMps?.takeIf { state.phase == SessionPhase.ACTIVE }

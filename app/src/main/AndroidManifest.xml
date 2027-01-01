@@ -415,9 +415,12 @@
         <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:enabled="true" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <!-- Native navigation: the phone page (also the target of a shared location) and the
-             service that keeps GPS running during a trip. -->
+             service that keeps GPS running during a trip. One instance in a task of its own: apps
+             hand places over with new-task or new-document flags, which singleTop answers with one
+             more copy in Recents each time. -->
         <activity android:name=".navigation.route.NativeNavigationActivity" android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.navigate"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

@@ -1,4 +1,4 @@
-**Version:** `0.4.61-rc1` &nbsp;·&nbsp; **Build (versionCode):** `126`
+**Version:** `0.4.61-rc2` &nbsp;·&nbsp; **Build (versionCode):** `127`
 
 **Website / เว็บไซต์:** [guitar-dev-io.github.io/autobridge](https://guitar-dev-io.github.io/autobridge/)
 
@@ -258,7 +258,7 @@ Upload this file in Play Console:
 app/build/outputs/bundle/personalRelease/app-personal-release.aab
 ```
 
-The bundle is signed with the AutoBridge release keystore and contains `dev.autobridge`, version `0.4.61-rc1`, and `versionCode 126`. Increment `versionCode` for every later upload with `./scripts/set-version.sh` (see [Setting the version](#setting-the-version)); keep the same keystore for updates. Start with Internal testing/App Sharing before attempting production release. The current Android Auto surface is a development/personal-use POC using a `NavigationTemplate` for mirroring, so Play/Android Auto policy approval is not guaranteed.
+The bundle is signed with the AutoBridge release keystore and contains `dev.autobridge`, version `0.4.61-rc2`, and `versionCode 127`. Increment `versionCode` for every later upload with `./scripts/set-version.sh` (see [Setting the version](#setting-the-version)); keep the same keystore for updates. Start with Internal testing/App Sharing before attempting production release. The current Android Auto surface is a development/personal-use POC using a `NavigationTemplate` for mirroring, so Play/Android Auto policy approval is not guaranteed.
 
 ### Deobfuscation (R8 mapping) files
 
