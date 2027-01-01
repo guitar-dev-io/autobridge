@@ -252,8 +252,10 @@ class RouteMap(private val context: Context, private val texture: Boolean = true
         val from = sourceAt(ready)
         source = from
         val marker = RouteSettings.current().marker
+        val placeScale = if (car && !compact) MapIcons.CAR_SCALE else 1f
         val json = MapStyle.build(next, from.tiles, from.glyphs, threeD && !compact, arrow = true,
-            standing = marker != VehicleMarker.ARROW, places = if (compact) emptySet() else MapPlace.entries.toSet())
+            standing = marker != VehicleMarker.ARROW, places = if (compact) emptySet() else MapPlace.entries.toSet(),
+            placeScale = placeScale)
         val key = json + marker
         if (key == styleKey) return
         styleKey = key
@@ -261,7 +263,7 @@ class RouteMap(private val context: Context, private val texture: Boolean = true
         shown.clear()
         val built = Style.Builder().fromJson(json)
         MapIcons.pictures(next, context.resources.displayMetrics.density, if (compact) 30 else 44,
-            scale = if (car && !compact) MapIcons.CAR_SCALE else 1f)
+            scale = placeScale)
             .forEach { (name, picture) -> built.withImage(name, picture) }
         places = null
         ready.setStyle(built) { loaded ->
@@ -358,7 +360,7 @@ class RouteMap(private val context: Context, private val texture: Boolean = true
         // A finger is wider than the picture, all the more on a car's screen.
         val reach = 24 * context.resources.displayMetrics.density
         val around = android.graphics.RectF(at.x - reach, at.y - reach, at.x + reach, at.y + reach)
-        return ready.queryRenderedFeatures(around, "places").mapNotNull { feature ->
+        return ready.queryRenderedFeatures(around, MapStyle.PLACES_LAYER, MapStyle.FUEL_LAYER).mapNotNull { feature ->
             val kind = MapPlace.entries.firstOrNull { it.subclass == text(feature, "subclass") } ?: return@mapNotNull null
             val point = feature.geometry() as? org.maplibre.geojson.Point ?: return@mapNotNull null
             TappedPlace(kind, GeoPoint(point.latitude(), point.longitude()), text(feature, "name:th").takeIf { thai } ?: text(feature, "name"))
@@ -441,8 +443,9 @@ class RouteMap(private val context: Context, private val texture: Boolean = true
         val wanted = MapPlace.wanted(state, fix?.speedMps ?: 0f)
         if (compact || wanted == places) return
         places = wanted
-        (loaded.getLayer("places") as? SymbolLayer)?.setFilter(
-            Expression.`in`(Expression.get("subclass"), Expression.literal(wanted.map { it.subclass }.toTypedArray<Any>()))
+        // Fuel is always wanted and is drawn by a layer of its own.
+        (loaded.getLayer(MapStyle.PLACES_LAYER) as? SymbolLayer)?.setFilter(
+            Expression.`in`(Expression.get("subclass"), Expression.literal((wanted - MapPlace.FUEL).map { it.subclass }.toTypedArray<Any>()))
         )
     }
 
