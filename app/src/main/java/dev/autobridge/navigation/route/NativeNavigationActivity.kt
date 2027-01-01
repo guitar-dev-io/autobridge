@@ -90,6 +90,8 @@ class NativeNavigationActivity : Activity() {
                 reading?.cancel()
                 reading = scope.launch {
                     val found = SharedPlace.read(text) ?: return@launch
+                    // Nothing to put on this page: what it was choosing stays.
+                    if (found.onlyForMaps) return@launch SharedPlaceOpener.offerMaps(this@NativeNavigationActivity, found.query)
                     forgetPrevious()
                     found.query?.let(::fill)
                     found.place?.let { results = listOf(it) }
@@ -432,7 +434,7 @@ class NativeNavigationActivity : Activity() {
 
     private fun settings(config: RouteConfig, group: (Int, List<View>) -> Unit) {
         val caption = when (config.searchMode) {
-            SearchMode.HYBRID -> R.string.search_mode_hybrid_caption
+            SearchMode.HYBRID -> if (config.googleList) R.string.search_mode_hybrid_list_caption else R.string.search_mode_hybrid_caption
             SearchMode.OSM -> R.string.search_mode_osm_caption
             SearchMode.GOOGLE -> R.string.search_mode_google_caption
         }
@@ -443,6 +445,8 @@ class NativeNavigationActivity : Activity() {
                 SearchMode.GOOGLE to getString(R.string.search_mode_google)
             ), config.searchMode) { chosen -> change { it.copy(searchMode = chosen) } },
             SettingsUi.captionRow(this, getString(R.string.search_mode_about), getString(caption)),
+            toggle(R.string.search_google_list, R.string.search_google_list_warning, config.googleList) { it.copy(googleList = !it.googleList) }
+                .takeIf { config.searchMode == SearchMode.HYBRID },
             toggle(R.string.route_suggest, R.string.route_suggest_caption, config.suggest) { it.copy(suggest = !it.suggest) }
                 // With Google chosen nothing typed is sent anywhere until the search is asked for.
                 .takeIf { config.searchMode != SearchMode.GOOGLE },

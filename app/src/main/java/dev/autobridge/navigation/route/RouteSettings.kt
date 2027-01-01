@@ -29,6 +29,8 @@ data class RouteConfig(
     /** Suggestions while typing, from [PlaceSuggester]. */
     val suggest: Boolean = true,
     val searchMode: SearchMode = SearchMode.HYBRID,
+    /** Google's results in the list, without a key, see docs/SEARCH.md. Only the user turns it on. */
+    val googleList: Boolean = false,
     val saveRecent: Boolean = false,
     /** A map in Duo Screen's navigation panel. */
     val duoMap: Boolean = false,
@@ -61,6 +63,9 @@ data class RouteConfig(
     val voiceVolume: Int = 100,
     val arrivalEnergy: Boolean = true
 ) {
+    /** The other modes keep what they promise: nothing to Google, or Google in its own window. */
+    val asksGoogleForList: Boolean get() = googleList && searchMode == SearchMode.HYBRID
+
     companion object {
         const val DEFAULT_GEOCODER = "https://nominatim.openstreetmap.org"
         const val DEFAULT_TILES = "https://tiles.openfreemap.org/planet"
@@ -100,6 +105,7 @@ object RouteSettings {
             saveRecent = p.getBoolean("save_recent", d.saveRecent),
             suggest = p.getBoolean("suggest", d.suggest),
             searchMode = SearchMode.entries.firstOrNull { it.name == p.getString("search_mode", null) } ?: d.searchMode,
+            googleList = p.getBoolean("google_list", d.googleList),
             duoMap = p.getBoolean("duo_map", d.duoMap),
             floatingMap = p.getBoolean("floating_map", d.floatingMap),
             dashboardMap = p.getBoolean("dashboard_map", d.dashboardMap),
@@ -142,6 +148,7 @@ object RouteSettings {
             putBoolean("save_recent", next.saveRecent)
             putBoolean("suggest", next.suggest)
             putString("search_mode", next.searchMode.name)
+            putBoolean("google_list", next.googleList)
             putBoolean("duo_map", next.duoMap)
             putBoolean("floating_map", next.floatingMap)
             putBoolean("dashboard_map", next.dashboardMap)
