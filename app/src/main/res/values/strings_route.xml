@@ -213,4 +213,9 @@
     <string name="guard_floating">Floating map</string>
     <string name="guard_voice">Voice guidance</string>
     <string name="guard_energy">Battery and fuel forecast</string>
+    <string name="route_share_no_position">This link has no coordinates</string>
+    <string name="route_share_no_position_about">AutoBridge will not guess the place from its name. Google Maps can search for: %1$s</string>
+    <string name="route_share_maps">Navigate with Google Maps</string>
+    <string name="route_share_no_position_car">This link has no coordinates. Use the button on the car screen.</string>
+    <string name="route_share_maps_came_back">Android Auto sent this back to AutoBridge. Open Google Maps on the car screen and try again.</string>
 </resources>

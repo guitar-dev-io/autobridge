@@ -180,6 +180,7 @@ class NavigationMapActivity : Activity() {
                     if (NativeNavigation.session.state.value.phase == SessionPhase.ACTIVE) picked = place
                     else SharedPlaceOpener.keepForCar(this@NavigationMapActivity, place)
                 }
+                found != null && found.onlyForMaps -> SharedPlaceOpener.offerMaps(this@NavigationMapActivity, found.query)
                 found != null -> run(found.query, shared = true)
                 else -> note = getString(R.string.route_no_results)
             }
