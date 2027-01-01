@@ -9,6 +9,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.view.View
 import dev.autobridge.car.HomeDashboardLook
+import dev.autobridge.car.MapHomeLayout
 import dev.autobridge.car.MapHomePane
 import dev.autobridge.car.MenuBox
 import dev.autobridge.navigation.NavRect
@@ -60,6 +61,28 @@ class MapOverlayView(context: Context) : View(context) {
     /** Taller than wide: the car's buttons are in the lower corners then, and the top is free across. */
     val upright get() = height > width
 
+    /** The cards' density: the map home's a little larger, less so on a small area. */
+    private fun cardDensity(area: NavRect): Float {
+        val density = resources.displayMetrics.density
+        return density * CARD_SCALE * MapHomeLayout.fit(area.width / density, area.height / density)
+    }
+
+    /**
+     * Where the top of the camera's room goes: under the turn banner where it would lie on the road ahead,
+     * as in a narrow pane, and otherwise at the top of the free area. The same near the turn and far from it,
+     * so that the map does not move when the banner grows.
+     */
+    fun cameraTop(viewWidth: Int): Int {
+        val area = safeArea ?: NavRect(0, 0, width, height)
+        if (waiting != null || !Navigation.widgetsOn(NavSettings.current()) || !Navigation.state.value.showsTrip) return area.top
+        val density = cardDensity(area)
+        val textScale = HomeDashboardLook.current().textScale
+        val box = MenuBox(area.left.toFloat(), area.top.toFloat(), area.right.toFloat(), area.bottom.toFloat())
+        val over = MapHomeLayout.over(box, density, textScale, true, viewWidth.toFloat(), upright, cardRight)
+        val vehicleX = if (upright) viewWidth / 2f else (area.left + aside(viewWidth) + viewWidth) / 2f
+        return MapHomeLayout.clearBelow(over, density, textScale, vehicleX)?.toInt() ?: area.top
+    }
+
     override fun onDraw(canvas: Canvas) {
         val look = HomeDashboardLook.current()
         val palette = look.palette
@@ -67,7 +90,7 @@ class MapOverlayView(context: Context) : View(context) {
         val area = safeArea ?: NavRect(0, 0, width, height)
         if (waiting == null) {
             cards.drawOver(canvas, MenuBox(area.left.toFloat(), area.top.toFloat(), area.right.toFloat(), area.bottom.toFloat()),
-                look, density * CARD_SCALE, listOfNotNull(status, energy), cardRight,
+                look, cardDensity(area), listOfNotNull(status, energy), cardRight,
                 width.toFloat().takeIf { upright })
         }
         waiting?.let { (place, trip) -> drawWaiting(canvas, area, place, trip) }

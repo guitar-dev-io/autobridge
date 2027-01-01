@@ -259,9 +259,10 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
         val beside = if (over.upright && safe != null) safe.left to (surfaceWidth - safe.right).coerceAtLeast(0) else 0 to 0
         routeMap.toolsLeft = beside.first
         routeMap.insetRight = beside.second
-        if (over.upright) routeMap.setInsets(0, safe?.top ?: 0)
-        else if (right) routeMap.setInsets(safe?.left ?: 0, safe?.top ?: 0, right = aside + (surfaceWidth - (safe?.right ?: surfaceWidth)).coerceAtLeast(0))
-        else routeMap.setInsets((safe?.left ?: 0) + aside, safe?.top ?: 0)
+        val top = over.cameraTop(surfaceWidth)
+        if (over.upright) routeMap.setInsets(0, top)
+        else if (right) routeMap.setInsets(safe?.left ?: 0, top, right = aside + (surfaceWidth - (safe?.right ?: surfaceWidth)).coerceAtLeast(0))
+        else routeMap.setInsets((safe?.left ?: 0) + aside, top)
         routeMap.render(state, fix)
     }
 

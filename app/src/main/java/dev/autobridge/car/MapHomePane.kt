@@ -8,10 +8,12 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
+import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import dev.autobridge.R
 import dev.autobridge.design.IconStyle
+import dev.autobridge.navigation.NavInfo
 import dev.autobridge.navigation.NavLane
 import dev.autobridge.navigation.NavRect
 import dev.autobridge.navigation.NavSettings
@@ -79,7 +81,7 @@ internal class MapHomePane(private val context: Context) {
             canvas.drawText(shown, map.centerX - text.measureText(shown) / 2f, map.centerY - (text.ascent() + text.descent()) / 2f, text)
         }
 
-        val boxes = layout.overlay(density, look.textScale)
+        val boxes = layout.overlay(density, look.textScale, nearTurn())
         val whole2d = shown.overview && picture != null
         val left = boxes.turn.left
         val gap = 8f * density
@@ -117,13 +119,16 @@ internal class MapHomePane(private val context: Context) {
      * the cards on that side, for a driver who sits there. [upright] is the width of a screen taller than wide.
      */
     fun drawOver(canvas: Canvas, area: MenuBox, look: HomeDashboardLook, density: Float, lines: List<String>, right: Boolean, upright: Float? = null) {
-        // No buttons of our own to keep clear of here, so the trip may take the whole width.
-        val boxes = MapHomeLayout(area, area).overlay(density, look.textScale).let { if (upright == null) it else it.upright(upright, area, density, right) }
-            .let { it.copy(tripWidth = area.width - 10f * density) }
+        val boxes = MapHomeLayout.over(area, density, look.textScale, nearTurn(), upright ?: area.width, upright != null, right)
         mirror = if (right) upright ?: (area.left + area.right) else null
         val (chipTop, tripBox) = drawTripCards(canvas, boxes, look, density, turn = true, lines)
         drawSpeedCard(canvas, boxes, chipTop, tripBox, boxes.low + boxes.tripWidth, look, density)
         mirror = null
+    }
+
+    private fun nearTurn(): Boolean {
+        val navigation = Navigation.state.value
+        return navigation.status == NavStatus.ACTIVE && MapHomeLayout.isNear(navigation.info?.nextDistance?.meters)
     }
 
     /** The turn with what follows it at the top, the trip at the bottom; where the next line may go, and the trip's box. */
@@ -136,20 +141,26 @@ internal class MapHomePane(private val context: Context) {
         val left = boxes.turn.left
         var chipTop = boxes.turn.top
         // With lanes to choose there is one thing to do, and it is not the turn after this one.
-        val then = state.progress?.takeIf { state.phase == SessionPhase.ACTIVE && !state.gpsLost && !it.offRoute && info?.lanes.isNullOrEmpty() }
+        val then = state.progress?.takeIf { nearTurn() && state.phase == SessionPhase.ACTIVE && !state.gpsLost && !it.offRoute && info?.lanes.isNullOrEmpty() }
             ?.then?.let { context.getString(R.string.route_then, texts.instruction(it)) }
         if (trip && turn) {
-            val sign = sign(NavigationWidget.theme(look), guiding = info != null && navigation.status == NavStatus.ACTIVE)
+            val guiding = info != null && navigation.status == NavStatus.ACTIVE
+            val sign = sign(NavigationWidget.theme(look), guiding)
             val lanes = info?.lanes.orEmpty()
+            val next = then?.takeIf { lanes.isEmpty() }?.let { thenText(it, boxes.turn.width - 2 * FOOT_PAD * density, look, density) }
             val foot = when {
                 lanes.isNotEmpty() -> LANES_HEIGHT * density
-                then != null -> THEN_HEIGHT * density * look.textScale
+                next != null -> MapHomeLayout.thenHeight(next.lineCount, density, look.textScale)
                 else -> 0f
             }
             // One board, as over a motorway: what follows is its darker foot, behind the turn itself.
-            if (foot > 0f) drawFoot(canvas, boxes.turn, foot, lanes, then, sign, look, density)
-            drawTurn(canvas, boxes.turn, sign, look, density)
-            chipTop = boxes.chipTop + foot
+            val road = if (guiding) road(boxes.turn, info!!, look, density) else null
+            val added = MapHomeLayout.roadHeight(road?.added ?: 0, boxes.turn.height)
+            val turnBox = boxes.turn.copy(bottom = boxes.turn.bottom + added)
+            if (foot > 0f) drawFoot(canvas, turnBox, foot, lanes, next, sign, look, density)
+            if (road != null) drawManeuver(canvas, boxes.turn, turnBox, info!!, road, sign, look, density)
+            else drawTurn(canvas, boxes.turn, sign, look, density)
+            chipTop = boxes.chipTop + added + foot
         }
         val wide = if (trip) boxes.chipWidth else max(boxes.chipWidth, boxes.tripWidth)
         for (line in lines) {
@@ -226,6 +237,79 @@ internal class MapHomePane(private val context: Context) {
         canvas.restore()
     }
 
+    /** The road's name over its rows: beside the arrow, or [below] it across the banner. */
+    private class Road(val lines: List<String>, val below: Boolean) {
+        /** The rows the banner grows by; beside the arrow, one row has room already. */
+        val added = if (below) lines.size else max(0, lines.size - 1)
+    }
+
+    private fun arrowSize(box: MenuBox, density: Float): Float =
+        min(box.height - 2 * TURN_PAD * density, box.width * 0.36f)
+
+    /**
+     * The road to turn into, over up to two rows. Where two beside the arrow would cut its name, as in
+     * a narrow pane, the rows go under the arrow and have the banner's whole width.
+     */
+    private fun road(at: MenuBox, info: NavInfo, look: HomeDashboardLook, density: Float): Road {
+        val exit = info.roundaboutExit?.let { context.getString(dev.autobridge.common.R.string.nav_roundabout_exit, it) }
+        val name = listOfNotNull(exit, info.roadName ?: info.instruction).joinToString("  \u00b7  ")
+        if (name.isEmpty()) return Road(emptyList(), below = false)
+        val pad = TURN_PAD * density
+        font(look, at.height * MapHomeLayout.ROAD_SIZE, look.textPrimary)
+        val beside = at.width - arrowSize(at, density) - 3 * pad
+        val lines = twoLines(name, beside)
+        return if (lines.all { text.measureText(it) <= beside }) Road(lines, below = false)
+        else Road(twoLines(name, at.width - 2 * pad), below = true)
+    }
+
+    /** [value] broken once, between words, where [width] is too little for it; the rest is the second line. */
+    private fun twoLines(value: String, width: Float): List<String> {
+        if (text.measureText(value) <= width) return listOf(value)
+        val layout = StaticLayout.Builder.obtain(value, 0, value.length, TextPaint(text), max(0f, width).toInt()).build()
+        val cut = layout.getLineEnd(0)
+        return listOf(value.substring(0, cut).trim(), value.substring(cut).trim()).filter { it.isNotEmpty() }
+    }
+
+    /**
+     * The turn to take: its arrow, how far it is and the road, with little room around them. The figures
+     * follow the height of [at], so the large banner near the turn has large ones; [grown] is [at] with
+     * the rows the road's name needs.
+     */
+    private fun drawManeuver(canvas: Canvas, at: MenuBox, grown: MenuBox, info: NavInfo, road: Road, sign: NavWidgetTheme, look: HomeDashboardLook, density: Float) {
+        val box = placed(grown)
+        val round = look.palette.corners.card * density
+        target.set(box.left, box.top, box.right, box.bottom)
+        fill.color = sign.palette.cardFill
+        canvas.drawRoundRect(target, round, round, fill)
+        val pad = TURN_PAD * density
+        val arrow = arrowSize(at, density)
+        // With the road underneath, the arrow and distance keep to the banner's first height.
+        val middle = if (road.below) box.top + at.height / 2f else box.centerY
+        turns.drawArrow(canvas, RectF(box.left + pad, middle - arrow / 2f, box.left + pad + arrow, middle + arrow / 2f), info, sign)
+        val left = box.left + arrow + 2 * pad
+        val room = box.right - pad - left
+        val distance = info.nextDistance?.let { turns.distanceText(it, NavSettings.current()) }
+        val large = at.height * MapHomeLayout.DISTANCE_SIZE
+        val small = at.height * MapHomeLayout.ROAD_SIZE
+        val row = at.height * MapHomeLayout.ROAD_LINE
+        // Beside the arrow, the distance and the road are one block in the middle.
+        val beside = if (road.below) 0 else road.lines.size
+        var y = middle - ((if (distance != null) large * 1.15f else 0f) + beside * row) / 2f
+        if (distance != null) {
+            font(look, large, sign.palette.text, bold = true)
+            text.textSize = large * min(1f, room / text.measureText(distance))
+            canvas.drawText(distance, left, y + large * 0.575f - (text.ascent() + text.descent()) / 2f, text)
+            y += large * 1.15f
+        }
+        font(look, small, sign.palette.text)
+        val x = if (road.below) box.left + pad else left
+        if (road.below) y = box.top + at.height - pad
+        for (line in road.lines) {
+            canvas.drawText(ellipsize(line, box.right - pad - x), x, y + row / 2f - (text.ascent() + text.descent()) / 2f, text)
+            y += row
+        }
+    }
+
     /** Left plus right of the area whose cards go to its other side; boxes stay as laid out until drawn. */
     private var mirror: Float? = null
 
@@ -256,11 +340,21 @@ internal class MapHomePane(private val context: Context) {
         ))
     }
 
+    /** The "then" line in [width], over a second row where one is not enough for the road's name. */
+    private fun thenText(line: String, width: Float, look: HomeDashboardLook, density: Float): StaticLayout {
+        font(look, 17f * density * look.textScale, if (look.palette.isLight) look.palette.onAccent else look.palette.text)
+        return StaticLayout.Builder.obtain(line, 0, line.length, TextPaint(text), max(0f, width).toInt())
+            .setMaxLines(MapHomeLayout.THEN_ROWS)
+            .setEllipsize(TextUtils.TruncateAt.END)
+            .setIncludePad(false)
+            .build()
+    }
+
     /** Under [turn], showing below it by [height]: the lanes to choose from, or else the turn [then]. */
-    private fun drawFoot(canvas: Canvas, turn: MenuBox, height: Float, lanes: List<NavLane>, then: String?, sign: NavWidgetTheme, look: HomeDashboardLook, density: Float) {
+    private fun drawFoot(canvas: Canvas, turn: MenuBox, height: Float, lanes: List<NavLane>, then: StaticLayout?, sign: NavWidgetTheme, look: HomeDashboardLook, density: Float) {
         val box = placed(turn)
         val round = look.palette.corners.card * density
-        val pad = 14f * density
+        val pad = FOOT_PAD * density
         target.set(box.left, box.top + round, box.right, box.bottom + height)
         fill.color = HomeDashboardTheme.mix(sign.palette.cardFill, if (look.palette.isLight) Color.BLACK else look.palette.background, 0.35f)
         canvas.drawRoundRect(target, round, round, fill)
@@ -268,8 +362,10 @@ internal class MapHomePane(private val context: Context) {
             turns.drawLanes(canvas, RectF(box.left + pad, box.bottom + 6f * density, box.right - pad, box.bottom + height - 6f * density),
                 lanes, sign, density)
         } else if (then != null) {
-            font(look, 17f * density * look.textScale, if (look.palette.isLight) look.palette.onAccent else look.palette.text)
-            canvas.drawText(ellipsize(then, box.width - 2 * pad), box.left + pad, box.bottom + height / 2f - (text.ascent() + text.descent()) / 2f, text)
+            canvas.save()
+            canvas.translate(box.left + pad, box.bottom + (height - then.height) / 2f)
+            then.draw(canvas)
+            canvas.restore()
         }
     }
 
@@ -408,7 +504,8 @@ internal class MapHomePane(private val context: Context) {
         const val CARD_MARGIN = 6f
         const val SPEED_HEIGHT = 54f
         const val LANES_HEIGHT = 56f
-        const val THEN_HEIGHT = 38f
+        const val FOOT_PAD = 14f
+        const val TURN_PAD = 8f
     }
 }
 
