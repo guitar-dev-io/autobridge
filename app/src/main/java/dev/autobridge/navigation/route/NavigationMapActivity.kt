@@ -975,7 +975,8 @@ class NavigationMapActivity : Activity() {
             // With no index of a downloaded map, the names in the tiles at hand.
             val more = if (found == null || found.isEmpty() && !OfflineNames.ready) map?.named(text).orEmpty() else found
             remember(more)
-            fillOffers(text, own, more.filter { new -> own.none { Geo.distance(it.place.point, new.place.point) < 50 } }
+            // Google's list stays whole: neighbours in one building are different places to it.
+            fillOffers(text, own, more.filter { new -> new.source == PlaceSource.GOOGLE || own.none { Geo.distance(it.place.point, new.place.point) < 50 } }
                 .map { Row(it.place, picture(it.kind)) }, waiting = false)
         }
     }

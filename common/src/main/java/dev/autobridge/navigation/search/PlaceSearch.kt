@@ -15,8 +15,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Where a typed search goes. OpenStreetMap includes the downloaded map. In [HYBRID] Google is one
- * press further, in its own window: its terms do not let its places be mixed into another list or
- * drawn on this map (docs/SEARCH.md).
+ * press further, in its own window, unless the user switched on [GooglePlaces] for the list itself
+ * (docs/SEARCH.md).
  */
 enum class SearchMode { HYBRID, OSM, GOOGLE }
 
@@ -35,13 +35,17 @@ data class FoundPlaces(val places: List<Suggestion>, val offline: Boolean = fals
  * One search over every source there is: Nominatim, which knows addresses, Photon, which forgives
  * and knows what is near, and the downloaded map, which needs no network. What several of them
  * know is shown once. With no answer from the servers the downloaded map answers alone.
+ *
+ * While [google] gives one, Google is asked first and its list is shown as it is, unmixed; the
+ * others answer when it does not.
  */
 class PlaceSearch(
     private val geocoder: () -> NominatimGeocoder,
     private val suggester: PlaceSuggester,
     private val offline: OfflinePlaces,
     private val online: () -> Boolean,
-    private val clock: () -> Long = { System.nanoTime() / 1_000_000 }
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val google: () -> GooglePlaces? = { null }
 ) {
     /** Until when Nominatim is left alone, after it said it was asked too often. */
     @Volatile private var quietUntil = Long.MIN_VALUE
@@ -51,6 +55,8 @@ class PlaceSearch(
         val text = PlaceText.expand(query)
         if (text.isEmpty()) return FoundPlaces(emptyList())
         NominatimGeocoder.coordinates(text)?.let { return FoundPlaces(geocoder().find(text)) }
+        // The words as typed: Google reads abbreviations and "near me" itself.
+        if (online()) google()?.search(query.trim(), here)?.ifEmpty { null }?.let { return FoundPlaces(it) }
         val kind = PlaceKinds.of(query)
         if (kind != null && here != null) {
             val near = try {
@@ -120,6 +126,7 @@ class PlaceSearch(
     suspend fun suggest(query: String, here: GeoPoint?, network: Boolean): List<Suggestion>? = coroutineScope {
         val text = PlaceText.expand(query)
         if (text.length < PlaceSuggester.MIN_LETTERS) return@coroutineScope emptyList()
+        if (network && online()) google()?.suggest(query.trim(), here)?.ifEmpty { null }?.let { return@coroutineScope it }
         val kind = PlaceKinds.of(query)
         if (kind != null && here != null) {
             offline.nearby(kind, here, OFFERS).ifEmpty { null }?.let { return@coroutineScope it }

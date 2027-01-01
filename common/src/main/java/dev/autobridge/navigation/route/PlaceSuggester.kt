@@ -5,8 +5,8 @@ import java.util.Locale
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Where a found place comes from. Nothing of Google's is ever among them, see docs/SEARCH.md. */
-enum class PlaceSource { OSM, OFFLINE }
+/** Where a found place comes from. Google's only with the user's switch, see docs/SEARCH.md. */
+enum class PlaceSource { OSM, OFFLINE, GOOGLE }
 
 /**
  * A place offered to the user. [kind] is its OpenStreetMap value ("fuel", "station"), for a picture;
