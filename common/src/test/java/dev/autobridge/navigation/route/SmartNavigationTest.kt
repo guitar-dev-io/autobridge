@@ -201,6 +201,74 @@ class SmartNavigationTest {
     }
 
     @Test
+    fun `fuel stations are named by brand, else by their own name`() {
+        fun text(vararg names: Pair<String, String>) = evaluate(fuelLabel().getJSONObject("layout").get("text-field"), names.toMap()) as String
+        fun brand(name: String) = text("name" to name)
+        listOf("ปตท.", "ป.ต.ท.", "PTT Station", "P T T NGV Station", "ปั๊มน้ำมัน ปตท สาขาบางนา", "พีทีที").forEach { assertEquals("ปตท.", brand(it)) }
+        listOf("บางจาก", "bangchak", "ปั๊มน้ำมันบางจาก - ห้างหุ้นส่วนจำกัด หลิวรุ่งเรือง (ประชาชื่น)").forEach { assertEquals("บางจาก", brand(it)) }
+        listOf("Shell", "เชลล์").forEach { assertEquals("Shell", brand(it)) }
+        listOf("Caltex", "คาลเท็กซ์").forEach { assertEquals("Caltex", brand(it)) }
+        listOf("PT", "pt", "ปั๊ม PT ลาดพร้าว", "ปั๊มPT", "พีที").forEach { assertEquals("PT", brand(it)) }
+        listOf("Esso", "เอสโซ่").forEach { assertEquals("Esso", brand(it)) }
+        listOf("SUSCO", "ซัสโก้").forEach { assertEquals("Susco", brand(it)) }
+        assertEquals("Shell", text("name" to "ปั๊มริมทาง", "name:en" to "Shell"))
+        // The station's own name wins over a differing English one.
+        assertEquals("PT", text("name" to "PT", "name:en" to "Shell"))
+        assertEquals("ปตท.", text("name" to "Community Fuel", "name:th" to "ปตท", "name:en" to "Shell"))
+        // Not a brand: letters inside a word, and other names, which are shown in Thai where there is Thai.
+        listOf("Adept Fuel", "Espresso Gas", "สหกรณ์การเกษตร").forEach { assertEquals(it, brand(it)) }
+        assertEquals("ปั๊มชุมชน", text("name" to "Community Fuel", "name:th" to "ปั๊มชุมชน"))
+        // A long name is passed whole: cutting Thai by the native map's byte count would break it.
+        val long = "สหกรณ์การเกษตรเมืองขอนแก่น จำกัด สาขาบ้านเป็ด"
+        assertEquals(long, brand(long))
+    }
+
+    @Test
+    fun `a station's name gives way to its picture and to road names`() {
+        val palette = ThemeResolver.resolve(AppearanceSpec(), true)
+        fun layers(places: Set<MapPlace>) = JSONObject(MapStyle.build(palette, "t", "g", places = places)).getJSONArray("layers")
+            .let { all -> (0 until all.length()).map { all.getJSONObject(it) } }
+        val all = layers(MapPlace.entries.toSet())
+        val ids = all.map { it.getString("id") }
+        // Later layers are placed first.
+        assertTrue(ids.indexOf("fuel-label") < ids.indexOf("road-label"))
+        assertTrue(ids.indexOf("fuel-label") < ids.indexOf("places"))
+        assertTrue(layers(setOf(MapPlace.PARKING)).none { it.getString("id") == "fuel-label" })
+        // A station's picture is never left out, so no name stands alone; other places give way to it.
+        assertTrue(ids.indexOf("places") < ids.indexOf("fuel-places"))
+        val pictures = all[ids.indexOf("fuel-places")].getJSONObject("layout")
+        assertTrue(pictures.getBoolean("icon-allow-overlap"))
+        assertTrue(!pictures.optBoolean("icon-ignore-placement"))
+        assertTrue("fuel" !in all[ids.indexOf("places")].getJSONArray("filter").toString())
+        val plain = fuelLabel().getJSONObject("layout")
+        val car = fuelLabel(1.4f).getJSONObject("layout")
+        assertEquals(plain.getDouble("text-size") * 1.4, car.getDouble("text-size"), 0.01)
+    }
+
+    private fun fuelLabel(scale: Float = 1f): JSONObject {
+        val palette = ThemeResolver.resolve(AppearanceSpec(), true)
+        val layers = JSONObject(MapStyle.build(palette, "t", "g", places = setOf(MapPlace.FUEL), placeScale = scale)).getJSONArray("layers")
+        return (0 until layers.length()).map { layers.getJSONObject(it) }.single { it.getString("id") == "fuel-label" }
+    }
+
+    /** The few MapLibre expression operators the station's name is made of. */
+    private fun evaluate(expression: Any, properties: Map<String, String>): Any? {
+        if (expression !is org.json.JSONArray) return expression
+        val args = (1 until expression.length()).map { expression.get(it) }
+        fun value(i: Int) = evaluate(args[i], properties)
+        return when (val op = expression.getString(0)) {
+            "get" -> properties[args[0]]
+            "concat" -> args.indices.joinToString("") { value(it)?.toString().orEmpty() }
+            "downcase" -> value(0).toString().lowercase()
+            "coalesce" -> args.indices.firstNotNullOfOrNull { value(it) }
+            "in" -> value(0).toString() in value(1).toString()
+            "any" -> args.indices.any { value(it) == true }
+            "case" -> value((0 until args.size - 1 step 2).firstOrNull { value(it) == true }?.plus(1) ?: (args.size - 1))
+            else -> error("unknown operator $op")
+        }
+    }
+
+    @Test
     fun `a road's name is preferred to its number`() {
         fun street(vararg names: String): String? {
             val trip = """{"trip":{"legs":[{"shape":"${Geo.encodePolyline(listOf(GeoPoint(13.7, 100.5), GeoPoint(13.71, 100.5)))}",

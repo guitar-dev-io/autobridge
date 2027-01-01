@@ -29,6 +29,8 @@ enum class MapPlace(val subclass: String) {
  */
 object MapStyle {
     const val TILES = "openmaptiles"
+    const val PLACES_LAYER = "places"
+    const val FUEL_LAYER = "fuel-places"
     const val ROUTE_SOURCE = "ab-route"
     const val ALTERNATE_SOURCE = "ab-alternates"
     const val DONE_SOURCE = "ab-done"
@@ -55,7 +57,9 @@ object MapStyle {
         /** The vehicle is a small car and not an arrow. */
         standing: Boolean = false,
         /** Places worth a stop, by [MapPlace]; the drawer supplies their pictures. */
-        places: Set<MapPlace> = emptySet()
+        places: Set<MapPlace> = emptySet(),
+        /** How much larger than usual the place pictures are drawn; their names follow. */
+        placeScale: Float = 1f
     ): String {
         // By day the land is tinted and the roads are white with an edge, as on a paper map: grey
         // lines on white all looked alike. At night light roads on dark land already stand out.
@@ -102,6 +106,8 @@ object MapStyle {
         for ((suffix, source) in ahead) layers.put(line("route-casing$suffix", source, mix(palette.accent, palette.text, 0.55f), 11.0, 20.0))
         for ((suffix, source) in ahead) layers.put(line("route$suffix", source, palette.accent, 7.5, 14.0))
 
+        // Before the road names: what is later in the list is placed first, so a station's name gives way to them all.
+        if (MapPlace.FUEL in places) layers.put(fuelLabel(palette.text, halo, placeScale))
         // Side streets are named only close up; from further out their names hid the main roads'.
         layers.put(label("road-label", "transportation_name", 16.0, palette.text, halo, "line", 13.0)
             .put("filter", among("class", MAIN_ROADS)))
@@ -115,6 +121,8 @@ object MapStyle {
             .put("filter", JSONArray().put("!").put(among("class", TOWNS))))
 
         if (places.isNotEmpty()) layers.put(places(places))
+        // After the other places, so that they give way to it.
+        if (MapPlace.FUEL in places) layers.put(fuelPlaces())
 
         // Pins standing on their point; where a trip starts is a ring round it, since nobody goes there.
         val markers = JSONObject().put("id", "markers").put("type", "symbol").put("source", MARKER_SOURCE)
@@ -160,6 +168,23 @@ object MapStyle {
     private class Road(val id: String, val classes: List<String>, val color: Int, val near: Double, val far: Double, val edge: Float)
 
     private val MAIN_ROADS = listOf("motorway", "trunk", "primary", "secondary", "tertiary")
+    /**
+     * The brands and how OpenStreetMap writes them, in lower case. The first that matches wins: PTT's
+     * Thai spelling "พีทีที" holds PT's "พีที".
+     */
+    private val FUEL_BRANDS = listOf(
+        "ปตท." to listOf("ปตท", "ป.ต.ท", "ptt", "p t t", "พีทีที"),
+        "บางจาก" to listOf("บางจาก", "bangchak"),
+        "Shell" to listOf("shell", "เชลล์"),
+        "Caltex" to listOf("caltex", "คาลเท็กซ์", "คาลเท็ก"),
+        "Esso" to listOf(" esso", "เอสโซ"),
+        "Susco" to listOf("susco", "ซัสโก้"),
+        // Two letters alone are in too many words.
+        "PT" to listOf(" pt ", "ปั๊มpt", "ปั้มpt", "น้ำมันpt", "พีที")
+    )
+    private const val FUEL_TEXT = 12.5f
+    /** Half the height of a place's picture at its usual size. */
+    private const val PLACE_HALF_DP = 14
     private val TOWNS = listOf("continent", "country", "state", "province", "city", "town", "suburb", "village", "island")
 
     private fun among(name: String, values: List<String>) =
@@ -167,15 +192,65 @@ object MapStyle {
 
     private fun get(name: String) = JSONArray().put("get").put(name)
 
+    /** Every place but the fuel stations, which have a layer of their own. */
     private fun places(wanted: Set<MapPlace>) = JSONObject()
-        .put("id", "places").put("type", "symbol").put("source", TILES).put("source-layer", "poi").put("minzoom", 13)
+        .put("id", PLACES_LAYER).put("type", "symbol").put("source", TILES).put("source-layer", "poi").put("minzoom", 13)
         .put("filter", JSONArray().put("in").put(get("subclass"))
-            .put(JSONArray().put("literal").put(JSONArray(wanted.map { it.subclass }))))
+            .put(JSONArray().put("literal").put(JSONArray((wanted - MapPlace.FUEL).map { it.subclass }))))
         .put("layout", JSONObject().put("icon-image", JSONArray().put("concat").put(PLACE_PREFIX).put(get("subclass")))
 
             // Further apart in a wide view, which would otherwise be covered with them.
             .put("icon-padding", JSONArray().put("interpolate").put(JSONArray().put("linear")).put(JSONArray().put("zoom"))
                 .put(14).put(60).put(15).put(36).put(16).put(12)))
+
+    /**
+     * Fuel stations are never left out: a name is placed on its own, and would be left pointing at
+     * nothing. Other places and names give way to them. No padding, so that a station's own name fits
+     * right under its picture.
+     */
+    private fun fuelPlaces() = JSONObject()
+        .put("id", FUEL_LAYER).put("type", "symbol").put("source", TILES).put("source-layer", "poi").put("minzoom", 13)
+        .put("filter", JSONArray().put("==").put(get("subclass")).put(MapPlace.FUEL.subclass))
+        .put("layout", JSONObject().put("icon-image", JSONArray().put("concat").put(PLACE_PREFIX).put(get("subclass")))
+            .put("icon-allow-overlap", true).put("icon-padding", 0))
+
+    /** The brand where the station's name tells it, otherwise the name itself, under the picture. */
+    private fun fuelLabel(color: Int, halo: Int, scale: Float): JSONObject {
+        val size = FUEL_TEXT * scale
+        return JSONObject().put("id", "fuel-label").put("type", "symbol").put("source", TILES).put("source-layer", "poi")
+            .put("minzoom", 14.5)
+            .put("filter", JSONArray().put("all")
+                .put(JSONArray().put("==").put(get("subclass")).put(MapPlace.FUEL.subclass))
+                .put(JSONArray().put("any").put(JSONArray().put("has").put("name:th")).put(JSONArray().put("has").put("name"))))
+            .put("layout", JSONObject()
+                .put("text-field", fuelName())
+                .put("text-font", JSONArray().put("Noto Sans Regular"))
+                .put("text-size", size.toDouble())
+                .put("text-anchor", "top")
+                // Clear of the picture: half its height and the text's own padding, in ems.
+                .put("text-offset", JSONArray().put(0).put(((PLACE_HALF_DP * scale + 3) / size).toDouble()))
+                // A long name wraps, at its spaces only: Thai words stay whole. Not cut short in the
+                // expression: the native map counts bytes there, and half a Thai letter spoils the tile.
+                .put("text-max-width", 9))
+            .put("paint", JSONObject().put("text-color", css(color)).put("text-halo-color", css(halo)).put("text-halo-width", 2))
+    }
+
+    /** The station's own names decide the brand; the English one, often a mistake, only where they name none. */
+    private fun fuelName(): JSONArray {
+        val brand = JSONArray().put("case")
+        listOf(listOf("name", "name:th"), listOf("name:en")).forEach { keys ->
+            // Spaced so that a short brand can be matched as a whole word.
+            val joined = JSONArray().put("concat").put(" ")
+            keys.forEach { joined.put(get(it)).put(" ") }
+            val names = JSONArray().put("downcase").put(joined)
+            FUEL_BRANDS.forEach { (label, spellings) ->
+                val any = JSONArray().put("any")
+                spellings.forEach { any.put(JSONArray().put("in").put(it).put(names)) }
+                brand.put(any).put(label)
+            }
+        }
+        return brand.put(JSONArray().put("coalesce").put(get("name:th")).put(get("name")))
+    }
 
     private fun fill(id: String, sourceLayer: String, color: Int) = JSONObject()
         .put("id", id).put("type", "fill").put("source", TILES).put("source-layer", sourceLayer)
