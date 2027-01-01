@@ -123,6 +123,9 @@
     <string name="route_view_perspective">มุมมอง 3 มิติ</string>
     <string name="route_view_heading_up">หมุนตามทิศรถ</string>
     <string name="route_view_floating">แผนที่เล็กเมื่อออกจากแอป</string>
+    <string name="route_view_floating_car">แผนที่เล็กบนหน้าโฮมรถ</string>
+    <string name="route_view_while_navigating">ขณะนำทาง</string>
+    <string name="route_offline_on_phone">จัดการแผนที่ออฟไลน์ในโทรศัพท์เมื่อจอดรถ</string>
     <string name="route_near_title">%1$sใกล้คุณ</string>
     <string name="route_clear_search">ล้างการค้นหา</string>
     <string name="route_close">ปิด</string>

@@ -129,6 +129,10 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback
         val state = NativeNavigation.session.state.value
         val actions = ActionStrip.Builder()
             .addAction(icon(R.drawable.ic_car_home) { screenManager.popToRoot() })
+        // Not while choosing between routes: that strip is full, and the picture is the whole route.
+        if (state.phase != SessionPhase.PREVIEW) actions.addAction(icon(R.drawable.ic_menu_layers, keep = true) {
+            screenManager.push(CarMapOptionsScreen(carContext, LocationFeed.fix.value?.point))
+        })
         when (state.phase) {
             SessionPhase.IDLE -> if (RouteSettings.current().routingEnabled) {
                 if (NativeNavigation.interrupted.value != null) actions.addAction(titled(
