@@ -372,6 +372,10 @@ class NavWidgetRenderer(private val context: Context) {
         }
     }
 
+    /** How far [distance] is, in the chosen unit, for screens that lay out the words themselves. */
+    fun distanceText(distance: NavDistance, config: NavConfig): String =
+        NavFormat.distance(distance, config.unit, labels(), context.resources.configuration.locales[0])
+
     /** The speed and its unit, for screens that place it themselves; null when it is not known. */
     fun speedTexts(kmh: Float?, config: NavConfig): Pair<String, String>? = NavFormat.speed(kmh, config.unit, labels())
 

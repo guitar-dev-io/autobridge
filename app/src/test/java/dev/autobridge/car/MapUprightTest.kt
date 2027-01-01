@@ -10,10 +10,10 @@ class MapUprightTest {
     private fun boxes(right: Boolean) = MapHomeLayout(area, area).overlay(1f, 1f).upright(610f, area, 1f, right)
 
     @Test
-    fun `the turn is centred across the top`() {
+    fun `the turn is in the top corner, clear of the route up the middle`() {
         val turn = boxes(false).turn
-        assertEquals(turn.left, 610f - turn.right, 0.01f)
-        assertTrue(turn.width > area.width)
+        assertEquals(10f, turn.left, 0.01f)
+        assertTrue(turn.right < 610f / 2f)
     }
 
     @Test
