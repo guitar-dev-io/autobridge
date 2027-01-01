@@ -112,12 +112,18 @@ class AutoBridgeSession : Session(), CarScreenController.Host {
     private fun navigateRequest(intent: Intent): String? =
         intent.takeIf { it.action == CarContext.ACTION_NAVIGATE }?.data?.toString()
             ?.let(dev.autobridge.browser.MapsHandoff::destinationFromLink)
+            ?.takeUnless { CarMapsOnlyScreen.cameBack(carContext, it) }
 
     override fun showMap() {
         carContext.mainExecutor.execute { CarNavigation.open(screens, "CarMapScreen") { CarMapScreen(carContext) } }
     }
 
     override fun openNavigation(query: String) = carContext.mainExecutor.execute { listPlaces(query) }
+
+    override fun offerMaps(destination: String) = carContext.mainExecutor.execute {
+        CarNavigation.open(screens, "CarMapScreen") { CarMapScreen(carContext) }
+        screens.push(CarMapsOnlyScreen(carContext, destination))
+    }
 
     private fun listPlaces(query: String) {
         if (!dev.autobridge.navigation.route.RouteSettings.current().routingEnabled) {

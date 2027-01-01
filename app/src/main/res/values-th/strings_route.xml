@@ -213,4 +213,9 @@
     <string name="guard_floating">แผนที่ลอย</string>
     <string name="guard_voice">เสียงนำทาง</string>
     <string name="guard_energy">การคาดการณ์แบตเตอรี่และน้ำมัน</string>
+    <string name="route_share_no_position">ลิงก์นี้ไม่มีพิกัด</string>
+    <string name="route_share_no_position_about">AutoBridge จะไม่เดาสถานที่จากชื่อ ให้ Google Maps ค้นหา: %1$s</string>
+    <string name="route_share_maps">นำทางด้วย Google Maps</string>
+    <string name="route_share_no_position_car">ลิงก์นี้ไม่มีพิกัด กดปุ่มบนจอรถ</string>
+    <string name="route_share_maps_came_back">Android Auto ส่งกลับมาที่ AutoBridge ให้เปิด Google Maps บนจอรถแล้วลองอีกครั้ง</string>
 </resources>

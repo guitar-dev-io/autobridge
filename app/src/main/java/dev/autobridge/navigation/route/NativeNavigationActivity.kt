@@ -82,6 +82,7 @@ class NativeNavigationActivity : Activity() {
         }
         scope.launch {
             val found = SharedPlace.read(text)
+            if (found?.onlyForMaps == true) return@launch SharedPlaceOpener.offerMaps(this@NativeNavigationActivity, found.query)
             found?.query?.let(::fill)
             found?.place?.let { results = listOf(it) }
             render()

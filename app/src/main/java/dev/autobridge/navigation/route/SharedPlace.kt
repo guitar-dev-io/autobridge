@@ -20,8 +20,12 @@ internal object SharedPlace {
     private const val MOST_HOPS = 4
     private const val TIMEOUT_MS = 8_000
 
-    /** [query] is a position or words to search for; [place] is set when it is a position. */
-    class Found(val query: String, val place: Destination?)
+    /**
+     * [query] is a position or words to search for; [place] is set when it is a position.
+     * [onlyForMaps] marks a Google Maps link without a position: searching the other maps for its
+     * words can find the wrong place, so [query] is only to be handed to Google Maps.
+     */
+    class Found(val query: String, val place: Destination?, val onlyForMaps: Boolean = false)
 
     /** True when [text] holds a link to a place on a map, which belongs on ours and not in a browser. */
     fun isMapLink(text: String): Boolean {
@@ -44,7 +48,15 @@ internal object SharedPlace {
         val words = text.lineSequence().map { LINK.replace(it, "").trim() }.firstOrNull { it.isNotEmpty() }
         val query = link?.let(::place) ?: words ?: return null
         val name = link?.let(MapsHandoff::destinationFromPage)?.takeIf { NominatimGeocoder.coordinates(it) == null } ?: words
-        return Found(query, NominatimGeocoder.coordinates(query)?.let { Destination(it, name ?: query) })
+        val place = NominatimGeocoder.coordinates(query)?.let { Destination(it, name ?: query) }
+        return Found(query, place, onlyForMaps = place == null && link != null && isGoogleMaps(link))
+    }
+
+    private fun isGoogleMaps(link: String): Boolean {
+        val uri = runCatching { URI(link) }.getOrNull() ?: return false
+        val host = uri.host?.lowercase() ?: return false
+        return (uri.scheme == "https" || uri.scheme == "http") && (host.startsWith("maps.google.") ||
+            GOOGLE.matches(host) && uri.path.orEmpty().let { it == "/maps" || it.startsWith("/maps/") })
     }
 
     /** Position first: a name may be found in another town. */
@@ -56,7 +68,10 @@ internal object SharedPlace {
         val host = uri.host?.lowercase() ?: return null
         val query = uri.rawQuery.orEmpty().split('&').associate { it.substringBefore('=') to it.substringAfter('=', "").replace("%2C", ",", ignoreCase = true) }
         val found = when {
-            host.contains("google.") -> PIN.findAll(link).lastOrNull()?.let { "${it.groupValues[1]},${it.groupValues[2]}" }
+            // A route that ends at a bare point has no pin for its end: the last pin is an earlier stop's.
+            host.contains("google.") -> uri.path.orEmpty().takeIf { "/dir/" in it }
+                ?.let { MapsHandoff.destinationFromPage(link) }?.takeIf { NominatimGeocoder.coordinates(it) != null }
+                ?: PIN.findAll(link).lastOrNull()?.let { "${it.groupValues[1]},${it.groupValues[2]}" }
             host == "maps.apple.com" -> query["coordinate"] ?: query["ll"]
             host.endsWith("openstreetmap.org") -> query["mlat"]?.let { lat -> query["mlon"]?.let { lon -> "$lat,$lon" } }
             else -> null
