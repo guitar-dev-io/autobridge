@@ -82,7 +82,7 @@ class FloatingMap(context: Context, private val surface: String, private val onC
         val rect = RectF(placed.left.toFloat(), placed.top.toFloat(), placed.right.toFloat(), placed.bottom.toFloat())
         val radius = palette.corners.card * density
         val line = if (progress != null && next != null)
-            "${texts.distance(NavigationSession.rounded(progress.distanceToNextM))} · ${texts.instruction(next)}"
+            "${texts.distance(NavigationSession.rounded(progress.distanceToNextM))} · ${texts.instruction(next.copy(exitSign = null))}"
         else app.getString(dev.autobridge.R.string.route_running)
 
         canvas.save()

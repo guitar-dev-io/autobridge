@@ -95,6 +95,16 @@
     <string name="route_turn_roundabout">เข้าวงเวียน</string>
     <string name="route_turn_roundabout_exit">ที่วงเวียนใช้ทางออกที่ %1$d</string>
     <string name="route_turn_exit">ใช้ทางออก</string>
+    <string name="route_turn_exit_left">ใช้ทางออกซ้าย</string>
+    <string name="route_turn_exit_right">ใช้ทางออกขวา</string>
+    <string name="route_turn_numbered">%1$s หมายเลข %2$s</string>
+    <string name="route_turn_toward">%1$s มุ่งหน้า %2$s</string>
+    <string name="route_toward">มุ่งหน้า %1$s</string>
+    <string name="route_exit_left">ออกซ้าย</string>
+    <string name="route_exit_right">ออกขวา</string>
+    <string name="route_exit_left_number">ออกซ้าย ทางออก %1$s</string>
+    <string name="route_exit_right_number">ออกขวา ทางออก %1$s</string>
+    <string name="route_exit_number">ทางออก %1$s</string>
     <string name="route_turn_merge">เข้าร่วมเลน</string>
     <string name="route_turn_arrive">ถึงจุดหมาย</string>
     <string name="route_turn_onto">%1$s เข้าสู่ %2$s</string>

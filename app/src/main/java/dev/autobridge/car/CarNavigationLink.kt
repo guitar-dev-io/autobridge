@@ -116,7 +116,7 @@ internal class CarNavigationLink(private val carContext: CarContext) {
             progress.remainingSec * progress.distanceToNextM / progress.remainingM
         } else 0.0
         val step = Step.Builder(texts.instruction(next)).setManeuver(carManeuver(next, state))
-        next.street?.let { step.setRoad(it) }
+        texts.road(next)?.let { step.setRoad(it) }
         builder.addStep(step.build(), estimate(progress.distanceToNextM, toNextSec))
         state.destination?.let {
             builder.addDestination(
@@ -150,12 +150,16 @@ internal class CarNavigationLink(private val carContext: CarContext) {
             Maneuver.KEEP_LEFT -> CarManeuver.TYPE_KEEP_LEFT
             Maneuver.KEEP_RIGHT -> CarManeuver.TYPE_KEEP_RIGHT
             Maneuver.UTURN -> if (leftHand) CarManeuver.TYPE_U_TURN_RIGHT else CarManeuver.TYPE_U_TURN_LEFT
+            Maneuver.UTURN_LEFT -> CarManeuver.TYPE_U_TURN_LEFT
+            Maneuver.UTURN_RIGHT -> CarManeuver.TYPE_U_TURN_RIGHT
+            Maneuver.EXIT_LEFT -> CarManeuver.TYPE_OFF_RAMP_NORMAL_LEFT
+            Maneuver.EXIT_RIGHT -> CarManeuver.TYPE_OFF_RAMP_NORMAL_RIGHT
             Maneuver.ROUNDABOUT -> when {
                 exit == null || exit < 1 -> CarManeuver.TYPE_UNKNOWN
                 leftHand -> CarManeuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CW
                 else -> CarManeuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW
             }
-            // The side of an exit or a merge is not in the route's terms here.
+            // The side of a merge, or of an exit read from words, is not known here.
             Maneuver.EXIT, Maneuver.MERGE -> CarManeuver.TYPE_UNKNOWN
             Maneuver.DESTINATION -> CarManeuver.TYPE_DESTINATION
         }

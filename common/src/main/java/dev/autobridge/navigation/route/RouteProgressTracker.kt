@@ -58,13 +58,17 @@ data class RouteProgress(
     val timeMs: Long = 0L,
     val speedMps: Float = 0f,
     /** The position was reckoned, not measured. */
-    val estimated: Boolean = false
+    val estimated: Boolean = false,
+    /** The next turn is being approached on a fast road: lanes and words come sooner, see [MapCamera.FAST_MPS]. */
+    val fast: Boolean = false
 )
 
 /** Turns location fixes into progress along one [route]. Not thread safe. */
 class RouteProgressTracker(val route: Route, private val matcher: MapMatchingProvider = RouteSnapper) {
     private var segment = 0
     private var strayed = 0
+    /** The turn whose approach was fast; it stays so while the car slows down for it. */
+    private var fastTurn: RouteManeuver? = null
 
     /** Null when the fix is too vague to say anything with. */
     fun update(fix: LocationFix): RouteProgress? {
@@ -85,6 +89,7 @@ class RouteProgressTracker(val route: Route, private val matcher: MapMatchingPro
         val next = route.maneuvers.getOrNull(nextIndex) ?: route.maneuvers.lastOrNull()
         val toNext = next?.let { (route.cumulativeM[it.beginIndex] - along).coerceAtLeast(0.0) } ?: remaining
 
+        if ((fix.speedMps ?: 0f) > MapCamera.FAST_MPS && toNext <= FAST_NOTED_M) fastTurn = next
         // The time of what is left of the current stretch, plus every stretch after it.
         val current = if (nextIndex > 0) nextIndex - 1 else if (nextIndex < 0) route.maneuvers.lastIndex else 0
         var seconds = 0.0
@@ -102,7 +107,7 @@ class RouteProgressTracker(val route: Route, private val matcher: MapMatchingPro
             segment = segment, traveledM = along, remainingM = remaining, remainingSec = seconds,
             next = next, distanceToNextM = toNext, bearingDeg = heading, offRoute = offRoute, arrived = arrived,
             then = if (nextIndex >= 0) route.maneuvers.getOrNull(nextIndex + 1) else null,
-            timeMs = fix.timeMs, speedMps = fix.speedMps ?: 0f, estimated = fix.estimated
+            timeMs = fix.timeMs, speedMps = fix.speedMps ?: 0f, estimated = fix.estimated, fast = next != null && fastTurn === next
         )
     }
 
@@ -112,6 +117,8 @@ class RouteProgressTracker(val route: Route, private val matcher: MapMatchingPro
         const val MAX_ACCURACY_M = 100f
         const val ARRIVE_M = 30.0
         private const val PASSED_M = 8.0
+        /** A little beyond where anything changes, so a car braking right there is still counted. */
+        private const val FAST_NOTED_M = MapCamera.FAST_M + 500.0
         private const val MOVING_MPS = 1.5f
     }
 }

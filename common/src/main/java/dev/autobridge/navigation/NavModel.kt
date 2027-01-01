@@ -31,7 +31,9 @@ enum class NavStatus {
 
 enum class Maneuver {
     STRAIGHT, TURN_LEFT, TURN_RIGHT, SLIGHT_LEFT, SLIGHT_RIGHT, SHARP_LEFT, SHARP_RIGHT,
-    KEEP_LEFT, KEEP_RIGHT, UTURN, ROUNDABOUT, EXIT, MERGE, DESTINATION
+    KEEP_LEFT, KEEP_RIGHT, UTURN, ROUNDABOUT, EXIT, MERGE, DESTINATION,
+    // The side is known from a route; plain UTURN and EXIT are for words that do not say it.
+    UTURN_LEFT, UTURN_RIGHT, EXIT_LEFT, EXIT_RIGHT
 }
 
 /** A distance as the provider wrote it ([text]) and what that comes to in [meters]. */
@@ -58,6 +60,8 @@ data class NavInfo(
     /** Arrival time exactly as the provider wrote it, in the provider's locale. */
     val etaText: String? = null,
     val roundaboutExit: Int? = null,
+    /** The side and number of an exit, in words; null for any other turn. */
+    val exitLabel: String? = null,
     val icon: NavIcon? = null,
     /** Left to right, only while the turn they belong to is near. Empty when the map does not say. */
     val lanes: List<NavLane> = emptyList(),
