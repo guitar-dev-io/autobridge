@@ -34,6 +34,8 @@ object AdbSelfInstall {
         DEVELOPER_OPTIONS_OFF,
         /** Waiting for the user to turn Wireless debugging on (or join a Wi-Fi). */
         WIRELESS_DEBUGGING_OFF,
+        /** Wireless debugging is on, but this network does not let the phone reach it. */
+        UNREACHABLE,
         /** Waiting for the pairing code in the notification. */
         PAIRING,
         WORKING,
@@ -106,6 +108,7 @@ object AdbSelfInstall {
                 main.post { DuoScreenAdbPairing.begin(app) { install(it) } }
             }
             DuoScreenAdbOps.Result.WIRELESS_DEBUGGING_OFF -> main.post { waitForWirelessDebugging(app) }
+            DuoScreenAdbOps.Result.UNREACHABLE -> set(State.UNREACHABLE)
             DuoScreenAdbOps.Result.FAILED -> set(State.FAILED, DuoScreenAdbOps.lastError.orEmpty())
         }
     }

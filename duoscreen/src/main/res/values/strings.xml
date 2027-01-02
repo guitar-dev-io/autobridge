@@ -108,6 +108,7 @@
     <string name="duo_screen_adb_connecting">Connecting to Wireless debugging…</string>
     <string name="duo_screen_adb_needs_pairing">Pair once: in Wireless debugging tap “Pair device with pairing code”, then type the code into AutoBridge\'s notification</string>
     <string name="duo_screen_adb_off">Wireless debugging is off, or the phone is not on Wi-Fi. Turn it on in Developer options and tap Connect again</string>
+    <string name="duo_screen_adb_unreachable">Can’t connect on this Wi-Fi. Try again on home Wi-Fi</string>
     <string name="duo_screen_adb_failed">Could not connect: %1$s</string>
     <string name="duo_screen_adb_pair_channel">Wireless debugging pairing</string>
     <string name="duo_screen_adb_pair_title">Pair AutoBridge with Wireless debugging</string>
