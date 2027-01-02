@@ -233,6 +233,6 @@
     <string name="route_share_no_position">This link has no coordinates</string>
     <string name="route_share_no_position_about">AutoBridge will not guess the place from its name. Google Maps can search for: %1$s</string>
     <string name="route_share_maps">Navigate with Google Maps</string>
-    <string name="route_share_no_position_car">This link has no coordinates. Use the button on the car screen.</string>
-    <string name="route_share_maps_came_back">Android Auto sent this back to AutoBridge. Open Google Maps on the car screen and try again.</string>
+    <string name="route_share_no_position_car">This link has no coordinates. See the car screen.</string>
+    <string name="route_share_no_position_car_about">AutoBridge will not guess the place from its name. Open Google Maps on the car screen, or choose the place from your phone: %1$s</string>
 </resources>
