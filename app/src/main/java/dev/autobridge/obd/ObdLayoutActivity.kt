@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -219,7 +220,7 @@ class ObdLayoutActivity : Activity() {
         render()
     }
 
-    /** The car's page as the head unit will draw it; a tap shows the next page. */
+    /** The car's page as the head unit will draw it, with ‹ › for the dial look and the page. */
     private var previewIndex = 0
 
     private fun previewCard(pages: List<GaugePage>, style: GaugeStyle): View {
@@ -230,24 +231,62 @@ class ObdLayoutActivity : Activity() {
         view.pageCount = pages.size
         view.style = style
         view.imperial = ObdSettings.imperial(this)
-        view.setOnClickListener {
-            previewIndex = (index + 1) % pages.size
-            render()
-        }
+        view.setOnClickListener { showPage(index + 1, pages.size) }
         view.contentDescription = getString(R.string.obd_preview_hint)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(view, LinearLayout.LayoutParams(-1, dp(250)))
+            // The arrows save the look, as the list below does: the car follows each press.
             addView(
-                TextView(this@ObdLayoutActivity).apply {
-                    setText(R.string.obd_preview_hint)
-                    textSize = 13f
-                    setTextColor(AutoBridgeDesign.TEXT_MUTED)
-                    setPadding(dp(6), dp(4), dp(6), 0)
+                stepper(
+                    "${dialName(style.dial)} (${style.dial.ordinal + 1}/${DialStyle.entries.size})",
+                    R.string.obd_preview_previous_style, R.string.obd_preview_next_style,
+                ) { step ->
+                    ObdSettings.setStyle(this@ObdLayoutActivity, style.stepped(step))
+                    render()
                 }
             )
+            if (pages.size > 1) {
+                addView(
+                    stepper(
+                        getString(R.string.car_gauges_page_n, (index + 1).toString(), pages.size.toString()),
+                        R.string.obd_preview_previous_page, R.string.obd_preview_next_page,
+                    ) { step -> showPage(index + step, pages.size) }
+                )
+            }
         }
     }
+
+    private fun showPage(index: Int, count: Int) {
+        previewIndex = index.mod(count)
+        render()
+    }
+
+    /** `‹ name ›`; [onStep] gets -1 or +1. */
+    private fun stepper(label: String, previous: Int, next: Int, onStep: (Int) -> Unit): View =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, 0)
+            fun arrow(symbol: String, description: Int, step: Int) =
+                AutoBridgeDesign.pill(this@ObdLayoutActivity, symbol) { onStep(step) }.apply {
+                    contentDescription = getString(description)
+                    (this as TextView).textSize = 22f
+                    minimumWidth = dp(64)
+                    minimumHeight = dp(48)
+                }
+            addView(arrow("❮", previous, -1))
+            addView(
+                TextView(this@ObdLayoutActivity).apply {
+                    text = label
+                    textSize = 15f
+                    gravity = Gravity.CENTER
+                    setTextColor(AutoBridgeDesign.TEXT)
+                },
+                LinearLayout.LayoutParams(0, -2, 1f)
+            )
+            addView(arrow("❯", next, 1))
+        }
 
     /** A setting that names its current value on the right and opens a themed list on tap. */
     private fun choiceRow(title: Int, value: String, icon: Int, onClick: () -> Unit): View =

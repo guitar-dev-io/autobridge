@@ -143,6 +143,10 @@
     <string name="obd_size_normal">Normal</string>
     <string name="obd_size_large">Large</string>
     <string name="obd_preview_hint">Tap the preview for the next page</string>
+    <string name="obd_preview_previous_style">Previous dial style</string>
+    <string name="obd_preview_next_style">Next dial style</string>
+    <string name="obd_preview_previous_page">Previous page</string>
+    <string name="obd_preview_next_page">Next page</string>
     <string name="obd_profile_unverified">unverified</string>
     <string name="obd_g_oil_temp">Engine oil</string>
     <string name="obd_g_maf">Air flow</string>
