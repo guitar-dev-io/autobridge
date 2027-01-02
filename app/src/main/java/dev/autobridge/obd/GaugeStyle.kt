@@ -38,8 +38,11 @@ data class GaugeStyle(
      * The next look for the car's one-tap style button: each dial with the tile that suits it, in
      * [DialStyle]'s order. Colours and text size stay as they were chosen.
      */
-    fun next(): GaugeStyle {
-        val dial = DialStyle.entries[(dial.ordinal + 1) % DialStyle.entries.size]
+    fun next(): GaugeStyle = stepped(1)
+
+    /** The look [steps] places along from this one, going round at both ends: the phone's ‹ › buttons. */
+    fun stepped(steps: Int): GaugeStyle {
+        val dial = DialStyle.entries[(dial.ordinal + steps).mod(DialStyle.entries.size)]
         return copy(dial = dial, tile = matching(dial))
     }
 
