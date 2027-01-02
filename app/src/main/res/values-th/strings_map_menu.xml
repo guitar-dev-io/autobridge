@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route_settings_title">ตั้งค่าแผนที่และนำทาง</string>
+    <string name="route_group_main">การใช้งานหลัก</string>
+    <string name="route_group_customize">ปรับแต่ง</string>
+    <string name="route_provider_caption">เลือกแอปที่ใช้นำทาง</string>
+    <string name="route_offline_caption">ดาวน์โหลดพื้นที่ไว้ใช้ตอนไม่มีเน็ต</string>
+    <string name="route_search_options">ตัวเลือกการค้นหา</string>
+    <string name="route_search_options_caption">คำแนะนำขณะพิมพ์ · ค้นหาไม่ใช้เน็ต · Google</string>
+    <string name="route_vehicle_group">เส้นทางและพาหนะ</string>
+    <string name="route_vehicle_group_caption">พาหนะ เลี่ยงค่าผ่านทาง คำนวณใหม่ จำกัดความเร็ว</string>
+    <string name="route_voice_group_caption">เปิดปิดเสียง ภาษา ความดัง</string>
+    <string name="route_map_car_group">แผนที่และหน้าจอรถ</string>
+    <string name="route_map_car_group_caption">รูปรถ มุมมอง แผนที่ลอย หน้าโฮมรถ Duo Screen</string>
+    <string name="route_servers_caption">Valhalla ค้นหา ข้อมูลแผนที่ ข้อมูลที่ส่ง</string>
+    <string name="route_recent_favorites">ล่าสุดและรายการโปรด</string>
+</resources>
