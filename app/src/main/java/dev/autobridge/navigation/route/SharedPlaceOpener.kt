@@ -1,10 +1,13 @@
 package dev.autobridge.navigation.route
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import dev.autobridge.R
+import dev.autobridge.browser.MapsHandoff
 import dev.autobridge.core.state.RuntimeContextStore
 import dev.autobridge.remote.CarScreenController
 import kotlinx.coroutines.MainScope
@@ -38,6 +41,10 @@ object SharedPlaceOpener {
             val found = SharedPlace.read(text) ?: return@launch say(app, R.string.route_no_results)
             val place = found.place
             when {
+                found.onlyForMaps -> {
+                    car.offerMaps(found.query)
+                    say(app, R.string.route_share_no_position_car)
+                }
                 // Only words: the car lists what they match.
                 place == null -> car.openNavigation(found.query)
                 NativeNavigation.sendToCar(place, connected = true) -> {
@@ -47,6 +54,25 @@ object SharedPlaceOpener {
                 else -> say(app, R.string.route_no_position)
             }
         }
+    }
+
+    /** Says on the phone that a link has no position, and offers Google Maps for [destination]. */
+    fun offerMaps(activity: Activity, destination: String) {
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.route_share_no_position)
+            .setMessage(activity.getString(R.string.route_share_no_position_about, destination))
+            .setPositiveButton(R.string.route_share_maps) { _, _ -> navigateInMaps(activity, destination) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun navigateInMaps(activity: Activity, destination: String) {
+        val navigate = Intent(Intent.ACTION_VIEW, Uri.parse(MapsHandoff.navigationUri(destination)))
+            .setPackage(MapsHandoff.MAPS_PACKAGE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { activity.startActivity(navigate) }.isFailure) return say(activity, R.string.maps_app_missing)
+        // One guide at a time, as when a trip is handed to another app.
+        if (NativeNavigation.session.state.value.phase != SessionPhase.IDLE) NativeNavigation.stop()
     }
 
     /** Keeps [place] for the car when none is connected, so that it is offered there. */

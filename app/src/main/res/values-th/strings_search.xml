@@ -9,6 +9,9 @@
     <string name="search_mode_hybrid_caption">รวม OpenStreetMap กับแผนที่ในเครื่องเป็นรายการเดียว แล้วกดต่อไปที่ Google ได้ บนจอรถใช้ OpenStreetMap กับแผนที่ในเครื่อง</string>
     <string name="search_mode_osm_caption">ใช้เฉพาะ OpenStreetMap กับแผนที่ในเครื่อง ไม่ส่งอะไรไปที่ Google</string>
     <string name="search_mode_google_caption">กดค้นหาแล้วเปิด Google ถ้าไม่มีเน็ตหรืออยู่บนจอรถ จะใช้ OpenStreetMap กับแผนที่ในเครื่อง</string>
+    <string name="search_google_list">ผลค้นหา Google ในรายการ (ไม่เป็นทางการ)</string>
+    <string name="search_google_list_warning">ใช้โดยยอมรับความเสี่ยงเอง: แอปอ่าน Google Maps โดยไม่ใช้คีย์ ซึ่งข้อกำหนดของ Google ไม่อนุญาต Google อาจเปลี่ยนหรือบล็อกได้ทุกเมื่อ แล้วแอปจะใช้ OpenStreetMap กับแผนที่ในเครื่องแทน ขณะเปิด คำที่ค้นหา (และคำที่พิมพ์ ถ้าเปิดคำแนะนำขณะพิมพ์) ภาษาของแอป และตำแหน่งของคุณ (ละเอียดประมาณหนึ่งกิโลเมตร) จะถูกส่งไปที่ Google ซึ่งเห็น IP ของคุณด้วย ผลจะแสดงบนแผนที่ในโทรศัพท์และบนจอรถ</string>
+    <string name="search_mode_hybrid_list_caption">ใช้ผลจาก Google ก่อน ทั้งบนโทรศัพท์และจอรถ ถ้า Google ไม่ตอบจะใช้ OpenStreetMap กับแผนที่ในเครื่อง</string>
     <string name="search_names">ค้นหาแบบไม่ใช้เน็ต</string>
     <string name="search_names_ready">พร้อมใช้ จากแผนที่ในเครื่อง</string>
     <string name="search_names_preparing">กำลังเตรียมจากแผนที่ในเครื่อง…</string>

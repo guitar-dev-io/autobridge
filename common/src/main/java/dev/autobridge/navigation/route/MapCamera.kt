@@ -28,9 +28,13 @@ object MapCamera {
         return if (turns && progress.distanceToNextM < junctionM(speedMps)) MapScene.JUNCTION else MapScene.DRIVING
     }
 
-    /** Lanes are chosen before the turn is reached, so they show from twice as far. */
-    fun showsLanes(progress: RouteProgress, speedMps: Float): Boolean =
-        !progress.offRoute && progress.distanceToNextM < 2 * junctionM(speedMps)
+    /** Above this, 80 km/h, a turn is prepared for from [FAST_M]. */
+    const val FAST_MPS = 80f / 3.6f
+    const val FAST_M = 2000.0
+
+    /** Lanes are chosen before the turn is reached, so they show from twice as far, or from [FAST_M] on a fast road. */
+    fun showsLanes(progress: RouteProgress, speedMps: Float): Boolean = !progress.offRoute &&
+        if (progress.fast) progress.distanceToNextM <= FAST_M else progress.distanceToNextM < 2 * junctionM(speedMps)
 
     /** Wider with speed, in quarter steps so that a steady speed keeps a steady map. */
     fun zoom(scene: MapScene, speedMps: Float, distanceToNextM: Double?, auto: Boolean): Double = when {

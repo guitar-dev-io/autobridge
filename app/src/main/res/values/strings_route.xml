@@ -47,7 +47,7 @@
     <string name="route_geocoder">Place search server</string>
     <string name="route_tiles">Map tiles</string>
     <string name="route_privacy_title">What is sent where</string>
-    <string name="route_privacy">A route calculated on the phone sends nothing. Other route requests send your position and destination to the Valhalla server above, and then the line of the route being driven, to read its speed limits. Search sends the words you type and the region you are in, to about ten kilometres, to the search server, and with suggestions on to photon.komoot.io while you type; the nearby buttons also send the area around you, to about a kilometre, and dropping a pin sends that spot to look up its address. The map downloads tiles for the area shown from the tile server. The list of offline regions and the regions you choose come from GitHub, or from the region server you set. A shortened Google Maps link you share is opened at Google to learn the place. No track of where you drive is kept.</string>
+    <string name="route_privacy">A route calculated on the phone sends nothing. Other route requests send your position and destination to the Valhalla server above, and then the line of the route being driven, to read its speed limits. Search sends the words you type and the region you are in, to about ten kilometres, to the search server, and with suggestions on to photon.komoot.io while you type; the nearby buttons also send the area around you, to about a kilometre, and dropping a pin sends that spot to look up its address. The map downloads tiles for the area shown from the tile server. The list of offline regions and the regions you choose come from GitHub, or from the region server you set. A shortened Google Maps link you share is opened at Google to learn the place. With Google results in the list switched on, searches, and what you type while suggestions are on, also go to Google with your position to about a kilometre. No track of where you drive is kept.</string>
     <string name="route_group_driving">Route</string>
     <string name="route_avoid_tolls">Avoid tolls</string>
     <string name="route_avoid_highways">Avoid highways</string>
@@ -95,6 +95,16 @@
     <string name="route_turn_roundabout">Enter the roundabout</string>
     <string name="route_turn_roundabout_exit">At the roundabout take exit %1$d</string>
     <string name="route_turn_exit">Take the exit</string>
+    <string name="route_turn_exit_left">Take the exit on the left</string>
+    <string name="route_turn_exit_right">Take the exit on the right</string>
+    <string name="route_turn_numbered">%1$s, exit %2$s</string>
+    <string name="route_turn_toward">%1$s toward %2$s</string>
+    <string name="route_toward">Toward %1$s</string>
+    <string name="route_exit_left">Exit left</string>
+    <string name="route_exit_right">Exit right</string>
+    <string name="route_exit_left_number">Exit %1$s left</string>
+    <string name="route_exit_right_number">Exit %1$s right</string>
+    <string name="route_exit_number">Exit %1$s</string>
     <string name="route_turn_merge">Merge</string>
     <string name="route_turn_arrive">Arrive at your destination</string>
     <string name="route_turn_onto">%1$s onto %2$s</string>
@@ -220,4 +230,9 @@
     <string name="guard_floating">Floating map</string>
     <string name="guard_voice">Voice guidance</string>
     <string name="guard_energy">Battery and fuel forecast</string>
+    <string name="route_share_no_position">This link has no coordinates</string>
+    <string name="route_share_no_position_about">AutoBridge will not guess the place from its name. Google Maps can search for: %1$s</string>
+    <string name="route_share_maps">Navigate with Google Maps</string>
+    <string name="route_share_no_position_car">This link has no coordinates. Use the button on the car screen.</string>
+    <string name="route_share_maps_came_back">Android Auto sent this back to AutoBridge. Open Google Maps on the car screen and try again.</string>
 </resources>

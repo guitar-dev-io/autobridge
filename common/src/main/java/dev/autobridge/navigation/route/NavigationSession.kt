@@ -49,6 +49,10 @@ data class SessionState(
 /** The words for guidance, in the UI language. */
 interface NavTexts {
     fun instruction(maneuver: RouteManeuver): String
+    /** Where the turn leads: what its sign says, or else the road's name. */
+    fun road(maneuver: RouteManeuver): String? = maneuver.street
+    /** The side and number of an exit; null for any other turn without a number. */
+    fun exitLabel(maneuver: RouteManeuver): String? = null
     fun distance(meters: Double): String
     fun duration(seconds: Double): String
     fun arrivalTime(secondsFromNow: Double): String
@@ -267,7 +271,8 @@ class NavigationSession(
             instruction = next?.let { texts.instruction(it) },
             maneuver = next?.kind,
             nextDistance = NavDistance(toNext, texts.distance(toNext)),
-            roadName = next?.street,
+            roadName = next?.let { texts.road(it) },
+            exitLabel = next?.let { texts.exitLabel(it) },
             remainingDistance = NavDistance(remaining, texts.distance(remaining)),
             remainingDurationSec = progress.remainingSec.toLong(),
             remainingDurationText = texts.duration(progress.remainingSec),

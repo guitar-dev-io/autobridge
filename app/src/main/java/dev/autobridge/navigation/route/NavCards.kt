@@ -39,7 +39,8 @@ internal class TurnCard(context: Context, private val small: Boolean = false) : 
     }
     private val distance = text(if (small) 18f else 32f, bold = true)
     private val action = text(if (small) 13f else 18f, bold = true)
-    private val road = text(14f, muted = true)
+    // A sign's places are not to be cut.
+    private val road = text(14f, muted = true).apply { maxLines = 4 }
     private val after = text(13f, muted = true)
     private val lanes = object : View(context) {
         override fun onDraw(canvas: Canvas) {
@@ -92,7 +93,7 @@ internal class TurnCard(context: Context, private val small: Boolean = false) : 
             state.status == NavStatus.ARRIVED -> context.getString(dev.autobridge.R.string.route_turn_arrive)
             state.status == NavStatus.REROUTING -> context.getString(dev.autobridge.R.string.route_rerouting)
             info == null -> context.getString(dev.autobridge.R.string.route_waiting_gps)
-            else -> verb ?: info.instruction.orEmpty()
+            else -> info.exitLabel ?: verb ?: info.instruction.orEmpty()
         }
         road.text = info?.roadName.orEmpty()
         road.visibility = if (road.text.isEmpty() || road.text == action.text) View.GONE else View.VISIBLE

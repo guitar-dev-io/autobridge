@@ -9,6 +9,9 @@
     <string name="search_mode_hybrid_caption">OpenStreetMap and the downloaded map in one list, and Google one press further. In the car: OpenStreetMap and the downloaded map</string>
     <string name="search_mode_osm_caption">OpenStreetMap and the downloaded map only. Nothing is sent to Google</string>
     <string name="search_mode_google_caption">Search opens Google. Without a network, and in the car, it is OpenStreetMap and the downloaded map</string>
+    <string name="search_google_list">Google results in the list (unofficial)</string>
+    <string name="search_google_list_warning">Use at your own risk: this reads Google Maps without a key, which Google\'s terms do not allow. Google may change it or block it at any time; OpenStreetMap and the downloaded map then answer. While on, what you search for (and, with suggestions on, what you type), the app language and your position, to about a kilometre, go to Google, which also sees your IP address. Results show on this phone\'s map and in the car</string>
+    <string name="search_mode_hybrid_list_caption">Google\'s results first, on the phone and in the car. OpenStreetMap and the downloaded map when Google does not answer</string>
     <string name="search_names">Search without internet</string>
     <string name="search_names_ready">Ready, from the downloaded map</string>
     <string name="search_names_preparing">Being prepared from the downloaded map…</string>

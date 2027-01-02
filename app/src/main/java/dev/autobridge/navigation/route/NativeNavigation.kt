@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import dev.autobridge.navigation.offline.OfflineNames
+import dev.autobridge.navigation.search.GooglePlaces
 import dev.autobridge.navigation.search.PlaceSearch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
@@ -204,13 +205,19 @@ object NativeNavigation {
     val online: Boolean get() = !dev.autobridge.BuildConfig.OFFLINE_ROUTING || OfflineRegions.online
 
     /** Search by name and by kind, over the servers and the downloaded maps together. */
-    val places by lazy { PlaceSearch(::search, suggester, OfflineNames, { online }) }
+    val places by lazy {
+        PlaceSearch(::search, suggester, OfflineNames, { online },
+            google = { google.takeIf { RouteSettings.current().asksGoogleForList } })
+    }
+
+    private val google by lazy { GooglePlaces(http, ::language) }
+
+    private fun language(): String = AppLocale.rebase(app).resources.configuration.locales[0].language
 
     fun search(): NominatimGeocoder {
         val endpoint = RouteSettings.current().geocoder
         geocoder?.takeIf { it.first == endpoint }?.let { return it.second }
-        val language = AppLocale.rebase(app).resources.configuration.locales[0].language
-        return NominatimGeocoder(endpoint, http, language).also { geocoder = endpoint to it }
+        return NominatimGeocoder(endpoint, http, language()).also { geocoder = endpoint to it }
     }
 
     /**
@@ -272,13 +279,13 @@ object NativeNavigation {
         val progress = state.progress ?: return
         val next = progress.next ?: return
         if (progress.offRoute || state.gpsLost) return
-        val stage = SpeechPlan.stage(progress.distanceToNextM, progress.speedMps.toDouble()) ?: return
+        val stage = SpeechPlan.stage(progress.distanceToNextM, progress.speedMps.toDouble(), progress.fast) ?: return
         val key = "${next.beginIndex}:$stage:${state.route?.points?.size}"
         if (key == spoken) return
         spoken = key
         FeatureGuard.run(FeatureGuard.Feature.VOICE) {
             val speaker = voice ?: GuidanceVoice(app).also { voice = it }
-            speaker.announce(key, next, progress.distanceToNextM.takeIf { stage == SpeechPlan.Stage.EARLY })
+            speaker.announce(key, next, progress.distanceToNextM.takeIf { stage != SpeechPlan.Stage.NOW })
         }
     }
 

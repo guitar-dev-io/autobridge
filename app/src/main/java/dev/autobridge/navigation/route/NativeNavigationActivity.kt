@@ -50,6 +50,7 @@ class NativeNavigationActivity : Activity() {
 
     private val scope = MainScope()
     private var watch: Job? = null
+    private var reading: Job? = null
     private var results: List<Destination> = emptyList()
     private var stops: List<Destination> = emptyList()
     private var query = ""
@@ -75,17 +76,39 @@ class NativeNavigationActivity : Activity() {
 
     /** A shared location is only filled into the search; nothing is planned until the user says so. */
     private fun receive(intent: Intent?) {
-        val text = when (intent?.action) {
-            Intent.ACTION_VIEW -> return intent.data?.toString()?.let(SharedPlace::place)?.let(::fill) ?: Unit
-            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
-            else -> return
+        when (intent?.action) {
+            Intent.ACTION_VIEW -> {
+                val place = intent.data?.toString()?.let(SharedPlace::place) ?: return
+                reading?.cancel()
+                forgetPrevious()
+                fill(place)
+                render()
+            }
+            Intent.ACTION_SEND -> {
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+                // A slow short link must not land on top of a place shared after it.
+                reading?.cancel()
+                reading = scope.launch {
+                    val found = SharedPlace.read(text) ?: return@launch
+                    // Nothing to put on this page: what it was choosing stays.
+                    if (found.onlyForMaps) return@launch SharedPlaceOpener.offerMaps(this@NativeNavigationActivity, found.query)
+                    forgetPrevious()
+                    found.query?.let(::fill)
+                    found.place?.let { results = listOf(it) }
+                    render()
+                }
+            }
         }
-        scope.launch {
-            val found = SharedPlace.read(text)
-            found?.query?.let(::fill)
-            found?.place?.let { results = listOf(it) }
-            render()
-        }
+    }
+
+    /** A new place replaces what this page was choosing. A trip being driven is left alone. */
+    private fun forgetPrevious() {
+        query = ""
+        results = emptyList()
+        stops = emptyList()
+        note = null
+        val phase = NativeNavigation.session.state.value.phase
+        if (phase == SessionPhase.ROUTING || phase == SessionPhase.PREVIEW) NativeNavigation.stop()
     }
 
     private fun fill(place: String) {
@@ -411,7 +434,7 @@ class NativeNavigationActivity : Activity() {
 
     private fun settings(config: RouteConfig, group: (Int, List<View>) -> Unit) {
         val caption = when (config.searchMode) {
-            SearchMode.HYBRID -> R.string.search_mode_hybrid_caption
+            SearchMode.HYBRID -> if (config.googleList) R.string.search_mode_hybrid_list_caption else R.string.search_mode_hybrid_caption
             SearchMode.OSM -> R.string.search_mode_osm_caption
             SearchMode.GOOGLE -> R.string.search_mode_google_caption
         }
@@ -422,6 +445,8 @@ class NativeNavigationActivity : Activity() {
                 SearchMode.GOOGLE to getString(R.string.search_mode_google)
             ), config.searchMode) { chosen -> change { it.copy(searchMode = chosen) } },
             SettingsUi.captionRow(this, getString(R.string.search_mode_about), getString(caption)),
+            toggle(R.string.search_google_list, R.string.search_google_list_warning, config.googleList) { it.copy(googleList = !it.googleList) }
+                .takeIf { config.searchMode == SearchMode.HYBRID },
             toggle(R.string.route_suggest, R.string.route_suggest_caption, config.suggest) { it.copy(suggest = !it.suggest) }
                 // With Google chosen nothing typed is sent anywhere until the search is asked for.
                 .takeIf { config.searchMode != SearchMode.GOOGLE },

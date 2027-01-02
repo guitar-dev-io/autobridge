@@ -47,6 +47,8 @@ object CarScreenController {
 
         /** Lists the places [query] matches, over the map. */
         fun openNavigation(query: String)
+        /** Says a shared link has no position, and offers Google Maps for [destination]. */
+        fun offerMaps(destination: String)
         fun pushSettings()
 
         /** Shows a short, non-blocking confirmation on the car surface (CarToast). */
