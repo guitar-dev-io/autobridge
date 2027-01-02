@@ -86,9 +86,12 @@ object ObdSettings {
     /** The car the person chose, or null when they have not. */
     fun vehicle(context: Context): Vehicle? = choice(context).vehicle
 
-    /** Saves the car and moves to the gauge set that suits it; that can still be changed by hand. */
+    /**
+     * Saves the car. The gauge set moves only when the one that suits the car changes
+     * ([GaugeCar.profileAfter]), so a set picked by hand survives an edit of, say, the engine.
+     */
     fun setVehicle(context: Context, vehicle: Vehicle?) =
-        save(context, vehicle, vehicle?.let(BuiltInProfiles::idFor) ?: BuiltInProfiles.GENERIC_ID)
+        save(context, vehicle, GaugeCar.profileAfter(vehicle(context), vehicle, profileId(context)))
 
     /**
      * Connect on its own when the car connects or the gauges screen opens. On unless switched off:

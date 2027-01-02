@@ -34,6 +34,7 @@ import dev.autobridge.library.LibraryActivity
 import dev.autobridge.library.PlayerActivity
 import dev.autobridge.library.RadioPlayerActivity
 import dev.autobridge.media.MediaPlaybackClient
+import dev.autobridge.navigation.route.NativeNavigationActivity
 import dev.autobridge.obd.ObdGaugesActivity
 import dev.autobridge.radio.RadioQueue
 import dev.autobridge.radio.RadioRepository
@@ -124,7 +125,8 @@ internal class LegacyHomeView(
         content = HomeDashboardContent.read(context)
         // The flavor's extra cards (Multi-app, Desktop browser) act through car screens, so they stay
         // on Android Auto.
-        items = HomeMenuItem.forHome(emptyList(), HomeCards.read(context))
+        // No More list here, so the browser keeps a card although the car home's default moved it there.
+        items = HomeMenuItem.forHome(emptyList(), (HomeCards.read(context) + HomeSection.WEB).distinct())
         showVehicle = HomeVehicleLine.isWanted(context)
         homeLayout = null
         invalidate()
@@ -239,6 +241,8 @@ internal class LegacyHomeView(
             library != null -> launch(LibraryActivity.intent(context, library))
             web != null -> launch(browser(web))
             section == HomeSection.WEB -> launch(Intent(context, BrowserActivity::class.java))
+            section == HomeSection.MAP -> launch(NativeNavigationActivity.openMap(context))
+            section == HomeSection.GAUGES -> launch(Intent(context, ObdGaugesActivity::class.java))
             section == HomeSection.WEATHER -> launch(WeatherActivity.intent(context))
             // Mirroring, Quick Apps, Remote and Settings belong to the phone or to Android Auto.
             else -> notAvailable()

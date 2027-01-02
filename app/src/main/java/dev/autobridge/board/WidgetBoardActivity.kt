@@ -148,7 +148,8 @@ class WidgetBoardActivity : Activity() {
                     pick(R.string.board_widget_gauge, gauges.map { GaugeLabels.text(this, it) }) { add(type, gauges[it].id) }
                 }
                 WidgetType.SHORTCUT -> {
-                    val sections = HomeSection.carSections
+                    // The board has its own map and gauge widgets.
+                    val sections = HomeSection.carSections.filterNot { it == HomeSection.MAP || it == HomeSection.GAUGES }
                     pick(R.string.board_widget_shortcut, sections.map { renderer.title(BoardWidget(type, 0, 0, 1, 1, it.name)) }) {
                         add(type, sections[it].name)
                     }

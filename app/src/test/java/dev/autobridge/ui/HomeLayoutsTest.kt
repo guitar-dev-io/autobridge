@@ -26,7 +26,7 @@ class HomeLayoutsTest {
 
     @Test fun classicAndCompactShowEveryItemInTheDesignOrder() {
         assertEquals(
-            listOf(Item.STREAMING, Item.BROWSER, Item.MUSIC, Item.RADIO, Item.TV, Item.YOUTUBE, Item.MIRROR, Item.MY_CAR, Item.DISPLAYS, Item.MORE),
+            listOf(Item.STREAMING, Item.BROWSER, Item.MUSIC, Item.RADIO, Item.TV, Item.YOUTUBE, Item.MIRROR, Item.MY_CAR, Item.DISPLAYS, Item.MAP, Item.GAUGES, Item.MORE),
             PhoneHomeLayout.allItems(displaysAvailable = true)
         )
         assertFalse(Item.DISPLAYS in PhoneHomeLayout.allItems(displaysAvailable = false))
@@ -35,7 +35,7 @@ class HomeLayoutsTest {
     @Test fun dashboardKeepsTheCarAsARowAndPlacesToPlayAsIcons() {
         assertEquals(listOf(Item.MY_CAR), PhoneHomeLayout.dashboardControls)
         assertEquals(
-            listOf(Item.STREAMING, Item.RADIO, Item.TV, Item.YOUTUBE, Item.MUSIC, Item.BROWSER, Item.MORE),
+            listOf(Item.STREAMING, Item.RADIO, Item.TV, Item.YOUTUBE, Item.MUSIC, Item.BROWSER, Item.MAP, Item.GAUGES, Item.MORE),
             PhoneHomeLayout.dashboardQuickLaunch
         )
         assertEquals(4, PhoneHomeLayout.quickLaunchColumns(1f))

@@ -40,6 +40,10 @@ enum class HomeSection(
     ),
     /** , TikTok, Twitch and other web video sites; see [StreamingLinks]. */
     STREAMING(R.string.section_streaming, R.string.section_streaming_caption, Accents.VIDEO),
+    /** The map with destination search. Car home card; on the phone it is a Home tile of its own. */
+    MAP(R.string.section_map, R.string.section_map_caption, Accents.WEB),
+    /** The car's live gauges. Always on the car home; on the phone it is a Home tile of its own. */
+    GAUGES(R.string.section_gauges, R.string.section_gauges_caption, Accents.SYSTEM),
     FOLDERS(R.string.section_folders, R.string.section_folders_caption, Accents.FILES),
     FAVORITES(R.string.section_favorites, R.string.section_favorites_caption, Accents.FAVORITE),
     PLAYLISTS(R.string.section_playlists, R.string.section_playlists_caption, Accents.FILES),
@@ -63,6 +67,8 @@ enum class HomeSection(
             YOUTUBE -> R.drawable.ic_tile_youtube
             YOUTUBE_MUSIC -> R.drawable.ic_tile_youtube_music
             STREAMING -> R.drawable.ic_tile_streaming
+            MAP -> R.drawable.ic_menu_map
+            GAUGES -> R.drawable.ic_tile_gauge
             FOLDERS -> R.drawable.ic_tile_folder
             FAVORITES -> R.drawable.ic_tile_favorite
             PLAYLISTS -> R.drawable.ic_tile_playlist
@@ -118,8 +124,9 @@ enum class HomeSection(
          * the phone's bottom navigation already carries all three on every screen — listing them
          * again as tiles gave each destination two identical entry points and pushed the actual
          * content further down the grid. The car keeps them: it has no bottom navigation.
+         * `MAP` and `GAUGES` are left out too: phone Home has its own tiles for them.
          */
         val phoneSections: List<HomeSection> =
-            entries.filterNot { it == APPS || it == REMOTE || it == SETTINGS }
+            entries.filterNot { it == APPS || it == REMOTE || it == SETTINGS || it == MAP || it == GAUGES }
     }
 }

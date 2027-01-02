@@ -530,6 +530,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
                         onOpenController = { showPhoneScreen(PhoneScreen.CONTROL) },
                         onMirror = { requestScreenCapture() },
                         onBridgeDuo = duoScreenIntent()?.let { intent -> { startActivity(intent) } },
+                        onOpenMap = { openHomeSection(dev.autobridge.library.HomeSection.MAP) },
+                        onOpenGauges = { openHomeSection(dev.autobridge.library.HomeSection.GAUGES) },
                         onStreaming = {
                             startActivity(dev.autobridge.library.LibraryActivity.intent(this@MainActivity, dev.autobridge.library.LibraryActivity.Section.STREAMING))
                         },
@@ -768,6 +770,10 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 startActivity(dev.autobridge.library.LibraryActivity.intent(this, librarySection))
             url != null -> startActivity(browserScreenIntent().setData(android.net.Uri.parse(url)))
             section == dev.autobridge.library.HomeSection.WEB -> openBrowserOnCar()
+            section == dev.autobridge.library.HomeSection.MAP ->
+                startActivity(dev.autobridge.navigation.route.NativeNavigationActivity.openMap(this))
+            section == dev.autobridge.library.HomeSection.GAUGES ->
+                startActivity(dev.autobridge.obd.ObdGaugesActivity.intent(this))
             section == dev.autobridge.library.HomeSection.WEATHER ->
                 startActivity(dev.autobridge.weather.WeatherActivity.intent(this))
             section == dev.autobridge.library.HomeSection.MIRROR -> requestScreenCapture()

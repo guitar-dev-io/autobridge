@@ -37,7 +37,7 @@
     <string name="obd_g_throttle">คันเร่ง</string>
     <string name="obd_g_fuel">ระดับน้ำมัน</string>
     <string name="obd_g_ambient">อุณหภูมิภายนอก</string>
-    <string name="obd_transmission">ชุดเกจ</string>
+    <string name="obd_transmission">ชุดค่าที่อ่านจากรถ</string>
     <string name="obd_imperial">หน่วย</string>
     <string name="obd_auto">เชื่อมต่ออัตโนมัติ</string>
     <string name="obd_auto_caption">เชื่อมต่อเมื่อรถต่อหรือเปิดหน้านี้</string>
@@ -205,8 +205,19 @@
     <string name="obd_section_connection">การเชื่อมต่อ</string>
     <string name="obd_unit_metric">°C · km/h</string>
     <string name="obd_unit_imperial">°F · mph</string>
-    <string name="obd_car_profile_own">%1$s · รถและชุดเกจด้านล่างเก็บไว้กับโปรไฟล์นี้</string>
+    <string name="obd_car_profile_own">%1$s · รถและชุดค่าที่อ่านด้านล่างเก็บไว้กับโปรไฟล์นี้</string>
     <string name="obd_car_profile_shared">ใช้ร่วมกันทุกคัน เลือกโปรไฟล์ที่บันทึกไว้เพื่อแยกตามคัน</string>
     <string name="obd_car">รถที่ใช้</string>
     <string name="obd_more_when_connected">เชื่อมต่ออะแดปเตอร์แล้วจะเห็นค่าอีก %1$d รายการ</string>
+    <string name="obd_profile_auto">เลือกให้อัตโนมัติตามรถ</string>
+    <string name="obd_profile_auto_later">เลือกรถแล้วแอปจะเลือกให้อัตโนมัติ</string>
+    <string name="obd_profile_by_hand">เลือกเอง</string>
+    <string name="obd_profile_hint">แอปเลือกให้อัตโนมัติตามรถ เปลี่ยนเองเมื่อบางค่าไม่ขึ้น</string>
+    <string name="obd_profile_changed">เปลี่ยนเป็น %1$s ตามรถแล้ว</string>
+    <string name="obd_car_used_for">ใช้เลือกค่าที่จะอ่านจากรถ และอธิบายรหัสปัญหาเฉพาะยี่ห้อ</string>
+    <string name="obd_car_step">%1$s (%2$d/%3$d)</string>
+    <string name="obd_car_search">ค้นหา</string>
+    <string name="obd_car_back">ย้อนกลับ</string>
+    <string name="obd_car_use_typed">ใช้ \"%1$s\"</string>
+    <string name="obd_car_none_listed">ไม่มีรายการ พิมพ์เองหรือเว้นไว้</string>
 </resources>
