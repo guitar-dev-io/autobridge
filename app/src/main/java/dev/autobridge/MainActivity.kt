@@ -1153,7 +1153,12 @@ class MainActivity : androidx.activity.ComponentActivity() {
                         R.drawable.ic_menu_navigation,
                         accent = design.ACCENT
                     ) {
-                        startActivity(dev.autobridge.navigation.route.NativeNavigationActivity.intent(this@MainActivity))
+                        // The map itself once either part is on; until then, the settings that turn them on.
+                        val route = dev.autobridge.navigation.route.RouteSettings.current()
+                        startActivity(
+                            if (route.mapEnabled || route.routingEnabled) dev.autobridge.navigation.route.NavigationMapActivity.intent(this@MainActivity)
+                            else dev.autobridge.navigation.route.NativeNavigationActivity.intent(this@MainActivity)
+                        )
                     })
                     add(settingsEntry(
                         getString(R.string.board_title),

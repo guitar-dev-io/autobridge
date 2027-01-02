@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route_settings_title">Map and navigation settings</string>
+    <string name="route_group_main">Main use</string>
+    <string name="route_group_customize">Customize</string>
+    <string name="route_provider_caption">The app that guides your trips</string>
+    <string name="route_offline_caption">Download areas to use without internet</string>
+    <string name="route_search_options">Search options</string>
+    <string name="route_search_options_caption">Suggestions · offline search · Google</string>
+    <string name="route_vehicle_group">Route and vehicle</string>
+    <string name="route_vehicle_group_caption">Vehicle, tolls, rerouting, speed limits</string>
+    <string name="route_voice_group_caption">On or off, language, volume</string>
+    <string name="route_map_car_group">Map and car screen</string>
+    <string name="route_map_car_group_caption">Vehicle icon, view, small map, car home, Duo Screen</string>
+    <string name="route_servers_caption">Valhalla, search, map data, what is sent</string>
+    <string name="route_recent_favorites">Recent and favorites</string>
+</resources>
