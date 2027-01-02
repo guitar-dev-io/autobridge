@@ -6,15 +6,19 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
+import androidx.core.content.ContextCompat
 import dev.autobridge.MainActivity
 import dev.autobridge.R
 import dev.autobridge.apps.AppRotationController
@@ -171,10 +175,31 @@ class ProjectionService : Service() {
 
     private var projection: MediaProjection? = null
 
+    /**
+     * Android 15 QPR1 and later end the projection themselves when the phone locks; Android 14 and
+     * 15.0 leave it running behind the lock screen. The panel-off option does not reach here: it
+     * darkens the panel without putting the phone to sleep.
+     */
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (projection == null) return
+            StructuredLog.i(TAG, "Screen off; stopping projection")
+            // "system": Car setup then says the capture was ended by the screen locking.
+            nextStopReason = "system"
+            markIdle()
+            stopProjectionAndSelf()
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         SettingsStore.restore(this)
         createNotificationChannel()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ContextCompat.registerReceiver(
+                this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -229,6 +254,16 @@ class ProjectionService : Service() {
         MirrorOrientationController.onProjectionStarted(this)
 
         newProjection.registerCallback(object : MediaProjection.Callback() {
+            override fun onCapturedContentResize(width: Int, height: Int) {
+                if (projection !== newProjection) return
+                MirrorCoordinator.onCapturedContentResize(width, height)
+            }
+
+            override fun onCapturedContentVisibilityChanged(isVisible: Boolean) {
+                if (projection !== newProjection) return
+                MirrorCoordinator.onCapturedContentVisibilityChanged(isVisible)
+            }
+
             override fun onStop() {
                 if (projection !== newProjection) return
                 StructuredLog.i(TAG, "MediaProjection stopped by system/user")
@@ -358,6 +393,7 @@ class ProjectionService : Service() {
     }
 
     override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) unregisterReceiver(screenOff)
         releaseProjection()
         if (sessionState != SessionState.ERROR) markIdle()
         // The car keeps showing the last frame it was given, so a stopped mirror looks frozen until
