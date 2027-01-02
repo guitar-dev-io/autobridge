@@ -523,8 +523,6 @@ class NativeNavigationActivity : Activity() {
                 SearchMode.GOOGLE to getString(R.string.search_mode_google)
             ), config.searchMode) { chosen -> change { it.copy(searchMode = chosen) } },
             SettingsUi.captionRow(this, getString(R.string.search_mode_about), getString(caption)),
-            toggle(R.string.search_google_list, R.string.search_google_list_warning, config.googleList) { it.copy(googleList = !it.googleList) }
-                .takeIf { config.searchMode == SearchMode.HYBRID },
             opens(Page.SEARCH, R.string.route_search_options_caption, R.drawable.ic_browser_search)
                 .takeIf { searchOptions(config).isNotEmpty() }
         )
@@ -534,6 +532,8 @@ class NativeNavigationActivity : Activity() {
         toggle(R.string.route_suggest, R.string.route_suggest_caption, config.suggest) { it.copy(suggest = !it.suggest) }
             // With Google chosen nothing typed is sent anywhere until the search is asked for.
             .takeIf { config.searchMode != SearchMode.GOOGLE },
+            toggle(R.string.search_google_list, R.string.search_google_list_warning, config.googleList) { it.copy(googleList = !it.googleList) }
+                .takeIf { config.searchMode == SearchMode.HYBRID },
         SettingsUi.captionRow(this, getString(R.string.search_names), getString(when {
             OfflineNames.preparing.value -> R.string.search_names_preparing
             OfflineNames.ready -> R.string.search_names_ready

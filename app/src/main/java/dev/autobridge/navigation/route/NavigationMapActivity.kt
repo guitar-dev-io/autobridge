@@ -536,7 +536,9 @@ class NavigationMapActivity : Activity() {
         if (driverRight != RouteSettings.current().driverRight) return build(routeMap)
         val active = state.phase == SessionPhase.ACTIVE || state.phase == SessionPhase.ARRIVED
         val idle = state.phase == SessionPhase.IDLE
-        searchRow.visibility = if (idle && searchOpen) View.VISIBLE else View.GONE
+        searchRow.visibility = if (idle) View.VISIBLE else View.GONE
+        // Only the box folds away; the gear beside it stays.
+        searchBar.visibility = if (searchOpen) View.VISIBLE else View.INVISIBLE
         if (!idle) typing = false
         // Nothing typed yet: a kind of place is the quicker way to start.
         val start = if (typing) search.text.isBlank() else picked == null && results == null && !searching

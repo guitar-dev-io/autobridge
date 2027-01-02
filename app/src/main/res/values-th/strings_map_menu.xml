@@ -6,7 +6,7 @@
     <string name="route_provider_caption">เลือกแอปที่ใช้นำทาง</string>
     <string name="route_offline_caption">ดาวน์โหลดพื้นที่ไว้ใช้ตอนไม่มีเน็ต</string>
     <string name="route_search_options">ตัวเลือกการค้นหา</string>
-    <string name="route_search_options_caption">คำแนะนำขณะพิมพ์ ค้นหาไม่ใช้เน็ต Google</string>
+    <string name="route_search_options_caption">คำแนะนำขณะพิมพ์ · ค้นหาไม่ใช้เน็ต · Google</string>
     <string name="route_vehicle_group">เส้นทางและพาหนะ</string>
     <string name="route_vehicle_group_caption">พาหนะ เลี่ยงค่าผ่านทาง คำนวณใหม่ จำกัดความเร็ว</string>
     <string name="route_voice_group_caption">เปิดปิดเสียง ภาษา ความดัง</string>

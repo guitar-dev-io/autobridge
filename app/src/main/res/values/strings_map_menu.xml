@@ -6,7 +6,7 @@
     <string name="route_provider_caption">The app that guides your trips</string>
     <string name="route_offline_caption">Download areas to use without internet</string>
     <string name="route_search_options">Search options</string>
-    <string name="route_search_options_caption">Suggestions, offline search, Google</string>
+    <string name="route_search_options_caption">Suggestions · offline search · Google</string>
     <string name="route_vehicle_group">Route and vehicle</string>
     <string name="route_vehicle_group_caption">Vehicle, tolls, rerouting, speed limits</string>
     <string name="route_voice_group_caption">On or off, language, volume</string>
