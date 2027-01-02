@@ -161,6 +161,7 @@ class SelfDrawnMirrorEngine(
             generation += 1
             output = OutputTarget(surface, width, height, dpi, generation)
             renderScheduled = false
+            runCatching { captureDisplay?.surface = imageReader?.surface }
         }
         val margin = dpToPx(CARD_MARGIN_DP, dpi).roundToInt()
         DisplayTransform.setCardMargin(Insets(left = margin, top = margin, right = margin, bottom = margin))
@@ -176,11 +177,51 @@ class SelfDrawnMirrorEngine(
                 if (current != null && (surface == null || current.surface === surface)) {
                     generation += 1
                     output = null
+                    // No output, so nothing to copy the screen for.
+                    runCatching { captureDisplay?.surface = null }
                 }
             }
         }
         DisplayTransform.setCardMargin(Insets.ZERO)
         MirrorDiagnostics.record("self_drawn_surface_detached")
+    }
+
+    /**
+     * Resizes the existing capture display and its reader to the captured content. Runs on the
+     * render thread, so no frame of the old reader is being copied while that reader closes.
+     */
+    fun resizeSource(width: Int, height: Int) {
+        synchronized(stateLock) { renderHandler }?.post { resizeSourceOnRenderThread(width, height) }
+    }
+
+    private fun resizeSourceOnRenderThread(width: Int, height: Int) {
+        var oldReader: ImageReader? = null
+        var oldImage: Image? = null
+        synchronized(stateLock) {
+            val display = captureDisplay ?: return
+            val capture = captureThread ?: return
+            if (!running || (width == sourceWidth && height == sourceHeight)) return
+            val reader = runCatching {
+                ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, MAX_IMAGES)
+            }.getOrElse { error ->
+                Log.e(TAG, "Could not resize ImageReader to ${width}x$height", error)
+                return
+            }
+            reader.setOnImageAvailableListener(::onImageAvailable, Handler(capture.looper))
+            runCatching {
+                display.resize(width, height, sourceDpi)
+                display.surface = if (output != null) reader.surface else null
+            }.onFailure { Log.w(TAG, "Capture display resize failed", it) }
+            oldReader = imageReader
+            oldImage = pendingImage
+            imageReader = reader
+            pendingImage = null
+            sourceWidth = width
+            sourceHeight = height
+        }
+        runCatching { oldImage?.close() }
+        runCatching { oldReader?.close() }
+        MirrorDiagnostics.record("self_drawn_capture_resized")
     }
 
     fun stopBlocking() {

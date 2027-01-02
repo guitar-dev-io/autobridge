@@ -219,6 +219,26 @@ object MirrorCoordinator {
         true
     }
 
+    /**
+     * The shared app or screen changed size (Android 14+): single-app split screen or picture in
+     * picture, or a turned phone. AUTO_MIRROR's display stays the car's size, because the car
+     * Surface cannot change and the system fits the content into it. SELF_DRAWN owns its capture
+     * buffer, so that follows the content and carries no empty bars.
+     */
+    fun onCapturedContentResize(width: Int, height: Int) = runLocked {
+        if (projection == null || width <= 0 || height <= 0) return@runLocked
+        StructuredLog.i(TAG, "Captured content ${width}x$height")
+        MirrorDiagnostics.record("captured_content_resized")
+        selfDrawnEngine?.resizeSource(width, height)
+    }
+
+    /** Android sends no frames for hidden content, so the car keeps the last one until it returns. */
+    fun onCapturedContentVisibilityChanged(isVisible: Boolean) = runLocked {
+        if (projection == null) return@runLocked
+        StructuredLog.i(TAG, "Captured content visible=$isVisible")
+        MirrorDiagnostics.record(if (isVisible) "captured_content_visible" else "captured_content_hidden")
+    }
+
     fun attachCarSurface(surface: Surface, width: Int, height: Int, dpi: Int): Boolean = runLockedResult {
         val oldSurface = carSurface
         if (oldSurface == null || oldSurface !== surface) {
@@ -358,8 +378,9 @@ object MirrorCoordinator {
 
     private fun detachOutputLocked(surface: Surface?) {
         if (isSelfDrawnLocked()) {
+            // The capture display is kept: Android 14 allows one per consent, so a released one
+            // could not be made again when the car surface returns.
             selfDrawnEngine?.detachSurfaceBlocking(surface)
-            selfDrawnEngine?.stopBlocking()
         } else {
             runCatching { virtualDisplay?.surface = null }
             opaqueRelay?.detach()

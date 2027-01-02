@@ -7,8 +7,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -16,6 +18,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import dev.autobridge.R
 import dev.autobridge.display.PerformanceMode
@@ -82,8 +85,19 @@ class LiveMapService : Service() {
         }
     }
 
+    // Before Android 15 QPR1 the lock screen does not end a projection by itself.
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            StructuredLog.i(TAG, "screen off; stopping the capture")
+            stopSelf()
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        ContextCompat.registerReceiver(
+            this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         scope.launch { LiveMapSession.status.collect { guard?.onContentChanged() } }
     }
 
@@ -132,6 +146,7 @@ class LiveMapService : Service() {
     }
 
     override fun onDestroy() {
+        unregisterReceiver(screenOff)
         scope.cancel()
         guard?.stop()
         guard = null
