@@ -105,6 +105,8 @@ object PhoneHomeLayout {
         MIRROR(0xFF7CE1CB.toInt(), 0xFF0D7563.toInt()),
         MY_CAR(0xFF86E3AF.toInt(), 0xFF1E7A45.toInt()),
         DISPLAYS(0xFF9DC3F7.toInt(), 0xFF2F62A8.toInt()),
+        MAP(0xFF8FD3FF.toInt(), 0xFF10699A.toInt()),
+        GAUGES(0xFFB9E986.toInt(), 0xFF4A7010.toInt()),
         MORE(0xFFD8E3F7.toInt(), 0xFF4A5566.toInt());
 
         fun hue(light: Boolean): Int = if (light) hueLight else hueDark
@@ -132,7 +134,7 @@ object PhoneHomeLayout {
 
     /** Dashboard's small icons: the places to play from, which the car's home shows large. */
     val dashboardQuickLaunch: List<Item> =
-        listOf(Item.STREAMING, Item.RADIO, Item.TV, Item.YOUTUBE, Item.MUSIC, Item.BROWSER, Item.MORE)
+        listOf(Item.STREAMING, Item.RADIO, Item.TV, Item.YOUTUBE, Item.MUSIC, Item.BROWSER, Item.MAP, Item.GAUGES, Item.MORE)
 
     /** How many of those stand in one row. */
     fun quickLaunchColumns(scale: Float): Int = if (isLargeText(scale)) 2 else 4

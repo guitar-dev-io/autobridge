@@ -31,6 +31,8 @@ internal enum class HomeMenuGlyph(@DrawableRes val iconRes: Int) {
     STREAMING(R.drawable.ic_tile_streaming),
     SPLIT(R.drawable.ic_browser_split),
     DESKTOP(R.drawable.ic_browser_desktop),
+    MAP(R.drawable.ic_menu_map),
+    GAUGES(R.drawable.ic_tile_gauge),
     FOLDERS(R.drawable.ic_tile_folder),
     FAVORITES(R.drawable.ic_tile_favorite),
     PLAYLISTS(R.drawable.ic_tile_playlist),
@@ -61,7 +63,8 @@ internal data class HomeMenuItem(
 
     companion object {
         /**
-         * The six destinations a home starts with ([HomeCards] is what the user made of them), in reading order (3 columns × 2 rows). Streaming leads: it is
+         * The six destinations More repeats under its home group (the home itself starts with
+         * [HomeCards.default], which has the map where the web browser is here). Streaming leads: it is
          * the card that starts Netflix and the other video services, which is what the app is for,
          * and TV and Radio follow it.
          */
@@ -87,6 +90,8 @@ internal data class HomeMenuItem(
                 HomeSection.YOUTUBE -> HomeMenuGlyph.YOUTUBE to HomeDashboardTheme.ACCENT_YOUTUBE
                 HomeSection.YOUTUBE_MUSIC -> HomeMenuGlyph.YOUTUBE_MUSIC to HomeDashboardTheme.ACCENT_YOUTUBE_MUSIC
                 HomeSection.STREAMING -> HomeMenuGlyph.STREAMING to HomeDashboardTheme.ACCENT_STREAMING
+                HomeSection.MAP -> HomeMenuGlyph.MAP to DesignTokens.Phone.ACCENT_WEB
+                HomeSection.GAUGES -> HomeMenuGlyph.GAUGES to DesignTokens.Phone.ACCENT_SYSTEM
                 HomeSection.FOLDERS -> HomeMenuGlyph.FOLDERS to DesignTokens.Phone.ACCENT_FILES
                 HomeSection.FAVORITES -> HomeMenuGlyph.FAVORITES to DesignTokens.Phone.ACCENT_FAVORITE
                 HomeSection.PLAYLISTS -> HomeMenuGlyph.PLAYLISTS to DesignTokens.Phone.ACCENT_FILES
@@ -100,12 +105,12 @@ internal data class HomeMenuItem(
             return HomeMenuItem(section, glyph, accent)
         }
 
-        /** The [cards] chosen for the home, then the cards the flavor adds; the Play build adds none. */
+        /** The [cards] chosen for the home, the gauges, then the cards the flavor adds; the Play build adds none. */
         fun forHome(
             extensions: List<CarExtensionEntry>,
             cards: List<HomeSection> = HomeCards.default
         ): List<HomeMenuItem> =
-            cards.map(::of) + extensions.mapNotNull { entry ->
+            (cards + HomeSection.GAUGES).map(::of) + extensions.mapNotNull { entry ->
                 entry.homeGlyph?.let { HomeMenuItem(null, it, entry.homeAccent, extension = entry) }
             }
     }

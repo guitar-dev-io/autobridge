@@ -96,7 +96,9 @@ internal object CarExtensions {
                 // A card tapped on the dashboard pane opens over Multi-app, which lets go of the car's
                 // surface first and picks its panes up again on the way back.
                 dev.autobridge.projection.panes.PaneSources.openSection = { section ->
-                    dev.autobridge.duoscreen.DuoScreenHost.controller(carContext).detach()
+                    if (CarHomeNavigator.leavesScreen(section)) {
+                        dev.autobridge.duoscreen.DuoScreenHost.controller(carContext).detach()
+                    }
                     CarHomeNavigator.open(carContext, screenManager, section) {
                         CarNavigation.open(screenManager, "CarSettingsScreen") { CarSettingsScreen(carContext) {} }
                     }

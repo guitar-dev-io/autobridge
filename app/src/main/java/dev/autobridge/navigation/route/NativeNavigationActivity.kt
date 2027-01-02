@@ -43,6 +43,11 @@ class NativeNavigationActivity : Activity() {
 
     companion object {
         fun intent(context: Context): Intent = Intent(context, NativeNavigationActivity::class.java)
+
+        /** The map with its search box; this page, which has the switches, while both are off. */
+        fun openMap(context: Context): Intent =
+            if (RouteSettings.current().let { it.mapEnabled || it.routingEnabled }) NavigationMapActivity.intent(context)
+            else intent(context)
         private const val REQUEST_LOCATION = 41
         private const val REQUEST_PICK = 42
         private const val REQUEST_GOOGLE = 43

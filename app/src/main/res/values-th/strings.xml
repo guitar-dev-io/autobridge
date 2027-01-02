@@ -1399,6 +1399,10 @@
     <string name="section_tv_caption">ช่องสดและวิดีโอตามสั่ง</string>
     <string name="section_radio">วิทยุ</string>
     <string name="section_radio_caption">สตรีมเสียง</string>
+    <string name="section_map">แผนที่</string>
+    <string name="section_map_caption">ค้นหาปลายทาง</string>
+    <string name="section_gauges">เกจวัด</string>
+    <string name="section_gauges_caption">ค่าจากรถแบบสด</string>
     <string name="section_web">เว็บเบราว์เซอร์</string>
     <string name="section_web_caption">ท่องเว็บแบบเต็มหน้า</string>
     <string name="section_youtube">YouTube</string>

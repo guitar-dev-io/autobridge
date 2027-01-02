@@ -51,4 +51,12 @@ class HomeCardsTest {
         assertFalse(HomeSection.REMOTE in HomeCards.choices)
         HomeCards.choices.forEach { assertEquals(it.name, it.iconRes, HomeMenuItem.of(it).glyph.iconRes) }
     }
+
+    @Test fun aChoiceSavedBeforeTheMapHasItWhereTheBrowserWas() {
+        assertEquals(default, HomeCards.decode(HomeCards.migrate("STREAMING,TV,RADIO,WEB,YOUTUBE,YOUTUBE_MUSIC")))
+        assertEquals(
+            listOf(HomeSection.MIRROR, HomeSection.MAP),
+            HomeCards.decode(HomeCards.migrate("MIRROR,WEB")).take(2)
+        )
+    }
 }

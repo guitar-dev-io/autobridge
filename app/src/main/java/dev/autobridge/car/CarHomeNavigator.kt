@@ -1,7 +1,9 @@
 package dev.autobridge.car
 
 import androidx.car.app.CarContext
+import androidx.car.app.CarToast
 import androidx.car.app.ScreenManager
+import dev.autobridge.R
 import dev.autobridge.library.HomeSection
 
 /**
@@ -9,6 +11,13 @@ import dev.autobridge.library.HomeSection
  * list, so a section behaves the same whichever entry point the driver used.
  */
 internal object CarHomeNavigator {
+    /**
+     * False when [open] would only say why not. A caller that lets go of the car's surface before
+     * opening keeps it then, or it would be left blank.
+     */
+    fun leavesScreen(section: HomeSection): Boolean = section != HomeSection.MAP ||
+        dev.autobridge.navigation.route.RouteSettings.current().let { it.mapEnabled || it.routingEnabled }
+
     fun open(
         carContext: CarContext,
         screenManager: ScreenManager,
@@ -47,6 +56,15 @@ internal object CarHomeNavigator {
                 }
                 CarNavigation.open(screenManager, "CarBrowserScreen") { CarBrowserScreen(carContext) }
             }
+            // The map carries its own destination search. Off until switched on on the phone.
+            HomeSection.MAP ->
+                if (leavesScreen(section)) {
+                    CarNavigation.open(screenManager, "CarMapScreen") { CarMapScreen(carContext) }
+                } else {
+                    CarToast.makeText(carContext, carContext.getString(R.string.route_off_toast), CarToast.LENGTH_LONG).show()
+                }
+            HomeSection.GAUGES ->
+                CarNavigation.open(screenManager, "CarGaugesScreen") { CarGaugesScreen(carContext) }
             HomeSection.FOLDERS ->
                 screenManager.push(CarLibraryScreen(carContext, CarLibraryScreen.Mode.FOLDERS))
             HomeSection.PLAYLISTS ->
