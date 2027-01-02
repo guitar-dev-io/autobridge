@@ -787,7 +787,7 @@ class CarHomeDashboardScreen(
         HomeRegion.QUICK_ACCESS -> menuItems.getOrNull(hit.index)?.let { item ->
             {
                 val section = item.section
-                releaseSurface()
+                if (section == null || CarHomeNavigator.leavesScreen(section)) releaseSurface()
                 if (section != null) {
                     focusedSection = section
                     CarHomeNavigator.open(carContext, screenManager, section, ::requestSafety)
@@ -1128,7 +1128,7 @@ class CarHomeDashboardScreen(
     // --- Host-drawn grid, kept for hosts below Car API 5 and for any later page ---
 
     /**
-     * The grid's running order: the six chosen home cards, then what a driver reaches for next.
+     * The grid's running order: the six chosen home cards and the gauges, then what a driver reaches for next.
      *
      * Page one deliberately matches the surface-drawn cards, so a host that falls back to the grid
      * shows the same home. After that [HomeSection]'s own order put Mirror and Quick Launch (APPS)
@@ -1137,7 +1137,7 @@ class CarHomeDashboardScreen(
      * too and where the current order is right.
      */
     private fun gridOrder(): List<HomeSection> {
-        val lead = (HomeCards.read(carContext) + listOf(HomeSection.MIRROR, HomeSection.APPS)).distinct()
+        val lead = (HomeCards.read(carContext) + listOf(HomeSection.GAUGES, HomeSection.MIRROR, HomeSection.APPS)).distinct()
         return lead + HomeSection.carSections.filterNot { it in lead }
     }
 
@@ -1208,6 +1208,8 @@ class CarHomeDashboardScreen(
             HomeSection.YOUTUBE -> DashboardArtwork.Kind.YOUTUBE
             HomeSection.YOUTUBE_MUSIC -> DashboardArtwork.Kind.YOUTUBE_MUSIC
             HomeSection.STREAMING -> DashboardArtwork.Kind.STREAMING
+            HomeSection.MAP -> DashboardArtwork.Kind.MAP
+            HomeSection.GAUGES -> DashboardArtwork.Kind.GAUGES
             HomeSection.FOLDERS -> DashboardArtwork.Kind.FOLDERS
             HomeSection.FAVORITES -> DashboardArtwork.Kind.FAVORITES
             HomeSection.PLAYLISTS -> DashboardArtwork.Kind.PLAYLISTS

@@ -25,7 +25,8 @@ internal object DashboardArtwork {
         YOUTUBE_MUSIC(R.drawable.ic_tile_youtube_music), STREAMING(R.drawable.ic_tile_streaming),
         FOLDERS(R.drawable.ic_tile_folder), FAVORITES(R.drawable.ic_tile_favorite),
         PLAYLISTS(R.drawable.ic_tile_playlist), GALLERY(R.drawable.ic_tile_gallery),
-        SETTINGS(R.drawable.ic_tile_settings), WEATHER(R.drawable.ic_tile_weather)
+        SETTINGS(R.drawable.ic_tile_settings), WEATHER(R.drawable.ic_tile_weather),
+        MAP(R.drawable.ic_menu_map), GAUGES(R.drawable.ic_tile_gauge)
     }
 
     private val icons = mutableMapOf<Pair<Kind, Boolean>, CarIcon>()
@@ -54,9 +55,9 @@ internal object DashboardArtwork {
             Kind.QUICK_LAUNCH -> DesignTokens.DashboardArt.GREEN
             Kind.TV, Kind.YOUTUBE_MUSIC, Kind.STREAMING -> DesignTokens.DashboardArt.VIDEO
             Kind.RADIO -> DesignTokens.DashboardArt.RADIO
-            Kind.FOLDERS, Kind.PLAYLISTS -> DesignTokens.DashboardArt.GREEN
+            Kind.FOLDERS, Kind.PLAYLISTS, Kind.GAUGES -> DesignTokens.DashboardArt.GREEN
             Kind.FAVORITES -> DesignTokens.DashboardArt.FAVORITES
-            Kind.GALLERY -> DesignTokens.DashboardArt.TEAL
+            Kind.GALLERY, Kind.MAP -> DesignTokens.DashboardArt.TEAL
             Kind.RECENT, Kind.MORE, Kind.YOUTUBE, Kind.SETTINGS -> DesignTokens.DashboardArt.NEUTRAL
             Kind.WEATHER -> DesignTokens.DashboardArt.WEATHER
         }

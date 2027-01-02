@@ -1420,6 +1420,10 @@
     <string name="section_tv_caption">Live channels &amp; VOD</string>
     <string name="section_radio">Radio</string>
     <string name="section_radio_caption">Audio streams</string>
+    <string name="section_map">Map</string>
+    <string name="section_map_caption">Search for a destination</string>
+    <string name="section_gauges">Gauges</string>
+    <string name="section_gauges_caption">Live readings from the car</string>
     <string name="section_web">Web browser</string>
     <string name="section_web_caption">Full page browsing</string>
     <string name="section_youtube">YouTube</string>

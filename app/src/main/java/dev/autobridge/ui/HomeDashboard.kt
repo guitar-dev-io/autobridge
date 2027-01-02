@@ -106,6 +106,10 @@ fun HomeDashboard(
     onBridgeDuo: (() -> Unit)?,
     /** The Streaming card: opens the Streaming page. */
     onStreaming: () -> Unit = {},
+    /** The Map tile: the map with destination search. */
+    onOpenMap: () -> Unit = {},
+    /** The Gauges tile: the live gauges. */
+    onOpenGauges: () -> Unit = {},
     /** Dashboard's row for the mirror and the phone's screen. */
     onDisplaySettings: () -> Unit = {},
     /** Dashboard's row that connects the ADB helper; null in a build without it. */
@@ -126,7 +130,7 @@ fun HomeDashboard(
     val lastResult = rememberLastCommandResult()
     var lastSubmittedText by remember { mutableStateOf("") }
     val recents = PhoneHomeLayout.recentSends(history)
-    val entries = homeEntries(tiles, resumeRadio, rememberMyCarLine(), onOpenConnection, onMirror, onBridgeDuo, onStreaming)
+    val entries = homeEntries(tiles, resumeRadio, rememberMyCarLine(), onOpenConnection, onMirror, onBridgeDuo, onStreaming, onOpenMap, onOpenGauges)
     val displays = onBridgeDuo != null
     val layout = look.spec.homeLayout
 
@@ -262,7 +266,9 @@ private fun homeEntries(
     onOpenConnection: () -> Unit,
     onMirror: () -> Unit,
     onBridgeDuo: (() -> Unit)?,
-    onStreaming: () -> Unit
+    onStreaming: () -> Unit,
+    onOpenMap: () -> Unit,
+    onOpenGauges: () -> Unit
 ): Map<PhoneHomeLayout.Item, HomeEntry> {
     val captions = mapOf(
         PhoneHomeLayout.Item.STREAMING to stringResource(R.string.home_v2_caption_streaming),
@@ -274,6 +280,8 @@ private fun homeEntries(
         PhoneHomeLayout.Item.MIRROR to stringResource(R.string.home_v2_caption_mirror),
         PhoneHomeLayout.Item.MY_CAR to (myCar?.text ?: stringResource(R.string.home_v2_caption_my_car)),
         PhoneHomeLayout.Item.DISPLAYS to stringResource(R.string.home_v2_caption_displays),
+        PhoneHomeLayout.Item.MAP to stringResource(R.string.section_map_caption),
+        PhoneHomeLayout.Item.GAUGES to stringResource(R.string.section_gauges_caption),
         PhoneHomeLayout.Item.MORE to stringResource(R.string.home_v2_caption_more)
     )
     val map = LinkedHashMap<PhoneHomeLayout.Item, HomeEntry>()
@@ -288,6 +296,8 @@ private fun homeEntries(
     extra(PhoneHomeLayout.Item.MIRROR, stringResource(R.string.home_mirror_action), R.drawable.ic_tile_mirror, onMirror)
     extra(PhoneHomeLayout.Item.MY_CAR, stringResource(R.string.settings_car_connection), R.drawable.ic_tile_car, onOpenConnection)
     extra(PhoneHomeLayout.Item.DISPLAYS, stringResource(R.string.home_bridge_duo_action), R.drawable.ic_browser_split, onBridgeDuo ?: onMirror)
+    extra(PhoneHomeLayout.Item.MAP, stringResource(R.string.section_map), R.drawable.ic_menu_map, onOpenMap)
+    extra(PhoneHomeLayout.Item.GAUGES, stringResource(R.string.section_gauges), R.drawable.ic_tile_gauge, onOpenGauges)
     return map
 }
 

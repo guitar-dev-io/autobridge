@@ -15,19 +15,31 @@ import kotlinx.coroutines.flow.StateFlow
  * is still in the car's More list, which does not depend on this choice.
  */
 internal object HomeCards {
-    val default: List<HomeSection> = HomeMenuItem.primary.mapNotNull { it.section }
+    val default: List<HomeSection> = listOf(
+        HomeSection.STREAMING, HomeSection.TV, HomeSection.RADIO,
+        HomeSection.MAP, HomeSection.YOUTUBE, HomeSection.YOUTUBE_MUSIC
+    )
 
-    /** What a card can be: everything the car home can open. */
-    val choices: List<HomeSection> = default + HomeSection.carSections.filterNot { it in default }
+    /** What a card can be: everything the car home can open, but for the gauges, which it always shows. */
+    val choices: List<HomeSection> =
+        default + HomeSection.carSections.filterNot { it in default || it == HomeSection.GAUGES }
 
     private const val PREFS = "car_home_cards"
-    private const val KEY = "cards"
+    private const val KEY = "cards_v2"
+    /** Cards saved before the map had one; read through [migrate] until the choice is saved again. */
+    private const val OLD_KEY = "cards"
 
     private val _changes = MutableStateFlow(0)
     /** A new value each time the choice is saved, so a home on screen follows the phone at once. */
     val changes: StateFlow<Int> = _changes
 
-    fun read(context: Context): List<HomeSection> = decode(prefs(context).getString(KEY, null))
+    fun read(context: Context): List<HomeSection> = prefs(context).let {
+        decode(it.getString(KEY, null) ?: it.getString(OLD_KEY, null)?.let(::migrate))
+    }
+
+    /** An earlier choice, with the map in the web browser's place. Everything else stays where it was. */
+    fun migrate(stored: String): String =
+        stored.split(',').joinToString(",") { if (it == HomeSection.WEB.name) HomeSection.MAP.name else it }
 
     /** Puts [section] in place [slot]. */
     fun place(context: Context, slot: Int, section: HomeSection) =
@@ -78,7 +90,10 @@ internal object HomeCards {
     }
 
     private fun save(context: Context, value: String?) {
-        prefs(context).edit { if (value == null) remove(KEY) else putString(KEY, value) }
+        prefs(context).edit {
+            remove(OLD_KEY)
+            if (value == null) remove(KEY) else putString(KEY, value)
+        }
         _changes.value++
     }
 
