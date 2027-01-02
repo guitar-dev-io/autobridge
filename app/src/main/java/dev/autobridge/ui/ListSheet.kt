@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
+import android.text.InputType
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
@@ -36,6 +37,8 @@ import dev.autobridge.ui.AutoBridgeDesign.dp
  */
 class BottomSheet(private val context: Context, private val title: CharSequence, private val caption: CharSequence = "") {
     private val dialog = Dialog(context)
+    /** Set for a sheet with a text field, which has to stay above the keyboard. */
+    var resizesForKeyboard = false
     private val buttons = ArrayList<View>()
 
     val isShowing: Boolean get() = dialog.isShowing
@@ -98,6 +101,10 @@ class BottomSheet(private val context: Context, private val title: CharSequence,
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setDimAmount(0.55f)
             setWindowAnimations(android.R.style.Animation_InputMethod)
+            // Hidden until the field is tapped: most picks are made without typing.
+            if (resizesForKeyboard) setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+            )
         }
         CarMenuList.dragToClose(header, panel) { dialog.dismiss() }
         dialog.show()
@@ -203,6 +210,9 @@ class ListSheet(private val context: Context, title: CharSequence, caption: Char
     private val sheet = BottomSheet(context, title, caption)
     private var items: List<Item> = emptyList()
     private val adapter = Rows()
+    private var searchHint: CharSequence? = null
+    private var searchInput = InputType.TYPE_CLASS_TEXT
+    private var searchRows: (String) -> List<Item> = { emptyList() }
 
     val isShowing: Boolean get() = sheet.isShowing
 
@@ -214,6 +224,14 @@ class ListSheet(private val context: Context, title: CharSequence, caption: Char
     fun items(rows: List<Item>) = apply {
         items = rows
         adapter.notifyDataSetChanged()
+    }
+
+    /** Puts a search box over the list; [rows] gives the rows for what is typed in it. */
+    fun search(hint: CharSequence, inputType: Int = InputType.TYPE_CLASS_TEXT, rows: (String) -> List<Item>) = apply {
+        searchHint = hint
+        searchInput = inputType
+        searchRows = rows
+        sheet.resizesForKeyboard = true
     }
 
     fun show() = apply {
@@ -243,7 +261,22 @@ class ListSheet(private val context: Context, title: CharSequence, caption: Char
             val current = items.indexOfFirst { it.mark == Mark.ONE && it.selected }
             if (current > 2) setSelection(current - 2)
         }
-        sheet.show(list)
+        val hint = searchHint
+        if (hint == null) {
+            sheet.show(list)
+            return@apply
+        }
+        val field = AutoBridgeDesign.searchField(context, hint.toString(), "") { query ->
+            items(searchRows(query))
+            list.setSelection(0)
+        }.apply { inputType = searchInput }
+        sheet.show(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(field, LinearLayout.LayoutParams(-1, -2).apply {
+                setMargins(context.dp(16), 0, context.dp(16), context.dp(8))
+            })
+            addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+        })
     }
 
     /** The rounded shape of a pressed or current row: clear of the sheet's edges and its neighbours. */

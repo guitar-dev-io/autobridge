@@ -53,6 +53,54 @@ class VehicleTest {
         }
     }
 
+    @Test fun aGaugeSetPickedByHandStaysUntilTheSuitableSetChanges() {
+        val ranger = Vehicle("Ford", 2015, "Ranger")
+        val nextGen = "ford_ranger_next_gen"
+        val generic = BuiltInProfiles.GENERIC_ID
+        assertEquals("another engine", nextGen, GaugeCar.profileAfter(ranger, ranger.copy(engine = "3.2 diesel"), nextGen))
+        assertEquals("another year of the same set", nextGen, GaugeCar.profileAfter(ranger, ranger.copy(year = 2018), nextGen))
+        assertEquals("ford_ranger_pjpk", GaugeCar.profileAfter(ranger, ranger.copy(year = 2010), nextGen))
+        assertEquals(generic, GaugeCar.profileAfter(ranger, null, nextGen))
+        assertEquals("ford_ranger_px", GaugeCar.profileAfter(null, ranger, generic))
+        assertEquals("both cars take the generic set", nextGen, GaugeCar.profileAfter(null, Vehicle("Toyota", 2020, "Hilux"), nextGen))
+    }
+
+    @Test fun theYearsInARangerSetsNameAreTheYearsItIsUsedFor() {
+        for (profile in BuiltInProfiles.all.filter { it.make == "Ford" }) {
+            val from = profile.years.substringBefore('-').toInt()
+            val to = profile.years.substringAfter('-').toIntOrNull()
+            assertTrue(profile.name, profile.name.contains(if (to == null) "($from+)" else "($from-$to)"))
+            for (year in from..(to ?: (from + 5))) {
+                assertEquals("$year", profile.id, BuiltInProfiles.idFor(Vehicle("Ford", year, "Ranger")))
+            }
+        }
+    }
+
+    @Test fun anAnswerKeepsTheLaterStepsOnlyWhenItIsTheSame() {
+        val car = Vehicle("Ford", 2015, "Ranger", "3.2 diesel")
+        assertEquals(car, VehiclePicker.withMake(car, "Ford"))
+        assertEquals(Vehicle("Toyota"), VehiclePicker.withMake(car, "Toyota"))
+        assertEquals(car, VehiclePicker.withYear(car, 2015))
+        assertEquals(Vehicle("Ford", 2016), VehiclePicker.withYear(car, 2016))
+        assertEquals(car, VehiclePicker.withModel(car, "Ranger"))
+        assertEquals(Vehicle("Ford", 2015, "Everest"), VehiclePicker.withModel(car, "Everest"))
+        assertNull(VehiclePicker.leftOpen(car, VehiclePicker.Step.MAKE))
+        assertEquals(Vehicle("Ford"), VehiclePicker.leftOpen(car, VehiclePicker.Step.YEAR))
+        assertEquals(Vehicle("Ford", 2015), VehiclePicker.leftOpen(car, VehiclePicker.Step.MODEL))
+        assertEquals(Vehicle("Ford", 2015, "Ranger"), VehiclePicker.leftOpen(car, VehiclePicker.Step.ENGINE))
+    }
+
+    @Test fun searchIgnoresCaseAccentsAndPunctuation() {
+        val options = listOf("Citroën", "D-Max", "Ford", "GWM / Great Wall", "Ranger", "Ranger Raptor")
+        assertEquals(listOf("Citroën"), VehiclePicker.search(options, "citroen"))
+        assertEquals(listOf("D-Max"), VehiclePicker.search(options, " dmax "))
+        assertEquals(listOf("GWM / Great Wall"), VehiclePicker.search(options, "wall great"))
+        assertEquals(listOf("Ranger", "Ranger Raptor"), VehiclePicker.search(options, "RANG"))
+        assertEquals(options, VehiclePicker.search(options, "  "))
+        assertTrue(VehiclePicker.search(options, "zzz").isEmpty())
+        assertEquals(listOf("2022", "2021"), VehiclePicker.search(listOf("2022", "2021", "2012"), "202"))
+    }
+
     @Test fun theChosenEngineSetsTheRevDialOnTheGenericProfileOnly() {
         assertEquals(5500f, GaugeSpec.of(Gauge.RPM).zones!!.cautionMax, 0f)
         GaugeCatalog.redline = catalog.redline(Vehicle("Honda", 2003, "Civic", "2.0 Type R"))

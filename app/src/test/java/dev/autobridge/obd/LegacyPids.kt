@@ -16,7 +16,7 @@ class Pid(
 
 /**
  * Which Ranger this is. It decides the automatic-transmission temperature PID and the normal
- * ranges ([GaugeSpec]): [T5] is the PJ/PK (2009-2011), [T6] the PX (2011-2018), and [NEXT_GEN] the
+ * ranges ([GaugeSpec]): [T5] is the PJ/PK (2009-2011), [T6] the PX (2012-2021), and [NEXT_GEN] the
  * 2022 and later Ranger, which reads gearbox oil like the T6 but runs hotter and boosts harder.
  */
 enum class Transmission(val badge: String) {

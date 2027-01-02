@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -21,6 +22,7 @@ import android.widget.TextView
 import android.widget.Toast
 import dev.autobridge.R
 import dev.autobridge.i18n.AppLocale
+import dev.autobridge.obd.VehiclePicker.Step
 import dev.autobridge.profile.ActiveCarProfile
 import dev.autobridge.ui.AutoBridgeDesign
 import dev.autobridge.ui.AutoBridgeDesign.dp
@@ -189,9 +191,15 @@ class ObdGaugesActivity : Activity() {
         ) { startActivity(Intent(this@ObdGaugesActivity, dev.autobridge.profile.CarProfilesActivity::class.java)) })
         val car = ObdSettings.vehicle(this@ObdGaugesActivity)
         val caption = car?.let { listOfNotNull(it.label, it.engine).joinToString(" · ") } ?: getString(R.string.obd_car_not_chosen)
-        add(settingsRow(R.string.obd_car, caption, R.drawable.ic_tile_car) { if (car == null) chooseMake() else editCar(car) })
+        add(settingsRow(R.string.obd_car, caption, R.drawable.ic_tile_car) { if (car == null) pickStep(Step.MAKE, null) else editCar(car) })
         val gaugeSet = ObdSettings.profile(this@ObdGaugesActivity)
-        add(settingsRow(R.string.obd_transmission, profileName(gaugeSet), R.drawable.ic_tile_gauge) { chooseProfile(gaugeSet) })
+        val how = when {
+            gaugeSet.id != GaugeCar.suggested(car) -> R.string.obd_profile_by_hand
+            car == null -> R.string.obd_profile_auto_later
+            else -> R.string.obd_profile_auto
+        }
+        val setCaption = profileName(gaugeSet) + "\n" + getString(how)
+        add(settingsRow(R.string.obd_transmission, setCaption, R.drawable.ic_tile_gauge) { chooseProfile(gaugeSet) })
     }
 
     private fun checkRows(): List<View> = listOf(
@@ -428,15 +436,19 @@ class ObdGaugesActivity : Activity() {
 
     private fun chooseProfile(current: dev.autobridge.obd.profile.VehicleProfile) {
         val options = dev.autobridge.obd.profile.BuiltInProfiles.all
-        ListSheet.choose(
-            this, getString(R.string.obd_transmission), options, options.firstOrNull { it.id == current.id },
-            label = { it.name },
-            caption = { if (it.verified) "" else getString(R.string.obd_profile_unverified) }
-        ) {
-            ObdSettings.setProfileId(this, it.id)
-            restartConnection()
-            render()
+        val rows = options.map { option ->
+            ListSheet.Item(
+                option.name,
+                if (option.verified) "" else getString(R.string.obd_profile_unverified),
+                ListSheet.Mark.ONE,
+                selected = option.id == current.id
+            ) {
+                ObdSettings.setProfileId(this, option.id)
+                restartConnection()
+                render()
+            }
         }
+        ListSheet(this, getString(R.string.obd_transmission), getString(R.string.obd_profile_hint)).items(rows).show()
     }
 
     /** The running connection chose what to ask the car at start; restart it to apply a new profile. */
@@ -449,75 +461,110 @@ class ObdGaugesActivity : Activity() {
 
     // ---- The car: make, then year, model and engine ---------------------------------------------
 
-    /** The chosen car's parts, so one of them can be changed without going through the others. */
+    /** The chosen car's parts, so one of them can be changed without going through the ones before. */
     private fun editCar(car: Vehicle) {
-        val year = car.year
-        val model = car.model
         val open = getString(R.string.obd_car_not_chosen)
-        val parts = buildList {
-            add(ListSheet.Item(getString(R.string.obd_car_make), car.make) { chooseMake() })
-            add(ListSheet.Item(getString(R.string.obd_car_year), year?.toString() ?: open) { chooseYear(car) })
-            if (year != null) add(ListSheet.Item(getString(R.string.obd_car_model), model ?: open) { chooseModel(car, year) })
-            if (year != null && model != null) {
-                add(ListSheet.Item(getString(R.string.obd_car_engine), car.engine ?: open) { chooseEngine(car, year, model) })
-            }
+        fun part(step: Step, value: String?) = ListSheet.Item(stepName(step), value ?: open) {
+            // A model needs a year and an engine needs a model: ask for the missing one first.
+            pickStep(
+                when {
+                    step > Step.YEAR && car.year == null -> Step.YEAR
+                    step > Step.MODEL && car.model == null -> Step.MODEL
+                    else -> step
+                },
+                car
+            )
         }
-        ListSheet(this, getString(R.string.obd_car)).items(parts).show()
+        ListSheet(this, getString(R.string.obd_car), getString(R.string.obd_car_used_for)).items(
+            listOf(
+                part(Step.MAKE, car.make),
+                part(Step.YEAR, car.year?.toString()),
+                part(Step.MODEL, car.model),
+                part(Step.ENGINE, car.engine)
+            )
+        ).show()
     }
 
+    private fun stepName(step: Step): String = getString(
+        when (step) {
+            Step.MAKE -> R.string.obd_car_make
+            Step.YEAR -> R.string.obd_car_year
+            Step.MODEL -> R.string.obd_car_model
+            Step.ENGINE -> R.string.obd_car_engine
+        }
+    )
+
     private fun saveCar(car: Vehicle?) {
-        val before = ObdSettings.profileId(this)
+        val before = ObdSettings.profile(this)
         ObdSettings.setVehicle(this, car)
-        if (ObdSettings.profileId(this) != before) restartConnection()
+        val after = ObdSettings.profile(this)
+        if (after.id != before.id) {
+            Toast.makeText(this, getString(R.string.obd_profile_changed, after.name), Toast.LENGTH_LONG).show()
+            restartConnection()
+        }
         render()
     }
 
-    private fun chooseMake() {
-        val current = ObdSettings.vehicle(this)
-        pick(R.string.obd_car_make, VehicleCatalog.get(this).makes, current?.make, typed = true, clear = { saveCar(null) }) { make ->
-            if (make == current?.make) return@pick chooseYear(current)
-            Vehicle(make).let { saveCar(it); chooseYear(it) }
+    /**
+     * One step of the choice, on [draft], the car as answered so far. An answer leads to the next
+     * step; the car is saved after the last one, or when a step is left open. Closing saves nothing.
+     */
+    private fun pickStep(step: Step, draft: Vehicle?) {
+        val catalog = VehicleCatalog.get(this)
+        val year = draft?.year
+        val model = draft?.model
+        val options: List<String>
+        val current: String?
+        when (step) {
+            Step.MAKE -> { options = catalog.makes; current = draft?.make }
+            Step.YEAR -> { options = catalog.years(draft!!.make).map { it.toString() }; current = year?.toString() }
+            Step.MODEL -> { options = catalog.models(draft!!.make, year!!); current = model }
+            Step.ENGINE -> { options = catalog.engines(draft!!.make, year!!, model!!); current = draft.engine }
         }
-    }
-
-    private fun chooseYear(car: Vehicle) {
-        val years = VehicleCatalog.get(this).years(car.make).map { it.toString() }
-        pick(R.string.obd_car_year, years, car.year?.toString(), typed = false, clear = null) { text ->
-            val year = text.toInt()
-            // Another year may be another generation, so the model and engine are asked again.
-            val next = if (year == car.year) car else car.copy(year = year, model = null, engine = null)
-            saveCar(next)
-            chooseModel(next, year)
+        fun answer(text: String) {
+            when (step) {
+                Step.MAKE -> pickStep(Step.YEAR, VehiclePicker.withMake(draft, text))
+                Step.YEAR -> pickStep(Step.MODEL, VehiclePicker.withYear(draft!!, text.toInt()))
+                Step.MODEL -> pickStep(Step.ENGINE, VehiclePicker.withModel(draft!!, text))
+                Step.ENGINE -> saveCar(draft!!.copy(engine = text))
+            }
         }
-    }
-
-    private fun chooseModel(car: Vehicle, year: Int) {
-        pick(R.string.obd_car_model, VehicleCatalog.get(this).models(car.make, year), car.model, typed = true, clear = null) { model ->
-            val next = if (model == car.model) car else car.copy(model = model, engine = null)
-            saveCar(next)
-            chooseEngine(next, year, model)
+        val typed = step != Step.YEAR
+        fun rows(query: String): List<ListSheet.Item> {
+            val text = query.trim().take(Vehicle.MAX_TEXT)
+            val found = VehiclePicker.search(options, text).map { option ->
+                ListSheet.Item(option, mark = ListSheet.Mark.ONE, selected = option == current) { answer(option) }
+            }
+            if (text.isEmpty()) {
+                val open = ListSheet.Item(getString(R.string.obd_car_unknown)) { saveCar(VehiclePicker.leftOpen(draft, step)) }
+                val type = ListSheet.Item(getString(R.string.obd_car_type)) { typeName(stepName(step), options, ::answer) }
+                return listOfNotNull(open, type.takeIf { typed }) + found
+            }
+            if (!typed || options.any { it.equals(text, ignoreCase = true) }) return found
+            return found + ListSheet.Item(getString(R.string.obd_car_use_typed, text)) { answer(text) }
         }
-    }
-
-    private fun chooseEngine(car: Vehicle, year: Int, model: String) {
-        pick(
-            R.string.obd_car_engine, VehicleCatalog.get(this).engines(car.make, year, model), car.engine, typed = true,
-            clear = { saveCar(car.copy(engine = null)) }
-        ) { saveCar(car.copy(engine = it)) }
-    }
-
-    /** One step: a list to tap, with "not in the list" to type a name and [clear] to leave it open. */
-    private fun pick(title: Int, options: List<String>, current: String?, typed: Boolean, clear: (() -> Unit)?, onPick: (String) -> Unit) {
-        val rows = ArrayList<ListSheet.Item>()
-        if (clear != null) rows += ListSheet.Item(getString(R.string.obd_car_unknown), onClick = clear)
-        if (typed) rows += ListSheet.Item(getString(R.string.obd_car_type)) { typeName(title, options, onPick) }
-        options.mapTo(rows) { option ->
-            ListSheet.Item(option, mark = ListSheet.Mark.ONE, selected = option == current) { onPick(option) }
+        val soFar = listOfNotNull(
+            draft?.make.takeIf { step > Step.MAKE },
+            year?.toString().takeIf { step > Step.YEAR },
+            model.takeIf { step > Step.MODEL }
+        ).joinToString(" · ")
+        val caption = when {
+            options.isEmpty() -> listOf(soFar, getString(R.string.obd_car_none_listed)).joinToString("\n")
+            step == Step.MAKE -> getString(R.string.obd_car_used_for)
+            else -> soFar
         }
-        ListSheet(this, getString(title)).items(rows).show()
+        val title = getString(R.string.obd_car_step, stepName(step), step.ordinal + 1, Step.entries.size)
+        val sheet = ListSheet(this, title, caption).items(rows(""))
+        if (options.size >= VehiclePicker.SEARCH_FROM) sheet.search(
+            getString(R.string.obd_car_search),
+            if (step == Step.YEAR) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT,
+            ::rows
+        )
+        if (step != Step.MAKE) sheet.button(getString(R.string.obd_car_back)) { pickStep(Step.entries[step.ordinal - 1], draft) }
+        sheet.show()
     }
 
-    private fun typeName(title: Int, options: List<String>, onPick: (String) -> Unit) {
+    private fun typeName(title: String, options: List<String>, onPick: (String) -> Unit) {
         val field = android.widget.EditText(this).apply {
             isSingleLine = true
             filters = arrayOf(android.text.InputFilter.LengthFilter(Vehicle.MAX_TEXT))

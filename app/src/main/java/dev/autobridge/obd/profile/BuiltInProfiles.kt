@@ -80,8 +80,8 @@ object BuiltInProfiles {
 
     private val RANGER_PX_TEXT = listOf(
         "id: ford_ranger_px",
-        "name: Ford Ranger PX (2011-2018)",
-        "make: Ford", "model: Ranger", "years: 2011-2018",
+        "name: Ford Ranger PX (2012-2021)",
+        "make: Ford", "model: Ranger", "years: 2012-2021",
         "verified: no",
         "base: $GENERIC_ID",
         "notes: Gearbox oil on the T6 identifier first.",
