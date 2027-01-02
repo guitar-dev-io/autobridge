@@ -112,7 +112,6 @@ class AutoBridgeSession : Session(), CarScreenController.Host {
     private fun navigateRequest(intent: Intent): String? =
         intent.takeIf { it.action == CarContext.ACTION_NAVIGATE }?.data?.toString()
             ?.let(dev.autobridge.browser.MapsHandoff::destinationFromLink)
-            ?.takeUnless { CarMapsOnlyScreen.cameBack(carContext, it) }
 
     override fun showMap() {
         carContext.mainExecutor.execute { CarNavigation.open(screens, "CarMapScreen") { CarMapScreen(carContext) } }
