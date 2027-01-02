@@ -290,6 +290,7 @@ class ProjectionSetupActivity : Activity() {
         AdbSelfInstall.State.IDLE -> getString(R.string.projection_setup_adb_intro)
         AdbSelfInstall.State.DEVELOPER_OPTIONS_OFF -> getString(R.string.projection_setup_adb_developer_off)
         AdbSelfInstall.State.WIRELESS_DEBUGGING_OFF -> getString(R.string.projection_setup_adb_wireless_off)
+        AdbSelfInstall.State.UNREACHABLE -> getString(dev.autobridge.duoscreen.R.string.duo_screen_adb_unreachable)
         AdbSelfInstall.State.PAIRING -> getString(R.string.projection_setup_adb_pairing)
         AdbSelfInstall.State.WORKING -> getString(R.string.projection_setup_adb_working)
         AdbSelfInstall.State.BLOCKED_BY_USB_INSTALL -> getString(R.string.projection_setup_adb_usb_blocked)

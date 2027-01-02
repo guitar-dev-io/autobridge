@@ -60,6 +60,8 @@ import dev.autobridge.radio.RadioQueue
 import dev.autobridge.radio.RadioRepository
 import dev.autobridge.mirror.MirrorSurfaceOwnership
 import dev.autobridge.mirror.ProjectionService
+import dev.autobridge.obd.PhoneCompass
+import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -199,6 +201,17 @@ class CarHomeDashboardScreen(
         showVehicle = wanted
     }
 
+    /** Follows the phone's compass while the home is on screen. */
+    private var compassWatch: Job? = null
+    private var drawnHeading: Float? = null
+
+    /** True when the tape has moved enough to be worth a repaint of the dashboard. */
+    private fun headingMoved(): Boolean {
+        val now = PhoneCompass.degrees() ?: return false
+        val drawn = drawnHeading ?: return true
+        return abs((now - drawn + 540f) % 360f - 180f) >= COMPASS_MIN_TURN
+    }
+
     /** Repaints the Now Playing card as the live session plays, pauses and moves on. */
     private val scope = MainScope()
     private var sessionWatch: Job? = null
@@ -282,6 +295,13 @@ class CarHomeDashboardScreen(
                         if (showVehicle || had) renderMenu()
                     }
                 }
+                PhoneCompass.start(carContext, this@CarHomeDashboardScreen)
+                compassWatch = scope.launch {
+                    while (isActive) {
+                        delay(COMPASS_REFRESH_MS)
+                        if (headingMoved()) renderMenu()
+                    }
+                }
                 WebMediaHub.addStatusListener(webStatusListener)
                 readWeb()
                 watchSession()
@@ -320,6 +340,9 @@ class CarHomeDashboardScreen(
                 statusWatch = null
                 vehicleWatch?.cancel()
                 vehicleWatch = null
+                compassWatch?.cancel()
+                compassWatch = null
+                PhoneCompass.stop(this@CarHomeDashboardScreen)
                 WebMediaHub.removeStatusListener(webStatusListener)
                 unwatchSession()
                 handler.removeCallbacksAndMessages(null)
@@ -1030,12 +1053,14 @@ class CarHomeDashboardScreen(
                 else -> live && AutoBridgeSessionManager.current.playback == BridgePlaybackState.PAUSED
             }
             val nextEnabled = if (session) mediaPlayback.hasNext else content.hasQueue
+            drawnHeading = PhoneCompass.degrees()
             dashboardRenderer.draw(
                 canvas, layout, menuItems, shown,
                 HomeDashboardRenderer.State(
                     focused, pressed, scroll, playing, paused, nextEnabled = nextEnabled,
                     status = if (look.systemStatus) SystemStats.read(carContext) else null,
-                    vehicle = if (showVehicle) HomeVehicleLine.read(carContext, SystemClock.elapsedRealtime()) else null
+                    vehicle = if (showVehicle) HomeVehicleLine.read(carContext, SystemClock.elapsedRealtime()) else null,
+                    heading = drawnHeading
                 ),
                 thumbnails
             )
@@ -1250,6 +1275,9 @@ class CarHomeDashboardScreen(
         const val OVERVIEW_FOOT = 84f
         private const val STATUS_REFRESH_MS = 2_000L
 
+        /** How often the heading is read, and the turn that is worth a repaint. */
+        private const val COMPASS_REFRESH_MS = 250L
+        private const val COMPASS_MIN_TURN = 3f
         /** How often the car's readings redraw: a number to glance at, not a live dial. */
         private const val VEHICLE_REFRESH_MS = 1_000L
 

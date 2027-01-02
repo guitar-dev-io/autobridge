@@ -37,6 +37,15 @@ class GaugeStyleTest {
         assertEquals(DialStyle.ARC, style.dial)
     }
 
+    @Test fun steppingBackUndoesSteppingForwardAndGoesRound() {
+        var style = GaugeStyle.DEFAULT
+        repeat(DialStyle.entries.size) {
+            assertEquals(style, style.next().stepped(-1).let { back -> style.copy(dial = back.dial) })
+            style = style.next()
+        }
+        assertEquals(DialStyle.entries.last(), GaugeStyle.DEFAULT.stepped(-1).dial)
+    }
+
     @Test fun aClassicScaleCountsInRoundNumbers() {
         fun numbers(min: Float, max: Float) = GaugeScale.of(min, max).ticks.filter { it.major }.map { it.text }
         assertEquals(listOf("0", "1", "2", "3", "4", "5", "6"), numbers(0f, 6000f))

@@ -248,6 +248,11 @@ class DuoScreenSettingsActivity : Activity() {
                         startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
                     }
                 }
+                dev.autobridge.duoscreen.system.DuoScreenAdbOps.Result.UNREACHABLE -> Toast.makeText(
+                    this,
+                    dev.autobridge.duoscreen.R.string.duo_screen_adb_unreachable,
+                    Toast.LENGTH_LONG,
+                ).show()
                 dev.autobridge.duoscreen.system.DuoScreenAdbOps.Result.FAILED -> Toast.makeText(
                     this,
                     getString(

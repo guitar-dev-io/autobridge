@@ -31,6 +31,7 @@ import dev.autobridge.ui.appearance.WallDevice
 import dev.autobridge.ui.appearance.WallpaperPainter
 import dev.autobridge.ui.appearance.WallpaperPhoto
 import dev.autobridge.settings.AppearanceStore
+import dev.autobridge.obd.Heading
 import dev.autobridge.obd.Zone
 import dev.autobridge.obd.ZoneColors
 import kotlin.math.min
@@ -74,7 +75,9 @@ internal class HomeDashboardRenderer(private val context: Context) {
         /** CPU, memory and temperature for the header; null hides the line. */
         val status: SystemReading? = null,
         /** The car's readings, drawn where the layout has a place for them. */
-        val vehicle: HomeVehicleLine? = null
+        val vehicle: HomeVehicleLine? = null,
+        /** Degrees the car points, for the header's compass tape; null draws none. */
+        val heading: Float? = null
     )
 
     /** Resolves a thumbnail URL to a decoded bitmap, or null while there is none to draw. */
@@ -176,7 +179,8 @@ internal class HomeDashboardRenderer(private val context: Context) {
         applyLook(layout.look)
         drawBackground(canvas)
         if (layout.header) drawHeader(canvas, layout)
-        if (layout.header) state.status?.let { drawStatus(canvas, layout, it) }
+        val compassEnd = if (layout.header) state.heading?.let { drawCompass(canvas, layout, it) } else null
+        if (layout.header) state.status?.let { drawStatus(canvas, layout, it, compassEnd) }
         val vehiclePressed = state.pressed?.region == HomeRegion.VEHICLE
         layout.vehicleHeader?.let { box -> state.vehicle?.let { drawVehicleHeader(canvas, box, layout, it, vehiclePressed) } }
 
@@ -299,7 +303,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
      * hot with the system's thermal status; when the line would run into the wordmark, CPU then
      * RAM are dropped so the temperature, the figure that matters on a hot dashboard, stays.
      */
-    private fun drawStatus(canvas: Canvas, layout: HomeDashboardLayout, reading: SystemReading) {
+    private fun drawStatus(canvas: Canvas, layout: HomeDashboardLayout, reading: SystemReading, after: Float?) {
         statusPaint.textSize = layout.sp(HomeDashboardTheme.Dp.EMPTY_HINT)
         val heat = when (reading.heat) {
             SystemStats.Heat.OK -> look.textSecondary
@@ -319,7 +323,7 @@ internal class HomeDashboardRenderer(private val context: Context) {
         wordmark.textSize = layout.titleSize
         val titleEnd = layout.titleX + wordmark.measureText(WORD_AUTO + WORD_BRIDGE)
         val right = layout.vehicleHeader?.let { it.left - layout.dp(16f) } ?: layout.headerRight
-        val room = right - titleEnd - layout.dp(16f)
+        val room = right - (after ?: titleEnd) - layout.dp(16f)
         while (parts.size > 1 && width(parts) > room) parts.removeAt(0)
         if (width(parts) > room) return
 
@@ -336,6 +340,49 @@ internal class HomeDashboardRenderer(private val context: Context) {
             canvas.drawText(text, x, baseline, statusPaint)
             x += statusPaint.measureText(text)
         }
+    }
+
+    // ------------------------------------------------------------------------------ compass
+
+    /**
+     * The point the car faces, then a tape of marks sliding under a fixed needle. It takes the room
+     * after the wordmark and the status line makes do with what is left; on a header with no room
+     * for both, nothing is drawn. Returns where it ends.
+     */
+    private fun drawCompass(canvas: Canvas, layout: HomeDashboardLayout, heading: Float): Float? {
+        wordmark.textSize = layout.titleSize
+        val left = layout.titleX + wordmark.measureText(WORD_AUTO + WORD_BRIDGE) + layout.dp(20f)
+        val right = layout.vehicleHeader?.let { it.left - layout.dp(16f) } ?: layout.headerRight
+        val width = min(layout.dp(COMPASS_WIDTH), right - left - layout.dp(COMPASS_SPARE))
+        if (width < layout.dp(COMPASS_MIN_WIDTH)) return null
+
+        val box = layout.logo
+        val name = Heading.point(heading)
+        pillText.textSize = layout.sp(HomeDashboardTheme.Dp.SECTION_TITLE)
+        pillText.color = look.accent
+        canvas.drawText(name, left, baselineIn(pillText, box), pillText)
+
+        val tapeLeft = left + layout.dp(COMPASS_NAME)
+        val tapeWidth = width - layout.dp(COMPASS_NAME)
+        meta.textSize = layout.sp(HomeDashboardTheme.Dp.VEHICLE_NAME)
+        val labelBaseline = box.top - meta.fontMetrics.ascent
+        fill.color = look.textSecondary
+        CompassTape.ticks(heading).forEach { tick ->
+            val x = tapeLeft + tick.position * tapeWidth
+            val length = box.height * if (tick.label != null) 0.32f else 0.18f
+            val half = layout.dp(1f)
+            canvas.drawRect(x - half, box.bottom - length, x + half, box.bottom, fill)
+            val label = tick.label ?: return@forEach
+            val half2 = meta.measureText(label) / 2f
+            if (x - half2 < tapeLeft || x + half2 > tapeLeft + tapeWidth) return@forEach
+            meta.color = if (label == "N") look.accent else look.textPrimary
+            canvas.drawText(label, x - half2, labelBaseline, meta)
+        }
+        val centre = tapeLeft + tapeWidth / 2f
+        fill.color = look.accent
+        canvas.drawRect(centre - layout.dp(2f), box.bottom - box.height * 0.5f, centre + layout.dp(2f), box.bottom, fill)
+        meta.color = look.textSecondary
+        return left + width
     }
 
     // ------------------------------------------------------------------------- The car's readings
@@ -1025,6 +1072,11 @@ internal class HomeDashboardRenderer(private val context: Context) {
 
         /** How much rounder the Now Playing card is than the look's card radius. */
         const val HERO_EXTRA_RADIUS = 2f
+        /** The compass in the header: its widest and narrowest, the point's own place, and what the status keeps. */
+        private const val COMPASS_WIDTH = 300f
+        private const val COMPASS_MIN_WIDTH = 180f
+        private const val COMPASS_NAME = 48f
+        private const val COMPASS_SPARE = 90f
         /** The narrowest column (dp of text) a reading on the strip gets before one is left out. */
         const val VEHICLE_COLUMN_MIN = 104f
         const val WHITE = 0xFFFFFFFF.toInt()

@@ -89,6 +89,9 @@ object PhoneCompass : SensorEventListener {
         reading = null
     }
 
+    /** Degrees the car points, or null before a reading or while nothing has [start]ed it. */
+    fun degrees(): Float? = reading?.value
+
     /** [telemetry] with the heading added, so the screens draw it like any other gauge. */
     fun addTo(telemetry: Telemetry): Telemetry =
         reading?.let { Telemetry(telemetry.readings + (Gauge.COMPASS to it)) } ?: telemetry

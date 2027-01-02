@@ -104,6 +104,7 @@
     <string name="duo_screen_adb_connecting">กำลังเชื่อม Wireless debugging…</string>
     <string name="duo_screen_adb_needs_pairing">จับคู่ครั้งแรก: ใน Wireless debugging กด “จับคู่อุปกรณ์ด้วยรหัสการจับคู่” แล้วพิมพ์รหัสลงในการแจ้งเตือนของ AutoBridge</string>
     <string name="duo_screen_adb_off">Wireless debugging ปิดอยู่ หรือมือถือไม่ได้ต่อ Wi-Fi เปิดในตัวเลือกสำหรับนักพัฒนา แล้วกดเชื่อมต่ออีกครั้ง</string>
+    <string name="duo_screen_adb_unreachable">ต่อผ่าน Wi-Fi นี้ไม่ได้ ให้ใช้ Wi-Fi บ้านก่อน</string>
     <string name="duo_screen_adb_failed">เชื่อมต่อไม่ได้: %1$s</string>
     <string name="duo_screen_adb_pair_channel">จับคู่ Wireless debugging</string>
     <string name="duo_screen_adb_pair_title">จับคู่ AutoBridge กับ Wireless debugging</string>

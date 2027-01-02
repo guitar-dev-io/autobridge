@@ -67,6 +67,8 @@ class AdbHelperActivity : Activity() {
                         startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
                     }.isSuccess
                 }
+                DuoScreenAdbOps.Result.UNREACHABLE ->
+                    say(getString(DuoR.string.duo_screen_adb_unreachable))
                 DuoScreenAdbOps.Result.FAILED ->
                     say(getString(DuoR.string.duo_screen_adb_failed, DuoScreenAdbOps.lastError.orEmpty()))
             }

@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import dev.autobridge.duoscreen.DuoLog
 import dev.autobridge.shizuku.AdbHelperTools
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
@@ -52,7 +53,17 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps by DuoScreenAdbRelayOps {
     private const val DONE_CHECK_MS = 100L
 
     /** Why [start] did not bring the helper up, for the setup screen to say the right thing. */
-    enum class Result { READY, NEEDS_PAIRING, WIRELESS_DEBUGGING_OFF, FAILED }
+    enum class Result {
+        READY,
+        NEEDS_PAIRING,
+        WIRELESS_DEBUGGING_OFF,
+        /**
+         * Wireless debugging is on, but not found on this network, as happens on a car's Wi-Fi.
+         * Opening Developer options again would not help: callers must not send the user there.
+         */
+        UNREACHABLE,
+        FAILED,
+    }
 
     @Volatile
     var lastError: String? = null
@@ -119,7 +130,7 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps by DuoScreenAdbRelayOps {
         } catch (e: InterruptedException) {
             lastError = "Wireless debugging not found"
             DuoLog.i(TAG, "Wireless debugging not found on the network within ${CONNECT_TIMEOUT_MS} ms")
-            return Result.WIRELESS_DEBUGGING_OFF
+            return notFound(app)
         } catch (e: Exception) {
             lastError = e.message ?: e.javaClass.simpleName
             DuoLog.w(TAG, "Could not connect to Wireless debugging", e)
@@ -127,10 +138,18 @@ object DuoScreenAdbOps : DuoScreenPrivilegedOps by DuoScreenAdbRelayOps {
         }
         if (!connected && !adb.isConnected) {
             lastError = "Wireless debugging not found"
-            return Result.WIRELESS_DEBUGGING_OFF
+            return notFound(app)
         }
         return Result.READY
     }
+
+    /** Off, or on and still not found. A phone that hides the setting counts as off. */
+    private fun notFound(app: Context): Result =
+        if (Settings.Global.getInt(app.contentResolver, "adb_wifi_enabled", 0) == 1) {
+            Result.UNREACHABLE
+        } else {
+            Result.WIRELESS_DEBUGGING_OFF
+        }
 
     /** How [runShell] went; [output] is everything the command printed, when it ran. */
     data class ShellResult(val result: Result, val output: String = "")
